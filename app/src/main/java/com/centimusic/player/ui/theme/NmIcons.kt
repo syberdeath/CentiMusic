@@ -395,4 +395,91 @@ object NmIcons {
     }
 
     val Minus by lazy { icon("Minus") { stroke { moveTo(6f, 12f); lineTo(18f, 12f) } } }
+
+    private fun PathBuilder.shiftArrow() {
+        moveTo(12f, 4.5f); lineTo(19.5f, 12.5f); lineTo(15.2f, 12.5f); lineTo(15.2f, 19f)
+        lineTo(8.8f, 19f); lineTo(8.8f, 12.5f); lineTo(4.5f, 12.5f); close()
+    }
+
+    /** Keyboard shift: outlined arrow. */
+    val Shift by lazy { icon("Shift") { stroke { shiftArrow() } } }
+
+    /** Keyboard shift while on: filled arrow. */
+    val ShiftFilled by lazy { icon("ShiftFilled") { fill { shiftArrow() } } }
+
+    /** Caps lock: filled arrow with a bar underneath. */
+    val CapsLock by lazy {
+        icon("CapsLock") {
+            fill {
+                moveTo(12f, 3.5f); lineTo(19.5f, 11.2f); lineTo(15.2f, 11.2f); lineTo(15.2f, 16f)
+                lineTo(8.8f, 16f); lineTo(8.8f, 11.2f); lineTo(4.5f, 11.2f); close()
+            }
+            stroke { moveTo(8.8f, 20f); lineTo(15.2f, 20f) }
+        }
+    }
+
+    val Backspace by lazy {
+        icon("Backspace") {
+            stroke {
+                moveTo(8.6f, 5.5f); lineTo(20f, 5.5f); lineTo(20f, 18.5f); lineTo(8.6f, 18.5f)
+                lineTo(2.8f, 12f); close()
+            }
+            stroke { moveTo(11.4f, 9.4f); lineTo(16.6f, 14.6f); moveTo(16.6f, 9.4f); lineTo(11.4f, 14.6f) }
+        }
+    }
+
+    /** Return / enter arrow. */
+    val Return by lazy {
+        icon("Return") {
+            stroke(2f) { moveTo(19.5f, 6.5f); lineTo(19.5f, 12.5f); lineTo(5f, 12.5f) }
+            stroke(2f) { moveTo(9f, 8.5f); lineTo(5f, 12.5f); lineTo(9f, 16.5f) }
+        }
+    }
+
+    val Send by lazy {
+        icon("Send") {
+            stroke {
+                moveTo(4f, 11.6f); lineTo(20f, 4.4f); lineTo(14.2f, 20f); lineTo(11.4f, 13f); close()
+            }
+            stroke { moveTo(11.4f, 13f); lineTo(20f, 4.4f) }
+        }
+    }
+
+    val Mic by lazy {
+        icon("Mic") {
+            stroke {
+                moveTo(9.2f, 6.8f)
+                arcTo(2.8f, 2.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 14.8f, y1 = 6.8f)
+                lineTo(14.8f, 11.4f)
+                arcTo(2.8f, 2.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 9.2f, y1 = 11.4f)
+                close()
+            }
+            stroke {
+                moveTo(5.8f, 11f)
+                arcTo(6.2f, 6.2f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 18.2f, y1 = 11f)
+            }
+            stroke { moveTo(12f, 17.2f); lineTo(12f, 20.5f); moveTo(9f, 20.5f); lineTo(15f, 20.5f) }
+        }
+    }
+
+    val Keyboard by lazy {
+        icon("Keyboard") {
+            stroke {
+                moveTo(5f, 6f); lineTo(19f, 6f)
+                arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 21f, y1 = 8f)
+                lineTo(21f, 16f)
+                arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 19f, y1 = 18f)
+                lineTo(5f, 18f)
+                arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 3f, y1 = 16f)
+                lineTo(3f, 8f)
+                arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 5f, y1 = 6f)
+                close()
+            }
+            stroke(2f) {
+                moveTo(7f, 10f); lineTo(7.01f, 10f); moveTo(10.3f, 10f); lineTo(10.31f, 10f)
+                moveTo(13.7f, 10f); lineTo(13.71f, 10f); moveTo(17f, 10f); lineTo(17.01f, 10f)
+            }
+            stroke { moveTo(8.5f, 14.2f); lineTo(15.5f, 14.2f) }
+        }
+    }
 }

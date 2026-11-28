@@ -23,6 +23,8 @@ no streaming and no network permission.
 | **Playback** | Media3 ExoPlayer inside a `MediaSessionService`: background playback, media notification, lock-screen and Bluetooth/headset controls, audio focus, pause on "becoming noisy", skip silence, missing-file skipping, and queue/position restore (including Android's media resumption). |
 | **Launch** | Animated splash: the dot equalizer from the app icon bounces, the CentiMusic wordmark types out in dot-matrix, then "Made by Vincent with ♥" fades in. It continues seamlessly from the system launch screen (AndroidX SplashScreen), plays once per launch, and can be skipped with a tap. |
 | **Visualizer** | Full-screen black dot-matrix waveform driven by the music's measured loudness, a red dot that tracks the real playback position (tap/drag to seek), track title/artist/artwork and Media3-synced controls. See below. |
+| **Keyboard (CentiKeys)** | A Nothing-inspired input method built into the app: rounded translucent glass keys, dot-matrix (Doto) letters, a pill suggestion bar with a dotted logo and microphone, a dotted space bar, spring keypress animation and haptics. Shift / double-tap caps lock, auto-capitalisation, symbols layers, backspace repeat, double-space period, context-aware enter key (search/send/go/next/done), offline word completion (off in password and incognito fields), and voice typing that hands over to an installed voice keyboard. |
+| **Keyboard themes** | Settings → Keyboard themes: setup steps (enable and switch to CentiKeys), a working live preview, theme cards for Dark, Red (glowing borders), Light, Nothing (dotted, red accent) and Custom, a colour list, and an Apply Theme button. Custom themes set the background, key, key text, accent and border colours with an HSV colour picker (with hex entry and swatches). Saved in DataStore and picked up by an open keyboard at once; tapping the keyboard's logo opens this screen. |
 | **Settings** | Theme (System/Light/Dark, applied instantly), remember shuffle & repeat, resume last queue, pause on disconnect, skip silence, ignore short audio, rescan, import, clear search history, privacy, about, version. Stored in DataStore. |
 
 ## Tech stack
@@ -44,6 +46,7 @@ app/src/main/java/com/centimusic/player/
 │   ├── database/     Room entities, DAOs, AppDatabase
 │   ├── preferences/  DataStore-backed settings
 │   └── repository/   Playlists, favourites, play & search history
+├── keyboard/       CentiKeys input method: layout/state model, palettes, suggestions, Compose keyboard UI
 ├── playback/         PlaybackService (ExoPlayer + MediaSession), PlayerConnection (MediaController → StateFlow), output monitor
 ├── navigation/       Routes, Navigator, root scaffold (NavHost, bottom bar, mini-player, permissions, file picker)
 └── ui/

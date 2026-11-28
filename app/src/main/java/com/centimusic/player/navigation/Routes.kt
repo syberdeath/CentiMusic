@@ -27,11 +27,12 @@ object Routes {
     const val EDIT_SONG = "edit/{id}"
     const val HIDDEN_FOLDERS = "hidden-folders"
     const val ARTIST_SONGS = "artist/{name}/songs"
+    const val KEYBOARD = "keyboard"
 
     val tabs = listOf(HOME, SEARCH, LIBRARY)
 
     /** Full-screen destinations that hide the bottom navigation and mini-player. */
-    val immersive = setOf(PLAYER, QUEUE)
+    val immersive = setOf(PLAYER, QUEUE, KEYBOARD)
 }
 
 /** Typed navigation actions so screens never build route strings themselves. */
@@ -64,5 +65,6 @@ class Navigator(private val nav: NavHostController) {
     fun queue() = nav.navigate(Routes.QUEUE) { launchSingleTop = true }
     fun editSong(id: String) = nav.navigate("edit/${Uri.encode(id)}")
     fun hiddenFolders() = nav.navigate(Routes.HIDDEN_FOLDERS)
+    fun keyboard() = nav.navigate(Routes.KEYBOARD) { launchSingleTop = true }
     fun artistSongs(name: String) = nav.navigate("artist/${Uri.encode(name)}/songs")
 }

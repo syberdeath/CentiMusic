@@ -59,5 +59,30 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+        <!-- Opens the app on the keyboard theme screen: from system keyboard settings and the keyboard's logo. -->
+        <activity-alias
+            android:name=".KeyboardSettings"
+            android:exported="true"
+            android:label="@string/keyboard_settings_label"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="com.centimusic.player.action.KEYBOARD_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- CentiKeys: the Nothing-inspired keyboard. -->
+        <service
+            android:name=".keyboard.CentiKeyboardService"
+            android:exported="true"
+            android:label="@string/keyboard_name"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/method" />
+        </service>
     </application>
 </manifest>

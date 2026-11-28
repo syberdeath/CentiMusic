@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CentiMusic</string>
+    <string name="keyboard_name">CentiKeys</string>
+    <string name="keyboard_subtype_en">English (US)</string>
+    <string name="keyboard_settings_label">CentiKeys settings</string>
 </resources>
