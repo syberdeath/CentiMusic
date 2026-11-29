@@ -200,21 +200,12 @@ fun KeyboardSettingsScreen() {
                 )
             }
             item {
-                GroupLabel("Keyboard height")
-                HeightCard(
-                    value = height,
-                    onChange = { heightDraft = it },
-                    onDone = {
-                        heightDraft?.let(vm::setHeightPercent)
-                        heightDraft = null
-                    },
-                    bottomSpace = bottomSpace,
-                    onSpaceChange = { spaceDraft = it },
-                    onSpaceDone = {
-                        spaceDraft?.let(vm::setBottomSpace)
-                        spaceDraft = null
-                    },
-                )
+                GroupLabel("Themes")
+                ThemeGrid(state, onSelect = vm::select)
+            }
+            item {
+                GroupLabel(if (state.selected == KeyboardThemeId.CUSTOM) "Custom colours" else "Theme colours")
+                ColorsCard(state.palette, custom = state.selected == KeyboardThemeId.CUSTOM, onEdit = { editing = it }, onReset = vm::resetCustom)
             }
             item {
                 GroupLabel("Background photo")
@@ -237,12 +228,21 @@ fun KeyboardSettingsScreen() {
                 )
             }
             item {
-                GroupLabel("Themes")
-                ThemeGrid(state, onSelect = vm::select)
-            }
-            item {
-                GroupLabel(if (state.selected == KeyboardThemeId.CUSTOM) "Custom colours" else "Theme colours")
-                ColorsCard(state.palette, custom = state.selected == KeyboardThemeId.CUSTOM, onEdit = { editing = it }, onReset = vm::resetCustom)
+                GroupLabel("Size")
+                HeightCard(
+                    value = height,
+                    onChange = { heightDraft = it },
+                    onDone = {
+                        heightDraft?.let(vm::setHeightPercent)
+                        heightDraft = null
+                    },
+                    bottomSpace = bottomSpace,
+                    onSpaceChange = { spaceDraft = it },
+                    onSpaceDone = {
+                        spaceDraft?.let(vm::setBottomSpace)
+                        spaceDraft = null
+                    },
+                )
             }
             item {
                 GroupLabel("Typing")
@@ -261,6 +261,10 @@ fun KeyboardSettingsScreen() {
             item {
                 GroupLabel("Try it")
                 TryField()
+            }
+            item {
+                GroupLabel("About")
+                AboutCard()
             }
         }
         ApplyBar(
