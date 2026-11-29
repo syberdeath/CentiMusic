@@ -33,6 +33,8 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val haptics = booleanPreferencesKey("haptics")
         val numberRow = booleanPreferencesKey("number_row")
         val suggestions = booleanPreferencesKey("suggestions")
+        val heightPercent = intPreferencesKey("height_percent")
+        val recentEmoji = stringPreferencesKey("recent_emoji")
     }
 
     val settings: Flow<KeyboardSettings> = context.keyboardDataStore.data.map { p ->
@@ -49,6 +51,9 @@ class KeyboardPreferencesRepository(private val context: Context) {
             haptics = p[Keys.haptics] ?: true,
             numberRow = p[Keys.numberRow] ?: false,
             suggestions = p[Keys.suggestions] ?: true,
+            heightPercent = (p[Keys.heightPercent] ?: KeyboardSettings.DEFAULT_HEIGHT)
+                .coerceIn(KeyboardSettings.MIN_HEIGHT, KeyboardSettings.MAX_HEIGHT),
+            recentEmoji = p[Keys.recentEmoji]?.split(' ')?.filter { it.isNotEmpty() } ?: emptyList(),
         )
     }.distinctUntilChanged()
 
@@ -65,4 +70,11 @@ class KeyboardPreferencesRepository(private val context: Context) {
     suspend fun setHaptics(value: Boolean) = context.keyboardDataStore.edit { it[Keys.haptics] = value }
     suspend fun setNumberRow(value: Boolean) = context.keyboardDataStore.edit { it[Keys.numberRow] = value }
     suspend fun setSuggestions(value: Boolean) = context.keyboardDataStore.edit { it[Keys.suggestions] = value }
+    suspend fun setHeightPercent(value: Int) = context.keyboardDataStore.edit {
+        it[Keys.heightPercent] = value.coerceIn(KeyboardSettings.MIN_HEIGHT, KeyboardSettings.MAX_HEIGHT)
+    }
+    suspend fun addRecentEmoji(emoji: String) = context.keyboardDataStore.edit {
+        val current = it[Keys.recentEmoji]?.split(' ')?.filter { e -> e.isNotEmpty() } ?: emptyList()
+        it[Keys.recentEmoji] = EmojiData.addRecent(current, emoji).joinToString(" ")
+    }
 }

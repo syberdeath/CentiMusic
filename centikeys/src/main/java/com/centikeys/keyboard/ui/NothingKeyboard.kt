@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import com.centikeys.keyboard.KeyAction
 import com.centikeys.keyboard.KeyKind
 import com.centikeys.keyboard.KeySpec
+import com.centikeys.keyboard.KeyboardLayer
 import com.centikeys.keyboard.KeyboardLayouts
 import com.centikeys.keyboard.KeyboardPalette
 import com.centikeys.keyboard.KeyboardState
@@ -127,22 +128,25 @@ data class KeyboardColors(
 data class KeyboardMetrics(val keyHeight: Dp, val rowGap: Dp, val keyGap: Dp, val barHeight: Dp, val corner: Dp, val maxWidth: Dp)
 
 @Composable
-fun rememberKeyboardMetrics(compact: Boolean = false): KeyboardMetrics {
+fun rememberKeyboardMetrics(compact: Boolean = false, heightPercent: Int = 100): KeyboardMetrics {
     val config = LocalConfiguration.current
-    return remember(config.screenHeightDp, config.screenWidthDp, config.orientation, compact) {
+    return remember(config.screenHeightDp, config.screenWidthDp, config.orientation, compact, heightPercent) {
         val landscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
+        // Keys stay close to square on phones: tall keys look stretched next to their narrow width.
         val base = if (landscape) {
-            (config.screenHeightDp * 0.105f).coerceIn(34f, 46f)
+            (config.screenHeightDp * 0.095f).coerceIn(32f, 42f)
         } else {
-            (config.screenHeightDp * 0.066f).coerceIn(44f, 58f)
+            (config.screenHeightDp * 0.052f).coerceIn(40f, 48f)
         }
-        val h = if (compact) base * 0.78f else base
+        val scaled = base * heightPercent / 100f
+        val h = if (compact) scaled * 0.82f else scaled
+        val bar = if (compact) base * 0.82f else base
         KeyboardMetrics(
             keyHeight = h.dp,
-            rowGap = (h * 0.17f).dp,
+            rowGap = (h * 0.2f).coerceIn(6f, 11f).dp,
             keyGap = if (config.screenWidthDp < 360) 4.dp else 5.dp,
-            barHeight = (h * 0.92f).dp,
-            corner = (h * 0.27f).dp,
+            barHeight = (bar * 0.95f).dp,
+            corner = (h * 0.24f).coerceAtMost(13f).dp,
             maxWidth = if (landscape) 900.dp else 720.dp,
         )
     }
@@ -166,9 +170,11 @@ fun NothingKeyboard(
     enterKind: EnterKind = EnterKind.RETURN,
     haptics: Boolean = true,
     compact: Boolean = false,
+    heightPercent: Int = 100,
+    recentEmoji: List<String> = emptyList(),
 ) {
     val colors = remember(palette) { KeyboardColors.from(palette) }
-    val metrics = rememberKeyboardMetrics(compact)
+    val metrics = rememberKeyboardMetrics(compact, heightPercent)
     val rows = remember(state.layer, state.upperCase, numberRow) { KeyboardLayouts.rows(state, numberRow) }
 
     Box(
@@ -185,6 +191,18 @@ fun NothingKeyboard(
             verticalArrangement = Arrangement.spacedBy(metrics.rowGap),
         ) {
             SuggestionBar(colors, metrics, suggestions, onSuggestion, onMic, onLogo)
+            if (state.layer == KeyboardLayer.EMOJI) {
+                // Same height as the letter rows, so the keyboard doesn't jump.
+                val rowCount = KeyboardLayouts.letterRowCount(numberRow)
+                EmojiPanel(
+                    colors = colors,
+                    metrics = metrics,
+                    recent = recentEmoji,
+                    haptics = haptics,
+                    onKey = onKey,
+                    modifier = Modifier.height(metrics.keyHeight * rowCount + metrics.rowGap * (rowCount - 1)),
+                )
+            }
             rows.forEach { row ->
                 Row(
                     Modifier
@@ -349,6 +367,19 @@ private fun RowScope.Key(
     metrics: KeyboardMetrics,
     haptics: Boolean,
     onKey: (KeyAction) -> Unit,
+) = KeyBox(spec, shift, enterKind, colors, metrics, haptics, onKey, Modifier.weight(spec.weight).fillMaxHeight())
+
+/** One key: glass drawing, press animation, haptics, and backspace repeat. */
+@Composable
+internal fun KeyBox(
+    spec: KeySpec,
+    shift: ShiftState,
+    enterKind: EnterKind,
+    colors: KeyboardColors,
+    metrics: KeyboardMetrics,
+    haptics: Boolean,
+    onKey: (KeyAction) -> Unit,
+    modifier: Modifier,
 ) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -369,9 +400,7 @@ private fun RowScope.Key(
     val corner = metrics.corner
 
     Box(
-        Modifier
-            .weight(spec.weight)
-            .fillMaxHeight()
+        modifier
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -453,7 +482,12 @@ private fun KeyContent(spec: KeySpec, shift: ShiftState, enterKind: EnterKind, c
         KeyAction.Backspace -> Icon(NmIcons.Backspace, null, tint = content, modifier = Modifier.size(iconSize * 1.05f))
         KeyAction.Enter -> Icon(enterIcon(enterKind), null, tint = content, modifier = Modifier.size(iconSize))
         KeyAction.Space -> SpaceDots(content.copy(alpha = 0.75f))
-        is KeyAction.Layer -> Text(spec.label, style = labelStyle(15.sp, sans = true), color = content, maxLines = 1)
+        is KeyAction.Layer -> if (action.target == KeyboardLayer.EMOJI) {
+            Icon(NmIcons.Smile, null, tint = content, modifier = Modifier.size(iconSize))
+        } else {
+            Text(spec.label, style = labelStyle(15.sp, sans = true), color = content, maxLines = 1)
+        }
+        is KeyAction.Emoji -> Text(action.text, fontSize = (metrics.keyHeight.value * 0.5f).sp)
         is KeyAction.Text -> {
             val letter = spec.label.length == 1 && spec.label[0].isLetter()
             Text(
@@ -491,9 +525,11 @@ private fun keyDescription(spec: KeySpec, shift: ShiftState): String = when (val
     KeyAction.Backspace -> "Delete"
     KeyAction.Space -> "Space"
     KeyAction.Enter -> "Enter"
-    is KeyAction.Layer -> when (spec.label) {
-        "ABC" -> "Letters"
-        "?123" -> "Symbols"
+    is KeyAction.Emoji -> a.text
+    is KeyAction.Layer -> when {
+        a.target == KeyboardLayer.EMOJI -> "Emoji"
+        spec.label == "ABC" -> "Letters"
+        spec.label == "?123" -> "Symbols"
         else -> "More symbols"
     }
     is KeyAction.Text -> a.text
@@ -512,7 +548,7 @@ private fun SpaceDots(color: Color) {
 
 /** A box that fades while pressed and calls [onClick] on release. */
 @Composable
-private fun PressableBox(onClick: () -> Unit, modifier: Modifier, label: String?, content: @Composable () -> Unit) {
+internal fun PressableBox(onClick: () -> Unit, modifier: Modifier, label: String?, content: @Composable () -> Unit) {
     val currentOnClick by rememberUpdatedState(onClick)
     var pressed by remember { mutableStateOf(false) }
     val alpha by animateFloatAsState(if (pressed) 0.45f else 1f, label = "pressAlpha")
@@ -552,13 +588,13 @@ fun MiniKeyboard(palette: KeyboardPalette, modifier: Modifier = Modifier) {
             rows.forEachIndexed { i, count ->
                 val top = (rowH + gap) * (i + 1)
                 if (i == 3) {
-                    val weights = listOf(1.5f, 1f, 4.5f, 1f, 1.5f)
+                    val weights = listOf(1.5f, 1f, 1f, 4f, 1f, 1.5f)
                     val unit = (size.width - gap * 4) / weights.sum()
                     var x = 0f
                     weights.forEachIndexed { j, w ->
-                        val color = if (j == 4) colors.accent else if (j == 0) colors.functionKey else colors.key
+                        val color = if (j == 5) colors.accent else if (j <= 1) colors.functionKey else colors.key
                         drawRoundRect(color, Offset(x, top), Size(unit * w, rowH), r)
-                        if (j != 4) drawRoundRect(if (colors.glow) colors.accent else colors.border, Offset(x, top), Size(unit * w, rowH), r, style = Stroke(1f))
+                        if (j != 5) drawRoundRect(if (colors.glow) colors.accent else colors.border, Offset(x, top), Size(unit * w, rowH), r, style = Stroke(1f))
                         x += unit * w + gap
                     }
                 } else {

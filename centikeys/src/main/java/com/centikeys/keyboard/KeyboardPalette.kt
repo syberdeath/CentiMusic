@@ -136,6 +136,16 @@ data class KeyboardSettings(
     val haptics: Boolean = true,
     val numberRow: Boolean = false,
     val suggestions: Boolean = true,
+    /** Key height as a percentage of the default for this screen. */
+    val heightPercent: Int = DEFAULT_HEIGHT,
+    /** Most recent first. */
+    val recentEmoji: List<String> = emptyList(),
 ) {
+    companion object {
+        const val DEFAULT_HEIGHT = 100
+        const val MIN_HEIGHT = 75
+        const val MAX_HEIGHT = 130
+    }
+
     val palette: KeyboardPalette get() = theme.palette(custom)
 }

@@ -78,6 +78,10 @@ import com.centikeys.keyboard.ui.keyboardBackdrop
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.centikeys.keyboard.KeyboardPreferencesRepository
+import com.centikeys.keyboard.KeyboardSettings
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import kotlin.math.roundToInt
 import com.centikeys.keyboard.ui.DotLogo
 import com.centikeys.ui.GroupLabel
 import com.centikeys.ui.LocalMessenger
@@ -100,6 +104,9 @@ fun KeyboardSettingsScreen() {
     val colors = NmTheme.colors
     val status = rememberKeyboardStatus()
     var editing by remember { mutableStateOf<ColorSlot?>(null) }
+    // Follows the slider while dragging; saved when the finger lifts.
+    var heightDraft by remember { mutableStateOf<Int?>(null) }
+    val height = heightDraft ?: state.saved.heightPercent
 
     Column(
         Modifier
@@ -135,7 +142,18 @@ fun KeyboardSettingsScreen() {
             }
             item {
                 GroupLabel("Live preview")
-                PreviewPanel(state.palette, haptics = state.saved.haptics, numberRow = state.saved.numberRow, suggestions = state.saved.suggestions)
+                PreviewPanel(state.palette, haptics = state.saved.haptics, numberRow = state.saved.numberRow, suggestions = state.saved.suggestions, heightPercent = height)
+            }
+            item {
+                GroupLabel("Keyboard height")
+                HeightCard(
+                    value = height,
+                    onChange = { heightDraft = it },
+                    onDone = {
+                        heightDraft?.let(vm::setHeightPercent)
+                        heightDraft = null
+                    },
+                )
             }
             item {
                 GroupLabel("Themes")
@@ -286,11 +304,12 @@ private fun StepRow(number: Int, title: String, subtitle: String, done: Boolean,
 
 /** A working copy of the keyboard in the selected theme, typing into a small text line above it. */
 @Composable
-private fun PreviewPanel(palette: KeyboardPalette, haptics: Boolean, numberRow: Boolean, suggestions: Boolean) {
+private fun PreviewPanel(palette: KeyboardPalette, haptics: Boolean, numberRow: Boolean, suggestions: Boolean, heightPercent: Int) {
     val message = LocalMessenger.current
     val kbColors = remember(palette) { KeyboardColors.from(palette) }
     var text by remember { mutableStateOf("Hello from ") }
     var kb by remember { mutableStateOf(KeyboardState()) }
+    var recent by remember { mutableStateOf(emptyList<String>()) }
     val word = Suggestions.currentWord(text)
     val shape = RoundedCornerShape(24.dp)
     val blink by rememberInfiniteTransition(label = "cursor").animateFloat(
@@ -335,6 +354,8 @@ private fun PreviewPanel(palette: KeyboardPalette, haptics: Boolean, numberRow: 
             compact = true,
             haptics = haptics,
             numberRow = numberRow,
+            heightPercent = heightPercent,
+            recentEmoji = recent,
             suggestions = if (suggestions && word.isNotEmpty()) Suggestions.suggest(word) else emptyList(),
             onSuggestion = { s ->
                 text = text.dropLast(word.length) + s + " "
@@ -353,11 +374,75 @@ private fun PreviewPanel(palette: KeyboardPalette, haptics: Boolean, numberRow: 
                     }
                     KeyAction.Backspace -> text = text.dropLast(1)
                     KeyAction.Enter -> text = ""
+                    is KeyAction.Emoji -> {
+                        text += action.text
+                        recent = com.centikeys.keyboard.EmojiData.addRecent(recent, action.text)
+                    }
                     KeyAction.Shift -> kb = kb.onShift(SystemClock.uptimeMillis())
                     is KeyAction.Layer -> kb = kb.toLayer(action.target)
                 }
             },
         )
+    }
+}
+
+// ---- Height ------------------------------------------------------------------------------------
+
+@Composable
+private fun HeightCard(value: Int, onChange: (Int) -> Unit, onDone: () -> Unit) {
+    val colors = NmTheme.colors
+    val min = KeyboardSettings.MIN_HEIGHT
+    val max = KeyboardSettings.MAX_HEIGHT
+    SettingsCard {
+        Row(
+            Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Key height", style = NmTheme.type.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
+            Text(
+                when {
+                    value < 90 -> "Short · $value%"
+                    value > 110 -> "Tall · $value%"
+                    else -> "Normal · $value%"
+                },
+                style = NmTheme.type.dotCaption,
+                color = colors.textSecondary,
+            )
+        }
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { onChange(((it / 5f).roundToInt() * 5).coerceIn(min, max)) },
+            onValueChangeFinished = onDone,
+            valueRange = min.toFloat()..max.toFloat(),
+            steps = (max - min) / 5 - 1,
+            colors = SliderDefaults.colors(
+                thumbColor = colors.accent,
+                activeTrackColor = colors.accent,
+                inactiveTrackColor = colors.surfaceHigh,
+                activeTickColor = colors.onAccent.copy(alpha = 0.5f),
+                inactiveTickColor = colors.textTertiary.copy(alpha = 0.5f),
+            ),
+            modifier = Modifier.padding(horizontal = Spacing.l),
+        )
+        Row(Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.s)) {
+            Text("Shorter", style = NmTheme.type.caption, color = colors.textTertiary, modifier = Modifier.weight(1f))
+            if (value != KeyboardSettings.DEFAULT_HEIGHT) {
+                Text(
+                    "Reset",
+                    style = NmTheme.type.label,
+                    color = colors.accent,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable {
+                            onChange(KeyboardSettings.DEFAULT_HEIGHT)
+                            onDone()
+                        }
+                        .padding(horizontal = Spacing.s),
+                )
+                Spacer(Modifier.weight(1f))
+            }
+            Text("Taller", style = NmTheme.type.caption, color = colors.textTertiary)
+        }
     }
 }
 

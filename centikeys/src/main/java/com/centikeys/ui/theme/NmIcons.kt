@@ -482,4 +482,13 @@ object NmIcons {
             stroke { moveTo(8.5f, 14.2f); lineTo(15.5f, 14.2f) }
         }
     }
+
+    /** Emoji key: a simple smiling face. */
+    val Smile by lazy {
+        icon("Smile") {
+            stroke { circle(12f, 12f, 8.4f) }
+            stroke { moveTo(8.4f, 13.8f); curveTo(9.4f, 15.6f, 10.6f, 16.3f, 12f, 16.3f); curveTo(13.4f, 16.3f, 14.6f, 15.6f, 15.6f, 13.8f) }
+            stroke(2.2f) { moveTo(9.3f, 9.6f); lineTo(9.31f, 9.6f); moveTo(14.7f, 9.6f); lineTo(14.71f, 9.6f) }
+        }
+    }
 }

@@ -13,6 +13,10 @@ period, and an enter key that follows the field (search, send, go, next, done). 
 completion is turned off in password and incognito fields. The microphone hands over to an installed
 voice-typing keyboard. Tapping the logo opens the app.
 
+The emoji key opens an emoji panel with categories (smileys, people, animals & nature, food, activities,
+travel, objects, symbols, flags) and recently used emoji; emoji the phone can't draw are hidden.
+Key height is adjustable in the app (75–130%), and keys default to a near-square shape.
+
 ## Themes
 Dark, Red (glowing borders), Light, Nothing (pure black, dotted, red accent) and Custom (background,
 key, key text, accent and border colours with an HSV colour picker and hex entry). The app shows

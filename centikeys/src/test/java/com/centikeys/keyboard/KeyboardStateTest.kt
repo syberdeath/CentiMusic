@@ -45,10 +45,18 @@ class KeyboardStateTest {
         assertEquals(5, KeyboardLayouts.rows(KeyboardState(), numberRow = true).size)
         val upper = KeyboardLayouts.rows(KeyboardState(shift = ShiftState.ONCE), numberRow = false)
         assertEquals("QWERTYUIOP", upper[0].joinToString("") { it.label })
-        // Every layer ends with the same bottom row shape: switch, comma, space, period, enter.
-        KeyboardLayer.entries.forEach { layer ->
+        // Every key layer ends with the same bottom row: switch, emoji, comma, space, period, enter.
+        listOf(KeyboardLayer.LETTERS, KeyboardLayer.SYMBOLS, KeyboardLayer.MORE_SYMBOLS).forEach { layer ->
             val bottom = KeyboardLayouts.rows(KeyboardState(layer = layer), false).last()
-            assertEquals(listOf(KeyKind.FUNCTION, KeyKind.CHARACTER, KeyKind.SPACE, KeyKind.CHARACTER, KeyKind.ACCENT), bottom.map { it.kind })
+            assertEquals(
+                listOf(KeyKind.FUNCTION, KeyKind.FUNCTION, KeyKind.CHARACTER, KeyKind.SPACE, KeyKind.CHARACTER, KeyKind.ACCENT),
+                bottom.map { it.kind },
+            )
+            assertEquals(KeyAction.Layer(KeyboardLayer.EMOJI), bottom[1].action)
+            assertEquals(10f, bottom.sumOf { it.weight.toDouble() }.toFloat())
         }
+        assertTrue(KeyboardLayouts.rows(KeyboardState(layer = KeyboardLayer.EMOJI), false).isEmpty())
+        assertEquals(4, KeyboardLayouts.letterRowCount(false))
+        assertEquals(5, KeyboardLayouts.letterRowCount(true))
     }
 }

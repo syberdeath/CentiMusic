@@ -72,6 +72,9 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
     fun setNumberRow(v: Boolean) {
         viewModelScope.launch { repo.setNumberRow(v) }
     }
+    fun setHeightPercent(v: Int) {
+        viewModelScope.launch { repo.setHeightPercent(v) }
+    }
     fun setSuggestions(v: Boolean) {
         viewModelScope.launch { repo.setSuggestions(v) }
     }

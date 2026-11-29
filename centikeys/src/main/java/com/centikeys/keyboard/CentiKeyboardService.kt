@@ -103,6 +103,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     onLogo = ::openSettings,
                     enterKind = enterKind,
                     haptics = settings.haptics,
+                    heightPercent = settings.heightPercent,
+                    recentEmoji = settings.recentEmoji,
                     modifier = Modifier.navigationBarsPadding(),
                 )
             }
@@ -172,6 +174,11 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     sendKeyChar('\n')
                 }
                 refresh(autoCaps = true)
+            }
+            is KeyAction.Emoji -> {
+                ic.commitText(action.text, 1)
+                lifecycleScope.launch { preferences.addRecentEmoji(action.text) }
+                updateSuggestions()
             }
             KeyAction.Shift -> keyboardState = keyboardState.onShift(SystemClock.uptimeMillis())
             is KeyAction.Layer -> {

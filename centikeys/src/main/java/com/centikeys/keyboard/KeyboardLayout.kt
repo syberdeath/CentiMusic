@@ -8,6 +8,8 @@ sealed interface KeyAction {
     data object Space : KeyAction
     data object Enter : KeyAction
     data class Layer(val target: KeyboardLayer) : KeyAction
+    /** An emoji picked from the emoji panel (remembered as recent). */
+    data class Emoji(val text: String) : KeyAction
 }
 
 enum class KeyKind {
@@ -34,7 +36,7 @@ data class KeySpec(
     }
 }
 
-enum class KeyboardLayer { LETTERS, SYMBOLS, MORE_SYMBOLS }
+enum class KeyboardLayer { LETTERS, SYMBOLS, MORE_SYMBOLS, EMOJI }
 
 enum class ShiftState { OFF, ONCE, LOCKED }
 
@@ -84,17 +86,22 @@ object KeyboardLayouts {
 
     private val backspace = KeySpec("⌫", KeyAction.Backspace, 1.5f, KeyKind.FUNCTION)
     private val enter = KeySpec("⏎", KeyAction.Enter, 1.5f, KeyKind.ACCENT)
-    private val space = KeySpec(" ", KeyAction.Space, 4.5f, KeyKind.SPACE)
+    private val space = KeySpec(" ", KeyAction.Space, 4f, KeyKind.SPACE)
+    private val emoji = KeySpec("☺", KeyAction.Layer(KeyboardLayer.EMOJI), 1f, KeyKind.FUNCTION)
 
     private fun bottomRow(switchLabel: String, switchTo: KeyboardLayer) = listOf(
         KeySpec(switchLabel, KeyAction.Layer(switchTo), 1.5f, KeyKind.FUNCTION),
+        emoji,
         KeySpec.char(","),
         space,
         KeySpec.char("."),
         enter,
     )
 
-    /** Rows for [state]; [numberRow] adds 1–0 above the letters. */
+    /** Number of key rows the letters layer shows; the emoji panel takes the same height. */
+    fun letterRowCount(numberRow: Boolean): Int = if (numberRow) 5 else 4
+
+    /** Rows for [state]; [numberRow] adds 1–0 above the letters. The emoji layer has no key rows. */
     fun rows(state: KeyboardState, numberRow: Boolean): List<List<KeySpec>> {
         val upper = state.upperCase
         return when (state.layer) {
@@ -119,6 +126,7 @@ object KeyboardLayouts {
                     "%©®™✓[]".map { KeySpec.char(it.toString()) } + backspace,
                 bottomRow("ABC", KeyboardLayer.LETTERS),
             )
+            KeyboardLayer.EMOJI -> emptyList()
         }
     }
 }
