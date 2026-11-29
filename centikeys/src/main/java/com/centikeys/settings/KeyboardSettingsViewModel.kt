@@ -72,6 +72,18 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
     fun setNumberRow(v: Boolean) {
         viewModelScope.launch { repo.setNumberRow(v) }
     }
+    fun setGlyphLight(v: Boolean) {
+        viewModelScope.launch { repo.setGlyphLight(v) }
+    }
+    fun setBackgroundImage(v: Boolean) {
+        viewModelScope.launch { repo.setBackgroundImage(v) }
+    }
+    fun setBackgroundDim(v: Int) {
+        viewModelScope.launch { repo.setBackgroundDim(v) }
+    }
+    fun setBackgroundBlur(v: Boolean) {
+        viewModelScope.launch { repo.setBackgroundBlur(v) }
+    }
     fun setBottomSpace(v: Int) {
         viewModelScope.launch { repo.setBottomSpace(v) }
     }

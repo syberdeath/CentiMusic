@@ -23,6 +23,14 @@ settings, themes, more and hide keyboard. While a word is being typed it turns i
 - **More**: voice typing (hands over to an installed voice keyboard), switch keyboard, hide keyboard,
   settings, and switches for number row, key popup, vibration and suggestions.
 
+- **Space bar cursor**: slide along the space bar to move the cursor.
+- **Swipe to delete words**: swipe left from backspace; each step further left adds a word.
+- **Text editing** (in More): arrows, Home/End, Select mode, select all, copy, cut, paste, undo,
+  redo and delete.
+- **Glyph light**: a row of dots along the top ripples out from each key press.
+- **Background photo**: any photo behind the keys, dimmed and optionally frosted; copied into the
+  app's private storage.
+
 Key height is adjustable in the app (75–130%).
 
 ## Themes

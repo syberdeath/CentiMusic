@@ -55,6 +55,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     private var keyboardState by mutableStateOf(KeyboardState())
     private var suggestions by mutableStateOf<List<String>>(emptyList())
     private var enterKind by mutableStateOf(EnterKind.RETURN)
+    /** Text editing panel's Select mode: arrows extend the selection. */
+    private var selecting by mutableStateOf(false)
     /** Off in password and other sensitive fields: no completions, nothing read back. */
     private var privateField = false
     /** Last settings seen, so a new input view draws in the right theme from its first frame. */
@@ -99,6 +101,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
             setContent {
                 val settings by preferences.settings.collectAsState(initial = lastSettings)
+                val photo = rememberKeyboardBackground(settings)
                 NothingKeyboard(
                     palette = settings.palette,
                     state = keyboardState,
@@ -118,6 +121,10 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     customPalette = settings.custom,
                     fillNavigationBar = true,
                     bottomSpace = settings.bottomSpace,
+                    backgroundImage = photo,
+                    backgroundDim = settings.backgroundDim / 100f,
+                    glyphLight = settings.glyphLight,
+                    selecting = selecting,
                 )
             }
         }
@@ -133,6 +140,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             // Incognito tabs and similar ask keyboards not to look at what is typed.
             (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0
         enterKind = enterKindFor(info)
+        selecting = false
         if (!restarting) {
             val numeric = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME
             keyboardState = KeyboardState(layer = if (numeric) KeyboardLayer.SYMBOLS else KeyboardLayer.LETTERS)
@@ -187,6 +195,18 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                 }
                 refresh(autoCaps = true)
             }
+            is KeyAction.MoveCursor -> {
+                val code = if (action.delta < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+                repeat(kotlin.math.abs(action.delta)) { sendDownUpKeyEvents(code) }
+                updateSuggestions()
+            }
+            is KeyAction.DeleteWords -> {
+                val before = ic.getTextBeforeCursor(MAX_DELETE, 0) ?: ""
+                val length = TextOps.deleteWordsLength(before, action.count)
+                if (length > 0) ic.deleteSurroundingText(length, 0)
+                refresh(autoCaps = true)
+            }
+            is KeyAction.Edit -> edit(action.command)
             is KeyAction.Emoji -> {
                 ic.commitText(action.text, 1)
                 lifecycleScope.launch { preferences.addRecentEmoji(action.text) }
@@ -195,6 +215,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             KeyAction.Shift -> keyboardState = keyboardState.onShift(SystemClock.uptimeMillis())
             is KeyAction.Layer -> {
                 if (action.target == KeyboardLayer.CLIPBOARD) rememberCurrentClip()
+                if (action.target != KeyboardLayer.EDIT) selecting = false
                 keyboardState = keyboardState.toLayer(action.target)
                 if (action.target == KeyboardLayer.LETTERS) refresh(autoCaps = true)
             }
@@ -278,9 +299,39 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     KeyboardOption.KEY_POPUP -> preferences.setKeyPopup(!settings.keyPopup)
                     KeyboardOption.HAPTICS -> preferences.setHaptics(!settings.haptics)
                     KeyboardOption.SUGGESTIONS -> preferences.setSuggestions(!settings.suggestions)
+                    KeyboardOption.GLYPH -> preferences.setGlyphLight(!settings.glyphLight)
                 }
             }
         }
+    }
+
+    private fun edit(command: EditCommand) {
+        val ic = currentInputConnection ?: return
+        val shift = if (selecting) KeyEvent.META_SHIFT_ON else 0
+        when (command) {
+            EditCommand.LEFT -> sendKey(KeyEvent.KEYCODE_DPAD_LEFT, shift)
+            EditCommand.RIGHT -> sendKey(KeyEvent.KEYCODE_DPAD_RIGHT, shift)
+            EditCommand.UP -> sendKey(KeyEvent.KEYCODE_DPAD_UP, shift)
+            EditCommand.DOWN -> sendKey(KeyEvent.KEYCODE_DPAD_DOWN, shift)
+            EditCommand.HOME -> sendKey(KeyEvent.KEYCODE_MOVE_HOME, shift)
+            EditCommand.END -> sendKey(KeyEvent.KEYCODE_MOVE_END, shift)
+            EditCommand.SELECT -> selecting = !selecting
+            EditCommand.SELECT_ALL -> ic.performContextMenuAction(android.R.id.selectAll)
+            EditCommand.COPY -> ic.performContextMenuAction(android.R.id.copy)
+            EditCommand.CUT -> ic.performContextMenuAction(android.R.id.cut)
+            EditCommand.PASTE -> ic.performContextMenuAction(android.R.id.paste)
+            EditCommand.UNDO -> sendKey(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON)
+            EditCommand.REDO -> sendKey(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON)
+            EditCommand.FORWARD_DELETE -> sendKey(KeyEvent.KEYCODE_FORWARD_DEL, 0)
+        }
+        updateSuggestions()
+    }
+
+    private fun sendKey(code: Int, meta: Int) {
+        val ic = currentInputConnection ?: return
+        val now = SystemClock.uptimeMillis()
+        ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0, meta))
+        ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0, meta))
     }
 
     /** Adds the current clipboard text to the history (the keyboard in use may read the clipboard). */
@@ -320,6 +371,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     companion object {
         private const val MAX_WORD = 48
         private const val MAX_CLIPS = 20
+        private const val MAX_DELETE = 400
         private val PASSWORD_VARIATIONS = setOf(
             InputType.TYPE_TEXT_VARIATION_PASSWORD,
             InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,

@@ -78,6 +78,15 @@ import com.centikeys.keyboard.ui.keyboardBackdrop
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.centikeys.keyboard.KeyboardPreferencesRepository
+import com.centikeys.keyboard.KeyboardBackground
+import com.centikeys.keyboard.TextOps
+import com.centikeys.keyboard.rememberKeyboardBackground
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.launch
 import com.centikeys.keyboard.KeyboardSettings
 import com.centikeys.keyboard.KeyboardOption
 import com.centikeys.keyboard.ToolbarAction
@@ -106,6 +115,22 @@ fun KeyboardSettingsScreen() {
     val colors = NmTheme.colors
     val status = rememberKeyboardStatus()
     var editing by remember { mutableStateOf<ColorSlot?>(null) }
+    val photo = rememberKeyboardBackground(state.saved)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var dimDraft by remember { mutableStateOf<Int?>(null) }
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                if (KeyboardBackground.save(context.applicationContext, uri)) {
+                    vm.setBackgroundImage(true)
+                    message("Background photo set")
+                } else {
+                    message("Couldn't open that photo")
+                }
+            }
+        }
+    }
     // Follows the slider while dragging; saved when the finger lifts.
     var heightDraft by remember { mutableStateOf<Int?>(null) }
     val height = heightDraft ?: state.saved.heightPercent
@@ -155,6 +180,9 @@ fun KeyboardSettingsScreen() {
                     keyPopup = state.saved.keyPopup,
                     theme = state.selected,
                     custom = state.custom,
+                    photo = photo,
+                    photoDim = (dimDraft ?: state.saved.backgroundDim) / 100f,
+                    glyphLight = state.saved.glyphLight,
                     onToolbar = { action ->
                         when (action) {
                             is ToolbarAction.Theme -> vm.select(action.theme)
@@ -163,6 +191,7 @@ fun KeyboardSettingsScreen() {
                                 KeyboardOption.KEY_POPUP -> vm.setKeyPopup(!state.saved.keyPopup)
                                 KeyboardOption.HAPTICS -> vm.setHaptics(!state.saved.haptics)
                                 KeyboardOption.SUGGESTIONS -> vm.setSuggestions(!state.saved.suggestions)
+                                KeyboardOption.GLYPH -> vm.setGlyphLight(!state.saved.glyphLight)
                             }
                             ToolbarAction.OpenSettings -> message("You're already in settings")
                             else -> message("That works in the real keyboard")
@@ -188,6 +217,26 @@ fun KeyboardSettingsScreen() {
                 )
             }
             item {
+                GroupLabel("Background photo")
+                PhotoCard(
+                    photo = photo,
+                    enabled = state.saved.backgroundImage,
+                    dim = dimDraft ?: state.saved.backgroundDim,
+                    blur = state.saved.backgroundBlur,
+                    onPick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    onRemove = {
+                        vm.setBackgroundImage(false)
+                        scope.launch { KeyboardBackground.delete(context.applicationContext) }
+                    },
+                    onDim = { dimDraft = it },
+                    onDimDone = {
+                        dimDraft?.let(vm::setBackgroundDim)
+                        dimDraft = null
+                    },
+                    onBlur = vm::setBackgroundBlur,
+                )
+            }
+            item {
                 GroupLabel("Themes")
                 ThemeGrid(state, onSelect = vm::select)
             }
@@ -205,6 +254,8 @@ fun KeyboardSettingsScreen() {
                     ToggleRow(NmIcons.Keyboard, "Number row", "Show 1–0 above the letters", state.saved.numberRow, vm::setNumberRow)
                     SettingsDivider()
                     ToggleRow(NmIcons.Note, "Word suggestions", "Never shown in password fields", state.saved.suggestions, vm::setSuggestions)
+                    SettingsDivider()
+                    ToggleRow(NmIcons.Pulse, "Glyph light", "Dots along the top light up as you type", state.saved.glyphLight, vm::setGlyphLight)
                 }
             }
             item {
@@ -370,6 +421,9 @@ private fun PreviewPanel(
     keyPopup: Boolean,
     theme: KeyboardThemeId,
     custom: KeyboardPalette,
+    photo: ImageBitmap?,
+    photoDim: Float,
+    glyphLight: Boolean,
     onToolbar: (ToolbarAction) -> Unit,
 ) {
     val kbColors = remember(palette) { KeyboardColors.from(palette) }
@@ -429,6 +483,9 @@ private fun PreviewPanel(
                 kb = kb.afterCharacter()
             },
             onToolbar = onToolbar,
+            backgroundImage = photo,
+            backgroundDim = photoDim,
+            glyphLight = glyphLight,
             suggestionsOn = suggestions,
             theme = theme,
             customPalette = custom,
@@ -443,6 +500,8 @@ private fun PreviewPanel(
                         if (kb.layer != KeyboardLayer.LETTERS) kb = kb.toLayer(KeyboardLayer.LETTERS)
                     }
                     KeyAction.Backspace -> text = text.dropLast(1)
+                    is KeyAction.DeleteWords -> text = text.dropLast(TextOps.deleteWordsLength(text, action.count))
+                    is KeyAction.MoveCursor, is KeyAction.Edit -> Unit
                     KeyAction.Enter -> text = ""
                     is KeyAction.Emoji -> {
                         text += action.text
@@ -453,6 +512,86 @@ private fun PreviewPanel(
                 }
             },
         )
+    }
+}
+
+// ---- Background photo --------------------------------------------------------------------------
+
+@Composable
+private fun PhotoCard(
+    photo: ImageBitmap?,
+    enabled: Boolean,
+    dim: Int,
+    blur: Boolean,
+    onPick: () -> Unit,
+    onRemove: () -> Unit,
+    onDim: (Int) -> Unit,
+    onDimDone: () -> Unit,
+    onBlur: (Boolean) -> Unit,
+) {
+    val colors = NmTheme.colors
+    SettingsCard {
+        Row(
+            Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .size(width = 64.dp, height = 44.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colors.surfaceHigh),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (enabled && photo != null) {
+                    androidx.compose.foundation.Image(
+                        photo,
+                        contentDescription = "Background photo",
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(NmIcons.Import, null, tint = colors.textTertiary, modifier = Modifier.size(20.dp))
+                }
+            }
+            Spacer(Modifier.width(Spacing.l))
+            Column(Modifier.weight(1f)) {
+                Text(if (enabled) "Photo set" else "No photo", style = NmTheme.type.title, color = colors.textPrimary)
+                Text("Shows behind the keys, on any theme", style = NmTheme.type.caption, color = colors.textSecondary)
+            }
+        }
+        Row(
+            Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            PillButton(if (enabled) "Change" else "Choose photo", onPick, icon = NmIcons.Import)
+            if (enabled) PillButton("Remove", onRemove, icon = NmIcons.Trash)
+        }
+        if (enabled) {
+            SettingsDivider()
+            Row(
+                Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.m),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Dim", style = NmTheme.type.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                Text("$dim%", style = NmTheme.type.dotCaption, color = colors.textSecondary)
+            }
+            Slider(
+                value = dim.toFloat(),
+                onValueChange = { onDim(((it / 5f).roundToInt() * 5).coerceIn(0, 90)) },
+                onValueChangeFinished = onDimDone,
+                valueRange = 0f..90f,
+                steps = 17,
+                colors = SliderDefaults.colors(
+                    thumbColor = colors.accent,
+                    activeTrackColor = colors.accent,
+                    inactiveTrackColor = colors.surfaceHigh,
+                    activeTickColor = colors.onAccent.copy(alpha = 0.5f),
+                    inactiveTickColor = colors.textTertiary.copy(alpha = 0.5f),
+                ),
+                modifier = Modifier.padding(horizontal = Spacing.l),
+            )
+            ToggleRow(NmIcons.Waveform, "Blur", "Frosted glass look", blur, onBlur)
+        }
     }
 }
 

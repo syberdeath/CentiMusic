@@ -10,6 +10,12 @@ sealed interface KeyAction {
     data class Layer(val target: KeyboardLayer) : KeyAction
     /** An emoji picked from the emoji panel (remembered as recent). */
     data class Emoji(val text: String) : KeyAction
+    /** Sliding on the space bar: move the cursor by [delta] characters (negative = left). */
+    data class MoveCursor(val delta: Int) : KeyAction
+    /** Swiping left from backspace: delete [count] words before the cursor. */
+    data class DeleteWords(val count: Int) : KeyAction
+    /** A command from the text editing panel. */
+    data class Edit(val command: EditCommand) : KeyAction
 }
 
 enum class KeyKind {
@@ -41,10 +47,16 @@ data class KeySpec(
 enum class KeyboardLayer {
     LETTERS, SYMBOLS, MORE_SYMBOLS,
     /** Panels opened from the toolbar; they replace the key rows. */
-    EMOJI, CLIPBOARD, THEMES, MORE,
+    EMOJI, CLIPBOARD, THEMES, MORE, EDIT,
     ;
 
-    val isPanel: Boolean get() = this == EMOJI || this == CLIPBOARD || this == THEMES || this == MORE
+    val isPanel: Boolean get() = this != LETTERS && this != SYMBOLS && this != MORE_SYMBOLS
+}
+
+/** Text editing panel commands. Arrows and Home/End extend the selection while Select is on. */
+enum class EditCommand(val repeats: Boolean = false) {
+    LEFT(true), RIGHT(true), UP(true), DOWN(true), HOME, END,
+    SELECT, SELECT_ALL, COPY, CUT, PASTE, UNDO, REDO, FORWARD_DELETE(true),
 }
 
 /** Toolbar and panel actions that aren't typing. */
@@ -64,6 +76,7 @@ enum class KeyboardOption(val label: String) {
     KEY_POPUP("Key popup"),
     HAPTICS("Vibration"),
     SUGGESTIONS("Suggestions"),
+    GLYPH("Glyph light"),
 }
 
 enum class ShiftState { OFF, ONCE, LOCKED }
@@ -153,7 +166,7 @@ object KeyboardLayouts {
                     "%©®™✓[]".map { KeySpec.char(it.toString()) } + backspace,
                 bottomRow("ABC", KeyboardLayer.LETTERS),
             )
-            KeyboardLayer.EMOJI, KeyboardLayer.CLIPBOARD, KeyboardLayer.THEMES, KeyboardLayer.MORE -> emptyList()
+            KeyboardLayer.EMOJI, KeyboardLayer.CLIPBOARD, KeyboardLayer.THEMES, KeyboardLayer.MORE, KeyboardLayer.EDIT -> emptyList()
         }
     }
 }

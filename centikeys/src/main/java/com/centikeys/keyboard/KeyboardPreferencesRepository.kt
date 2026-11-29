@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.centikeys.keyboard.KeyboardPalette
@@ -36,6 +37,11 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val heightPercent = intPreferencesKey("height_percent")
         val keyPopup = booleanPreferencesKey("key_popup")
         val bottomSpace = intPreferencesKey("bottom_space")
+        val glyphLight = booleanPreferencesKey("glyph_light")
+        val backgroundImage = booleanPreferencesKey("background_image")
+        val backgroundVersion = longPreferencesKey("background_version")
+        val backgroundDim = intPreferencesKey("background_dim")
+        val backgroundBlur = booleanPreferencesKey("background_blur")
         val recentEmoji = stringPreferencesKey("recent_emoji")
     }
 
@@ -54,6 +60,11 @@ class KeyboardPreferencesRepository(private val context: Context) {
             numberRow = p[Keys.numberRow] ?: false,
             suggestions = p[Keys.suggestions] ?: true,
             keyPopup = p[Keys.keyPopup] ?: true,
+            glyphLight = p[Keys.glyphLight] ?: true,
+            backgroundImage = p[Keys.backgroundImage] ?: false,
+            backgroundVersion = p[Keys.backgroundVersion] ?: 0L,
+            backgroundDim = (p[Keys.backgroundDim] ?: 45).coerceIn(0, 90),
+            backgroundBlur = p[Keys.backgroundBlur] ?: true,
             bottomSpace = (p[Keys.bottomSpace] ?: KeyboardSettings.DEFAULT_BOTTOM_SPACE).coerceIn(0, KeyboardSettings.MAX_BOTTOM_SPACE),
             heightPercent = (p[Keys.heightPercent] ?: KeyboardSettings.DEFAULT_HEIGHT)
                 .coerceIn(KeyboardSettings.MIN_HEIGHT, KeyboardSettings.MAX_HEIGHT),
@@ -77,6 +88,16 @@ class KeyboardPreferencesRepository(private val context: Context) {
     suspend fun setBottomSpace(value: Int) = context.keyboardDataStore.edit {
         it[Keys.bottomSpace] = value.coerceIn(0, KeyboardSettings.MAX_BOTTOM_SPACE)
     }
+    suspend fun setGlyphLight(value: Boolean) = context.keyboardDataStore.edit { it[Keys.glyphLight] = value }
+
+    /** Turns the photo background on (after a new photo was saved) or off. */
+    suspend fun setBackgroundImage(enabled: Boolean) = context.keyboardDataStore.edit {
+        it[Keys.backgroundImage] = enabled
+        if (enabled) it[Keys.backgroundVersion] = System.currentTimeMillis()
+    }
+    suspend fun setBackgroundDim(value: Int) = context.keyboardDataStore.edit { it[Keys.backgroundDim] = value.coerceIn(0, 90) }
+    suspend fun setBackgroundBlur(value: Boolean) = context.keyboardDataStore.edit { it[Keys.backgroundBlur] = value }
+
     suspend fun setKeyPopup(value: Boolean) = context.keyboardDataStore.edit { it[Keys.keyPopup] = value }
     suspend fun setHeightPercent(value: Int) = context.keyboardDataStore.edit {
         it[Keys.heightPercent] = value.coerceIn(KeyboardSettings.MIN_HEIGHT, KeyboardSettings.MAX_HEIGHT)

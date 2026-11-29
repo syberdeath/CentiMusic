@@ -74,6 +74,15 @@ import com.centikeys.keyboard.KeyAction
 import com.centikeys.keyboard.KeyKind
 import com.centikeys.keyboard.KeySpec
 import com.centikeys.keyboard.KeyboardLayer
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import com.centikeys.keyboard.KeyboardOption
 import com.centikeys.keyboard.KeyboardThemeId
 import com.centikeys.keyboard.ToolbarAction
@@ -196,7 +205,14 @@ fun NothingKeyboard(
     fillNavigationBar: Boolean = false,
     /** Extra space under the bottom row, in dp. */
     bottomSpace: Int = 0,
+    /** Photo behind the keys, and how much the theme colour covers it (0..1). */
+    backgroundImage: ImageBitmap? = null,
+    backgroundDim: Float = 0.45f,
+    glyphLight: Boolean = true,
+    /** Text editing panel: arrows extend the selection. */
+    selecting: Boolean = false,
 ) {
+    val glyphState = remember { GlyphState() }
     val colors = remember(palette) { KeyboardColors.from(palette) }
     val metrics = rememberKeyboardMetrics(compact, heightPercent)
     val rows = remember(state.layer, state.upperCase, numberRow) { KeyboardLayouts.rows(state, numberRow) }
@@ -204,10 +220,11 @@ fun NothingKeyboard(
     Box(
         modifier
             .fillMaxWidth()
-            .keyboardBackdrop(colors)
+            .keyboardBackdrop(colors, backgroundImage, backgroundDim)
             .then(if (fillNavigationBar) Modifier.navigationBarsPadding() else Modifier),
         contentAlignment = Alignment.TopCenter,
     ) {
+      CompositionLocalProvider(LocalGlyphPulse provides if (glyphLight) glyphState::pulse else null) {
         Column(
             Modifier
                 .widthIn(max = metrics.maxWidth)
@@ -228,6 +245,7 @@ fun NothingKeyboard(
                     KeyboardLayer.EMOJI -> EmojiPanel(colors, metrics, recentEmoji, haptics, onKey, panelModifier)
                     KeyboardLayer.CLIPBOARD -> ClipboardPanel(colors, metrics, clipboard, haptics, onKey, onToolbar, panelModifier)
                     KeyboardLayer.THEMES -> ThemesPanel(colors, metrics, theme, customPalette, haptics, onKey, onToolbar, panelModifier)
+                    KeyboardLayer.EDIT -> EditPanel(colors, metrics, selecting, haptics, onKey, panelModifier)
                     KeyboardLayer.MORE -> MorePanel(
                         colors, metrics, haptics, onKey, onToolbar, panelModifier,
                         options = mapOf(
@@ -235,6 +253,7 @@ fun NothingKeyboard(
                             KeyboardOption.KEY_POPUP to keyPopup,
                             KeyboardOption.HAPTICS to haptics,
                             KeyboardOption.SUGGESTIONS to suggestionsOn,
+                            KeyboardOption.GLYPH to glyphLight,
                         ),
                     )
                     else -> Unit
@@ -257,13 +276,40 @@ fun NothingKeyboard(
                 }
             }
         }
+        if (glyphLight) {
+            // Sits in the gap above the toolbar, so it adds no height.
+            GlyphBar(
+                glyphState,
+                if (colors.dotted || colors.glow) colors.accent else colors.text,
+                colors.text,
+                Modifier
+                    .widthIn(max = metrics.maxWidth)
+                    .fillMaxWidth()
+                    .height(metrics.rowGap)
+                    .padding(horizontal = 12.dp),
+            )
+        }
+      }
     }
 }
 
 /** Background colour, soft light falling across it, and the dot lattice for dotted themes. */
-fun Modifier.keyboardBackdrop(colors: KeyboardColors): Modifier = this
+fun Modifier.keyboardBackdrop(colors: KeyboardColors, image: ImageBitmap? = null, dim: Float = 0.45f): Modifier = this
     .background(colors.background)
     .drawBehind {
+        if (image != null) {
+            // Cover-crop the photo, then lay the theme colour over it so keys stay readable.
+            val scale = maxOf(size.width / image.width, size.height / image.height)
+            val srcW = (size.width / scale).toInt().coerceIn(1, image.width)
+            val srcH = (size.height / scale).toInt().coerceIn(1, image.height)
+            drawImage(
+                image,
+                srcOffset = IntOffset((image.width - srcW) / 2, (image.height - srcH) / 2),
+                srcSize = IntSize(srcW, srcH),
+                dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+            )
+            drawRect(colors.background.copy(alpha = dim.coerceIn(0f, 1f)))
+        }
         val glowColor = if (colors.glow) colors.accent else if (colors.isLight) Color.White else colors.text
         val glowAlpha = when {
             colors.glow -> 0.10f
@@ -512,6 +558,10 @@ internal fun KeyBox(
     var pressed by remember { mutableStateOf(false) }
     // Held long enough to type the corner hint (a digit) instead of the letter.
     var longPressed by remember { mutableStateOf(false) }
+    // While swiping left from backspace: how many words will go.
+    var swipeWords by remember { mutableIntStateOf(0) }
+    var centerFraction by remember { mutableFloatStateOf(0.5f) }
+    val glyph = LocalGlyphPulse.current
     val scale by animateFloatAsState(
         if (pressed) 0.92f else 1f,
         spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessHigh),
@@ -566,13 +616,84 @@ internal fun KeyBox(
                 role = Role.Button
                 contentDescription = keyDescription(spec, shift)
             }
+            .onGloballyPositioned { coords ->
+                // Where this key sits across the keyboard (0..1), for the Glyph light.
+                val rootWidth = coords.findRootCoordinates().size.width
+                if (rootWidth > 0) centerFraction = (coords.positionInRoot().x + coords.size.width / 2f) / rootWidth
+            }
             .pointerInput(spec) {
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
+                    val down = awaitFirstDown(requireUnconsumed = false)
                     pressed = true
                     if (haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    glyph?.invoke(centerFraction)
                     var repeatJob: Job? = null
                     longPressed = false
+                    if (spec.action == KeyAction.Space || repeats) {
+                        // Space: slide to move the cursor. Backspace: hold to repeat, swipe left to
+                        // delete whole words (one more word for every further step left).
+                        val space = spec.action == KeyAction.Space
+                        val slop = viewConfiguration.touchSlop * 1.5f
+                        val step = if (space) 9.dp.toPx() else 32.dp.toPx()
+                        var repeated = false
+                        var sliding = false
+                        var lastX = down.position.x
+                        var words = 0
+                        if (repeats) {
+                            repeatJob = scope.launch {
+                                delay(420)
+                                repeated = true
+                                while (true) {
+                                    currentOnKey(KeyAction.Backspace)
+                                    delay(55)
+                                }
+                            }
+                        }
+                        var released = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                released = true
+                                break
+                            }
+                            val dx = change.position.x - down.position.x
+                            if (!sliding && !repeated && kotlin.math.abs(dx) > slop && (space || dx < 0)) {
+                                sliding = true
+                                repeatJob?.cancel()
+                                lastX = change.position.x
+                            }
+                            if (sliding) {
+                                change.consume()
+                                if (space) {
+                                    val steps = ((change.position.x - lastX) / step).toInt()
+                                    if (steps != 0) {
+                                        currentOnKey(KeyAction.MoveCursor(steps))
+                                        lastX += steps * step
+                                        if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                    }
+                                } else {
+                                    val n = 1 + ((-dx - slop) / step).toInt().coerceAtLeast(0)
+                                    if (n != words) {
+                                        words = n
+                                        swipeWords = n
+                                        if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                    }
+                                }
+                            }
+                        }
+                        repeatJob?.cancel()
+                        pressed = false
+                        swipeWords = 0
+                        if (released) {
+                            when {
+                                space && !sliding -> currentOnKey(KeyAction.Space)
+                                !space && sliding -> currentOnKey(KeyAction.DeleteWords(words))
+                                !space && !repeated -> currentOnKey(KeyAction.Backspace)
+                            }
+                        }
+                        return@awaitEachGesture
+                    }
                     val hint = spec.hint
                     if (hint != null) {
                         repeatJob = scope.launch {
@@ -581,20 +702,10 @@ internal fun KeyBox(
                             if (haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         }
                     }
-                    if (repeats) {
-                        currentOnKey(spec.action)
-                        repeatJob = scope.launch {
-                            delay(420)
-                            while (true) {
-                                currentOnKey(spec.action)
-                                delay(55)
-                            }
-                        }
-                    }
                     val up = waitForUpOrCancellation()
                     repeatJob?.cancel()
                     pressed = false
-                    if (up != null && !repeats) {
+                    if (up != null) {
                         currentOnKey(if (longPressed && hint != null) KeyAction.Text(hint) else spec.action)
                     }
                     longPressed = false
@@ -602,7 +713,16 @@ internal fun KeyBox(
             },
         contentAlignment = Alignment.Center,
     ) {
-        KeyContent(spec, shift, enterKind, content, colors, metrics)
+        if (swipeWords > 0) {
+            Text(
+                if (swipeWords == 1) "−1 word" else "−$swipeWords words",
+                style = TextStyle(fontFamily = SansFamily, fontSize = 12.sp),
+                color = colors.accent,
+                maxLines = 1,
+            )
+        } else {
+            KeyContent(spec, shift, enterKind, content, colors, metrics)
+        }
         if (spec.hint != null) {
             Text(
                 spec.hint,

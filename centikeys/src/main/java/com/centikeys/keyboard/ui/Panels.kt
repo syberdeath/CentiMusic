@@ -36,6 +36,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.centikeys.keyboard.KeyAction
+import com.centikeys.keyboard.EditCommand
+import android.view.HapticFeedbackConstants
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.centikeys.keyboard.KeyKind
 import com.centikeys.keyboard.KeySpec
 import com.centikeys.keyboard.KeyboardLayer
@@ -221,24 +243,26 @@ internal fun MorePanel(
     modifier: Modifier = Modifier,
     options: Map<KeyboardOption, Boolean>,
 ) {
-    data class Tile(val icon: ImageVector, val label: String, val on: Boolean?, val action: ToolbarAction)
+    data class Tile(val icon: ImageVector, val label: String, val on: Boolean?, val onClick: () -> Unit)
     val tiles = listOf(
-        Tile(NmIcons.Mic, "Voice typing", null, ToolbarAction.Voice),
-        Tile(NmIcons.Keyboard, "Switch keyboard", null, ToolbarAction.SwitchKeyboard),
-        Tile(NmIcons.ChevronDown, "Hide keyboard", null, ToolbarAction.Hide),
-        Tile(NmIcons.Gear, "Settings", null, ToolbarAction.OpenSettings),
+        Tile(NmIcons.Edit, "Text editing", null) { onKey(KeyAction.Layer(KeyboardLayer.EDIT)) },
+        Tile(NmIcons.Mic, "Voice typing", null) { onToolbar(ToolbarAction.Voice) },
+        Tile(NmIcons.Keyboard, "Switch keyboard", null) { onToolbar(ToolbarAction.SwitchKeyboard) },
+        Tile(NmIcons.ChevronDown, "Hide keyboard", null) { onToolbar(ToolbarAction.Hide) },
+        Tile(NmIcons.Gear, "Settings", null) { onToolbar(ToolbarAction.OpenSettings) },
     ) + KeyboardOption.entries.map { option ->
         val icon = when (option) {
             KeyboardOption.NUMBER_ROW -> NmIcons.Keyboard
             KeyboardOption.KEY_POPUP -> NmIcons.Plus
             KeyboardOption.HAPTICS -> NmIcons.Waveform
             KeyboardOption.SUGGESTIONS -> NmIcons.Note
+            KeyboardOption.GLYPH -> NmIcons.Pulse
         }
-        Tile(icon, option.label, options[option] == true, ToolbarAction.Toggle(option))
+        Tile(icon, option.label, options[option] == true) { onToolbar(ToolbarAction.Toggle(option)) }
     }
     Column(modifier.fillMaxWidth()) {
         LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
+            columns = GridCells.Fixed(5),
             modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -247,10 +271,10 @@ internal fun MorePanel(
                 val shape = RoundedCornerShape(metrics.corner)
                 val lit = tile.on == true
                 PressableBox(
-                    onClick = { onToolbar(tile.action) },
+                    onClick = tile.onClick,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(metrics.keyHeight * 1.45f)
+                        .height(metrics.keyHeight * 1.2f)
                         .clip(shape)
                         .background(colors.key, shape)
                         .border(1.dp, if (lit) colors.accent else colors.border.copy(alpha = 0.75f), shape),
@@ -265,9 +289,9 @@ internal fun MorePanel(
                             tile.icon,
                             contentDescription = null,
                             tint = if (lit) colors.accent else colors.text.copy(alpha = if (tile.on == false) 0.55f else 0.95f),
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(20.dp),
                         )
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(3.dp))
                         Text(
                             tile.label,
                             style = TextStyle(fontFamily = SansFamily, fontSize = 11.sp, textAlign = TextAlign.Center),
@@ -283,3 +307,127 @@ internal fun MorePanel(
         PanelBottomRow(colors, metrics, haptics, onKey)
     }
 }
+
+/**
+ * Text editing: arrows (hold to repeat), Home/End, Select (arrows then extend the selection),
+ * select all, copy, cut, paste, undo, redo and forward delete.
+ */
+@Composable
+internal fun EditPanel(
+    colors: KeyboardColors,
+    metrics: KeyboardMetrics,
+    selecting: Boolean,
+    haptics: Boolean,
+    onKey: (KeyAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val grid = listOf(
+        listOf(EditCommand.HOME, EditCommand.UP, EditCommand.END, EditCommand.SELECT_ALL, EditCommand.COPY),
+        listOf(EditCommand.LEFT, EditCommand.SELECT, EditCommand.RIGHT, EditCommand.CUT, EditCommand.PASTE),
+        listOf(EditCommand.UNDO, EditCommand.DOWN, EditCommand.REDO, EditCommand.FORWARD_DELETE, null),
+    )
+    Column(modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            grid.forEach { row ->
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEach { command ->
+                        if (command == null) {
+                            Spacer(Modifier.weight(1f))
+                        } else {
+                            EditButton(command, command == EditCommand.SELECT && selecting, colors, metrics, haptics, onKey, Modifier.weight(1f).fillMaxHeight())
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(metrics.rowGap))
+        PanelBottomRow(colors, metrics, haptics, onKey)
+    }
+}
+
+@Composable
+private fun EditButton(
+    command: EditCommand,
+    active: Boolean,
+    colors: KeyboardColors,
+    metrics: KeyboardMetrics,
+    haptics: Boolean,
+    onKey: (KeyAction) -> Unit,
+    modifier: Modifier,
+) {
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    val current by rememberUpdatedState(onKey)
+    var pressed by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(metrics.corner)
+    val arrow = command == EditCommand.LEFT || command == EditCommand.RIGHT || command == EditCommand.UP || command == EditCommand.DOWN
+    Box(
+        modifier
+            .clip(shape)
+            .background(if (active) colors.accent else if (arrow) colors.functionKey else colors.key, shape)
+            .border(1.dp, colors.border.copy(alpha = 0.5f), shape)
+            .background(if (pressed) colors.text.copy(alpha = 0.14f) else Color.Transparent, shape)
+            .semantics {
+                role = Role.Button
+                contentDescription = command.label
+            }
+            .pointerInput(command) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    if (haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    var job: Job? = null
+                    var repeated = false
+                    if (command.repeats) {
+                        job = scope.launch {
+                            delay(400)
+                            repeated = true
+                            while (true) {
+                                current(KeyAction.Edit(command))
+                                delay(60)
+                            }
+                        }
+                    }
+                    val up = waitForUpOrCancellation()
+                    job?.cancel()
+                    pressed = false
+                    if (up != null && !repeated) current(KeyAction.Edit(command))
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        val tint = if (active) colors.onAccent else colors.text
+        when (command) {
+            EditCommand.LEFT -> Icon(NmIcons.Back, null, tint = tint, modifier = Modifier.size(22.dp))
+            EditCommand.RIGHT -> Icon(NmIcons.ChevronRight, null, tint = tint, modifier = Modifier.size(22.dp))
+            EditCommand.DOWN -> Icon(NmIcons.ChevronDown, null, tint = tint, modifier = Modifier.size(22.dp))
+            EditCommand.UP -> Icon(NmIcons.ChevronDown, null, tint = tint, modifier = Modifier.size(22.dp).rotate(180f))
+            else -> Text(
+                command.label,
+                style = TextStyle(fontFamily = SansFamily, fontSize = 13.sp, textAlign = TextAlign.Center),
+                color = tint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+    }
+}
+
+private val EditCommand.label: String
+    get() = when (this) {
+        EditCommand.LEFT -> "Left"
+        EditCommand.RIGHT -> "Right"
+        EditCommand.UP -> "Up"
+        EditCommand.DOWN -> "Down"
+        EditCommand.HOME -> "Home"
+        EditCommand.END -> "End"
+        EditCommand.SELECT -> "Select"
+        EditCommand.SELECT_ALL -> "Select all"
+        EditCommand.COPY -> "Copy"
+        EditCommand.CUT -> "Cut"
+        EditCommand.PASTE -> "Paste"
+        EditCommand.UNDO -> "Undo"
+        EditCommand.REDO -> "Redo"
+        EditCommand.FORWARD_DELETE -> "Delete"
+    }

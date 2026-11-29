@@ -144,6 +144,15 @@ data class KeyboardSettings(
     val bottomSpace: Int = DEFAULT_BOTTOM_SPACE,
     /** Most recent first. */
     val recentEmoji: List<String> = emptyList(),
+    /** Dot-matrix light along the top that ripples from each key press. */
+    val glyphLight: Boolean = true,
+    /** A photo behind the keys (stored in the app's files; see KeyboardBackground). */
+    val backgroundImage: Boolean = false,
+    /** Changes whenever a new photo is chosen, so it's reloaded. */
+    val backgroundVersion: Long = 0L,
+    /** How much the theme's background colour covers the photo, in percent. */
+    val backgroundDim: Int = 45,
+    val backgroundBlur: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_HEIGHT = 100
