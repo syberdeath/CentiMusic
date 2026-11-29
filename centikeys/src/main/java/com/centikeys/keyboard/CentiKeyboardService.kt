@@ -126,6 +126,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     glyphLight = settings.glyphLight,
                     selecting = selecting,
                     toolbarText = settings.toolbarText,
+                    layout = settings.layout,
                 )
             }
         }

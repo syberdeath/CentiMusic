@@ -72,6 +72,9 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
     fun setNumberRow(v: Boolean) {
         viewModelScope.launch { repo.setNumberRow(v) }
     }
+    fun setLayout(v: com.centikeys.keyboard.LetterLayout) {
+        viewModelScope.launch { repo.setLayout(v) }
+    }
     fun setToolbarText(v: String) {
         viewModelScope.launch { repo.setToolbarText(v) }
     }

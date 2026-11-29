@@ -155,6 +155,7 @@ data class KeyboardSettings(
     val backgroundBlur: Boolean = true,
     /** The label at the left of the toolbar; any text the user likes (may be empty). */
     val toolbarText: String = DEFAULT_TOOLBAR_TEXT,
+    val layout: LetterLayout = LetterLayout.QWERTY,
 ) {
     companion object {
         const val DEFAULT_HEIGHT = 100

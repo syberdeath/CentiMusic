@@ -86,6 +86,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.launch
 import com.centikeys.keyboard.KeyboardSettings
+import com.centikeys.keyboard.LetterLayout
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import kotlin.math.roundToInt
@@ -207,6 +208,10 @@ fun KeyboardSettingsScreen() {
                     }
                 }
                 SettingsTab.TYPING -> {
+                    item {
+                        SectionTitle("Keyboard layout")
+                        LayoutCard(state.saved.layout, vm::setLayout)
+                    }
                     item {
                         SectionTitle("Typing")
                         SettingsCard {
@@ -447,6 +452,53 @@ private fun StepRow(number: Int, title: String, subtitle: String, done: Boolean,
             Text("DONE", style = NmTheme.type.dotCaption, color = colors.textTertiary)
         } else {
             Icon(NmIcons.ChevronRight, null, tint = colors.textTertiary, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+// ---- Layout ----------------------------------------------------------------------------------
+
+/** Letter layout choice; each row shows the layout's top row so they're easy to tell apart. */
+@Composable
+private fun LayoutCard(selected: LetterLayout, onSelect: (LetterLayout) -> Unit) {
+    val colors = NmTheme.colors
+    SettingsCard {
+        LetterLayout.entries.forEachIndexed { i, layout ->
+            if (i > 0) SettingsDivider()
+            val on = layout == selected
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.RadioButton) { onSelect(layout) }
+                    .semantics { this.selected = on }
+                    .padding(horizontal = Spacing.gutter, vertical = Spacing.m),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // A strip of mini keys spelling the top row.
+                Row(Modifier.width(132.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    layout.top.take(6).forEach { c ->
+                        Box(
+                            Modifier
+                                .size(20.dp)
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(if (on) colors.accent else colors.surfaceHigh),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                c.uppercase(),
+                                style = NmTheme.type.dotCaption.copy(fontSize = 11.sp),
+                                color = if (on) colors.onAccent else colors.textPrimary,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.width(Spacing.m))
+                Column(Modifier.weight(1f)) {
+                    Text(layout.label, style = NmTheme.type.title, color = colors.textPrimary)
+                    Text(layout.description, style = NmTheme.type.caption, color = colors.textSecondary)
+                }
+                if (on) Icon(NmIcons.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }

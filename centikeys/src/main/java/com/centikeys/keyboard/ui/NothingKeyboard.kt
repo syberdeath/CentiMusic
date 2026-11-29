@@ -75,6 +75,7 @@ import com.centikeys.keyboard.KeyKind
 import com.centikeys.keyboard.KeySpec
 import com.centikeys.keyboard.KeyboardLayer
 import com.centikeys.keyboard.KeyboardSettings
+import com.centikeys.keyboard.LetterLayout
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -214,11 +215,12 @@ fun NothingKeyboard(
     selecting: Boolean = false,
     /** The label at the left of the toolbar. */
     toolbarText: String = KeyboardSettings.DEFAULT_TOOLBAR_TEXT,
+    layout: LetterLayout = LetterLayout.QWERTY,
 ) {
     val glyphState = remember { GlyphState() }
     val colors = remember(palette) { KeyboardColors.from(palette) }
     val metrics = rememberKeyboardMetrics(compact, heightPercent)
-    val rows = remember(state.layer, state.upperCase, numberRow) { KeyboardLayouts.rows(state, numberRow) }
+    val rows = remember(state.layer, state.upperCase, numberRow, layout) { KeyboardLayouts.rows(state, numberRow, layout) }
 
     Box(
         modifier

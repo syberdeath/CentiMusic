@@ -44,6 +44,15 @@ data class KeySpec(
     }
 }
 
+/** Letter arrangements. Symbols, numbers and the bottom row are the same for all of them. */
+enum class LetterLayout(val label: String, val description: String, val top: String, val middle: String, val bottom: String) {
+    QWERTY("QWERTY", "Standard English", "qwertyuiop", "asdfghjkl", "zxcvbnm"),
+    QWERTZ("QWERTZ", "German, Central Europe", "qwertzuiop", "asdfghjkl", "yxcvbnm"),
+    AZERTY("AZERTY", "French, Belgian", "azertyuiop", "qsdfghjklm", "wxcvbn'"),
+    COLEMAK("Colemak", "Less finger travel", "qwfpgjluy'", "arstdhneio", "zxcvbkm"),
+    DVORAK("Dvorak", "Vowels on the home row", "',.pyfgcrl", "aoeuidhtns", "qjkxbmwvz"),
+}
+
 enum class KeyboardLayer {
     LETTERS, SYMBOLS, MORE_SYMBOLS,
     /** Panels opened from the toolbar; they replace the key rows. */
@@ -141,15 +150,18 @@ object KeyboardLayouts {
     fun letterRowCount(numberRow: Boolean): Int = if (numberRow) 5 else 4
 
     /** Rows for [state]; [numberRow] adds 1–0 above the letters. The emoji layer has no key rows. */
-    fun rows(state: KeyboardState, numberRow: Boolean): List<List<KeySpec>> {
+    fun rows(state: KeyboardState, numberRow: Boolean, layout: LetterLayout = LetterLayout.QWERTY): List<List<KeySpec>> {
         val upper = state.upperCase
         return when (state.layer) {
             KeyboardLayer.LETTERS -> buildList {
                 if (numberRow) add(numbers)
                 // Without a number row, the top row carries the digits as long-press hints.
-                add(letters("qwertyuiop", upper).mapIndexed { i, k -> if (numberRow) k else k.copy(hint = "1234567890"[i].toString()) })
-                add(listOf(KeySpec.gap(0.5f)) + letters("asdfghjkl", upper) + KeySpec.gap(0.5f))
-                add(listOf(KeySpec("⇧", KeyAction.Shift, 1.5f, KeyKind.FUNCTION)) + letters("zxcvbnm", upper) + backspace)
+                add(letters(layout.top, upper).mapIndexed { i, k -> if (numberRow || i > 9) k else k.copy(hint = "1234567890"[i].toString()) })
+                // A shorter middle row is centred with half-key gaps, like on a phone keyboard.
+                val inset = (layout.top.length - layout.middle.length) / 2f
+                val middle = letters(layout.middle, upper)
+                add(if (inset > 0f) listOf(KeySpec.gap(inset)) + middle + KeySpec.gap(inset) else middle)
+                add(listOf(KeySpec("⇧", KeyAction.Shift, 1.5f, KeyKind.FUNCTION)) + letters(layout.bottom, upper) + backspace)
                 add(bottomRow("?123", KeyboardLayer.SYMBOLS))
             }
             KeyboardLayer.SYMBOLS -> listOf(
