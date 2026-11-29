@@ -140,8 +140,8 @@ object KeyboardLayouts {
     private val enter = KeySpec("⏎", KeyAction.Enter, 1.5f, KeyKind.ACCENT)
     private val space = KeySpec(" ", KeyAction.Space, 5f, KeyKind.SPACE)
 
-    /** Emoji panel; hold it for a comma. */
-    private val emojiKey = KeySpec("☺", KeyAction.Layer(KeyboardLayer.EMOJI), 1f, KeyKind.FUNCTION, hint = ",")
+    /** Opens the emoji panel. */
+    private val emojiKey = KeySpec("☺", KeyAction.Layer(KeyboardLayer.EMOJI), 1f, KeyKind.FUNCTION)
 
     /** Letters put the emoji key where the comma is; the symbol layers keep the comma. */
     private fun bottomRow(switchLabel: String, switchTo: KeyboardLayer, emoji: Boolean = false) = listOf(
