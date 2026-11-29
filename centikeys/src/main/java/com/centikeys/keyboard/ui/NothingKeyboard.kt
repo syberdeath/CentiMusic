@@ -805,7 +805,11 @@ private fun KeyContent(spec: KeySpec, shift: ShiftState, enterKind: EnterKind, c
         }
         KeyAction.Backspace -> Icon(NmIcons.Backspace, null, tint = content, modifier = Modifier.size(iconSize * 1.05f))
         KeyAction.Enter -> Icon(enterIcon(enterKind), null, tint = content, modifier = Modifier.size(iconSize))
-        KeyAction.Space -> SpaceLabel(content, colors.accent, metrics)
+        KeyAction.Space -> if (spec.kind == KeyKind.SPACE) {
+            SpaceLabel(content, colors.accent, metrics)
+        } else {
+            Text(spec.label, style = labelStyle(15.sp, sans = true), color = content, maxLines = 1)
+        }
         is KeyAction.Layer -> if (action.target == KeyboardLayer.EMOJI) {
             Icon(NmIcons.Smile, null, tint = content, modifier = Modifier.size(iconSize))
         } else {

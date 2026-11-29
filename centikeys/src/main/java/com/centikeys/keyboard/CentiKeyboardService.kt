@@ -145,7 +145,13 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         selecting = false
         if (!restarting) {
             val numeric = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME
-            keyboardState = KeyboardState(layer = if (numeric) KeyboardLayer.SYMBOLS else KeyboardLayer.LETTERS)
+            keyboardState = KeyboardState(
+                layer = when {
+                    !numeric -> KeyboardLayer.LETTERS
+                    lastSettings.numberPad && cls != InputType.TYPE_CLASS_DATETIME -> KeyboardLayer.NUMPAD
+                    else -> KeyboardLayer.SYMBOLS
+                },
+            )
         }
         refresh(autoCaps = true)
     }
@@ -177,7 +183,10 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     ic.commitText(" ", 1)
                     lastSpaceMs = now
                 }
-                if (keyboardState.layer != KeyboardLayer.LETTERS) keyboardState = keyboardState.toLayer(KeyboardLayer.LETTERS)
+                // After a space, symbols go back to letters; the number pad stays.
+                if (keyboardState.layer == KeyboardLayer.SYMBOLS || keyboardState.layer == KeyboardLayer.MORE_SYMBOLS) {
+                    keyboardState = keyboardState.toLayer(KeyboardLayer.LETTERS)
+                }
                 refresh(autoCaps = true)
             }
             KeyAction.Backspace -> {

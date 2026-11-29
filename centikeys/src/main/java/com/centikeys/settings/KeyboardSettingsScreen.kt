@@ -220,6 +220,8 @@ fun KeyboardSettingsScreen() {
                             ToggleRow(NmIcons.Waveform, "Vibrate on keypress", null, state.saved.haptics, vm::setHaptics)
                             SettingsDivider()
                             ToggleRow(NmIcons.Keyboard, "Number row", "Show 1–0 above the letters", state.saved.numberRow, vm::setNumberRow)
+                    SettingsDivider()
+                    ToggleRow(NmIcons.Keyboard, "Number pad for numbers", "Phone-style pad in number and phone fields", state.saved.numberPad, vm::setNumberPad)
                             SettingsDivider()
                             ToggleRow(NmIcons.Note, "Word suggestions", "Never shown in password fields", state.saved.suggestions, vm::setSuggestions)
                             SettingsDivider()

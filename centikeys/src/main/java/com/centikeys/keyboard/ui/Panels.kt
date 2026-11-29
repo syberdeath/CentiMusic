@@ -246,10 +246,10 @@ internal fun MorePanel(
     data class Tile(val icon: ImageVector, val label: String, val on: Boolean?, val onClick: () -> Unit)
     val tiles = listOf(
         Tile(NmIcons.Edit, "Text editing", null) { onKey(KeyAction.Layer(KeyboardLayer.EDIT)) },
+        Tile(NmIcons.Keyboard, "Number pad", null) { onKey(KeyAction.Layer(KeyboardLayer.NUMPAD)) },
         Tile(NmIcons.Mic, "Voice typing", null) { onToolbar(ToolbarAction.Voice) },
         Tile(NmIcons.Keyboard, "Switch keyboard", null) { onToolbar(ToolbarAction.SwitchKeyboard) },
         Tile(NmIcons.ChevronDown, "Hide keyboard", null) { onToolbar(ToolbarAction.Hide) },
-        Tile(NmIcons.Gear, "Settings", null) { onToolbar(ToolbarAction.OpenSettings) },
     ) + KeyboardOption.entries.map { option ->
         val icon = when (option) {
             KeyboardOption.NUMBER_ROW -> NmIcons.Keyboard

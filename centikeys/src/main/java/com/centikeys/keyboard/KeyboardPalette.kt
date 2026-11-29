@@ -156,6 +156,8 @@ data class KeyboardSettings(
     /** The label at the left of the toolbar; any text the user likes (may be empty). */
     val toolbarText: String = DEFAULT_TOOLBAR_TEXT,
     val layout: LetterLayout = LetterLayout.QWERTY,
+    /** Number and phone fields open the number pad instead of the symbols layer. */
+    val numberPad: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_HEIGHT = 100

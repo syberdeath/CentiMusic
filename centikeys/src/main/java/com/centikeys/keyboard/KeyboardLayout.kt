@@ -55,11 +55,13 @@ enum class LetterLayout(val label: String, val description: String, val top: Str
 
 enum class KeyboardLayer {
     LETTERS, SYMBOLS, MORE_SYMBOLS,
+    /** Phone-style number pad: number fields, or "…" → Number pad. */
+    NUMPAD,
     /** Panels opened from the toolbar; they replace the key rows. */
     EMOJI, CLIPBOARD, THEMES, MORE, EDIT,
     ;
 
-    val isPanel: Boolean get() = this != LETTERS && this != SYMBOLS && this != MORE_SYMBOLS
+    val isPanel: Boolean get() = this != LETTERS && this != SYMBOLS && this != MORE_SYMBOLS && this != NUMPAD
 }
 
 /** Text editing panel commands. Arrows and Home/End extend the selection while Select is on. */
@@ -146,6 +148,21 @@ object KeyboardLayouts {
         enter,
     )
 
+    private fun digit(d: Char) = KeySpec.char(d.toString())
+
+    /** 1–9 in a phone grid, a column of − / space / ⌫, and ABC · 0 · . · enter along the bottom. */
+    private val numpad: List<List<KeySpec>> = listOf(
+        "123".map(::digit) + KeySpec("-", KeyAction.Text("-"), 1f, KeyKind.FUNCTION, hint = "+"),
+        "456".map(::digit) + KeySpec("space", KeyAction.Space, 1f, KeyKind.FUNCTION),
+        "789".map(::digit) + KeySpec("⌫", KeyAction.Backspace, 1f, KeyKind.FUNCTION),
+        listOf(
+            KeySpec("ABC", KeyAction.Layer(KeyboardLayer.LETTERS), 1f, KeyKind.FUNCTION),
+            digit('0'),
+            KeySpec(".", KeyAction.Text("."), 1f, KeyKind.CHARACTER, hint = ","),
+            KeySpec("⏎", KeyAction.Enter, 1f, KeyKind.ACCENT),
+        ),
+    )
+
     /** Number of key rows the letters layer shows; the emoji panel takes the same height. */
     fun letterRowCount(numberRow: Boolean): Int = if (numberRow) 5 else 4
 
@@ -178,6 +195,7 @@ object KeyboardLayouts {
                     "%©®™✓[]".map { KeySpec.char(it.toString()) } + backspace,
                 bottomRow("ABC", KeyboardLayer.LETTERS),
             )
+            KeyboardLayer.NUMPAD -> numpad
             KeyboardLayer.EMOJI, KeyboardLayer.CLIPBOARD, KeyboardLayer.THEMES, KeyboardLayer.MORE, KeyboardLayer.EDIT -> emptyList()
         }
     }
