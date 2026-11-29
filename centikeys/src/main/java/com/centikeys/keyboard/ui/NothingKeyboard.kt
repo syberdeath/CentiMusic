@@ -303,7 +303,7 @@ private fun Toolbar(
     ) {
         PressableBox(
             onClick = { onToolbar(ToolbarAction.OpenSettings) },
-            modifier = Modifier.weight(2.2f).fillMaxHeight(),
+            modifier = Modifier.weight(1.9f).fillMaxHeight(),
             label = "CentiKeys",
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -335,6 +335,15 @@ private fun Toolbar(
                 tint = if (layer == KeyboardLayer.MORE) colors.accent else colors.text,
                 modifier = Modifier.size(metrics.barHeight * 0.55f),
             )
+        }
+        BarDivider(colors)
+        // Hide keyboard, so the system's chevron under the keyboard isn't needed.
+        PressableBox(
+            onClick = { onToolbar(ToolbarAction.Hide) },
+            modifier = Modifier.weight(0.8f).fillMaxHeight(),
+            label = "Hide keyboard",
+        ) {
+            DotIcon(NmIcons.ChevronDown, colors.text, Modifier.size(metrics.barHeight * 0.5f))
         }
     }
 }

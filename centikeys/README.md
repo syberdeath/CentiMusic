@@ -13,7 +13,7 @@ layers, optional number row, backspace repeat, double-space period, and an enter
 field (search, send, go, next, done).
 
 A toolbar sits above the keys: the CENTIKEYS wordmark, then dotted icons for emoji, clipboard,
-settings, themes and more. While a word is being typed it turns into three word suggestions
+settings, themes, more and hide keyboard. While a word is being typed it turns into three word suggestions
 (offline, and off in password and incognito fields).
 
 - **Emoji**: nine categories plus recently used; emoji the phone can't draw are hidden.
