@@ -804,6 +804,8 @@ private fun KeyContent(spec: KeySpec, shift: ShiftState, enterKind: EnterKind, c
             Text(spec.label, style = labelStyle(15.sp, sans = true), color = content, maxLines = 1)
         }
         is KeyAction.Emoji -> Text(action.text, fontSize = (metrics.keyHeight.value * 0.5f).sp)
+        // Gesture results, never the action a key is built with.
+        is KeyAction.MoveCursor, is KeyAction.DeleteWords, is KeyAction.Edit -> Unit
         is KeyAction.Text -> {
             val letter = spec.label.length == 1 && spec.label[0].isLetter()
             Text(
@@ -842,6 +844,9 @@ private fun keyDescription(spec: KeySpec, shift: ShiftState): String = when (val
     KeyAction.Space -> "Space"
     KeyAction.Enter -> "Enter"
     is KeyAction.Emoji -> a.text
+    is KeyAction.MoveCursor -> "Move cursor"
+    is KeyAction.DeleteWords -> "Delete words"
+    is KeyAction.Edit -> a.command.name.lowercase().replace('_', ' ')
     is KeyAction.Layer -> when {
         a.target == KeyboardLayer.EMOJI -> "Emoji"
         spec.label == "ABC" -> "Letters"
