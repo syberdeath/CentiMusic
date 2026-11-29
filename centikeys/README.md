@@ -15,7 +15,8 @@ voice-typing keyboard. Tapping the logo opens the app.
 
 The emoji key opens an emoji panel with categories (smileys, people, animals & nature, food, activities,
 travel, objects, symbols, flags) and recently used emoji; emoji the phone can't draw are hidden.
-Key height is adjustable in the app (75–130%), and keys default to a near-square shape.
+A key popup shows the pressed letter above your finger (can be turned off), and a hide button sits
+in the suggestion bar. Key height is adjustable in the app (75–130%), and keys default to a near-square shape.
 
 ## Themes
 Dark, Red (glowing borders), Light, Nothing (pure black, dotted, red accent) and Custom (background,

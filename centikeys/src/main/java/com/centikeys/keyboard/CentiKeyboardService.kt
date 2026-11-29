@@ -12,12 +12,10 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
 import android.widget.Toast
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.Lifecycle
@@ -105,7 +103,9 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     haptics = settings.haptics,
                     heightPercent = settings.heightPercent,
                     recentEmoji = settings.recentEmoji,
-                    modifier = Modifier.navigationBarsPadding(),
+                    keyPopup = settings.keyPopup,
+                    onHide = { requestHideSelf(0) },
+                    fillNavigationBar = true,
                 )
             }
         }
@@ -113,6 +113,9 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        // The keyboard has its own hide button in the suggestion bar, so ask the system not to turn
+        // the navigation bar's back button into a "hide keyboard" chevron. Back still closes it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setBackDisposition(BACK_DISPOSITION_ADJUST_NOTHING)
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
         val variation = info.inputType and InputType.TYPE_MASK_VARIATION
         privateField = (cls == InputType.TYPE_CLASS_TEXT && variation in PASSWORD_VARIATIONS) ||

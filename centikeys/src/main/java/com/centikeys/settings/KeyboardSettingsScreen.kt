@@ -142,7 +142,7 @@ fun KeyboardSettingsScreen() {
             }
             item {
                 GroupLabel("Live preview")
-                PreviewPanel(state.palette, haptics = state.saved.haptics, numberRow = state.saved.numberRow, suggestions = state.saved.suggestions, heightPercent = height)
+                PreviewPanel(state.palette, haptics = state.saved.haptics, numberRow = state.saved.numberRow, suggestions = state.saved.suggestions, heightPercent = height, keyPopup = state.saved.keyPopup)
             }
             item {
                 GroupLabel("Keyboard height")
@@ -166,6 +166,8 @@ fun KeyboardSettingsScreen() {
             item {
                 GroupLabel("Typing")
                 SettingsCard {
+                    ToggleRow(NmIcons.Keyboard, "Key popup", "Show the letter above your finger", state.saved.keyPopup, vm::setKeyPopup)
+                    SettingsDivider()
                     ToggleRow(NmIcons.Waveform, "Vibrate on keypress", null, state.saved.haptics, vm::setHaptics)
                     SettingsDivider()
                     ToggleRow(NmIcons.Keyboard, "Number row", "Show 1–0 above the letters", state.saved.numberRow, vm::setNumberRow)
@@ -304,7 +306,7 @@ private fun StepRow(number: Int, title: String, subtitle: String, done: Boolean,
 
 /** A working copy of the keyboard in the selected theme, typing into a small text line above it. */
 @Composable
-private fun PreviewPanel(palette: KeyboardPalette, haptics: Boolean, numberRow: Boolean, suggestions: Boolean, heightPercent: Int) {
+private fun PreviewPanel(palette: KeyboardPalette, haptics: Boolean, numberRow: Boolean, suggestions: Boolean, heightPercent: Int, keyPopup: Boolean) {
     val message = LocalMessenger.current
     val kbColors = remember(palette) { KeyboardColors.from(palette) }
     var text by remember { mutableStateOf("Hello from ") }
@@ -356,6 +358,7 @@ private fun PreviewPanel(palette: KeyboardPalette, haptics: Boolean, numberRow: 
             numberRow = numberRow,
             heightPercent = heightPercent,
             recentEmoji = recent,
+            keyPopup = keyPopup,
             suggestions = if (suggestions && word.isNotEmpty()) Suggestions.suggest(word) else emptyList(),
             onSuggestion = { s ->
                 text = text.dropLast(word.length) + s + " "

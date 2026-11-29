@@ -136,6 +136,8 @@ data class KeyboardSettings(
     val haptics: Boolean = true,
     val numberRow: Boolean = false,
     val suggestions: Boolean = true,
+    /** Show the pressed letter in a bubble above the key. */
+    val keyPopup: Boolean = true,
     /** Key height as a percentage of the default for this screen. */
     val heightPercent: Int = DEFAULT_HEIGHT,
     /** Most recent first. */

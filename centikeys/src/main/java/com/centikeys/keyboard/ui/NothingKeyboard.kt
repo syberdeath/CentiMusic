@@ -13,6 +13,12 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -172,6 +178,10 @@ fun NothingKeyboard(
     compact: Boolean = false,
     heightPercent: Int = 100,
     recentEmoji: List<String> = emptyList(),
+    keyPopup: Boolean = true,
+    onHide: (() -> Unit)? = null,
+    /** Inside the input method: the themed background also fills the navigation bar strip below. */
+    fillNavigationBar: Boolean = false,
 ) {
     val colors = remember(palette) { KeyboardColors.from(palette) }
     val metrics = rememberKeyboardMetrics(compact, heightPercent)
@@ -180,7 +190,8 @@ fun NothingKeyboard(
     Box(
         modifier
             .fillMaxWidth()
-            .keyboardBackdrop(colors),
+            .keyboardBackdrop(colors)
+            .then(if (fillNavigationBar) Modifier.navigationBarsPadding() else Modifier),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
@@ -190,7 +201,7 @@ fun NothingKeyboard(
                 .padding(horizontal = 6.dp, vertical = metrics.rowGap),
             verticalArrangement = Arrangement.spacedBy(metrics.rowGap),
         ) {
-            SuggestionBar(colors, metrics, suggestions, onSuggestion, onMic, onLogo)
+            SuggestionBar(colors, metrics, suggestions, onSuggestion, onMic, onLogo, onHide)
             if (state.layer == KeyboardLayer.EMOJI) {
                 // Same height as the letter rows, so the keyboard doesn't jump.
                 val rowCount = KeyboardLayouts.letterRowCount(numberRow)
@@ -214,7 +225,7 @@ fun NothingKeyboard(
                         if (spec.kind == KeyKind.GAP) {
                             Spacer(Modifier.weight(spec.weight))
                         } else {
-                            Key(spec, state.shift, enterKind, colors, metrics, haptics, onKey)
+                            Key(spec, state.shift, enterKind, colors, metrics, haptics, keyPopup, onKey)
                         }
                     }
                 }
@@ -258,6 +269,7 @@ private fun SuggestionBar(
     onSuggestion: (String) -> Unit,
     onMic: () -> Unit,
     onLogo: () -> Unit,
+    onHide: (() -> Unit)?,
 ) {
     val shape = RoundedCornerShape(metrics.barHeight / 2.6f)
     Row(
@@ -297,8 +309,13 @@ private fun SuggestionBar(
             }
             if (i < 2) BarDivider(colors)
         }
-        PressableBox(onClick = onMic, modifier = Modifier.fillMaxHeight().width(metrics.barHeight * 1.1f), label = "Voice input") {
+        PressableBox(onClick = onMic, modifier = Modifier.fillMaxHeight().width(metrics.barHeight * if (onHide != null) 0.9f else 1.1f), label = "Voice input") {
             Icon(NmIcons.Mic, contentDescription = null, tint = colors.text.copy(alpha = 0.9f), modifier = Modifier.size(24.dp))
+        }
+        if (onHide != null) {
+            PressableBox(onClick = onHide, modifier = Modifier.fillMaxHeight().width(metrics.barHeight * 0.9f), label = "Hide keyboard") {
+                Icon(NmIcons.ChevronDown, contentDescription = null, tint = colors.text.copy(alpha = 0.9f), modifier = Modifier.size(24.dp))
+            }
         }
     }
 }
@@ -366,8 +383,9 @@ private fun RowScope.Key(
     colors: KeyboardColors,
     metrics: KeyboardMetrics,
     haptics: Boolean,
+    popup: Boolean,
     onKey: (KeyAction) -> Unit,
-) = KeyBox(spec, shift, enterKind, colors, metrics, haptics, onKey, Modifier.weight(spec.weight).fillMaxHeight())
+) = KeyBox(spec, shift, enterKind, colors, metrics, haptics, onKey, Modifier.weight(spec.weight).fillMaxHeight(), popup)
 
 /** One key: glass drawing, press animation, haptics, and backspace repeat. */
 @Composable
@@ -380,6 +398,7 @@ internal fun KeyBox(
     haptics: Boolean,
     onKey: (KeyAction) -> Unit,
     modifier: Modifier,
+    popup: Boolean = false,
 ) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -401,6 +420,7 @@ internal fun KeyBox(
 
     Box(
         modifier
+            .zIndex(if (pressed) 1f else 0f)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -463,6 +483,49 @@ internal fun KeyBox(
         contentAlignment = Alignment.Center,
     ) {
         KeyContent(spec, shift, enterKind, content, colors, metrics)
+        if (popup && pressed && spec.kind == KeyKind.CHARACTER) KeyPopup(spec.label, colors, metrics)
+    }
+}
+
+/**
+ * The pressed letter, enlarged in a bubble above the key so it isn't hidden by the finger. Drawn
+ * outside the key's bounds (over the row above, or the suggestion bar for the top row).
+ */
+@Composable
+private fun BoxScope.KeyPopup(label: String, colors: KeyboardColors, metrics: KeyboardMetrics) {
+    val width = metrics.keyHeight * 1.05f
+    val height = metrics.keyHeight * 1.15f
+    val shape = RoundedCornerShape(metrics.corner + 2.dp)
+    val fill = remember(colors) { lerp(colors.key.copy(alpha = 1f), colors.background, 0.15f).let { if (colors.isLight) Color.White else lerp(it, colors.text, 0.08f) } }
+    Box(
+        Modifier
+            .matchParentSize()
+            .wrapContentSize(Alignment.BottomCenter, unbounded = true)
+            .zIndex(2f),
+    ) {
+        Box(
+            Modifier
+                .offset(y = -(metrics.keyHeight * 0.85f))
+                .requiredSize(width, height)
+                .drawBehind {
+                    drawRoundRect(
+                        Color.Black.copy(alpha = if (colors.isLight) 0.12f else 0.5f),
+                        topLeft = Offset(0f, 3.dp.toPx()),
+                        size = size,
+                        cornerRadius = CornerRadius((metrics.corner + 2.dp).toPx()),
+                    )
+                }
+                .background(fill, shape)
+                .border(1.dp, if (colors.glow) colors.accent else colors.border, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                label,
+                style = labelStyle((metrics.keyHeight.value * 0.66f).sp, sans = false),
+                color = colors.text,
+                maxLines = 1,
+            )
+        }
     }
 }
 
