@@ -1,5 +1,6 @@
 package com.centikeys.keyboard
 
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
@@ -14,6 +15,7 @@ import android.view.inputmethod.InputMethodSubtype
 import android.widget.Toast
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
@@ -59,6 +61,11 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     private var lastSettings = KeyboardSettings()
     private var lastSpaceMs = 0L
 
+    /** Text copied while the keyboard is running, newest first. Memory only: never written to disk. */
+    private val clipboardHistory = mutableStateListOf<String>()
+    private val clipboardManager by lazy { getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager }
+    private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { rememberCurrentClip() }
+
     override fun onCreate() {
         super.onCreate()
         savedStateController.performRestore(null)
@@ -66,9 +73,11 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         lifecycleScope.launch { preferences.settings.collect { lastSettings = it } }
+        clipboardManager.addPrimaryClipChangedListener(clipListener)
     }
 
     override fun onDestroy() {
+        clipboardManager.removePrimaryClipChangedListener(clipListener)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
         store.clear()
         super.onDestroy()
@@ -97,14 +106,16 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     numberRow = settings.numberRow,
                     suggestions = if (settings.suggestions) suggestions else emptyList(),
                     onSuggestion = ::pickSuggestion,
-                    onMic = ::startVoiceInput,
-                    onLogo = ::openSettings,
+                    onToolbar = { handleToolbar(it, settings) },
                     enterKind = enterKind,
                     haptics = settings.haptics,
                     heightPercent = settings.heightPercent,
                     recentEmoji = settings.recentEmoji,
                     keyPopup = settings.keyPopup,
-                    onHide = { requestHideSelf(0) },
+                    suggestionsOn = settings.suggestions,
+                    clipboard = clipboardHistory,
+                    theme = settings.theme,
+                    customPalette = settings.custom,
                     fillNavigationBar = true,
                 )
             }
@@ -113,7 +124,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        // The keyboard has its own hide button in the suggestion bar, so ask the system not to turn
+        // The keyboard has its own hide button (toolbar → more), so ask the system not to turn
         // the navigation bar's back button into a "hide keyboard" chevron. Back still closes it.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setBackDisposition(BACK_DISPOSITION_ADJUST_NOTHING)
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
@@ -185,6 +196,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             }
             KeyAction.Shift -> keyboardState = keyboardState.onShift(SystemClock.uptimeMillis())
             is KeyAction.Layer -> {
+                if (action.target == KeyboardLayer.CLIPBOARD) rememberCurrentClip()
                 keyboardState = keyboardState.toLayer(action.target)
                 if (action.target == KeyboardLayer.LETTERS) refresh(autoCaps = true)
             }
@@ -246,6 +258,46 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         }
     }
 
+    private fun handleToolbar(action: ToolbarAction, settings: KeyboardSettings) {
+        when (action) {
+            ToolbarAction.OpenSettings -> openSettings()
+            ToolbarAction.Voice -> startVoiceInput()
+            ToolbarAction.Hide -> requestHideSelf(0)
+            ToolbarAction.SwitchKeyboard -> (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+            is ToolbarAction.Paste -> {
+                currentInputConnection?.commitText(action.text, 1)
+                keyboardState = keyboardState.toLayer(KeyboardLayer.LETTERS)
+                refresh(autoCaps = true)
+            }
+            ToolbarAction.ClearClipboard -> {
+                clipboardHistory.clear()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) runCatching { clipboardManager.clearPrimaryClip() }
+            }
+            is ToolbarAction.Theme -> lifecycleScope.launch { preferences.applyTheme(action.theme, settings.custom) }
+            is ToolbarAction.Toggle -> lifecycleScope.launch {
+                when (action.option) {
+                    KeyboardOption.NUMBER_ROW -> preferences.setNumberRow(!settings.numberRow)
+                    KeyboardOption.KEY_POPUP -> preferences.setKeyPopup(!settings.keyPopup)
+                    KeyboardOption.HAPTICS -> preferences.setHaptics(!settings.haptics)
+                    KeyboardOption.SUGGESTIONS -> preferences.setSuggestions(!settings.suggestions)
+                }
+            }
+        }
+    }
+
+    /** Adds the current clipboard text to the history (the keyboard in use may read the clipboard). */
+    private fun rememberCurrentClip() {
+        val text = runCatching { clipboardManager.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString() }.getOrNull()
+        if (text.isNullOrBlank()) return
+        // Don't keep text the source app marked as sensitive (passwords, codes).
+        val sensitive = Build.VERSION.SDK_INT >= 33 &&
+            clipboardManager.primaryClipDescription?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true
+        if (sensitive) return
+        clipboardHistory.remove(text)
+        clipboardHistory.add(0, text)
+        while (clipboardHistory.size > MAX_CLIPS) clipboardHistory.removeAt(clipboardHistory.lastIndex)
+    }
+
     private fun openSettings() {
         requestHideSelf(0)
         startActivity(
@@ -269,6 +321,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
 
     companion object {
         private const val MAX_WORD = 48
+        private const val MAX_CLIPS = 20
         private val PASSWORD_VARIATIONS = setOf(
             InputType.TYPE_TEXT_VARIATION_PASSWORD,
             InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,

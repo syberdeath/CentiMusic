@@ -491,4 +491,56 @@ object NmIcons {
             stroke(2.2f) { moveTo(9.3f, 9.6f); lineTo(9.31f, 9.6f); moveTo(14.7f, 9.6f); lineTo(14.71f, 9.6f) }
         }
     }
+
+    /** Gear: eight rounded teeth around a hub. */
+    val Gear by lazy {
+        icon("Gear") {
+            stroke {
+                val teeth = 8
+                for (i in 0 until teeth * 4) {
+                    val angle = Math.toRadians(i * 360.0 / (teeth * 4) - 90.0)
+                    // Two points out on the tooth, two in the gap.
+                    val r = if (i % 4 == 1 || i % 4 == 2) 9.2 else 6.9
+                    val x = (12 + r * Math.cos(angle)).toFloat()
+                    val y = (12 + r * Math.sin(angle)).toFloat()
+                    if (i == 0) moveTo(x, y) else lineTo(x, y)
+                }
+                close()
+            }
+            stroke { circle(12f, 12f, 3f) }
+        }
+    }
+
+    val Clipboard by lazy {
+        icon("Clipboard") {
+            stroke {
+                moveTo(8.5f, 4.8f); lineTo(6.5f, 4.8f); lineTo(6.5f, 20.5f); lineTo(17.5f, 20.5f)
+                lineTo(17.5f, 4.8f); lineTo(15.5f, 4.8f)
+            }
+            stroke { moveTo(9f, 3.5f); lineTo(15f, 3.5f); lineTo(15f, 6.5f); lineTo(9f, 6.5f); close() }
+            stroke { moveTo(9.3f, 10.5f); lineTo(14.7f, 10.5f); moveTo(9.3f, 13.5f); lineTo(14.7f, 13.5f); moveTo(9.3f, 16.5f); lineTo(12.8f, 16.5f) }
+        }
+    }
+
+    val Palette by lazy {
+        icon("Palette") {
+            stroke {
+                moveTo(12f, 3.5f)
+                curveTo(6.8f, 3.5f, 3.5f, 7.3f, 3.5f, 11.8f)
+                curveTo(3.5f, 16.8f, 7.4f, 20.5f, 12f, 20.5f)
+                curveTo(13.4f, 20.5f, 13.9f, 19.6f, 13.5f, 18.6f)
+                curveTo(13f, 17.3f, 13.6f, 16f, 15.2f, 16f)
+                lineTo(17f, 16f)
+                curveTo(19.2f, 16f, 20.5f, 14.5f, 20.5f, 12.2f)
+                curveTo(20.5f, 7.4f, 16.7f, 3.5f, 12f, 3.5f)
+                close()
+            }
+            stroke(2.4f) {
+                moveTo(7.6f, 11.4f); lineTo(7.61f, 11.4f)
+                moveTo(9.6f, 7.6f); lineTo(9.61f, 7.6f)
+                moveTo(14f, 7.4f); lineTo(14.01f, 7.4f)
+                moveTo(16.6f, 10.6f); lineTo(16.61f, 10.6f)
+            }
+        }
+    }
 }

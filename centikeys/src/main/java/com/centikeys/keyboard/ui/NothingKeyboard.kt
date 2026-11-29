@@ -74,6 +74,15 @@ import com.centikeys.keyboard.KeyAction
 import com.centikeys.keyboard.KeyKind
 import com.centikeys.keyboard.KeySpec
 import com.centikeys.keyboard.KeyboardLayer
+import com.centikeys.keyboard.KeyboardOption
+import com.centikeys.keyboard.KeyboardThemeId
+import com.centikeys.keyboard.ToolbarAction
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.vector.VectorGroup
+import androidx.compose.ui.graphics.vector.VectorPath
 import com.centikeys.keyboard.KeyboardLayouts
 import com.centikeys.keyboard.KeyboardPalette
 import com.centikeys.keyboard.KeyboardState
@@ -152,15 +161,16 @@ fun rememberKeyboardMetrics(compact: Boolean = false, heightPercent: Int = 100):
             rowGap = (h * 0.2f).coerceIn(6f, 11f).dp,
             keyGap = if (config.screenWidthDp < 360) 4.dp else 5.dp,
             barHeight = (bar * 0.95f).dp,
-            corner = (h * 0.24f).coerceAtMost(13f).dp,
+            corner = (h * 0.3f).coerceAtMost(16f).dp,
             maxWidth = if (landscape) 900.dp else 720.dp,
         )
     }
 }
 
 /**
- * The CentiKeys keyboard: suggestion bar plus key rows, drawn for [palette]. Stateless apart from
- * press feedback, so the input method and the settings preview share it.
+ * The CentiKeys keyboard: a toolbar (or word suggestions while typing) above the key rows or an open
+ * panel, drawn for [palette]. Stateless apart from press feedback, so the input method and the
+ * settings preview share it.
  */
 @Composable
 fun NothingKeyboard(
@@ -171,15 +181,17 @@ fun NothingKeyboard(
     numberRow: Boolean = false,
     suggestions: List<String> = emptyList(),
     onSuggestion: (String) -> Unit = {},
-    onMic: () -> Unit = {},
-    onLogo: () -> Unit = {},
+    onToolbar: (ToolbarAction) -> Unit = {},
     enterKind: EnterKind = EnterKind.RETURN,
     haptics: Boolean = true,
     compact: Boolean = false,
     heightPercent: Int = 100,
     recentEmoji: List<String> = emptyList(),
     keyPopup: Boolean = true,
-    onHide: (() -> Unit)? = null,
+    suggestionsOn: Boolean = true,
+    clipboard: List<String> = emptyList(),
+    theme: KeyboardThemeId = KeyboardThemeId.NOTHING,
+    customPalette: KeyboardPalette = palette,
     /** Inside the input method: the themed background also fills the navigation bar strip below. */
     fillNavigationBar: Boolean = false,
 ) {
@@ -201,18 +213,30 @@ fun NothingKeyboard(
                 .padding(horizontal = 6.dp, vertical = metrics.rowGap),
             verticalArrangement = Arrangement.spacedBy(metrics.rowGap),
         ) {
-            SuggestionBar(colors, metrics, suggestions, onSuggestion, onMic, onLogo, onHide)
-            if (state.layer == KeyboardLayer.EMOJI) {
-                // Same height as the letter rows, so the keyboard doesn't jump.
+            if (suggestions.isNotEmpty() && !state.layer.isPanel) {
+                SuggestionStrip(colors, metrics, suggestions, onSuggestion)
+            } else {
+                Toolbar(colors, metrics, state.layer, onKey, onToolbar)
+            }
+            if (state.layer.isPanel) {
+                // Panels take the same height as the letter rows, so the keyboard doesn't jump.
                 val rowCount = KeyboardLayouts.letterRowCount(numberRow)
-                EmojiPanel(
-                    colors = colors,
-                    metrics = metrics,
-                    recent = recentEmoji,
-                    haptics = haptics,
-                    onKey = onKey,
-                    modifier = Modifier.height(metrics.keyHeight * rowCount + metrics.rowGap * (rowCount - 1)),
-                )
+                val panelModifier = Modifier.height(metrics.keyHeight * rowCount + metrics.rowGap * (rowCount - 1))
+                when (state.layer) {
+                    KeyboardLayer.EMOJI -> EmojiPanel(colors, metrics, recentEmoji, haptics, onKey, panelModifier)
+                    KeyboardLayer.CLIPBOARD -> ClipboardPanel(colors, metrics, clipboard, haptics, onKey, onToolbar, panelModifier)
+                    KeyboardLayer.THEMES -> ThemesPanel(colors, metrics, theme, customPalette, haptics, onKey, onToolbar, panelModifier)
+                    KeyboardLayer.MORE -> MorePanel(
+                        colors, metrics, haptics, onKey, onToolbar, panelModifier,
+                        options = mapOf(
+                            KeyboardOption.NUMBER_ROW to numberRow,
+                            KeyboardOption.KEY_POPUP to keyPopup,
+                            KeyboardOption.HAPTICS to haptics,
+                            KeyboardOption.SUGGESTIONS to suggestionsOn,
+                        ),
+                    )
+                    else -> Unit
+                }
             }
             rows.forEach { row ->
                 Row(
@@ -261,29 +285,88 @@ fun Modifier.keyboardBackdrop(colors: KeyboardColors): Modifier = this
     }
     .then(if (colors.dotted) Modifier.dotGrid(colors.text, spacing = 14.dp, alpha = 0.08f) else Modifier)
 
+/** Dot-matrix wordmark, emoji, clipboard, settings, themes and more. The open panel's icon is lit. */
 @Composable
-private fun SuggestionBar(
+private fun Toolbar(
+    colors: KeyboardColors,
+    metrics: KeyboardMetrics,
+    layer: KeyboardLayer,
+    onKey: (KeyAction) -> Unit,
+    onToolbar: (ToolbarAction) -> Unit,
+) {
+    fun toggle(panel: KeyboardLayer) = onKey(KeyAction.Layer(if (layer == panel) KeyboardLayer.LETTERS else panel))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(metrics.barHeight),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PressableBox(
+            onClick = { onToolbar(ToolbarAction.OpenSettings) },
+            modifier = Modifier.weight(2.2f).fillMaxHeight(),
+            label = "CentiKeys",
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "CENTIKEYS",
+                    style = labelStyle((metrics.barHeight.value * 0.36f).sp, sans = false).copy(letterSpacing = 0.04.sp),
+                    color = colors.text,
+                    maxLines = 1,
+                )
+            }
+        }
+        BarDivider(colors)
+        ToolbarButton(NmIcons.Smile, "Emoji", layer == KeyboardLayer.EMOJI, colors, metrics) { toggle(KeyboardLayer.EMOJI) }
+        BarDivider(colors)
+        ToolbarButton(NmIcons.Clipboard, "Clipboard", layer == KeyboardLayer.CLIPBOARD, colors, metrics) { toggle(KeyboardLayer.CLIPBOARD) }
+        BarDivider(colors)
+        ToolbarButton(NmIcons.Gear, "Settings", false, colors, metrics) { onToolbar(ToolbarAction.OpenSettings) }
+        BarDivider(colors)
+        ToolbarButton(NmIcons.Palette, "Themes", layer == KeyboardLayer.THEMES, colors, metrics) { toggle(KeyboardLayer.THEMES) }
+        BarDivider(colors)
+        PressableBox(
+            onClick = { toggle(KeyboardLayer.MORE) },
+            modifier = Modifier.weight(0.8f).fillMaxHeight(),
+            label = "More",
+        ) {
+            Icon(
+                NmIcons.MoreHorizontal,
+                contentDescription = null,
+                tint = if (layer == KeyboardLayer.MORE) colors.accent else colors.text,
+                modifier = Modifier.size(metrics.barHeight * 0.55f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.ToolbarButton(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    colors: KeyboardColors,
+    metrics: KeyboardMetrics,
+    onClick: () -> Unit,
+) {
+    PressableBox(onClick = onClick, modifier = Modifier.weight(1f).fillMaxHeight(), label = label) {
+        DotIcon(icon, if (active) colors.accent else colors.text, Modifier.size(metrics.barHeight * 0.56f))
+    }
+}
+
+/** Three suggestions separated by thin rules; the middle (best) one is brighter. */
+@Composable
+private fun SuggestionStrip(
     colors: KeyboardColors,
     metrics: KeyboardMetrics,
     suggestions: List<String>,
     onSuggestion: (String) -> Unit,
-    onMic: () -> Unit,
-    onLogo: () -> Unit,
-    onHide: (() -> Unit)?,
 ) {
-    val shape = RoundedCornerShape(metrics.barHeight / 2.6f)
     Row(
         Modifier
             .fillMaxWidth()
-            .height(metrics.barHeight)
-            .glassSurface(colors, shape, colors.key.copy(alpha = if (colors.isLight) 0.7f else 0.45f))
-            .padding(horizontal = 4.dp),
+            .height(metrics.barHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PressableBox(onClick = onLogo, modifier = Modifier.fillMaxHeight().width(metrics.barHeight * 1.1f), label = "Keyboard settings") {
-            DotLogo(colors, Modifier.size(metrics.barHeight * 0.42f))
-        }
-        BarDivider(colors)
         for (i in 0 until 3) {
             val word = suggestions.getOrNull(i)
             PressableBox(
@@ -296,10 +379,10 @@ private fun SuggestionBar(
                         word,
                         style = TextStyle(
                             fontFamily = SansFamily,
-                            fontSize = 16.sp,
+                            fontSize = 17.sp,
                             fontWeight = if (i == 1) FontWeight.Medium else FontWeight.Normal,
                         ),
-                        color = colors.text.copy(alpha = if (i == 1) 0.95f else 0.72f),
+                        color = colors.text.copy(alpha = if (i == 1) 1f else 0.72f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
@@ -309,13 +392,37 @@ private fun SuggestionBar(
             }
             if (i < 2) BarDivider(colors)
         }
-        PressableBox(onClick = onMic, modifier = Modifier.fillMaxHeight().width(metrics.barHeight * if (onHide != null) 0.9f else 1.1f), label = "Voice input") {
-            Icon(NmIcons.Mic, contentDescription = null, tint = colors.text.copy(alpha = 0.9f), modifier = Modifier.size(24.dp))
-        }
-        if (onHide != null) {
-            PressableBox(onClick = onHide, modifier = Modifier.fillMaxHeight().width(metrics.barHeight * 0.9f), label = "Hide keyboard") {
-                Icon(NmIcons.ChevronDown, contentDescription = null, tint = colors.text.copy(alpha = 0.9f), modifier = Modifier.size(24.dp))
+    }
+}
+
+/**
+ * Draws an [NmIcons] glyph as a line of dots instead of a solid stroke, like Nothing's dot-matrix
+ * icons.
+ */
+@Composable
+fun DotIcon(icon: ImageVector, color: Color, modifier: Modifier = Modifier) {
+    val paths = remember(icon) {
+        buildList {
+            fun walk(group: VectorGroup) {
+                for (node in group) {
+                    when (node) {
+                        is VectorPath -> add(PathParser().addPathNodes(node.pathData).toPath())
+                        is VectorGroup -> walk(node)
+                    }
+                }
             }
+            walk(icon.root)
+        }
+    }
+    Canvas(modifier) {
+        val unit = size.minDimension / icon.viewportWidth
+        val dots = Stroke(
+            width = 1.75f,
+            cap = StrokeCap.Round,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 2.55f)),
+        )
+        withTransform({ scale(unit, unit, pivot = Offset.Zero) }) {
+            paths.forEach { drawPath(it, color, style = dots) }
         }
     }
 }
@@ -361,20 +468,6 @@ fun DotLogo(colors: KeyboardColors, modifier: Modifier = Modifier) {
     }
 }
 
-/** Rounded glass surface: shadow, translucent fill, top highlight and a hairline border. */
-private fun Modifier.glassSurface(colors: KeyboardColors, shape: RoundedCornerShape, fill: Color): Modifier = this
-    .drawWithCache {
-        val corner = shape.topStart.toPx(size, this)
-        val r = CornerRadius(corner)
-        val shine = Brush.verticalGradient(0f to colors.highlight, 0.6f to Color.Transparent)
-        onDrawBehind {
-            drawRoundRect(colors.shadow, topLeft = Offset(0f, 1.dp.toPx()), size = size, cornerRadius = r)
-            drawRoundRect(fill, cornerRadius = r)
-            drawRoundRect(shine, cornerRadius = r)
-        }
-    }
-    .border(1.dp, colors.border.copy(alpha = 0.7f), shape)
-
 @Composable
 private fun RowScope.Key(
     spec: KeySpec,
@@ -404,6 +497,8 @@ internal fun KeyBox(
     val scope = rememberCoroutineScope()
     val currentOnKey by rememberUpdatedState(onKey)
     var pressed by remember { mutableStateOf(false) }
+    // Held long enough to type the corner hint (a digit) instead of the letter.
+    var longPressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         if (pressed) 0.92f else 1f,
         spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessHigh),
@@ -464,6 +559,15 @@ internal fun KeyBox(
                     pressed = true
                     if (haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     var repeatJob: Job? = null
+                    longPressed = false
+                    val hint = spec.hint
+                    if (hint != null) {
+                        repeatJob = scope.launch {
+                            delay(LONG_PRESS_MS)
+                            longPressed = true
+                            if (haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        }
+                    }
                     if (repeats) {
                         currentOnKey(spec.action)
                         repeatJob = scope.launch {
@@ -477,13 +581,29 @@ internal fun KeyBox(
                     val up = waitForUpOrCancellation()
                     repeatJob?.cancel()
                     pressed = false
-                    if (up != null && !repeats) currentOnKey(spec.action)
+                    if (up != null && !repeats) {
+                        currentOnKey(if (longPressed && hint != null) KeyAction.Text(hint) else spec.action)
+                    }
+                    longPressed = false
                 }
             },
         contentAlignment = Alignment.Center,
     ) {
         KeyContent(spec, shift, enterKind, content, colors, metrics)
-        if (popup && pressed && spec.kind == KeyKind.CHARACTER) KeyPopup(spec.label, colors, metrics)
+        if (spec.hint != null) {
+            Text(
+                spec.hint,
+                style = TextStyle(fontFamily = SansFamily, fontSize = (metrics.keyHeight.value * 0.22f).sp),
+                color = content.copy(alpha = 0.55f),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = metrics.keyHeight * 0.07f, end = metrics.keyHeight * 0.14f),
+            )
+        }
+        // The popup shows on long-press even when popups are off, so the digit choice is visible.
+        if (pressed && spec.kind == KeyKind.CHARACTER && (popup || longPressed)) {
+            KeyPopup(if (longPressed && spec.hint != null) spec.hint else spec.label, colors, metrics)
+        }
     }
 }
 
@@ -544,7 +664,7 @@ private fun KeyContent(spec: KeySpec, shift: ShiftState, enterKind: EnterKind, c
         }
         KeyAction.Backspace -> Icon(NmIcons.Backspace, null, tint = content, modifier = Modifier.size(iconSize * 1.05f))
         KeyAction.Enter -> Icon(enterIcon(enterKind), null, tint = content, modifier = Modifier.size(iconSize))
-        KeyAction.Space -> SpaceDots(content.copy(alpha = 0.75f))
+        KeyAction.Space -> SpaceLabel(content, colors.accent, metrics)
         is KeyAction.Layer -> if (action.target == KeyboardLayer.EMOJI) {
             Icon(NmIcons.Smile, null, tint = content, modifier = Modifier.size(iconSize))
         } else {
@@ -598,14 +718,36 @@ private fun keyDescription(spec: KeySpec, shift: ShiftState): String = when (val
     is KeyAction.Text -> a.text
 }
 
-/** The space bar's dotted rule. */
+private const val LONG_PRESS_MS = 380L
+
+/** The space bar: small dot-matrix wordmark with the accent dot, over a dotted rule. */
 @Composable
-private fun SpaceDots(color: Color) {
-    Canvas(Modifier.size(width = 56.dp, height = 4.dp)) {
-        val count = 10
-        val step = size.width / count
-        val r = 1.35.dp.toPx()
-        for (i in 0 until count) drawCircle(color, r, Offset(step * (i + 0.5f), size.height / 2))
+private fun SpaceLabel(content: Color, accent: Color, metrics: KeyboardMetrics) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "CENTIKEYS",
+                style = labelStyle((metrics.keyHeight.value * 0.25f).sp, sans = false),
+                color = content.copy(alpha = 0.55f),
+                maxLines = 1,
+            )
+            Spacer(Modifier.width(4.dp))
+            Box(
+                Modifier
+                    .size((metrics.keyHeight.value * 0.13f).dp)
+                    .background(accent, androidx.compose.foundation.shape.CircleShape),
+            )
+        }
+        Spacer(Modifier.height(metrics.keyHeight * 0.08f))
+        Canvas(Modifier.fillMaxWidth(0.82f).height(3.dp)) {
+            val step = 6.dp.toPx()
+            val r = 0.8.dp.toPx()
+            var x = r
+            while (x < size.width) {
+                drawCircle(content.copy(alpha = 0.3f), r, Offset(x, size.height / 2))
+                x += step
+            }
+        }
     }
 }
 
@@ -651,13 +793,13 @@ fun MiniKeyboard(palette: KeyboardPalette, modifier: Modifier = Modifier) {
             rows.forEachIndexed { i, count ->
                 val top = (rowH + gap) * (i + 1)
                 if (i == 3) {
-                    val weights = listOf(1.5f, 1f, 1f, 4f, 1f, 1.5f)
+                    val weights = listOf(1.5f, 1f, 5f, 1f, 1.5f)
                     val unit = (size.width - gap * 4) / weights.sum()
                     var x = 0f
                     weights.forEachIndexed { j, w ->
-                        val color = if (j == 5) colors.accent else if (j <= 1) colors.functionKey else colors.key
+                        val color = if (j == 4) colors.accent else if (j == 0) colors.functionKey else colors.key
                         drawRoundRect(color, Offset(x, top), Size(unit * w, rowH), r)
-                        if (j != 5) drawRoundRect(if (colors.glow) colors.accent else colors.border, Offset(x, top), Size(unit * w, rowH), r, style = Stroke(1f))
+                        if (j != 4) drawRoundRect(if (colors.glow) colors.accent else colors.border, Offset(x, top), Size(unit * w, rowH), r, style = Stroke(1f))
                         x += unit * w + gap
                     }
                 } else {

@@ -29,6 +29,8 @@ data class KeySpec(
     val action: KeyAction,
     val weight: Float = 1f,
     val kind: KeyKind = KeyKind.CHARACTER,
+    /** Small label in the corner, typed on long-press (the digits on the top letter row). */
+    val hint: String? = null,
 ) {
     companion object {
         fun char(c: String) = KeySpec(c, KeyAction.Text(c))
@@ -36,7 +38,33 @@ data class KeySpec(
     }
 }
 
-enum class KeyboardLayer { LETTERS, SYMBOLS, MORE_SYMBOLS, EMOJI }
+enum class KeyboardLayer {
+    LETTERS, SYMBOLS, MORE_SYMBOLS,
+    /** Panels opened from the toolbar; they replace the key rows. */
+    EMOJI, CLIPBOARD, THEMES, MORE,
+    ;
+
+    val isPanel: Boolean get() = this == EMOJI || this == CLIPBOARD || this == THEMES || this == MORE
+}
+
+/** Toolbar and panel actions that aren't typing. */
+sealed interface ToolbarAction {
+    data object OpenSettings : ToolbarAction
+    data object Voice : ToolbarAction
+    data object Hide : ToolbarAction
+    data object SwitchKeyboard : ToolbarAction
+    data class Paste(val text: String) : ToolbarAction
+    data object ClearClipboard : ToolbarAction
+    data class Theme(val theme: KeyboardThemeId) : ToolbarAction
+    data class Toggle(val option: KeyboardOption) : ToolbarAction
+}
+
+enum class KeyboardOption(val label: String) {
+    NUMBER_ROW("Number row"),
+    KEY_POPUP("Key popup"),
+    HAPTICS("Vibration"),
+    SUGGESTIONS("Suggestions"),
+}
 
 enum class ShiftState { OFF, ONCE, LOCKED }
 
@@ -86,12 +114,10 @@ object KeyboardLayouts {
 
     private val backspace = KeySpec("⌫", KeyAction.Backspace, 1.5f, KeyKind.FUNCTION)
     private val enter = KeySpec("⏎", KeyAction.Enter, 1.5f, KeyKind.ACCENT)
-    private val space = KeySpec(" ", KeyAction.Space, 4f, KeyKind.SPACE)
-    private val emoji = KeySpec("☺", KeyAction.Layer(KeyboardLayer.EMOJI), 1f, KeyKind.FUNCTION)
+    private val space = KeySpec(" ", KeyAction.Space, 5f, KeyKind.SPACE)
 
     private fun bottomRow(switchLabel: String, switchTo: KeyboardLayer) = listOf(
         KeySpec(switchLabel, KeyAction.Layer(switchTo), 1.5f, KeyKind.FUNCTION),
-        emoji,
         KeySpec.char(","),
         space,
         KeySpec.char("."),
@@ -107,7 +133,8 @@ object KeyboardLayouts {
         return when (state.layer) {
             KeyboardLayer.LETTERS -> buildList {
                 if (numberRow) add(numbers)
-                add(letters("qwertyuiop", upper))
+                // Without a number row, the top row carries the digits as long-press hints.
+                add(letters("qwertyuiop", upper).mapIndexed { i, k -> if (numberRow) k else k.copy(hint = "1234567890"[i].toString()) })
                 add(listOf(KeySpec.gap(0.5f)) + letters("asdfghjkl", upper) + KeySpec.gap(0.5f))
                 add(listOf(KeySpec("⇧", KeyAction.Shift, 1.5f, KeyKind.FUNCTION)) + letters("zxcvbnm", upper) + backspace)
                 add(bottomRow("?123", KeyboardLayer.SYMBOLS))
@@ -126,7 +153,7 @@ object KeyboardLayouts {
                     "%©®™✓[]".map { KeySpec.char(it.toString()) } + backspace,
                 bottomRow("ABC", KeyboardLayer.LETTERS),
             )
-            KeyboardLayer.EMOJI -> emptyList()
+            KeyboardLayer.EMOJI, KeyboardLayer.CLIPBOARD, KeyboardLayer.THEMES, KeyboardLayer.MORE -> emptyList()
         }
     }
 }

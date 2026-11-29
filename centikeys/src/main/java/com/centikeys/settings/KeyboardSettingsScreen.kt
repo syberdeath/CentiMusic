@@ -79,6 +79,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.centikeys.keyboard.KeyboardPreferencesRepository
 import com.centikeys.keyboard.KeyboardSettings
+import com.centikeys.keyboard.KeyboardOption
+import com.centikeys.keyboard.ToolbarAction
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import kotlin.math.roundToInt
@@ -142,7 +144,29 @@ fun KeyboardSettingsScreen() {
             }
             item {
                 GroupLabel("Live preview")
-                PreviewPanel(state.palette, haptics = state.saved.haptics, numberRow = state.saved.numberRow, suggestions = state.saved.suggestions, heightPercent = height, keyPopup = state.saved.keyPopup)
+                PreviewPanel(
+                    state.palette,
+                    haptics = state.saved.haptics,
+                    numberRow = state.saved.numberRow,
+                    suggestions = state.saved.suggestions,
+                    heightPercent = height,
+                    keyPopup = state.saved.keyPopup,
+                    theme = state.selected,
+                    custom = state.custom,
+                    onToolbar = { action ->
+                        when (action) {
+                            is ToolbarAction.Theme -> vm.select(action.theme)
+                            is ToolbarAction.Toggle -> when (action.option) {
+                                KeyboardOption.NUMBER_ROW -> vm.setNumberRow(!state.saved.numberRow)
+                                KeyboardOption.KEY_POPUP -> vm.setKeyPopup(!state.saved.keyPopup)
+                                KeyboardOption.HAPTICS -> vm.setHaptics(!state.saved.haptics)
+                                KeyboardOption.SUGGESTIONS -> vm.setSuggestions(!state.saved.suggestions)
+                            }
+                            ToolbarAction.OpenSettings -> message("You're already in settings")
+                            else -> message("That works in the real keyboard")
+                        }
+                    },
+                )
             }
             item {
                 GroupLabel("Keyboard height")
@@ -306,8 +330,17 @@ private fun StepRow(number: Int, title: String, subtitle: String, done: Boolean,
 
 /** A working copy of the keyboard in the selected theme, typing into a small text line above it. */
 @Composable
-private fun PreviewPanel(palette: KeyboardPalette, haptics: Boolean, numberRow: Boolean, suggestions: Boolean, heightPercent: Int, keyPopup: Boolean) {
-    val message = LocalMessenger.current
+private fun PreviewPanel(
+    palette: KeyboardPalette,
+    haptics: Boolean,
+    numberRow: Boolean,
+    suggestions: Boolean,
+    heightPercent: Int,
+    keyPopup: Boolean,
+    theme: KeyboardThemeId,
+    custom: KeyboardPalette,
+    onToolbar: (ToolbarAction) -> Unit,
+) {
     val kbColors = remember(palette) { KeyboardColors.from(palette) }
     var text by remember { mutableStateOf("Hello from ") }
     var kb by remember { mutableStateOf(KeyboardState()) }
@@ -364,7 +397,10 @@ private fun PreviewPanel(palette: KeyboardPalette, haptics: Boolean, numberRow: 
                 text = text.dropLast(word.length) + s + " "
                 kb = kb.afterCharacter()
             },
-            onMic = { message("Voice typing hands over to your voice keyboard") },
+            onToolbar = onToolbar,
+            suggestionsOn = suggestions,
+            theme = theme,
+            customPalette = custom,
             onKey = { action ->
                 when (action) {
                     is KeyAction.Text -> {
