@@ -552,6 +552,18 @@ fun DotLogo(colors: KeyboardColors, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
+private fun RowScope.Key(
+    spec: KeySpec,
+    shift: ShiftState,
+    enterKind: EnterKind,
+    colors: KeyboardColors,
+    metrics: KeyboardMetrics,
+    haptics: Boolean,
+    popup: Boolean,
+    onKey: (KeyAction) -> Unit,
+) = KeyBox(spec, shift, enterKind, colors, metrics, haptics, onKey, Modifier.weight(spec.weight).fillMaxHeight(), popup)
+
 /** One key: glass drawing, press animation, haptics, and backspace repeat. */
 @Composable
 internal fun KeyBox(
