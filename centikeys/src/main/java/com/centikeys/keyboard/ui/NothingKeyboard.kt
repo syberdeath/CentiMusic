@@ -128,8 +128,8 @@ data class KeyboardColors(
                 accent = Color(p.accent),
                 onAccent = Color(KeyboardPalette.contentOn(p.accent)),
                 border = Color(p.border),
-                shadow = Color.Black.copy(alpha = if (light) 0.07f else 0.45f),
-                highlight = Color.White.copy(alpha = if (light) 0.55f else 0.07f),
+                shadow = Color.Black.copy(alpha = if (light) 0.06f else 0.3f),
+                highlight = Color.White.copy(alpha = if (light) 0.4f else 0.04f),
                 isLight = light,
                 glow = p.glow,
                 dotted = p.dotted,
@@ -311,21 +311,16 @@ private fun Toolbar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "CENTIKEYS",
-                    style = labelStyle((metrics.barHeight.value * 0.36f).sp, sans = false).copy(letterSpacing = 0.04.sp),
-                    color = colors.text,
+                    style = labelStyle((metrics.barHeight.value * 0.33f).sp, sans = false).copy(letterSpacing = 0.06.sp),
+                    color = colors.text.copy(alpha = 0.85f),
                     maxLines = 1,
                 )
             }
         }
-        BarDivider(colors)
         ToolbarButton(NmIcons.Smile, "Emoji", layer == KeyboardLayer.EMOJI, colors, metrics) { toggle(KeyboardLayer.EMOJI) }
-        BarDivider(colors)
         ToolbarButton(NmIcons.Clipboard, "Clipboard", layer == KeyboardLayer.CLIPBOARD, colors, metrics) { toggle(KeyboardLayer.CLIPBOARD) }
-        BarDivider(colors)
         ToolbarButton(NmIcons.Gear, "Settings", false, colors, metrics) { onToolbar(ToolbarAction.OpenSettings) }
-        BarDivider(colors)
         ToolbarButton(NmIcons.Palette, "Themes", layer == KeyboardLayer.THEMES, colors, metrics) { toggle(KeyboardLayer.THEMES) }
-        BarDivider(colors)
         PressableBox(
             onClick = { toggle(KeyboardLayer.MORE) },
             modifier = Modifier.weight(0.8f).fillMaxHeight(),
@@ -338,7 +333,6 @@ private fun Toolbar(
                 modifier = Modifier.size(metrics.barHeight * 0.55f),
             )
         }
-        BarDivider(colors)
         // Hide keyboard, so the system's chevron under the keyboard isn't needed.
         PressableBox(
             onClick = { onToolbar(ToolbarAction.Hide) },
@@ -360,7 +354,15 @@ private fun RowScope.ToolbarButton(
     onClick: () -> Unit,
 ) {
     PressableBox(onClick = onClick, modifier = Modifier.weight(1f).fillMaxHeight(), label = label) {
-        DotIcon(icon, if (active) colors.accent else colors.text, Modifier.size(metrics.barHeight * 0.56f))
+        // The open panel's icon sits on a soft pill in the key colour.
+        Box(
+            Modifier
+                .size(width = metrics.barHeight * 1.05f, height = metrics.barHeight * 0.78f)
+                .background(if (active) colors.key else Color.Transparent, RoundedCornerShape(50)),
+            contentAlignment = Alignment.Center,
+        ) {
+            DotIcon(icon, if (active) colors.accent else colors.text.copy(alpha = 0.9f), Modifier.size(metrics.barHeight * 0.5f))
+        }
     }
 }
 
@@ -537,7 +539,7 @@ internal fun KeyBox(
                 val shine = Brush.verticalGradient(0f to colors.highlight, 0.55f to Color.Transparent)
                 val glowWidth = 3.dp.toPx()
                 onDrawBehind {
-                    drawRoundRect(colors.shadow, topLeft = Offset(0f, 1.5.dp.toPx()), size = size, cornerRadius = r)
+                    drawRoundRect(colors.shadow, topLeft = Offset(0f, 1.dp.toPx()), size = size, cornerRadius = r)
                     if (colors.glow) {
                         drawRoundRect(
                             colors.accent.copy(alpha = if (pressed) 0.45f else 0.16f),
@@ -552,7 +554,7 @@ internal fun KeyBox(
                     if (pressed) drawRoundRect(content.copy(alpha = 0.14f), cornerRadius = r)
                     drawRoundRect(
                         if (colors.glow || pressed) colors.accent.copy(alpha = if (colors.glow) 0.85f else 0.6f)
-                        else colors.border.copy(alpha = if (spec.kind == KeyKind.ACCENT) 0f else 0.75f),
+                        else colors.border.copy(alpha = if (spec.kind == KeyKind.ACCENT) 0f else 0.5f),
                         topLeft = Offset(stroke / 2, stroke / 2),
                         size = Size(size.width - stroke, size.height - stroke),
                         cornerRadius = r,
@@ -604,8 +606,8 @@ internal fun KeyBox(
         if (spec.hint != null) {
             Text(
                 spec.hint,
-                style = TextStyle(fontFamily = SansFamily, fontSize = (metrics.keyHeight.value * 0.22f).sp),
-                color = content.copy(alpha = 0.55f),
+                style = TextStyle(fontFamily = SansFamily, fontSize = (metrics.keyHeight.value * 0.2f).sp),
+                color = content.copy(alpha = 0.4f),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = metrics.keyHeight * 0.07f, end = metrics.keyHeight * 0.14f),
@@ -731,7 +733,7 @@ private fun keyDescription(spec: KeySpec, shift: ShiftState): String = when (val
 
 private const val LONG_PRESS_MS = 380L
 
-/** The space bar: small dot-matrix wordmark with the accent dot, over a dotted rule. */
+/** The space bar: small dot-matrix wordmark with the accent dot. */
 @Composable
 private fun SpaceLabel(content: Color, accent: Color, metrics: KeyboardMetrics) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -748,16 +750,6 @@ private fun SpaceLabel(content: Color, accent: Color, metrics: KeyboardMetrics) 
                     .size((metrics.keyHeight.value * 0.13f).dp)
                     .background(accent, androidx.compose.foundation.shape.CircleShape),
             )
-        }
-        Spacer(Modifier.height(metrics.keyHeight * 0.08f))
-        Canvas(Modifier.fillMaxWidth(0.82f).height(3.dp)) {
-            val step = 6.dp.toPx()
-            val r = 0.8.dp.toPx()
-            var x = r
-            while (x < size.width) {
-                drawCircle(content.copy(alpha = 0.3f), r, Offset(x, size.height / 2))
-                x += step
-            }
         }
     }
 }

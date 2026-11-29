@@ -141,7 +141,7 @@ fun KeyboardSettingsScreen() {
                 )
             }
             item {
-                GroupLabel("Setup")
+                GroupLabel("Status")
                 SetupCard(status)
             }
             item {
@@ -273,6 +273,26 @@ private fun rememberKeyboardStatus(): KeyboardStatus {
 @Composable
 private fun SetupCard(status: KeyboardStatus) {
     val context = LocalContext.current
+    if (status.enabled && status.active) {
+        // All set: one quiet row instead of two finished steps.
+        SettingsCard {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) {
+                        (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+                    }
+                    .padding(horizontal = Spacing.gutter, vertical = Spacing.m),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(colorsAccent()))
+                Spacer(Modifier.width(Spacing.m))
+                Text("CentiKeys is your keyboard", style = NmTheme.type.title, color = NmTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+                Text("SWITCH", style = NmTheme.type.dotCaption, color = NmTheme.colors.textTertiary)
+            }
+        }
+        return
+    }
     SettingsCard {
         StepRow(
             number = 1,
@@ -333,6 +353,9 @@ private fun StepRow(number: Int, title: String, subtitle: String, done: Boolean,
         }
     }
 }
+
+@Composable
+private fun colorsAccent() = NmTheme.colors.accent
 
 // ---- Live preview ------------------------------------------------------------------------------
 
