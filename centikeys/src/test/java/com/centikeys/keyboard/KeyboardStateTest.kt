@@ -45,20 +45,25 @@ class KeyboardStateTest {
         assertEquals(5, KeyboardLayouts.rows(KeyboardState(), numberRow = true).size)
         val upper = KeyboardLayouts.rows(KeyboardState(shift = ShiftState.ONCE), numberRow = false)
         assertEquals("QWERTYUIOP", upper[0].joinToString("") { it.label })
-        // Bottom rows: switch, comma (emoji on letters), space, period, enter.
-        listOf(KeyboardLayer.LETTERS, KeyboardLayer.SYMBOLS, KeyboardLayer.MORE_SYMBOLS).forEach { layer ->
+        // Symbol layers: switch, comma, space, period, enter.
+        listOf(KeyboardLayer.SYMBOLS, KeyboardLayer.MORE_SYMBOLS).forEach { layer ->
             val bottom = KeyboardLayouts.rows(KeyboardState(layer = layer), false).last()
-            val second = if (layer == KeyboardLayer.LETTERS) KeyKind.FUNCTION else KeyKind.CHARACTER
             assertEquals(
-                listOf(KeyKind.FUNCTION, second, KeyKind.SPACE, KeyKind.CHARACTER, KeyKind.ACCENT),
+                listOf(KeyKind.FUNCTION, KeyKind.CHARACTER, KeyKind.SPACE, KeyKind.CHARACTER, KeyKind.ACCENT),
                 bottom.map { it.kind },
             )
             assertEquals(10f, bottom.sumOf { it.weight.toDouble() }.toFloat())
         }
-        // Letters: the emoji key sits where the comma was, with nothing on long-press.
-        val emoji = letters.last()[1]
-        assertEquals(KeyAction.Layer(KeyboardLayer.EMOJI), emoji.action)
-        assertEquals(null, emoji.hint)
+        // Letters: switch, emoji, comma, space, period, enter, in the same total width.
+        val bottom = letters.last()
+        assertEquals(
+            listOf(KeyKind.FUNCTION, KeyKind.FUNCTION, KeyKind.CHARACTER, KeyKind.SPACE, KeyKind.CHARACTER, KeyKind.ACCENT),
+            bottom.map { it.kind },
+        )
+        assertEquals(KeyAction.Layer(KeyboardLayer.EMOJI), bottom[1].action)
+        assertEquals(null, bottom[1].hint)
+        assertEquals(",", bottom[2].label)
+        assertEquals(10f, bottom.sumOf { it.weight.toDouble() }.toFloat())
         // Digits ride on the top row as long-press hints, unless the number row is shown.
         assertEquals("1234567890", letters[0].joinToString("") { it.hint.orEmpty() })
         assertTrue(KeyboardLayouts.rows(KeyboardState(), numberRow = true)[1].all { it.hint == null })

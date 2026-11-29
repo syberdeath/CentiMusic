@@ -579,19 +579,22 @@ internal fun KeyBox(
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val currentOnKey by rememberUpdatedState(onKey)
+    // The gesture handler is installed once and reads the latest key through this, so a key changing
+    // (e.g. lower to upper case after auto-capitals) never cancels a press that's in progress.
+    val currentSpec by rememberUpdatedState(spec)
     var pressed by remember { mutableStateOf(false) }
     // Held long enough to type the corner hint (a digit) instead of the letter.
     var longPressed by remember { mutableStateOf(false) }
     // While swiping left from backspace: how many words will go.
     var swipeWords by remember { mutableIntStateOf(0) }
-    var centerFraction by remember { mutableFloatStateOf(0.5f) }
+    // Last layout position; only turned into a fraction on press, not on every layout pass.
+    val position = remember { PositionHolder() }
     val glyph = LocalGlyphPulse.current
     val scale by animateFloatAsState(
         if (pressed) 0.92f else 1f,
         spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessHigh),
         label = "keyScale",
     )
-    val repeats = spec.action == KeyAction.Backspace
     val fill = when (spec.kind) {
         KeyKind.ACCENT -> colors.accent
         KeyKind.FUNCTION -> colors.functionKey
@@ -640,17 +643,15 @@ internal fun KeyBox(
                 role = Role.Button
                 contentDescription = keyDescription(spec, shift)
             }
-            .onGloballyPositioned { coords ->
-                // Where this key sits across the keyboard (0..1), for the Glyph light.
-                val rootWidth = coords.findRootCoordinates().size.width
-                if (rootWidth > 0) centerFraction = (coords.positionInRoot().x + coords.size.width / 2f) / rootWidth
-            }
-            .pointerInput(spec) {
+            .onGloballyPositioned { position.coords = it }
+            .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    val spec = currentSpec
+                    val repeats = spec.action == KeyAction.Backspace
                     pressed = true
                     if (haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    glyph?.invoke(centerFraction)
+                    glyph?.invoke(position.centerFraction())
                     var repeatJob: Job? = null
                     longPressed = false
                     if (spec.action == KeyAction.Space || repeats) {
@@ -726,10 +727,19 @@ internal fun KeyBox(
                             if (haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         }
                     }
-                    val up = waitForUpOrCancellation()
+                    // Type on release even if the finger drifted off the key (common when typing fast);
+                    // only a cancelled gesture (e.g. the keyboard closing) types nothing.
+                    var released = false
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) {
+                            released = true
+                            break
+                        }
+                    }
                     repeatJob?.cancel()
                     pressed = false
-                    if (up != null) {
+                    if (released) {
                         currentOnKey(if (longPressed && hint != null) KeyAction.Text(hint) else spec.action)
                     }
                     longPressed = false
@@ -886,6 +896,18 @@ private fun keyDescription(spec: KeySpec, shift: ShiftState): String = when (val
 
 private const val LONG_PRESS_MS = 380L
 
+/** A key's last layout coordinates, read only when it's pressed. */
+private class PositionHolder {
+    var coords: androidx.compose.ui.layout.LayoutCoordinates? = null
+
+    /** Where the key's centre sits across the keyboard, 0..1 (for the Glyph light). */
+    fun centerFraction(): Float {
+        val c = coords?.takeIf { it.isAttached } ?: return 0.5f
+        val rootWidth = c.findRootCoordinates().size.width
+        return if (rootWidth > 0) (c.positionInRoot().x + c.size.width / 2f) / rootWidth else 0.5f
+    }
+}
+
 /** The space bar: small dot-matrix wordmark with the accent dot. */
 @Composable
 private fun SpaceLabel(content: Color, accent: Color, metrics: KeyboardMetrics) {
@@ -949,13 +971,13 @@ fun MiniKeyboard(palette: KeyboardPalette, modifier: Modifier = Modifier) {
             rows.forEachIndexed { i, count ->
                 val top = (rowH + gap) * (i + 1)
                 if (i == 3) {
-                    val weights = listOf(1.5f, 1f, 5f, 1f, 1.5f)
+                    val weights = listOf(1.5f, 1f, 1f, 4f, 1f, 1.5f)
                     val unit = (size.width - gap * 4) / weights.sum()
                     var x = 0f
                     weights.forEachIndexed { j, w ->
-                        val color = if (j == 4) colors.accent else if (j == 0) colors.functionKey else colors.key
+                        val color = if (j == 5) colors.accent else if (j <= 1) colors.functionKey else colors.key
                         drawRoundRect(color, Offset(x, top), Size(unit * w, rowH), r)
-                        if (j != 4) drawRoundRect(if (colors.glow) colors.accent else colors.border, Offset(x, top), Size(unit * w, rowH), r, style = Stroke(1f))
+                        if (j != 5) drawRoundRect(if (colors.glow) colors.accent else colors.border, Offset(x, top), Size(unit * w, rowH), r, style = Stroke(1f))
                         x += unit * w + gap
                     }
                 } else {

@@ -52,9 +52,14 @@ private val abcKey = KeySpec("ABC", KeyAction.Layer(KeyboardLayer.LETTERS), 1.5f
 private val deleteKey = KeySpec("⌫", KeyAction.Backspace, 1.5f, KeyKind.FUNCTION)
 
 /** Emoji the phone's font can't draw are left out, so older Android never shows empty boxes. */
-private val drawableCategories by lazy {
+private val drawableCategories: List<com.centikeys.keyboard.EmojiCategory> by lazy {
     val paint = Paint()
     EmojiData.categories.map { c -> c.copy(emojis = c.emojis.filter { paint.hasGlyph(it) }) }.filter { it.emojis.isNotEmpty() }
+}
+
+/** Works out the drawable emoji ahead of time (call off the main thread). */
+internal fun warmUpEmoji() {
+    drawableCategories
 }
 
 /** Emoji grid with category tabs; tab 0 is recently used. */

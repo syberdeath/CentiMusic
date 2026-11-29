@@ -7,6 +7,7 @@ import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.SystemClock
 import android.text.InputType
+import android.text.TextUtils
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -34,7 +35,11 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.centikeys.keyboard.ui.EnterKind
 import com.centikeys.keyboard.ui.NothingKeyboard
+import com.centikeys.keyboard.ui.warmUpEmoji
 import com.centikeys.settings.SettingsActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -75,6 +80,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         lifecycleScope.launch { preferences.settings.collect { lastSettings = it } }
+        // Check which emoji the phone can draw now, off the main thread, so the panel opens instantly.
+        lifecycleScope.launch(Dispatchers.Default) { warmUpEmoji() }
         clipboardManager.addPrimaryClipChangedListener(clipListener)
     }
 
@@ -223,7 +230,11 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                 lifecycleScope.launch { preferences.addRecentEmoji(action.text) }
                 updateSuggestions()
             }
-            KeyAction.Shift -> keyboardState = keyboardState.onShift(SystemClock.uptimeMillis())
+            KeyAction.Shift -> {
+                // A pending auto-capitals update mustn't undo the shift the user just tapped.
+                pendingAutoCaps = false
+                keyboardState = keyboardState.onShift(SystemClock.uptimeMillis())
+            }
             is KeyAction.Layer -> {
                 if (action.target == KeyboardLayer.CLIPBOARD) rememberCurrentClip()
                 if (action.target != KeyboardLayer.EDIT) selecting = false
@@ -244,27 +255,47 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         refresh(autoCaps = true)
     }
 
+    private var refreshJob: Job? = null
+    private var pendingAutoCaps = false
+
+    /**
+     * Updates suggestions (and auto-capitals) a moment after the last change, so a burst of typing
+     * asks the app for its text once instead of after every key. Those lookups wait on the app, and
+     * doing them per key made the keyboard feel stuck in slow apps.
+     */
     private fun refresh(autoCaps: Boolean) {
-        if (autoCaps) {
-            val info = currentInputEditorInfo
-            val caps = if (info != null && info.inputType != InputType.TYPE_NULL) {
-                currentInputConnection?.getCursorCapsMode(info.inputType) ?: 0
-            } else {
-                0
-            }
-            keyboardState = keyboardState.withAutoCaps(caps != 0)
+        pendingAutoCaps = pendingAutoCaps || autoCaps
+        refreshJob?.cancel()
+        refreshJob = lifecycleScope.launch {
+            delay(REFRESH_DELAY_MS)
+            val caps = pendingAutoCaps
+            pendingAutoCaps = false
+            refreshNow(caps)
         }
-        updateSuggestions()
     }
 
-    private fun updateSuggestions() {
+    private fun refreshNow(autoCaps: Boolean) {
+        val ic = currentInputConnection ?: return
+        val info = currentInputEditorInfo
+        val capsFlags = (info?.inputType ?: 0) and CAPS_FLAGS
         if (privateField) {
+            // Never read the text of sensitive fields; ask the editor for the caps state only.
             suggestions = emptyList()
+            if (autoCaps && info != null) keyboardState = keyboardState.withAutoCaps(capsFlags != 0 && ic.getCursorCapsMode(info.inputType) != 0)
             return
         }
-        val word = Suggestions.currentWord(currentInputConnection?.getTextBeforeCursor(MAX_WORD, 0))
+        // One lookup serves both suggestions and auto-capitals.
+        val before = ic.getTextBeforeCursor(TEXT_WINDOW, 0) ?: ""
+        if (autoCaps) {
+            // A full window may start mid-sentence; a leading letter stops it counting as the start.
+            val text = if (before.length >= TEXT_WINDOW) "a$before" else before
+            keyboardState = keyboardState.withAutoCaps(capsFlags != 0 && TextUtils.getCapsMode(text, text.length, capsFlags) != 0)
+        }
+        val word = Suggestions.currentWord(before)
         suggestions = if (word.isEmpty()) emptyList() else Suggestions.suggest(word)
     }
+
+    private fun updateSuggestions() = refresh(autoCaps = false)
 
     /** Hands over to an installed voice-typing keyboard (for example Google voice typing). */
     private fun startVoiceInput() {
@@ -385,6 +416,10 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
 
     companion object {
         private const val MAX_WORD = 48
+        private const val TEXT_WINDOW = 120
+        private const val REFRESH_DELAY_MS = 20L
+        private val CAPS_FLAGS = InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
+            InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         private const val MAX_CLIPS = 20
         private const val MAX_DELETE = 400
         private val PASSWORD_VARIATIONS = setOf(
