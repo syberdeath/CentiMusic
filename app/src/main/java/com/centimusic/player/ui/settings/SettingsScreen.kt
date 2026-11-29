@@ -190,8 +190,6 @@ fun SettingsScreen() {
             SettingsCard {
                 NavigationRow(NmIcons.Appearance, "Theme", { dialog = SettingsDialog.Theme }, value = prefs.themeMode.label, iconSize = 40.dp)
                 SettingsDivider()
-                NavigationRow(NmIcons.Keyboard, "Keyboard themes", navigator::keyboard, subtitle = "CentiKeys keyboard", iconSize = 40.dp)
-                SettingsDivider()
                 NavigationRow(NmIcons.Waveform, "Pulse style", { dialog = SettingsDialog.Pulse }, value = prefs.pulseStyle.label, iconSize = 40.dp)
                 SettingsDivider()
                 NavigationRow(NmIcons.Disc, "Splash animation", { dialog = SettingsDialog.Splash }, value = prefs.splashChoice.label, iconSize = 40.dp)
@@ -353,12 +351,12 @@ fun SettingsScreen() {
 private enum class SettingsDialog { Theme, Pulse, Fade, Splash, Greeting, Privacy, About }
 
 @Composable
-internal fun GroupLabel(text: String) {
+private fun GroupLabel(text: String) {
     Kicker(text, Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.xxl, bottom = Spacing.s))
 }
 
 @Composable
-internal fun ToggleRow(icon: ImageVector, title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun ToggleRow(icon: ImageVector, title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     val colors = NmTheme.colors
     Row(
         Modifier
@@ -381,7 +379,7 @@ internal fun ToggleRow(icon: ImageVector, title: String, subtitle: String?, chec
 
 /** Minimal pill switch: hollow when off, red with a white dot when on. */
 @Composable
-internal fun DotSwitch(checked: Boolean) {
+private fun DotSwitch(checked: Boolean) {
     val colors = NmTheme.colors
     val track by animateColorAsState(if (checked) colors.accent else colors.surfaceHigh, label = "track")
     val thumbColor by animateColorAsState(if (checked) colors.onAccent else colors.textSecondary, label = "thumb")
@@ -468,7 +466,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
 
 /** Nothing OS-style grouped card for settings rows. */
 @Composable
-internal fun SettingsCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+private fun SettingsCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
         Modifier
             .padding(horizontal = Spacing.l)
@@ -481,7 +479,7 @@ internal fun SettingsCard(content: @Composable androidx.compose.foundation.layou
 }
 
 @Composable
-internal fun SettingsDivider() = NmDivider(Modifier.padding(start = 76.dp, end = Spacing.l))
+private fun SettingsDivider() = NmDivider(Modifier.padding(start = 76.dp, end = Spacing.l))
 
 /**
  * Nothing-style avatar: a round dot-matrix portrait (head and shoulders) on black, with a light

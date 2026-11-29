@@ -7,9 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
-import com.centimusic.player.keyboard.CentiKeyboardService
 import com.centimusic.player.navigation.CentiMusicRoot
-import com.centimusic.player.navigation.Routes
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -20,31 +18,18 @@ class MainActivity : ComponentActivity() {
         installSplashScreen().setOnExitAnimationListener { it.remove() }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) {
-            handleKeyboardIntent(intent)
-            handleViewIntent(intent)
-        }
+        if (savedInstanceState == null) handleViewIntent(intent)
         setContent { CentiMusicRoot(container) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleKeyboardIntent(intent)
         handleViewIntent(intent)
     }
 
     override fun onResume() {
         super.onResume()
         container.music.refreshPermission()
-    }
-
-    /** Keyboard settings, opened from system settings or the keyboard's logo. */
-    private fun handleKeyboardIntent(intent: Intent?) {
-        if (intent == null) return
-        val fromAlias = intent.component?.className == "$packageName.KeyboardSettings"
-        if (fromAlias || intent.action == CentiKeyboardService.ACTION_KEYBOARD_SETTINGS) {
-            container.pendingRoute.value = Routes.KEYBOARD
-        }
     }
 
     /** "Open with CentiMusic" from a file manager. */

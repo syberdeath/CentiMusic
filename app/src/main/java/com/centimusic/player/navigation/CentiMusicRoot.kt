@@ -93,7 +93,6 @@ import com.centimusic.player.ui.playlists.PlaylistsScreen
 import com.centimusic.player.ui.queue.QueueScreen
 import com.centimusic.player.ui.search.SearchScreen
 import com.centimusic.player.ui.settings.SettingsScreen
-import com.centimusic.player.ui.keyboard.KeyboardSettingsScreen
 import com.centimusic.player.ui.splash.AnimatedSplash
 import com.centimusic.player.ui.splash.SplashConfig
 import com.centimusic.player.ui.splash.SplashStyle
@@ -123,8 +122,7 @@ fun CentiMusicRoot(container: AppContainer) {
             }
         }
         // Shown once per launch; survives rotation so it doesn't replay.
-        // Skipped when the app was opened for a specific screen (keyboard settings from the keyboard).
-        var showSplash by rememberSaveable { mutableStateOf(container.pendingRoute.value == null) }
+        var showSplash by rememberSaveable { mutableStateOf(true) }
         var splashConfig by remember { mutableStateOf<SplashConfig?>(null) }
         var forceFullSplash by remember { mutableStateOf(false) }
         var splashRevealing by remember { mutableStateOf(false) }
@@ -208,15 +206,6 @@ private fun AppScaffold(
     // Detail screens keep highlighting the tab they were opened from.
     var lastTab by rememberSaveable { mutableStateOf(Routes.HOME) }
     LaunchedEffect(route) { if (route != null && route in Routes.tabs) lastTab = route }
-    // Screens requested from outside the app (the keyboard's settings shortcut).
-    LaunchedEffect(Unit) {
-        container.pendingRoute.collect { target ->
-            if (target != null) {
-                navController.navigate(target) { launchSingleTop = true }
-                container.pendingRoute.value = null
-            }
-        }
-    }
     val selectedTab = if (route != null && route in Routes.tabs) route else lastTab
     var chromeHeightPx by remember { mutableIntStateOf(0) }
     val chromeHeight = with(LocalDensity.current) { chromeHeightPx.toDp() }
@@ -262,7 +251,6 @@ private fun AppScaffold(
                     EditSongScreen(it.stringArg("id"))
                 }
                 dest(Routes.HIDDEN_FOLDERS) { HiddenFoldersScreen() }
-                dest(Routes.KEYBOARD) { KeyboardSettingsScreen() }
                 dest(Routes.FOLDERS) { FoldersScreen() }
                 dest(Routes.FOLDER, arguments = listOf(navArgument("path") { type = NavType.StringType })) {
                     SongListScreen(SongListSource.Folder(it.stringArg("path").let { p -> if (p == "/") "" else p }))
