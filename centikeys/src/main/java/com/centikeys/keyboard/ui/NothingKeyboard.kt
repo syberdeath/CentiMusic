@@ -371,7 +371,6 @@ private fun Toolbar(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        ToolbarButton(NmIcons.Smile, "Emoji", layer == KeyboardLayer.EMOJI, colors, metrics) { toggle(KeyboardLayer.EMOJI) }
         ToolbarButton(NmIcons.Clipboard, "Clipboard", layer == KeyboardLayer.CLIPBOARD, colors, metrics) { toggle(KeyboardLayer.CLIPBOARD) }
         ToolbarButton(NmIcons.Gear, "Settings", false, colors, metrics) { onToolbar(ToolbarAction.OpenSettings) }
         ToolbarButton(NmIcons.Palette, "Themes", layer == KeyboardLayer.THEMES, colors, metrics) { toggle(KeyboardLayer.THEMES) }
@@ -759,7 +758,7 @@ internal fun KeyBox(
             )
         }
         // The popup shows on long-press even when popups are off, so the digit choice is visible.
-        if (pressed && spec.kind == KeyKind.CHARACTER && (popup || longPressed)) {
+        if (pressed && ((spec.kind == KeyKind.CHARACTER && popup) || (longPressed && spec.hint != null))) {
             KeyPopup(if (longPressed && spec.hint != null) spec.hint else spec.label, colors, metrics)
         }
     }

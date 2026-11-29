@@ -12,7 +12,7 @@ spring keypress animation and haptics. Shift / double-tap caps lock, auto-capita
 layers, optional number row, backspace repeat, double-space period, and an enter key that follows the
 field (search, send, go, next, done).
 
-A toolbar sits above the keys: the CENTIKEYS wordmark, then dotted icons for emoji, clipboard,
+A toolbar sits above the keys: the CENTIKEYS wordmark, then dotted icons for clipboard,
 settings, themes, more and hide keyboard. While a word is being typed it turns into three word suggestions
 (offline, and off in password and incognito fields).
 
