@@ -1,0 +1,124 @@
+package com.centikeys.keyboard
+
+/** What a key does when pressed. */
+sealed interface KeyAction {
+    data class Text(val text: String) : KeyAction
+    data object Shift : KeyAction
+    data object Backspace : KeyAction
+    data object Space : KeyAction
+    data object Enter : KeyAction
+    data class Layer(val target: KeyboardLayer) : KeyAction
+}
+
+enum class KeyKind {
+    /** Letters, digits and punctuation. */
+    CHARACTER,
+    /** Shift, backspace, layer switches: drawn slightly darker. */
+    FUNCTION,
+    SPACE,
+    /** Enter: filled with the accent colour. */
+    ACCENT,
+    /** Empty space used to indent a row (the a–l row). */
+    GAP,
+}
+
+data class KeySpec(
+    val label: String,
+    val action: KeyAction,
+    val weight: Float = 1f,
+    val kind: KeyKind = KeyKind.CHARACTER,
+) {
+    companion object {
+        fun char(c: String) = KeySpec(c, KeyAction.Text(c))
+        fun gap(weight: Float) = KeySpec("", KeyAction.Text(""), weight, KeyKind.GAP)
+    }
+}
+
+enum class KeyboardLayer { LETTERS, SYMBOLS, MORE_SYMBOLS }
+
+enum class ShiftState { OFF, ONCE, LOCKED }
+
+/** Which layer is showing and whether shift is on. Immutable, so transitions are easy to test. */
+data class KeyboardState(
+    val layer: KeyboardLayer = KeyboardLayer.LETTERS,
+    val shift: ShiftState = ShiftState.OFF,
+    /** Time of the last shift tap, for double-tap caps lock. */
+    val lastShiftTapMs: Long = 0L,
+) {
+    val upperCase: Boolean get() = layer == KeyboardLayer.LETTERS && shift != ShiftState.OFF
+
+    /** Tap shift: off → once → off; a quick second tap locks caps. Tap again to unlock. */
+    fun onShift(nowMs: Long): KeyboardState {
+        val doubleTap = nowMs - lastShiftTapMs in 0..DOUBLE_TAP_MS
+        val next = when (shift) {
+            ShiftState.OFF -> ShiftState.ONCE
+            ShiftState.ONCE -> if (doubleTap) ShiftState.LOCKED else ShiftState.OFF
+            ShiftState.LOCKED -> ShiftState.OFF
+        }
+        return copy(shift = next, lastShiftTapMs = nowMs)
+    }
+
+    /** After a character is typed, a one-shot shift turns itself off. */
+    fun afterCharacter(): KeyboardState = if (shift == ShiftState.ONCE) copy(shift = ShiftState.OFF) else this
+
+    /** Editor asks for a capital here (start of a sentence); caps lock is left alone. */
+    fun withAutoCaps(capitalize: Boolean): KeyboardState = when {
+        shift == ShiftState.LOCKED || layer != KeyboardLayer.LETTERS -> this
+        capitalize -> copy(shift = ShiftState.ONCE)
+        else -> copy(shift = ShiftState.OFF)
+    }
+
+    fun toLayer(target: KeyboardLayer): KeyboardState =
+        copy(layer = target, shift = if (target == KeyboardLayer.LETTERS) shift else ShiftState.OFF)
+
+    companion object {
+        const val DOUBLE_TAP_MS = 350L
+    }
+}
+
+object KeyboardLayouts {
+    private val numbers = "1234567890".map { KeySpec.char(it.toString()) }
+
+    private fun letters(row: String, upper: Boolean) =
+        row.map { KeySpec.char(if (upper) it.uppercase() else it.toString()) }
+
+    private val backspace = KeySpec("⌫", KeyAction.Backspace, 1.5f, KeyKind.FUNCTION)
+    private val enter = KeySpec("⏎", KeyAction.Enter, 1.5f, KeyKind.ACCENT)
+    private val space = KeySpec(" ", KeyAction.Space, 4.5f, KeyKind.SPACE)
+
+    private fun bottomRow(switchLabel: String, switchTo: KeyboardLayer) = listOf(
+        KeySpec(switchLabel, KeyAction.Layer(switchTo), 1.5f, KeyKind.FUNCTION),
+        KeySpec.char(","),
+        space,
+        KeySpec.char("."),
+        enter,
+    )
+
+    /** Rows for [state]; [numberRow] adds 1–0 above the letters. */
+    fun rows(state: KeyboardState, numberRow: Boolean): List<List<KeySpec>> {
+        val upper = state.upperCase
+        return when (state.layer) {
+            KeyboardLayer.LETTERS -> buildList {
+                if (numberRow) add(numbers)
+                add(letters("qwertyuiop", upper))
+                add(listOf(KeySpec.gap(0.5f)) + letters("asdfghjkl", upper) + KeySpec.gap(0.5f))
+                add(listOf(KeySpec("⇧", KeyAction.Shift, 1.5f, KeyKind.FUNCTION)) + letters("zxcvbnm", upper) + backspace)
+                add(bottomRow("?123", KeyboardLayer.SYMBOLS))
+            }
+            KeyboardLayer.SYMBOLS -> listOf(
+                numbers,
+                "@#\$_&-+()/".map { KeySpec.char(it.toString()) },
+                listOf(KeySpec("=\\<", KeyAction.Layer(KeyboardLayer.MORE_SYMBOLS), 1.5f, KeyKind.FUNCTION)) +
+                    "*\"':;!?".map { KeySpec.char(it.toString()) } + backspace,
+                bottomRow("ABC", KeyboardLayer.LETTERS),
+            )
+            KeyboardLayer.MORE_SYMBOLS -> listOf(
+                "~`|•√π÷×¶∆".map { KeySpec.char(it.toString()) },
+                "£¢€¥^°={}\\".map { KeySpec.char(it.toString()) },
+                listOf(KeySpec("?123", KeyAction.Layer(KeyboardLayer.SYMBOLS), 1.5f, KeyKind.FUNCTION)) +
+                    "%©®™✓[]".map { KeySpec.char(it.toString()) } + backspace,
+                bottomRow("ABC", KeyboardLayer.LETTERS),
+            )
+        }
+    }
+}

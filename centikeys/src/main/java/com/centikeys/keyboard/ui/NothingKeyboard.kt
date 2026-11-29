@@ -1,0 +1,578 @@
+package com.centikeys.keyboard.ui
+
+import android.content.res.Configuration
+import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.centikeys.keyboard.KeyAction
+import com.centikeys.keyboard.KeyKind
+import com.centikeys.keyboard.KeySpec
+import com.centikeys.keyboard.KeyboardLayouts
+import com.centikeys.keyboard.KeyboardPalette
+import com.centikeys.keyboard.KeyboardState
+import com.centikeys.keyboard.ShiftState
+import com.centikeys.ui.dotGrid
+import com.centikeys.ui.theme.DotFamily
+import com.centikeys.ui.theme.NmIcons
+import com.centikeys.ui.theme.SansFamily
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** What the enter key shows, from the editor's IME action. */
+enum class EnterKind { RETURN, SEARCH, SEND, GO, NEXT, DONE }
+
+/** Compose colours derived once from a [KeyboardPalette]. */
+@Immutable
+data class KeyboardColors(
+    val background: Color,
+    val key: Color,
+    val functionKey: Color,
+    val text: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val border: Color,
+    val shadow: Color,
+    val highlight: Color,
+    val isLight: Boolean,
+    val glow: Boolean,
+    val dotted: Boolean,
+) {
+    companion object {
+        fun from(p: KeyboardPalette): KeyboardColors {
+            val key = Color(p.key)
+            val text = Color(p.keyText)
+            val light = p.isLight
+            return KeyboardColors(
+                background = Color(p.background),
+                // Translucent "glass": the background (and its light) shows through a little.
+                key = key.copy(alpha = if (light) 0.94f else 0.80f),
+                functionKey = lerp(key, text, if (light) 0.07f else 0.09f).copy(alpha = if (light) 0.94f else 0.82f),
+                text = text,
+                accent = Color(p.accent),
+                onAccent = Color(KeyboardPalette.contentOn(p.accent)),
+                border = Color(p.border),
+                shadow = Color.Black.copy(alpha = if (light) 0.07f else 0.45f),
+                highlight = Color.White.copy(alpha = if (light) 0.55f else 0.07f),
+                isLight = light,
+                glow = p.glow,
+                dotted = p.dotted,
+            )
+        }
+    }
+}
+
+/** Key sizes for the current screen: comfortable on phones, shorter in landscape, capped on tablets. */
+@Immutable
+data class KeyboardMetrics(val keyHeight: Dp, val rowGap: Dp, val keyGap: Dp, val barHeight: Dp, val corner: Dp, val maxWidth: Dp)
+
+@Composable
+fun rememberKeyboardMetrics(compact: Boolean = false): KeyboardMetrics {
+    val config = LocalConfiguration.current
+    return remember(config.screenHeightDp, config.screenWidthDp, config.orientation, compact) {
+        val landscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val base = if (landscape) {
+            (config.screenHeightDp * 0.105f).coerceIn(34f, 46f)
+        } else {
+            (config.screenHeightDp * 0.066f).coerceIn(44f, 58f)
+        }
+        val h = if (compact) base * 0.78f else base
+        KeyboardMetrics(
+            keyHeight = h.dp,
+            rowGap = (h * 0.17f).dp,
+            keyGap = if (config.screenWidthDp < 360) 4.dp else 5.dp,
+            barHeight = (h * 0.92f).dp,
+            corner = (h * 0.27f).dp,
+            maxWidth = if (landscape) 900.dp else 720.dp,
+        )
+    }
+}
+
+/**
+ * The CentiKeys keyboard: suggestion bar plus key rows, drawn for [palette]. Stateless apart from
+ * press feedback, so the input method and the settings preview share it.
+ */
+@Composable
+fun NothingKeyboard(
+    palette: KeyboardPalette,
+    state: KeyboardState,
+    onKey: (KeyAction) -> Unit,
+    modifier: Modifier = Modifier,
+    numberRow: Boolean = false,
+    suggestions: List<String> = emptyList(),
+    onSuggestion: (String) -> Unit = {},
+    onMic: () -> Unit = {},
+    onLogo: () -> Unit = {},
+    enterKind: EnterKind = EnterKind.RETURN,
+    haptics: Boolean = true,
+    compact: Boolean = false,
+) {
+    val colors = remember(palette) { KeyboardColors.from(palette) }
+    val metrics = rememberKeyboardMetrics(compact)
+    val rows = remember(state.layer, state.upperCase, numberRow) { KeyboardLayouts.rows(state, numberRow) }
+
+    Box(
+        modifier
+            .fillMaxWidth()
+            .keyboardBackdrop(colors),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            Modifier
+                .widthIn(max = metrics.maxWidth)
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = metrics.rowGap),
+            verticalArrangement = Arrangement.spacedBy(metrics.rowGap),
+        ) {
+            SuggestionBar(colors, metrics, suggestions, onSuggestion, onMic, onLogo)
+            rows.forEach { row ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(metrics.keyHeight),
+                    horizontalArrangement = Arrangement.spacedBy(metrics.keyGap),
+                ) {
+                    row.forEach { spec ->
+                        if (spec.kind == KeyKind.GAP) {
+                            Spacer(Modifier.weight(spec.weight))
+                        } else {
+                            Key(spec, state.shift, enterKind, colors, metrics, haptics, onKey)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Background colour, soft light falling across it, and the dot lattice for dotted themes. */
+fun Modifier.keyboardBackdrop(colors: KeyboardColors): Modifier = this
+    .background(colors.background)
+    .drawBehind {
+        val glowColor = if (colors.glow) colors.accent else if (colors.isLight) Color.White else colors.text
+        val glowAlpha = when {
+            colors.glow -> 0.10f
+            colors.isLight -> 0.6f
+            else -> 0.06f
+        }
+        drawRect(
+            Brush.radialGradient(
+                listOf(glowColor.copy(alpha = glowAlpha), Color.Transparent),
+                center = Offset(size.width * 0.85f, size.height * 0.15f),
+                radius = size.maxDimension * 0.55f,
+            ),
+        )
+        drawRect(
+            Brush.radialGradient(
+                listOf(glowColor.copy(alpha = glowAlpha * 0.8f), Color.Transparent),
+                center = Offset(size.width * 0.1f, size.height * 0.95f),
+                radius = size.maxDimension * 0.45f,
+            ),
+        )
+    }
+    .then(if (colors.dotted) Modifier.dotGrid(colors.text, spacing = 14.dp, alpha = 0.08f) else Modifier)
+
+@Composable
+private fun SuggestionBar(
+    colors: KeyboardColors,
+    metrics: KeyboardMetrics,
+    suggestions: List<String>,
+    onSuggestion: (String) -> Unit,
+    onMic: () -> Unit,
+    onLogo: () -> Unit,
+) {
+    val shape = RoundedCornerShape(metrics.barHeight / 2.6f)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(metrics.barHeight)
+            .glassSurface(colors, shape, colors.key.copy(alpha = if (colors.isLight) 0.7f else 0.45f))
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PressableBox(onClick = onLogo, modifier = Modifier.fillMaxHeight().width(metrics.barHeight * 1.1f), label = "Keyboard settings") {
+            DotLogo(colors, Modifier.size(metrics.barHeight * 0.42f))
+        }
+        BarDivider(colors)
+        for (i in 0 until 3) {
+            val word = suggestions.getOrNull(i)
+            PressableBox(
+                onClick = { if (word != null) onSuggestion(word) },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                label = word,
+            ) {
+                if (word != null) {
+                    Text(
+                        word,
+                        style = TextStyle(
+                            fontFamily = SansFamily,
+                            fontSize = 16.sp,
+                            fontWeight = if (i == 1) FontWeight.Medium else FontWeight.Normal,
+                        ),
+                        color = colors.text.copy(alpha = if (i == 1) 0.95f else 0.72f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 6.dp),
+                    )
+                }
+            }
+            if (i < 2) BarDivider(colors)
+        }
+        PressableBox(onClick = onMic, modifier = Modifier.fillMaxHeight().width(metrics.barHeight * 1.1f), label = "Voice input") {
+            Icon(NmIcons.Mic, contentDescription = null, tint = colors.text.copy(alpha = 0.9f), modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun BarDivider(colors: KeyboardColors) {
+    Box(
+        Modifier
+            .width(1.dp)
+            .fillMaxHeight(0.42f)
+            .background(colors.text.copy(alpha = 0.18f)),
+    )
+}
+
+/** CentiKeys' dot-matrix "C" mark, with the theme's accent dot on dotted themes. */
+@Composable
+fun DotLogo(colors: KeyboardColors, modifier: Modifier = Modifier) {
+    val pattern = remember {
+        listOf(
+            ".###.",
+            "#...#",
+            "#....",
+            "#....",
+            "#....",
+            "#...#",
+            ".###.",
+        )
+    }
+    Canvas(modifier) {
+        val rows = pattern.size
+        val step = size.height / rows
+        val r = step * 0.36f
+        val width = step * pattern[0].length
+        val left = (size.width - width) / 2
+        pattern.forEachIndexed { y, line ->
+            line.forEachIndexed { x, c ->
+                if (c == '#') drawCircle(colors.text, r, Offset(left + step * (x + 0.5f), step * (y + 0.5f)))
+            }
+        }
+        if (colors.dotted || colors.glow) {
+            drawCircle(colors.accent, r * 1.15f, Offset(left + step * 5.3f, step * 0.5f))
+        }
+    }
+}
+
+/** Rounded glass surface: shadow, translucent fill, top highlight and a hairline border. */
+private fun Modifier.glassSurface(colors: KeyboardColors, shape: RoundedCornerShape, fill: Color): Modifier = this
+    .drawWithCache {
+        val corner = shape.topStart.toPx(size, this)
+        val r = CornerRadius(corner)
+        val shine = Brush.verticalGradient(0f to colors.highlight, 0.6f to Color.Transparent)
+        onDrawBehind {
+            drawRoundRect(colors.shadow, topLeft = Offset(0f, 1.dp.toPx()), size = size, cornerRadius = r)
+            drawRoundRect(fill, cornerRadius = r)
+            drawRoundRect(shine, cornerRadius = r)
+        }
+    }
+    .border(1.dp, colors.border.copy(alpha = 0.7f), shape)
+
+@Composable
+private fun RowScope.Key(
+    spec: KeySpec,
+    shift: ShiftState,
+    enterKind: EnterKind,
+    colors: KeyboardColors,
+    metrics: KeyboardMetrics,
+    haptics: Boolean,
+    onKey: (KeyAction) -> Unit,
+) {
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    val currentOnKey by rememberUpdatedState(onKey)
+    var pressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        if (pressed) 0.92f else 1f,
+        spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessHigh),
+        label = "keyScale",
+    )
+    val repeats = spec.action == KeyAction.Backspace
+    val fill = when (spec.kind) {
+        KeyKind.ACCENT -> colors.accent
+        KeyKind.FUNCTION -> colors.functionKey
+        else -> colors.key
+    }
+    val content = if (spec.kind == KeyKind.ACCENT) colors.onAccent else colors.text
+    val corner = metrics.corner
+
+    Box(
+        Modifier
+            .weight(spec.weight)
+            .fillMaxHeight()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .drawWithCache {
+                val r = CornerRadius(corner.toPx())
+                val stroke = 1.dp.toPx()
+                val shine = Brush.verticalGradient(0f to colors.highlight, 0.55f to Color.Transparent)
+                val glowWidth = 3.dp.toPx()
+                onDrawBehind {
+                    drawRoundRect(colors.shadow, topLeft = Offset(0f, 1.5.dp.toPx()), size = size, cornerRadius = r)
+                    if (colors.glow) {
+                        drawRoundRect(
+                            colors.accent.copy(alpha = if (pressed) 0.45f else 0.16f),
+                            topLeft = Offset(-glowWidth / 2, -glowWidth / 2),
+                            size = Size(size.width + glowWidth, size.height + glowWidth),
+                            cornerRadius = CornerRadius(r.x + glowWidth / 2),
+                            style = Stroke(glowWidth),
+                        )
+                    }
+                    drawRoundRect(fill, cornerRadius = r)
+                    if (spec.kind != KeyKind.ACCENT) drawRoundRect(shine, cornerRadius = r)
+                    if (pressed) drawRoundRect(content.copy(alpha = 0.14f), cornerRadius = r)
+                    drawRoundRect(
+                        if (colors.glow || pressed) colors.accent.copy(alpha = if (colors.glow) 0.85f else 0.6f)
+                        else colors.border.copy(alpha = if (spec.kind == KeyKind.ACCENT) 0f else 0.75f),
+                        topLeft = Offset(stroke / 2, stroke / 2),
+                        size = Size(size.width - stroke, size.height - stroke),
+                        cornerRadius = r,
+                        style = Stroke(stroke),
+                    )
+                }
+            }
+            .semantics {
+                role = Role.Button
+                contentDescription = keyDescription(spec, shift)
+            }
+            .pointerInput(spec) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    if (haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    var repeatJob: Job? = null
+                    if (repeats) {
+                        currentOnKey(spec.action)
+                        repeatJob = scope.launch {
+                            delay(420)
+                            while (true) {
+                                currentOnKey(spec.action)
+                                delay(55)
+                            }
+                        }
+                    }
+                    val up = waitForUpOrCancellation()
+                    repeatJob?.cancel()
+                    pressed = false
+                    if (up != null && !repeats) currentOnKey(spec.action)
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        KeyContent(spec, shift, enterKind, content, colors, metrics)
+    }
+}
+
+@Composable
+private fun KeyContent(spec: KeySpec, shift: ShiftState, enterKind: EnterKind, content: Color, colors: KeyboardColors, metrics: KeyboardMetrics) {
+    val iconSize = metrics.keyHeight * 0.46f
+    when (val action = spec.action) {
+        KeyAction.Shift -> {
+            val icon = when (shift) {
+                ShiftState.OFF -> NmIcons.Shift
+                ShiftState.ONCE -> NmIcons.ShiftFilled
+                ShiftState.LOCKED -> NmIcons.CapsLock
+            }
+            val lockTint = if (shift == ShiftState.LOCKED && (colors.dotted || colors.glow)) colors.accent else content
+            Icon(icon, null, tint = lockTint, modifier = Modifier.size(iconSize))
+        }
+        KeyAction.Backspace -> Icon(NmIcons.Backspace, null, tint = content, modifier = Modifier.size(iconSize * 1.05f))
+        KeyAction.Enter -> Icon(enterIcon(enterKind), null, tint = content, modifier = Modifier.size(iconSize))
+        KeyAction.Space -> SpaceDots(content.copy(alpha = 0.75f))
+        is KeyAction.Layer -> Text(spec.label, style = labelStyle(15.sp, sans = true), color = content, maxLines = 1)
+        is KeyAction.Text -> {
+            val letter = spec.label.length == 1 && spec.label[0].isLetter()
+            Text(
+                spec.label,
+                style = labelStyle(if (letter) (metrics.keyHeight.value * 0.48f).sp else (metrics.keyHeight.value * 0.42f).sp, sans = false),
+                color = content,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+private fun labelStyle(size: TextUnit, sans: Boolean) = TextStyle(
+    fontFamily = if (sans) SansFamily else DotFamily,
+    fontWeight = if (sans) FontWeight.Normal else FontWeight.Bold,
+    fontSize = size,
+    lineHeight = size,
+    textAlign = TextAlign.Center,
+)
+
+private fun enterIcon(kind: EnterKind): ImageVector = when (kind) {
+    EnterKind.RETURN -> NmIcons.Return
+    EnterKind.SEARCH -> NmIcons.Search
+    EnterKind.SEND -> NmIcons.Send
+    EnterKind.GO, EnterKind.NEXT -> NmIcons.ChevronRight
+    EnterKind.DONE -> NmIcons.Check
+}
+
+private fun keyDescription(spec: KeySpec, shift: ShiftState): String = when (val a = spec.action) {
+    KeyAction.Shift -> when (shift) {
+        ShiftState.OFF -> "Shift"
+        ShiftState.ONCE -> "Shift on"
+        ShiftState.LOCKED -> "Caps lock on"
+    }
+    KeyAction.Backspace -> "Delete"
+    KeyAction.Space -> "Space"
+    KeyAction.Enter -> "Enter"
+    is KeyAction.Layer -> when (spec.label) {
+        "ABC" -> "Letters"
+        "?123" -> "Symbols"
+        else -> "More symbols"
+    }
+    is KeyAction.Text -> a.text
+}
+
+/** The space bar's dotted rule. */
+@Composable
+private fun SpaceDots(color: Color) {
+    Canvas(Modifier.size(width = 56.dp, height = 4.dp)) {
+        val count = 10
+        val step = size.width / count
+        val r = 1.35.dp.toPx()
+        for (i in 0 until count) drawCircle(color, r, Offset(step * (i + 0.5f), size.height / 2))
+    }
+}
+
+/** A box that fades while pressed and calls [onClick] on release. */
+@Composable
+private fun PressableBox(onClick: () -> Unit, modifier: Modifier, label: String?, content: @Composable () -> Unit) {
+    val currentOnClick by rememberUpdatedState(onClick)
+    var pressed by remember { mutableStateOf(false) }
+    val alpha by animateFloatAsState(if (pressed) 0.45f else 1f, label = "pressAlpha")
+    Box(
+        modifier
+            .graphicsLayer { this.alpha = alpha }
+            .semantics {
+                role = Role.Button
+                if (label != null) contentDescription = label
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    val up = waitForUpOrCancellation()
+                    pressed = false
+                    if (up != null) currentOnClick()
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** A small static keyboard drawing for theme cards. */
+@Composable
+fun MiniKeyboard(palette: KeyboardPalette, modifier: Modifier = Modifier) {
+    val colors = remember(palette) { KeyboardColors.from(palette) }
+    Box(modifier.keyboardBackdrop(colors)) {
+        Canvas(Modifier.fillMaxSize().padding(8.dp)) {
+            val rows = listOf(10, 9, 9, 5)
+            val gap = 3.dp.toPx()
+            val rowH = (size.height - gap * 4) / 5
+            val r = CornerRadius(rowH * 0.28f)
+            // Suggestion bar.
+            drawRoundRect(colors.key.copy(alpha = 0.5f), size = Size(size.width, rowH), cornerRadius = CornerRadius(rowH / 2))
+            drawRoundRect(colors.border, size = Size(size.width, rowH), cornerRadius = CornerRadius(rowH / 2), style = Stroke(1f))
+            rows.forEachIndexed { i, count ->
+                val top = (rowH + gap) * (i + 1)
+                if (i == 3) {
+                    val weights = listOf(1.5f, 1f, 4.5f, 1f, 1.5f)
+                    val unit = (size.width - gap * 4) / weights.sum()
+                    var x = 0f
+                    weights.forEachIndexed { j, w ->
+                        val color = if (j == 4) colors.accent else if (j == 0) colors.functionKey else colors.key
+                        drawRoundRect(color, Offset(x, top), Size(unit * w, rowH), r)
+                        if (j != 4) drawRoundRect(if (colors.glow) colors.accent else colors.border, Offset(x, top), Size(unit * w, rowH), r, style = Stroke(1f))
+                        x += unit * w + gap
+                    }
+                } else {
+                    val inset = if (i == 1) size.width * 0.05f else 0f
+                    val w = (size.width - inset * 2 - gap * (count - 1)) / count
+                    for (k in 0 until count) {
+                        val x = inset + k * (w + gap)
+                        drawRoundRect(colors.key, Offset(x, top), Size(w, rowH), r)
+                        drawRoundRect(if (colors.glow) colors.accent else colors.border, Offset(x, top), Size(w, rowH), r, style = Stroke(1f))
+                        // A dot for the letter.
+                        drawCircle(colors.text, rowH * 0.09f, Offset(x + w / 2, top + rowH / 2))
+                    }
+                }
+            }
+        }
+    }
+}

@@ -52,13 +52,24 @@ jobs:
       # Uploaded as a plain .apk (not zipped) so it can be installed straight from the download.
       - name: Upload APK
         if: steps.signing.outputs.present == 'true'
-        run: cp app/build/outputs/apk/release/app-release.apk CentiMusic.apk
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk CentiMusic.apk
+          cp centikeys/build/outputs/apk/release/centikeys-release.apk CentiKeys.apk
 
       - name: Upload APK artifact
         if: steps.signing.outputs.present == 'true'
         uses: actions/upload-artifact@v7
         with:
           path: CentiMusic.apk
+          archive: false
+          if-no-files-found: error
+
+      # CentiKeys, the keyboard: a separate app with its own APK.
+      - name: Upload CentiKeys APK artifact
+        if: steps.signing.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: CentiKeys.apk
           archive: false
           if-no-files-found: error
 
@@ -78,4 +89,6 @@ jobs:
           path: |
             app/build/reports/
             app/build/test-results/
+            centikeys/build/reports/
+            centikeys/build/test-results/
           if-no-files-found: ignore
