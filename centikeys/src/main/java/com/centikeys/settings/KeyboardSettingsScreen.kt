@@ -6,7 +6,6 @@ import android.content.Intent
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.animation.animateColorAsState
@@ -17,12 +16,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -64,7 +57,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,21 +64,14 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.centikeys.keyboard.CentiKeyboardService
 import com.centikeys.keyboard.ColorSlot
-import com.centikeys.keyboard.KeyAction
-import com.centikeys.keyboard.KeyboardLayer
 import com.centikeys.keyboard.KeyboardPalette
-import com.centikeys.keyboard.KeyboardState
 import com.centikeys.keyboard.KeyboardThemeId
-import com.centikeys.keyboard.Suggestions
 import com.centikeys.keyboard.ui.KeyboardColors
 import com.centikeys.keyboard.ui.MiniKeyboard
-import com.centikeys.keyboard.ui.NothingKeyboard
-import com.centikeys.keyboard.ui.keyboardBackdrop
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.centikeys.keyboard.KeyboardPreferencesRepository
 import com.centikeys.keyboard.KeyboardBackground
-import com.centikeys.keyboard.TextOps
 import com.centikeys.keyboard.rememberKeyboardBackground
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -95,8 +80,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.launch
 import com.centikeys.keyboard.KeyboardSettings
-import com.centikeys.keyboard.KeyboardOption
-import com.centikeys.keyboard.ToolbarAction
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import kotlin.math.roundToInt
@@ -109,7 +92,6 @@ import com.centikeys.ui.SettingsDivider
 import com.centikeys.ui.ToggleRow
 import com.centikeys.ui.theme.NmIcons
 import com.centikeys.ui.theme.NmTheme
-import com.centikeys.ui.theme.SansFamily
 import com.centikeys.ui.theme.Spacing
 
 /** Keyboard (CentiKeys) settings: setup, live preview, themes, custom colours and typing options. */
@@ -152,40 +134,12 @@ fun KeyboardSettingsScreen() {
             .fillMaxSize()
             .imePadding(),
     ) {
-        // Fixed top: header, setup or status, and the live preview, so every change is visible.
+        // Fixed top: header, and setup steps until CentiKeys is set up.
         Header(setUp)
         if (!setUp) {
             Spacer(Modifier.height(Spacing.m))
             SetupCard(status)
         }
-        Spacer(Modifier.height(Spacing.m))
-        PreviewPanel(
-            state.palette,
-            haptics = state.saved.haptics,
-            numberRow = state.saved.numberRow,
-            suggestions = state.saved.suggestions,
-            heightPercent = height,
-            keyPopup = state.saved.keyPopup,
-            theme = state.selected,
-            custom = state.custom,
-            photo = photo,
-            photoDim = (dimDraft ?: state.saved.backgroundDim) / 100f,
-            glyphLight = state.saved.glyphLight,
-            onToolbar = { action ->
-                when (action) {
-                    is ToolbarAction.Theme -> vm.select(action.theme)
-                    is ToolbarAction.Toggle -> when (action.option) {
-                        KeyboardOption.NUMBER_ROW -> vm.setNumberRow(!state.saved.numberRow)
-                        KeyboardOption.KEY_POPUP -> vm.setKeyPopup(!state.saved.keyPopup)
-                        KeyboardOption.HAPTICS -> vm.setHaptics(!state.saved.haptics)
-                        KeyboardOption.SUGGESTIONS -> vm.setSuggestions(!state.saved.suggestions)
-                        KeyboardOption.GLYPH -> vm.setGlyphLight(!state.saved.glyphLight)
-                    }
-                    ToolbarAction.OpenSettings -> message("You're already in settings")
-                    else -> message("That works in the real keyboard")
-                }
-            },
-        )
         Spacer(Modifier.height(Spacing.m))
         TabRow(tab, onSelect = { tab = it })
         LazyColumn(
@@ -507,113 +461,6 @@ private fun StepRow(number: Int, title: String, subtitle: String, done: Boolean,
 
 @Composable
 private fun colorsAccent() = NmTheme.colors.accent
-
-// ---- Live preview ------------------------------------------------------------------------------
-
-/** A working copy of the keyboard in the selected theme, typing into a small text line above it. */
-@Composable
-private fun PreviewPanel(
-    palette: KeyboardPalette,
-    haptics: Boolean,
-    numberRow: Boolean,
-    suggestions: Boolean,
-    heightPercent: Int,
-    keyPopup: Boolean,
-    theme: KeyboardThemeId,
-    custom: KeyboardPalette,
-    photo: ImageBitmap?,
-    photoDim: Float,
-    glyphLight: Boolean,
-    onToolbar: (ToolbarAction) -> Unit,
-) {
-    val kbColors = remember(palette) { KeyboardColors.from(palette) }
-    var text by remember { mutableStateOf("Hello from ") }
-    var kb by remember { mutableStateOf(KeyboardState()) }
-    var recent by remember { mutableStateOf(emptyList<String>()) }
-    val word = Suggestions.currentWord(text)
-    val shape = RoundedCornerShape(24.dp)
-    val blink by rememberInfiniteTransition(label = "cursor").animateFloat(
-        initialValue = 1f,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(tween(530, easing = LinearEasing), RepeatMode.Reverse),
-        label = "blink",
-    )
-
-    Column(
-        Modifier
-            .padding(horizontal = Spacing.l)
-            .fillMaxWidth()
-            .clip(shape)
-            .border(1.dp, NmTheme.colors.divider, shape),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .keyboardBackdrop(kbColors)
-                .padding(horizontal = Spacing.l, vertical = Spacing.m),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text.takeLast(42).ifEmpty { " " },
-                style = TextStyle(fontFamily = SansFamily, fontSize = 17.sp),
-                color = kbColors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
-            )
-            Box(
-                Modifier
-                    .width(2.dp)
-                    .height(20.dp)
-                    .graphicsLayer { alpha = blink }
-                    .background(kbColors.accent),
-            )
-        }
-        NothingKeyboard(
-            palette = palette,
-            state = kb,
-            compact = true,
-            haptics = haptics,
-            numberRow = numberRow,
-            heightPercent = heightPercent,
-            recentEmoji = recent,
-            keyPopup = keyPopup,
-            suggestions = if (suggestions && word.isNotEmpty()) Suggestions.suggest(word) else emptyList(),
-            onSuggestion = { s ->
-                text = text.dropLast(word.length) + s + " "
-                kb = kb.afterCharacter()
-            },
-            onToolbar = onToolbar,
-            backgroundImage = photo,
-            backgroundDim = photoDim,
-            glyphLight = glyphLight,
-            suggestionsOn = suggestions,
-            theme = theme,
-            customPalette = custom,
-            onKey = { action ->
-                when (action) {
-                    is KeyAction.Text -> {
-                        text += action.text
-                        kb = kb.afterCharacter()
-                    }
-                    KeyAction.Space -> {
-                        text += " "
-                        if (kb.layer != KeyboardLayer.LETTERS) kb = kb.toLayer(KeyboardLayer.LETTERS)
-                    }
-                    KeyAction.Backspace -> text = text.dropLast(1)
-                    is KeyAction.DeleteWords -> text = text.dropLast(TextOps.deleteWordsLength(text, action.count))
-                    is KeyAction.MoveCursor, is KeyAction.Edit -> Unit
-                    KeyAction.Enter -> text = ""
-                    is KeyAction.Emoji -> {
-                        text += action.text
-                        recent = com.centikeys.keyboard.EmojiData.addRecent(recent, action.text)
-                    }
-                    KeyAction.Shift -> kb = kb.onShift(SystemClock.uptimeMillis())
-                    is KeyAction.Layer -> kb = kb.toLayer(action.target)
-                }
-            },
-        )
-    }
-}
 
 // ---- Background photo --------------------------------------------------------------------------
 
