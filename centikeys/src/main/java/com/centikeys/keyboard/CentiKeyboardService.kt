@@ -134,6 +134,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     selecting = selecting,
                     toolbarText = settings.toolbarText,
                     layout = settings.layout,
+                    borderStyle = settings.borderStyle,
                 )
             }
         }

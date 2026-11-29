@@ -45,6 +45,7 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val toolbarText = stringPreferencesKey("toolbar_text")
         val layout = stringPreferencesKey("letter_layout")
         val numberPad = booleanPreferencesKey("number_pad")
+        val borderStyle = stringPreferencesKey("border_style")
         val recentEmoji = stringPreferencesKey("recent_emoji")
     }
 
@@ -70,6 +71,7 @@ class KeyboardPreferencesRepository(private val context: Context) {
             backgroundBlur = p[Keys.backgroundBlur] ?: true,
             toolbarText = p[Keys.toolbarText] ?: KeyboardSettings.DEFAULT_TOOLBAR_TEXT,
             numberPad = p[Keys.numberPad] ?: true,
+            borderStyle = p[Keys.borderStyle]?.let { runCatching { BorderStyle.valueOf(it) }.getOrNull() } ?: BorderStyle.THIN,
             layout = p[Keys.layout]?.let { runCatching { LetterLayout.valueOf(it) }.getOrNull() } ?: LetterLayout.QWERTY,
             bottomSpace = (p[Keys.bottomSpace] ?: KeyboardSettings.DEFAULT_BOTTOM_SPACE).coerceIn(0, KeyboardSettings.MAX_BOTTOM_SPACE),
             heightPercent = (p[Keys.heightPercent] ?: KeyboardSettings.DEFAULT_HEIGHT)
@@ -94,6 +96,7 @@ class KeyboardPreferencesRepository(private val context: Context) {
     suspend fun setBottomSpace(value: Int) = context.keyboardDataStore.edit {
         it[Keys.bottomSpace] = value.coerceIn(0, KeyboardSettings.MAX_BOTTOM_SPACE)
     }
+    suspend fun setBorderStyle(value: BorderStyle) = context.keyboardDataStore.edit { it[Keys.borderStyle] = value.name }
     suspend fun setNumberPad(value: Boolean) = context.keyboardDataStore.edit { it[Keys.numberPad] = value }
     suspend fun setLayout(value: LetterLayout) = context.keyboardDataStore.edit { it[Keys.layout] = value.name }
     suspend fun setToolbarText(value: String) = context.keyboardDataStore.edit {

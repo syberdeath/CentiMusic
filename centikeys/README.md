@@ -34,6 +34,8 @@ settings, themes, more and hide keyboard. While a word is being typed it turns i
 Letter layouts: QWERTY, QWERTZ, AZERTY, Colemak and Dvorak (Typing → Keyboard layout).
 Number pad: a phone-style pad (1–9 grid, 0, ., −, space, ⌫, enter) opens in number and phone fields, or from More → Number pad.
 
+Key borders: None, Thin, Bold, Dotted or Glow (Style → Key borders).
+
 Key height is adjustable in the app (75–130%).
 
 ## Themes

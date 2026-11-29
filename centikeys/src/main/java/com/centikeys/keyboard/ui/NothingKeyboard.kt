@@ -76,6 +76,7 @@ import com.centikeys.keyboard.KeySpec
 import com.centikeys.keyboard.KeyboardLayer
 import com.centikeys.keyboard.KeyboardSettings
 import com.centikeys.keyboard.LetterLayout
+import com.centikeys.keyboard.BorderStyle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -216,6 +217,7 @@ fun NothingKeyboard(
     /** The label at the left of the toolbar. */
     toolbarText: String = KeyboardSettings.DEFAULT_TOOLBAR_TEXT,
     layout: LetterLayout = LetterLayout.QWERTY,
+    borderStyle: BorderStyle = BorderStyle.THIN,
 ) {
     val glyphState = remember { GlyphState() }
     val colors = remember(palette) { KeyboardColors.from(palette) }
@@ -229,7 +231,10 @@ fun NothingKeyboard(
             .then(if (fillNavigationBar) Modifier.navigationBarsPadding() else Modifier),
         contentAlignment = Alignment.TopCenter,
     ) {
-      CompositionLocalProvider(LocalGlyphPulse provides if (glyphLight) glyphState::pulse else null) {
+      CompositionLocalProvider(
+          LocalGlyphPulse provides if (glyphLight) glyphState::pulse else null,
+          LocalBorderStyle provides borderStyle,
+      ) {
         Column(
             Modifier
                 .widthIn(max = metrics.maxWidth)
@@ -590,6 +595,7 @@ internal fun KeyBox(
     // Last layout position; only turned into a fraction on press, not on every layout pass.
     val position = remember { PositionHolder() }
     val glyph = LocalGlyphPulse.current
+    val borderStyle = LocalBorderStyle.current
     val scale by animateFloatAsState(
         if (pressed) 0.92f else 1f,
         spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessHigh),
@@ -615,9 +621,15 @@ internal fun KeyBox(
                 val stroke = 1.dp.toPx()
                 val shine = Brush.verticalGradient(0f to colors.highlight, 0.55f to Color.Transparent)
                 val glowWidth = 3.dp.toPx()
+                val dotted = Stroke(
+                    width = 1.7.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 4.2.dp.toPx())),
+                )
+                val glowOn = borderStyle == BorderStyle.GLOW || (colors.glow && borderStyle != BorderStyle.NONE)
                 onDrawBehind {
                     drawRoundRect(colors.shadow, topLeft = Offset(0f, 1.dp.toPx()), size = size, cornerRadius = r)
-                    if (colors.glow) {
+                    if (glowOn) {
                         drawRoundRect(
                             colors.accent.copy(alpha = if (pressed) 0.45f else 0.16f),
                             topLeft = Offset(-glowWidth / 2, -glowWidth / 2),
@@ -629,14 +641,34 @@ internal fun KeyBox(
                     drawRoundRect(fill, cornerRadius = r)
                     if (spec.kind != KeyKind.ACCENT) drawRoundRect(shine, cornerRadius = r)
                     if (pressed) drawRoundRect(content.copy(alpha = 0.14f), cornerRadius = r)
-                    drawRoundRect(
-                        if (colors.glow || pressed) colors.accent.copy(alpha = if (colors.glow) 0.85f else 0.6f)
-                        else colors.border.copy(alpha = if (spec.kind == KeyKind.ACCENT) 0f else 0.5f),
-                        topLeft = Offset(stroke / 2, stroke / 2),
-                        size = Size(size.width - stroke, size.height - stroke),
-                        cornerRadius = r,
-                        style = Stroke(stroke),
-                    )
+                    // The outline, per the chosen border style. Enter (accent fill) only shows it when glowing.
+                    val accentKey = spec.kind == KeyKind.ACCENT
+                    val lineColor = when {
+                        glowOn -> colors.accent.copy(alpha = 0.85f)
+                        pressed -> colors.accent.copy(alpha = 0.6f)
+                        borderStyle == BorderStyle.DOTTED -> lerp(colors.border, colors.text, 0.45f)
+                        borderStyle == BorderStyle.BOLD -> colors.border.copy(alpha = 1f)
+                        else -> colors.border.copy(alpha = 0.5f)
+                    }
+                    val width = when (borderStyle) {
+                        BorderStyle.BOLD -> stroke * 2.2f
+                        else -> stroke
+                    }
+                    val visible = when {
+                        borderStyle == BorderStyle.NONE -> pressed
+                        accentKey -> glowOn
+                        else -> true
+                    }
+                    if (visible) {
+                        val inset = width / 2
+                        drawRoundRect(
+                            lineColor,
+                            topLeft = Offset(inset, inset),
+                            size = Size(size.width - width, size.height - width),
+                            cornerRadius = CornerRadius(r.x - inset),
+                            style = if (borderStyle == BorderStyle.DOTTED && !pressed && !glowOn) dotted else Stroke(width),
+                        )
+                    }
                 }
             }
             .semantics {
@@ -895,6 +927,9 @@ private fun keyDescription(spec: KeySpec, shift: ShiftState): String = when (val
 }
 
 private const val LONG_PRESS_MS = 380L
+
+/** The key outline style for every key in this keyboard. */
+internal val LocalBorderStyle = androidx.compose.runtime.staticCompositionLocalOf { BorderStyle.THIN }
 
 /** A key's last layout coordinates, read only when it's pressed. */
 private class PositionHolder {

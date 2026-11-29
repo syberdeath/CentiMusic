@@ -72,6 +72,9 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
     fun setNumberRow(v: Boolean) {
         viewModelScope.launch { repo.setNumberRow(v) }
     }
+    fun setBorderStyle(v: com.centikeys.keyboard.BorderStyle) {
+        viewModelScope.launch { repo.setBorderStyle(v) }
+    }
     fun setNumberPad(v: Boolean) {
         viewModelScope.launch { repo.setNumberPad(v) }
     }

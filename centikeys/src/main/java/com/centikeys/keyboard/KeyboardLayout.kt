@@ -53,6 +53,15 @@ enum class LetterLayout(val label: String, val description: String, val top: Str
     DVORAK("Dvorak", "Vowels on the home row", "',.pyfgcrl", "aoeuidhtns", "qjkxbmwvz"),
 }
 
+/** How each key's outline is drawn. */
+enum class BorderStyle(val label: String, val description: String) {
+    NONE("None", "Flat keys, no outline"),
+    THIN("Thin", "A fine hairline"),
+    BOLD("Bold", "A strong outline"),
+    DOTTED("Dotted", "Dot-matrix outline"),
+    GLOW("Glow", "Accent-coloured glow"),
+}
+
 enum class KeyboardLayer {
     LETTERS, SYMBOLS, MORE_SYMBOLS,
     /** Phone-style number pad: number fields, or "…" → Number pad. */

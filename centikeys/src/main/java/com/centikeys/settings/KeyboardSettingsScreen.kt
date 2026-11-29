@@ -87,6 +87,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.launch
 import com.centikeys.keyboard.KeyboardSettings
 import com.centikeys.keyboard.LetterLayout
+import com.centikeys.keyboard.BorderStyle
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import kotlin.math.roundToInt
@@ -168,6 +169,10 @@ fun KeyboardSettingsScreen() {
                     item {
                         SectionTitle("Toolbar text")
                         ToolbarTextCard(state.saved.toolbarText, vm::setToolbarText)
+                    }
+                    item {
+                        SectionTitle("Key borders")
+                        BorderStyleCard(state.saved.borderStyle, state.palette, vm::setBorderStyle)
                     }
                     item {
                         SectionTitle("Background photo")
@@ -502,6 +507,86 @@ private fun LayoutCard(selected: LetterLayout, onSelect: (LetterLayout) -> Unit)
                 if (on) Icon(NmIcons.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
             }
         }
+    }
+}
+
+// ---- Key borders -------------------------------------------------------------------------------
+
+/** Five border styles, each shown on a sample key in the current theme's colours. */
+@Composable
+private fun BorderStyleCard(selected: BorderStyle, palette: KeyboardPalette, onSelect: (BorderStyle) -> Unit) {
+    val colors = NmTheme.colors
+    val kb = remember(palette) { KeyboardColors.from(palette) }
+    SettingsCard {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.l, vertical = Spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            BorderStyle.entries.forEach { style ->
+                val on = style == selected
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (on) colors.surfaceHigh else Color.Transparent)
+                        .clickable(role = Role.RadioButton) { onSelect(style) }
+                        .semantics { this.selected = on }
+                        .padding(vertical = Spacing.s),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // A sample key on the theme's background.
+                    Box(
+                        Modifier
+                            .size(width = 52.dp, height = 46.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(kb.background),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.compose.foundation.Canvas(Modifier.size(width = 36.dp, height = 32.dp)) {
+                            val r = androidx.compose.ui.geometry.CornerRadius(9.dp.toPx())
+                            val glow = style == BorderStyle.GLOW
+                            if (glow) {
+                                drawRoundRect(kb.accent.copy(alpha = 0.25f), topLeft = androidx.compose.ui.geometry.Offset(-2.dp.toPx(), -2.dp.toPx()),
+                                    size = androidx.compose.ui.geometry.Size(size.width + 4.dp.toPx(), size.height + 4.dp.toPx()),
+                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(11.dp.toPx()),
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
+                            }
+                            drawRoundRect(kb.key, cornerRadius = r)
+                            val w = if (style == BorderStyle.BOLD) 2.2.dp.toPx() else 1.dp.toPx()
+                            val stroke = when (style) {
+                                BorderStyle.NONE -> null
+                                BorderStyle.DOTTED -> androidx.compose.ui.graphics.drawscope.Stroke(
+                                    1.7.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(0.01f, 4.dp.toPx())),
+                                )
+                                else -> androidx.compose.ui.graphics.drawscope.Stroke(w)
+                            }
+                            val line = when (style) {
+                                BorderStyle.GLOW -> kb.accent
+                                BorderStyle.DOTTED -> androidx.compose.ui.graphics.lerp(kb.border, kb.text, 0.45f)
+                                BorderStyle.BOLD -> kb.border.copy(alpha = 1f)
+                                else -> kb.border.copy(alpha = 0.6f)
+                            }
+                            if (stroke != null) {
+                                drawRoundRect(line, topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
+                                    size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w), cornerRadius = r, style = stroke)
+                            }
+                        }
+                        Text("a", style = NmTheme.type.label, color = kb.text)
+                    }
+                    Spacer(Modifier.height(Spacing.xs))
+                    Text(style.label, style = NmTheme.type.caption, color = if (on) colors.textPrimary else colors.textSecondary, maxLines = 1)
+                }
+            }
+        }
+        Text(
+            selected.description,
+            style = NmTheme.type.caption,
+            color = colors.textTertiary,
+            modifier = Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.m),
+        )
     }
 }
 

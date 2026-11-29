@@ -158,6 +158,7 @@ data class KeyboardSettings(
     val layout: LetterLayout = LetterLayout.QWERTY,
     /** Number and phone fields open the number pad instead of the symbols layer. */
     val numberPad: Boolean = true,
+    val borderStyle: BorderStyle = BorderStyle.THIN,
 ) {
     companion object {
         const val DEFAULT_HEIGHT = 100
