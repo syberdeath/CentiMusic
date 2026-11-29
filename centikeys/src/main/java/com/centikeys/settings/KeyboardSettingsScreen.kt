@@ -165,6 +165,10 @@ fun KeyboardSettingsScreen() {
                 }
                 SettingsTab.STYLE -> {
                     item {
+                        SectionTitle("Toolbar text")
+                        ToolbarTextCard(state.saved.toolbarText, vm::setToolbarText)
+                    }
+                    item {
                         SectionTitle("Background photo")
                         PhotoCard(
                             photo = photo,
@@ -443,6 +447,56 @@ private fun StepRow(number: Int, title: String, subtitle: String, done: Boolean,
             Text("DONE", style = NmTheme.type.dotCaption, color = colors.textTertiary)
         } else {
             Icon(NmIcons.ChevronRight, null, tint = colors.textTertiary, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+// ---- Toolbar text ------------------------------------------------------------------------------
+
+/** The label at the left of the keyboard's toolbar: any text, saved as you type. */
+@Composable
+private fun ToolbarTextCard(saved: String, onChange: (String) -> Unit) {
+    val colors = NmTheme.colors
+    // Follows what's saved until the user starts typing, then keeps their text (saves can lag behind keystrokes).
+    var draft by remember { mutableStateOf<String?>(null) }
+    val text = draft ?: saved
+    SettingsCard {
+        Column(Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.m)) {
+            Text("Shown at the left of the keyboard's toolbar", style = NmTheme.type.caption, color = colors.textSecondary)
+            Spacer(Modifier.height(Spacing.s))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.surfaceHigh)
+                    .padding(horizontal = Spacing.l, vertical = Spacing.m),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) {
+                    if (text.isEmpty()) Text("Leave empty for no text", style = NmTheme.type.label, color = colors.textTertiary)
+                    BasicTextField(
+                        value = text,
+                        onValueChange = {
+                            val v = it.replace("\n", " ").take(KeyboardSettings.MAX_TOOLBAR_TEXT)
+                            draft = v
+                            onChange(v)
+                        },
+                        singleLine = true,
+                        textStyle = NmTheme.type.label.copy(color = colors.textPrimary),
+                        cursorBrush = SolidColor(colors.accent),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Spacer(Modifier.width(Spacing.s))
+                Text("${text.length}/${KeyboardSettings.MAX_TOOLBAR_TEXT}", style = NmTheme.type.caption, color = colors.textTertiary)
+            }
+            if (text != KeyboardSettings.DEFAULT_TOOLBAR_TEXT) {
+                Spacer(Modifier.height(Spacing.s))
+                PillButton("Reset", {
+                    draft = KeyboardSettings.DEFAULT_TOOLBAR_TEXT
+                    onChange(KeyboardSettings.DEFAULT_TOOLBAR_TEXT)
+                }, icon = NmIcons.Refresh)
+            }
         }
     }
 }

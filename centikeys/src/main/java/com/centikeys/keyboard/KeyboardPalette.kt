@@ -153,11 +153,15 @@ data class KeyboardSettings(
     /** How much the theme's background colour covers the photo, in percent. */
     val backgroundDim: Int = 45,
     val backgroundBlur: Boolean = true,
+    /** The label at the left of the toolbar; any text the user likes (may be empty). */
+    val toolbarText: String = DEFAULT_TOOLBAR_TEXT,
 ) {
     companion object {
         const val DEFAULT_HEIGHT = 100
         const val MIN_HEIGHT = 75
         const val MAX_HEIGHT = 130
+        const val DEFAULT_TOOLBAR_TEXT = "CENTIKEYS"
+        const val MAX_TOOLBAR_TEXT = 16
         const val DEFAULT_BOTTOM_SPACE = 12
         const val MAX_BOTTOM_SPACE = 40
     }

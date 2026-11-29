@@ -42,6 +42,7 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val backgroundVersion = longPreferencesKey("background_version")
         val backgroundDim = intPreferencesKey("background_dim")
         val backgroundBlur = booleanPreferencesKey("background_blur")
+        val toolbarText = stringPreferencesKey("toolbar_text")
         val recentEmoji = stringPreferencesKey("recent_emoji")
     }
 
@@ -65,6 +66,7 @@ class KeyboardPreferencesRepository(private val context: Context) {
             backgroundVersion = p[Keys.backgroundVersion] ?: 0L,
             backgroundDim = (p[Keys.backgroundDim] ?: 45).coerceIn(0, 90),
             backgroundBlur = p[Keys.backgroundBlur] ?: true,
+            toolbarText = p[Keys.toolbarText] ?: KeyboardSettings.DEFAULT_TOOLBAR_TEXT,
             bottomSpace = (p[Keys.bottomSpace] ?: KeyboardSettings.DEFAULT_BOTTOM_SPACE).coerceIn(0, KeyboardSettings.MAX_BOTTOM_SPACE),
             heightPercent = (p[Keys.heightPercent] ?: KeyboardSettings.DEFAULT_HEIGHT)
                 .coerceIn(KeyboardSettings.MIN_HEIGHT, KeyboardSettings.MAX_HEIGHT),
@@ -87,6 +89,9 @@ class KeyboardPreferencesRepository(private val context: Context) {
     suspend fun setSuggestions(value: Boolean) = context.keyboardDataStore.edit { it[Keys.suggestions] = value }
     suspend fun setBottomSpace(value: Int) = context.keyboardDataStore.edit {
         it[Keys.bottomSpace] = value.coerceIn(0, KeyboardSettings.MAX_BOTTOM_SPACE)
+    }
+    suspend fun setToolbarText(value: String) = context.keyboardDataStore.edit {
+        it[Keys.toolbarText] = value.replace('\n', ' ').take(KeyboardSettings.MAX_TOOLBAR_TEXT)
     }
     suspend fun setGlyphLight(value: Boolean) = context.keyboardDataStore.edit { it[Keys.glyphLight] = value }
 

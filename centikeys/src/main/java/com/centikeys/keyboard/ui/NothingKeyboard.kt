@@ -74,6 +74,7 @@ import com.centikeys.keyboard.KeyAction
 import com.centikeys.keyboard.KeyKind
 import com.centikeys.keyboard.KeySpec
 import com.centikeys.keyboard.KeyboardLayer
+import com.centikeys.keyboard.KeyboardSettings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -211,6 +212,8 @@ fun NothingKeyboard(
     glyphLight: Boolean = true,
     /** Text editing panel: arrows extend the selection. */
     selecting: Boolean = false,
+    /** The label at the left of the toolbar. */
+    toolbarText: String = KeyboardSettings.DEFAULT_TOOLBAR_TEXT,
 ) {
     val glyphState = remember { GlyphState() }
     val colors = remember(palette) { KeyboardColors.from(palette) }
@@ -235,7 +238,7 @@ fun NothingKeyboard(
             if (suggestions.isNotEmpty() && !state.layer.isPanel) {
                 SuggestionStrip(colors, metrics, suggestions, onSuggestion)
             } else {
-                Toolbar(colors, metrics, state.layer, onKey, onToolbar)
+                Toolbar(colors, metrics, toolbarText, state.layer, onKey, onToolbar)
             }
             if (state.layer.isPanel) {
                 // Panels take the same height as the letter rows, so the keyboard doesn't jump.
@@ -338,6 +341,7 @@ fun Modifier.keyboardBackdrop(colors: KeyboardColors, image: ImageBitmap? = null
 private fun Toolbar(
     colors: KeyboardColors,
     metrics: KeyboardMetrics,
+    toolbarText: String,
     layer: KeyboardLayer,
     onKey: (KeyAction) -> Unit,
     onToolbar: (ToolbarAction) -> Unit,
@@ -349,19 +353,21 @@ private fun Toolbar(
             .height(metrics.barHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PressableBox(
-            onClick = { onToolbar(ToolbarAction.OpenSettings) },
-            modifier = Modifier.weight(1.9f).fillMaxHeight(),
-            label = "CentiKeys",
+        // The user's own text (set in the app); just a label, settings has its own icon.
+        Box(
+            Modifier
+                .weight(1.9f)
+                .fillMaxHeight()
+                .padding(horizontal = 4.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "CENTIKEYS",
-                    style = labelStyle((metrics.barHeight.value * 0.33f).sp, sans = false).copy(letterSpacing = 0.06.sp),
-                    color = colors.text.copy(alpha = 0.85f),
-                    maxLines = 1,
-                )
-            }
+            Text(
+                toolbarText,
+                style = labelStyle((metrics.barHeight.value * 0.33f).sp, sans = false).copy(letterSpacing = 0.06.sp),
+                color = colors.text.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         ToolbarButton(NmIcons.Smile, "Emoji", layer == KeyboardLayer.EMOJI, colors, metrics) { toggle(KeyboardLayer.EMOJI) }
         ToolbarButton(NmIcons.Clipboard, "Clipboard", layer == KeyboardLayer.CLIPBOARD, colors, metrics) { toggle(KeyboardLayer.CLIPBOARD) }
