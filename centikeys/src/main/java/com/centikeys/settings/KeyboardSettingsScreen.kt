@@ -10,6 +10,13 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -137,141 +144,142 @@ fun KeyboardSettingsScreen() {
     var spaceDraft by remember { mutableStateOf<Int?>(null) }
     val bottomSpace = spaceDraft ?: state.saved.bottomSpace
 
+    var tab by rememberSaveable { mutableStateOf(SettingsTab.THEMES) }
+    val setUp = status.enabled && status.active
+
     Column(
         Modifier
             .fillMaxSize()
             .imePadding(),
     ) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Spacing.xxl)) {
-            item {
-                Row(
-                    Modifier
-                        .statusBarsPadding()
-                        .padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.xxl),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val logoColors = remember(colors.isDark) {
-                        KeyboardColors.from(if (colors.isDark) com.centikeys.keyboard.KeyboardPalettes.Nothing else com.centikeys.keyboard.KeyboardPalettes.Light.copy(accent = 0xFFD71921.toInt(), dotted = true))
+        // Fixed top: header, setup or status, and the live preview, so every change is visible.
+        Header(setUp)
+        if (!setUp) {
+            Spacer(Modifier.height(Spacing.m))
+            SetupCard(status)
+        }
+        Spacer(Modifier.height(Spacing.m))
+        PreviewPanel(
+            state.palette,
+            haptics = state.saved.haptics,
+            numberRow = state.saved.numberRow,
+            suggestions = state.saved.suggestions,
+            heightPercent = height,
+            keyPopup = state.saved.keyPopup,
+            theme = state.selected,
+            custom = state.custom,
+            photo = photo,
+            photoDim = (dimDraft ?: state.saved.backgroundDim) / 100f,
+            glyphLight = state.saved.glyphLight,
+            onToolbar = { action ->
+                when (action) {
+                    is ToolbarAction.Theme -> vm.select(action.theme)
+                    is ToolbarAction.Toggle -> when (action.option) {
+                        KeyboardOption.NUMBER_ROW -> vm.setNumberRow(!state.saved.numberRow)
+                        KeyboardOption.KEY_POPUP -> vm.setKeyPopup(!state.saved.keyPopup)
+                        KeyboardOption.HAPTICS -> vm.setHaptics(!state.saved.haptics)
+                        KeyboardOption.SUGGESTIONS -> vm.setSuggestions(!state.saved.suggestions)
+                        KeyboardOption.GLYPH -> vm.setGlyphLight(!state.saved.glyphLight)
                     }
-                    DotLogo(logoColors, Modifier.size(width = 30.dp, height = 32.dp))
-                    Spacer(Modifier.width(Spacing.m))
-                    Text("CentiKeys", style = NmTheme.type.screenTitle, color = colors.textPrimary)
+                    ToolbarAction.OpenSettings -> message("You're already in settings")
+                    else -> message("That works in the real keyboard")
                 }
-                Spacer(Modifier.height(Spacing.xs))
-                Text(
-                    "A Nothing-inspired keyboard with themes",
-                    style = NmTheme.type.bodySmall,
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(horizontal = Spacing.gutter),
-                )
-            }
-            item {
-                GroupLabel("Status")
-                SetupCard(status)
-            }
-            item {
-                GroupLabel("Live preview")
-                PreviewPanel(
-                    state.palette,
-                    haptics = state.saved.haptics,
-                    numberRow = state.saved.numberRow,
-                    suggestions = state.saved.suggestions,
-                    heightPercent = height,
-                    keyPopup = state.saved.keyPopup,
-                    theme = state.selected,
-                    custom = state.custom,
-                    photo = photo,
-                    photoDim = (dimDraft ?: state.saved.backgroundDim) / 100f,
-                    glyphLight = state.saved.glyphLight,
-                    onToolbar = { action ->
-                        when (action) {
-                            is ToolbarAction.Theme -> vm.select(action.theme)
-                            is ToolbarAction.Toggle -> when (action.option) {
-                                KeyboardOption.NUMBER_ROW -> vm.setNumberRow(!state.saved.numberRow)
-                                KeyboardOption.KEY_POPUP -> vm.setKeyPopup(!state.saved.keyPopup)
-                                KeyboardOption.HAPTICS -> vm.setHaptics(!state.saved.haptics)
-                                KeyboardOption.SUGGESTIONS -> vm.setSuggestions(!state.saved.suggestions)
-                                KeyboardOption.GLYPH -> vm.setGlyphLight(!state.saved.glyphLight)
-                            }
-                            ToolbarAction.OpenSettings -> message("You're already in settings")
-                            else -> message("That works in the real keyboard")
+            },
+        )
+        Spacer(Modifier.height(Spacing.m))
+        TabRow(tab, onSelect = { tab = it })
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(top = Spacing.xs, bottom = Spacing.xxl),
+        ) {
+            when (tab) {
+                SettingsTab.THEMES -> {
+                    item {
+                        SectionTitle("Theme")
+                        ThemeGrid(state, onSelect = vm::select)
+                    }
+                    item {
+                        SectionTitle(if (state.selected == KeyboardThemeId.CUSTOM) "Custom colours" else "Colours")
+                        ColorsCard(state.palette, custom = state.selected == KeyboardThemeId.CUSTOM, onEdit = { editing = it }, onReset = vm::resetCustom)
+                    }
+                }
+                SettingsTab.STYLE -> {
+                    item {
+                        SectionTitle("Background photo")
+                        PhotoCard(
+                            photo = photo,
+                            enabled = state.saved.backgroundImage,
+                            dim = dimDraft ?: state.saved.backgroundDim,
+                            blur = state.saved.backgroundBlur,
+                            onPick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            onRemove = {
+                                vm.setBackgroundImage(false)
+                                scope.launch { KeyboardBackground.delete(context.applicationContext) }
+                            },
+                            onDim = { dimDraft = it },
+                            onDimDone = {
+                                dimDraft?.let(vm::setBackgroundDim)
+                                dimDraft = null
+                            },
+                            onBlur = vm::setBackgroundBlur,
+                        )
+                    }
+                    item {
+                        SectionTitle("Size")
+                        HeightCard(
+                            value = height,
+                            onChange = { heightDraft = it },
+                            onDone = {
+                                heightDraft?.let(vm::setHeightPercent)
+                                heightDraft = null
+                            },
+                            bottomSpace = bottomSpace,
+                            onSpaceChange = { spaceDraft = it },
+                            onSpaceDone = {
+                                spaceDraft?.let(vm::setBottomSpace)
+                                spaceDraft = null
+                            },
+                        )
+                    }
+                }
+                SettingsTab.TYPING -> {
+                    item {
+                        SectionTitle("Typing")
+                        SettingsCard {
+                            ToggleRow(NmIcons.Keyboard, "Key popup", "Show the letter above your finger", state.saved.keyPopup, vm::setKeyPopup)
+                            SettingsDivider()
+                            ToggleRow(NmIcons.Waveform, "Vibrate on keypress", null, state.saved.haptics, vm::setHaptics)
+                            SettingsDivider()
+                            ToggleRow(NmIcons.Keyboard, "Number row", "Show 1–0 above the letters", state.saved.numberRow, vm::setNumberRow)
+                            SettingsDivider()
+                            ToggleRow(NmIcons.Note, "Word suggestions", "Never shown in password fields", state.saved.suggestions, vm::setSuggestions)
+                            SettingsDivider()
+                            ToggleRow(NmIcons.Pulse, "Glyph light", "Dots along the top light up as you type", state.saved.glyphLight, vm::setGlyphLight)
                         }
-                    },
-                )
-            }
-            item {
-                GroupLabel("Themes")
-                ThemeGrid(state, onSelect = vm::select)
-            }
-            item {
-                GroupLabel(if (state.selected == KeyboardThemeId.CUSTOM) "Custom colours" else "Theme colours")
-                ColorsCard(state.palette, custom = state.selected == KeyboardThemeId.CUSTOM, onEdit = { editing = it }, onReset = vm::resetCustom)
-            }
-            item {
-                GroupLabel("Background photo")
-                PhotoCard(
-                    photo = photo,
-                    enabled = state.saved.backgroundImage,
-                    dim = dimDraft ?: state.saved.backgroundDim,
-                    blur = state.saved.backgroundBlur,
-                    onPick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    onRemove = {
-                        vm.setBackgroundImage(false)
-                        scope.launch { KeyboardBackground.delete(context.applicationContext) }
-                    },
-                    onDim = { dimDraft = it },
-                    onDimDone = {
-                        dimDraft?.let(vm::setBackgroundDim)
-                        dimDraft = null
-                    },
-                    onBlur = vm::setBackgroundBlur,
-                )
-            }
-            item {
-                GroupLabel("Size")
-                HeightCard(
-                    value = height,
-                    onChange = { heightDraft = it },
-                    onDone = {
-                        heightDraft?.let(vm::setHeightPercent)
-                        heightDraft = null
-                    },
-                    bottomSpace = bottomSpace,
-                    onSpaceChange = { spaceDraft = it },
-                    onSpaceDone = {
-                        spaceDraft?.let(vm::setBottomSpace)
-                        spaceDraft = null
-                    },
-                )
-            }
-            item {
-                GroupLabel("Typing")
-                SettingsCard {
-                    ToggleRow(NmIcons.Keyboard, "Key popup", "Show the letter above your finger", state.saved.keyPopup, vm::setKeyPopup)
-                    SettingsDivider()
-                    ToggleRow(NmIcons.Waveform, "Vibrate on keypress", null, state.saved.haptics, vm::setHaptics)
-                    SettingsDivider()
-                    ToggleRow(NmIcons.Keyboard, "Number row", "Show 1–0 above the letters", state.saved.numberRow, vm::setNumberRow)
-                    SettingsDivider()
-                    ToggleRow(NmIcons.Note, "Word suggestions", "Never shown in password fields", state.saved.suggestions, vm::setSuggestions)
-                    SettingsDivider()
-                    ToggleRow(NmIcons.Pulse, "Glyph light", "Dots along the top light up as you type", state.saved.glyphLight, vm::setGlyphLight)
+                    }
+                    item {
+                        SectionTitle("Try it")
+                        TryField()
+                    }
                 }
-            }
-            item {
-                GroupLabel("Try it")
-                TryField()
-            }
-            item {
-                GroupLabel("About")
-                AboutCard()
+                SettingsTab.ABOUT -> item {
+                    Spacer(Modifier.height(Spacing.m))
+                    AboutCard()
+                }
             }
         }
-        ApplyBar(
-            dirty = state.dirty,
-            label = state.selected.label,
-            onApply = { vm.apply { message("${state.selected.label} theme applied") } },
-        )
+        // Only there when a picked theme or colour hasn't been applied yet.
+        AnimatedVisibility(
+            visible = state.dirty,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            ApplyBar(
+                dirty = state.dirty,
+                label = state.selected.label,
+                onApply = { vm.apply { message("${state.selected.label} theme applied") } },
+            )
+        }
     }
 
     editing?.let { slot ->
@@ -285,6 +293,94 @@ fun KeyboardSettingsScreen() {
             onDismiss = { editing = null },
         )
     }
+}
+
+// ---- Layout pieces -----------------------------------------------------------------------------
+
+private enum class SettingsTab(val label: String) { THEMES("Themes"), STYLE("Style"), TYPING("Typing"), ABOUT("About") }
+
+/** Logo, name, and a status chip that opens the keyboard picker. */
+@Composable
+private fun Header(setUp: Boolean) {
+    val colors = NmTheme.colors
+    val context = LocalContext.current
+    val logo = remember(colors.isDark) {
+        KeyboardColors.from(
+            if (colors.isDark) com.centikeys.keyboard.KeyboardPalettes.Nothing
+            else com.centikeys.keyboard.KeyboardPalettes.Light.copy(accent = 0xFFD71921.toInt(), dotted = true),
+        )
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(start = Spacing.gutter, end = Spacing.l, top = Spacing.l),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DotLogo(logo, Modifier.size(width = 24.dp, height = 28.dp))
+        Spacer(Modifier.width(Spacing.m))
+        Text("CentiKeys", style = NmTheme.type.screenTitle.copy(fontSize = 26.sp), color = colors.textPrimary, modifier = Modifier.weight(1f))
+        if (setUp) {
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(colors.surface)
+                    .clickable(role = Role.Button, onClickLabel = "Switch keyboard") {
+                        (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+                    }
+                    .padding(horizontal = Spacing.m, vertical = Spacing.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(colors.accent))
+                Spacer(Modifier.width(Spacing.s))
+                Text("ACTIVE", style = NmTheme.type.dotCaption, color = colors.textSecondary)
+            }
+        }
+    }
+}
+
+/** Segmented control for the four sections. */
+@Composable
+private fun TabRow(selected: SettingsTab, onSelect: (SettingsTab) -> Unit) {
+    val colors = NmTheme.colors
+    Row(
+        Modifier
+            .padding(horizontal = Spacing.l)
+            .fillMaxWidth()
+            .height(44.dp)
+            .clip(RoundedCornerShape(50))
+            .background(colors.surface)
+            .padding(4.dp),
+    ) {
+        SettingsTab.entries.forEach { tab ->
+            val on = tab == selected
+            val fill by animateColorAsState(if (on) colors.inverse else colors.surface, label = "tabFill")
+            val text by animateColorAsState(if (on) colors.onInverse else colors.textSecondary, label = "tabText")
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(50))
+                    .background(fill)
+                    .clickable(role = Role.Tab) { onSelect(tab) }
+                    .semantics { this.selected = on },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(tab.label.uppercase(), style = NmTheme.type.dotCaption, color = text)
+            }
+        }
+    }
+}
+
+/** Small dot-matrix label above a card. */
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text.uppercase(),
+        style = NmTheme.type.dotCaption,
+        color = NmTheme.colors.textSecondary,
+        modifier = Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.l, bottom = Spacing.s),
+    )
 }
 
 // ---- Setup -------------------------------------------------------------------------------------
