@@ -117,6 +117,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     theme = settings.theme,
                     customPalette = settings.custom,
                     fillNavigationBar = true,
+                    bottomSpace = settings.bottomSpace,
                 )
             }
         }
@@ -124,9 +125,6 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        // The keyboard has its own hide button (toolbar → more), so ask the system not to turn
-        // the navigation bar's back button into a "hide keyboard" chevron. Back still closes it.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setBackDisposition(BACK_DISPOSITION_ADJUST_NOTHING)
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
         val variation = info.inputType and InputType.TYPE_MASK_VARIATION
         privateField = (cls == InputType.TYPE_CLASS_TEXT && variation in PASSWORD_VARIATIONS) ||

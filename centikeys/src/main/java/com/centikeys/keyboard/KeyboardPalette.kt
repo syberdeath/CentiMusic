@@ -140,6 +140,8 @@ data class KeyboardSettings(
     val keyPopup: Boolean = true,
     /** Key height as a percentage of the default for this screen. */
     val heightPercent: Int = DEFAULT_HEIGHT,
+    /** Extra space (dp) under the bottom row, keeping it clear of the system's hide-keyboard button. */
+    val bottomSpace: Int = DEFAULT_BOTTOM_SPACE,
     /** Most recent first. */
     val recentEmoji: List<String> = emptyList(),
 ) {
@@ -147,6 +149,8 @@ data class KeyboardSettings(
         const val DEFAULT_HEIGHT = 100
         const val MIN_HEIGHT = 75
         const val MAX_HEIGHT = 130
+        const val DEFAULT_BOTTOM_SPACE = 12
+        const val MAX_BOTTOM_SPACE = 40
     }
 
     val palette: KeyboardPalette get() = theme.palette(custom)

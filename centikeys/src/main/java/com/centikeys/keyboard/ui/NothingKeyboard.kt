@@ -194,6 +194,8 @@ fun NothingKeyboard(
     customPalette: KeyboardPalette = palette,
     /** Inside the input method: the themed background also fills the navigation bar strip below. */
     fillNavigationBar: Boolean = false,
+    /** Extra space under the bottom row, in dp. */
+    bottomSpace: Int = 0,
 ) {
     val colors = remember(palette) { KeyboardColors.from(palette) }
     val metrics = rememberKeyboardMetrics(compact, heightPercent)
@@ -210,7 +212,7 @@ fun NothingKeyboard(
             Modifier
                 .widthIn(max = metrics.maxWidth)
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = metrics.rowGap),
+                .padding(start = 6.dp, end = 6.dp, top = metrics.rowGap, bottom = metrics.rowGap + bottomSpace.dp),
             verticalArrangement = Arrangement.spacedBy(metrics.rowGap),
         ) {
             if (suggestions.isNotEmpty() && !state.layer.isPanel) {

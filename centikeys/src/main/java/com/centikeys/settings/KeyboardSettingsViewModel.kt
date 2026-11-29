@@ -72,6 +72,9 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
     fun setNumberRow(v: Boolean) {
         viewModelScope.launch { repo.setNumberRow(v) }
     }
+    fun setBottomSpace(v: Int) {
+        viewModelScope.launch { repo.setBottomSpace(v) }
+    }
     fun setKeyPopup(v: Boolean) {
         viewModelScope.launch { repo.setKeyPopup(v) }
     }

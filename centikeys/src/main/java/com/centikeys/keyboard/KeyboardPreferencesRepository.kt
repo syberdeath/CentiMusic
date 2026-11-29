@@ -35,6 +35,7 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val suggestions = booleanPreferencesKey("suggestions")
         val heightPercent = intPreferencesKey("height_percent")
         val keyPopup = booleanPreferencesKey("key_popup")
+        val bottomSpace = intPreferencesKey("bottom_space")
         val recentEmoji = stringPreferencesKey("recent_emoji")
     }
 
@@ -53,6 +54,7 @@ class KeyboardPreferencesRepository(private val context: Context) {
             numberRow = p[Keys.numberRow] ?: false,
             suggestions = p[Keys.suggestions] ?: true,
             keyPopup = p[Keys.keyPopup] ?: true,
+            bottomSpace = (p[Keys.bottomSpace] ?: KeyboardSettings.DEFAULT_BOTTOM_SPACE).coerceIn(0, KeyboardSettings.MAX_BOTTOM_SPACE),
             heightPercent = (p[Keys.heightPercent] ?: KeyboardSettings.DEFAULT_HEIGHT)
                 .coerceIn(KeyboardSettings.MIN_HEIGHT, KeyboardSettings.MAX_HEIGHT),
             recentEmoji = p[Keys.recentEmoji]?.split(' ')?.filter { it.isNotEmpty() } ?: emptyList(),
@@ -72,6 +74,9 @@ class KeyboardPreferencesRepository(private val context: Context) {
     suspend fun setHaptics(value: Boolean) = context.keyboardDataStore.edit { it[Keys.haptics] = value }
     suspend fun setNumberRow(value: Boolean) = context.keyboardDataStore.edit { it[Keys.numberRow] = value }
     suspend fun setSuggestions(value: Boolean) = context.keyboardDataStore.edit { it[Keys.suggestions] = value }
+    suspend fun setBottomSpace(value: Int) = context.keyboardDataStore.edit {
+        it[Keys.bottomSpace] = value.coerceIn(0, KeyboardSettings.MAX_BOTTOM_SPACE)
+    }
     suspend fun setKeyPopup(value: Boolean) = context.keyboardDataStore.edit { it[Keys.keyPopup] = value }
     suspend fun setHeightPercent(value: Int) = context.keyboardDataStore.edit {
         it[Keys.heightPercent] = value.coerceIn(KeyboardSettings.MIN_HEIGHT, KeyboardSettings.MAX_HEIGHT)

@@ -109,6 +109,8 @@ fun KeyboardSettingsScreen() {
     // Follows the slider while dragging; saved when the finger lifts.
     var heightDraft by remember { mutableStateOf<Int?>(null) }
     val height = heightDraft ?: state.saved.heightPercent
+    var spaceDraft by remember { mutableStateOf<Int?>(null) }
+    val bottomSpace = spaceDraft ?: state.saved.bottomSpace
 
     Column(
         Modifier
@@ -176,6 +178,12 @@ fun KeyboardSettingsScreen() {
                     onDone = {
                         heightDraft?.let(vm::setHeightPercent)
                         heightDraft = null
+                    },
+                    bottomSpace = bottomSpace,
+                    onSpaceChange = { spaceDraft = it },
+                    onSpaceDone = {
+                        spaceDraft?.let(vm::setBottomSpace)
+                        spaceDraft = null
                     },
                 )
             }
@@ -428,7 +436,14 @@ private fun PreviewPanel(
 // ---- Height ------------------------------------------------------------------------------------
 
 @Composable
-private fun HeightCard(value: Int, onChange: (Int) -> Unit, onDone: () -> Unit) {
+private fun HeightCard(
+    value: Int,
+    onChange: (Int) -> Unit,
+    onDone: () -> Unit,
+    bottomSpace: Int,
+    onSpaceChange: (Int) -> Unit,
+    onSpaceDone: () -> Unit,
+) {
     val colors = NmTheme.colors
     val min = KeyboardSettings.MIN_HEIGHT
     val max = KeyboardSettings.MAX_HEIGHT
@@ -482,6 +497,33 @@ private fun HeightCard(value: Int, onChange: (Int) -> Unit, onDone: () -> Unit) 
             }
             Text("Taller", style = NmTheme.type.caption, color = colors.textTertiary)
         }
+        SettingsDivider()
+        Row(
+            Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Space below keys", style = NmTheme.type.title, color = colors.textPrimary)
+                Text("Keeps the bottom row away from the system's hide button", style = NmTheme.type.caption, color = colors.textSecondary)
+            }
+            Spacer(Modifier.width(Spacing.m))
+            Text("$bottomSpace dp", style = NmTheme.type.dotCaption, color = colors.textSecondary)
+        }
+        Slider(
+            value = bottomSpace.toFloat(),
+            onValueChange = { onSpaceChange(((it / 4f).roundToInt() * 4).coerceIn(0, KeyboardSettings.MAX_BOTTOM_SPACE)) },
+            onValueChangeFinished = onSpaceDone,
+            valueRange = 0f..KeyboardSettings.MAX_BOTTOM_SPACE.toFloat(),
+            steps = KeyboardSettings.MAX_BOTTOM_SPACE / 4 - 1,
+            colors = SliderDefaults.colors(
+                thumbColor = colors.accent,
+                activeTrackColor = colors.accent,
+                inactiveTrackColor = colors.surfaceHigh,
+                activeTickColor = colors.onAccent.copy(alpha = 0.5f),
+                inactiveTickColor = colors.textTertiary.copy(alpha = 0.5f),
+            ),
+            modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s),
+        )
     }
 }
 
