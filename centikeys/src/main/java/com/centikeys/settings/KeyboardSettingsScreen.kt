@@ -9,6 +9,12 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -253,17 +259,16 @@ fun KeyboardSettingsScreen() {
 
 private enum class SettingsTab(val label: String) { THEMES("Themes"), STYLE("Style"), TYPING("Typing"), ABOUT("About") }
 
-/** Logo, name, and a status chip that opens the keyboard picker. */
+/** Animated logo and name, and a status badge once CentiKeys is the keyboard. */
 @Composable
 private fun Header(setUp: Boolean) {
     val colors = NmTheme.colors
-    val context = LocalContext.current
-    val logo = remember(colors.isDark) {
-        KeyboardColors.from(
-            if (colors.isDark) com.centikeys.keyboard.KeyboardPalettes.Nothing
-            else com.centikeys.keyboard.KeyboardPalettes.Light.copy(accent = 0xFFD71921.toInt(), dotted = true),
-        )
-    }
+    val pulse by rememberInfiniteTransition(label = "status").animateFloat(
+        initialValue = 1f,
+        targetValue = 0.35f,
+        animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
+        label = "pulse",
+    )
     Row(
         Modifier
             .fillMaxWidth()
@@ -271,21 +276,24 @@ private fun Header(setUp: Boolean) {
             .padding(start = Spacing.gutter, end = Spacing.l, top = Spacing.l),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DotLogo(logo, Modifier.size(width = 24.dp, height = 28.dp))
+        AnimatedDotLogo(colors.textPrimary, colors.accent, Modifier.size(width = 24.dp, height = 28.dp))
         Spacer(Modifier.width(Spacing.m))
-        Text("CentiKeys", style = NmTheme.type.screenTitle.copy(fontSize = 26.sp), color = colors.textPrimary, modifier = Modifier.weight(1f))
+        AnimatedWordmark(
+            "CentiKeys",
+            style = NmTheme.type.screenTitle.copy(fontSize = 26.sp),
+            color = colors.textPrimary,
+            accent = colors.accent,
+            modifier = Modifier.weight(1f),
+        )
         if (setUp) {
             Row(
                 Modifier
                     .clip(RoundedCornerShape(50))
                     .background(colors.surface)
-                    .clickable(role = Role.Button, onClickLabel = "Switch keyboard") {
-                        (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
-                    }
                     .padding(horizontal = Spacing.m, vertical = Spacing.s),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(colors.accent))
+                Box(Modifier.size(7.dp).graphicsLayer { alpha = pulse }.clip(CircleShape).background(colors.accent))
                 Spacer(Modifier.width(Spacing.s))
                 Text("ACTIVE", style = NmTheme.type.dotCaption, color = colors.textSecondary)
             }
@@ -378,26 +386,6 @@ private fun rememberKeyboardStatus(): KeyboardStatus {
 @Composable
 private fun SetupCard(status: KeyboardStatus) {
     val context = LocalContext.current
-    if (status.enabled && status.active) {
-        // All set: one quiet row instead of two finished steps.
-        SettingsCard {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) {
-                        (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
-                    }
-                    .padding(horizontal = Spacing.gutter, vertical = Spacing.m),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(colorsAccent()))
-                Spacer(Modifier.width(Spacing.m))
-                Text("CentiKeys is your keyboard", style = NmTheme.type.title, color = NmTheme.colors.textPrimary, modifier = Modifier.weight(1f))
-                Text("SWITCH", style = NmTheme.type.dotCaption, color = NmTheme.colors.textTertiary)
-            }
-        }
-        return
-    }
     SettingsCard {
         StepRow(
             number = 1,
@@ -458,9 +446,6 @@ private fun StepRow(number: Int, title: String, subtitle: String, done: Boolean,
         }
     }
 }
-
-@Composable
-private fun colorsAccent() = NmTheme.colors.accent
 
 // ---- Background photo --------------------------------------------------------------------------
 

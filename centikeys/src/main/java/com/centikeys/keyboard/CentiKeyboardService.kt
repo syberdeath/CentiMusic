@@ -282,7 +282,11 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             ToolbarAction.OpenSettings -> openSettings()
             ToolbarAction.Voice -> startVoiceInput()
             ToolbarAction.Hide -> requestHideSelf(0)
-            ToolbarAction.SwitchKeyboard -> (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+            // Straight to the next keyboard; the system picker only if there's no other one to go to.
+            ToolbarAction.SwitchKeyboard -> {
+                val switched = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && switchToNextInputMethod(false)
+                if (!switched) (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+            }
             is ToolbarAction.Paste -> {
                 currentInputConnection?.commitText(action.text, 1)
                 keyboardState = keyboardState.toLayer(KeyboardLayer.LETTERS)

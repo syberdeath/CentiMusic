@@ -8,15 +8,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.centikeys.BuildConfig
-import com.centikeys.keyboard.KeyboardPalettes
-import com.centikeys.keyboard.ui.DotLogo
-import com.centikeys.keyboard.ui.KeyboardColors
 import com.centikeys.ui.NmDivider
 import com.centikeys.ui.SettingsCard
 import com.centikeys.ui.theme.NmTheme
@@ -26,12 +22,6 @@ import com.centikeys.ui.theme.Spacing
 @Composable
 fun AboutCard() {
     val colors = NmTheme.colors
-    val logo = remember(colors.isDark) {
-        KeyboardColors.from(
-            if (colors.isDark) KeyboardPalettes.Nothing
-            else KeyboardPalettes.Light.copy(accent = KeyboardPalettes.Nothing.accent, dotted = true),
-        )
-    }
     SettingsCard {
         Column(
             Modifier
@@ -39,7 +29,7 @@ fun AboutCard() {
                 .padding(horizontal = Spacing.xl, vertical = Spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            DotLogo(logo, Modifier.size(width = 40.dp, height = 46.dp))
+            AnimatedDotLogo(colors.textPrimary, colors.accent, Modifier.size(width = 40.dp, height = 46.dp))
             Spacer(Modifier.height(Spacing.m))
             Text("CentiKeys", style = NmTheme.type.screenTitle, color = colors.textPrimary)
             Spacer(Modifier.height(Spacing.xs))
