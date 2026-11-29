@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
+import com.centikeys.keyboard.ui.KeyboardMark
 
 /**
  * "CentiKeys" typed out letter by letter (once per screen), then a band of [accent] light sweeping
@@ -102,31 +103,52 @@ fun AnimatedWordmark(text: String, style: TextStyle, color: Color, accent: Color
     }
 }
 
-/** The dotted "C" mark with its dots lighting up in turn around the letter, and the red dot breathing. */
+/**
+ * The CentiKeys keyboard mark, alive: a light runs around the dotted outline, keys light up one
+ * after another as if being typed, and the red key breathes.
+ */
 @Composable
 fun AnimatedDotLogo(dot: Color, accent: Color, modifier: Modifier = Modifier) {
-    val pattern = listOf(".###.", "#...#", "#....", "#....", "#....", "#...#", ".###.")
-    // Dots in drawing order around the C: top right, across the top, down the side, along the bottom.
-    val path = listOf(1 to 4, 0 to 3, 0 to 2, 0 to 1, 1 to 0, 2 to 0, 3 to 0, 4 to 0, 5 to 0, 6 to 1, 6 to 2, 6 to 3, 5 to 4)
+    val outline = KeyboardMark.outline
+    val keys = KeyboardMark.cells('k')
+    val space = KeyboardMark.cells('s')
+    val red = KeyboardMark.cells('R')
+    // Order the keys are "typed" in; a fixed shuffle so it looks like real typing.
+    val typing = listOf(0, 4, 2, 5, 1, 3)
     val transition = rememberInfiniteTransition(label = "logo")
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing)),
+        animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing)),
         label = "phase",
     )
     Canvas(modifier) {
-        val step = size.height / pattern.size
-        val r = step * 0.36f
-        val left = (size.width - step * 5.6f) / 2
-        path.forEachIndexed { i, (row, col) ->
-            // A bright head travels around the letter with a fading tail.
-            var d = phase - i.toFloat() / path.size
+        val step = minOf(size.width / KeyboardMark.columns, size.height / KeyboardMark.rows.size)
+        val r = step * 0.34f
+        val left = (size.width - step * KeyboardMark.columns) / 2
+        val top = (size.height - step * KeyboardMark.rows.size) / 2
+        fun center(cell: Pair<Int, Int>) = Offset(left + step * (cell.second + 0.5f), top + step * (cell.first + 0.5f))
+
+        // Outline: a bright head with a fading tail circling the frame.
+        outline.forEachIndexed { i, cell ->
+            var d = phase - i.toFloat() / outline.size
             if (d < 0) d += 1f
-            val glow = (1f - d * 2.2f).coerceIn(0f, 1f)
-            drawCircle(dot.copy(alpha = 0.35f + 0.65f * glow), r * (1f + 0.25f * glow), Offset(left + step * (col + 0.5f), step * (row + 0.5f)))
+            val glow = (1f - d * 4f).coerceIn(0f, 1f)
+            drawCircle(dot.copy(alpha = 0.4f + 0.6f * glow), r * (1f + 0.2f * glow), center(cell))
         }
+        // Keys: each one flashes in turn, like a key press.
+        keys.forEachIndexed { i, cell ->
+            val slot = typing.indexOf(i).coerceAtLeast(0)
+            var d = phase * keys.size - slot
+            if (d < 0) d += keys.size
+            val press = (1f - d * 1.5f).coerceIn(0f, 1f)
+            drawCircle(dot.copy(alpha = 0.45f + 0.55f * press), r * (1f + 0.35f * press), center(cell))
+        }
+        // Space bar: lights after the last key.
+        val spaceGlow = (1f - kotlin.math.abs(phase - 0.97f) * 8f).coerceIn(0f, 1f)
+        space.forEach { drawCircle(dot.copy(alpha = 0.45f + 0.55f * spaceGlow), r, center(it)) }
+        // The red key breathes.
         val breathe = 0.6f + 0.4f * ((sin(phase * 2 * PI * 2) + 1) / 2).toFloat()
-        drawCircle(accent.copy(alpha = breathe), r * 1.15f * (0.9f + 0.2f * breathe), Offset(left + step * 5.3f, step * 0.5f))
+        red.forEach { drawCircle(accent.copy(alpha = breathe), r * 1.2f * (0.9f + 0.2f * breathe), center(it)) }
     }
 }

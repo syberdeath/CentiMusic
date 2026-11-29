@@ -287,7 +287,7 @@ private fun Header(setUp: Boolean) {
             .padding(start = Spacing.gutter, end = Spacing.l, top = Spacing.l),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AnimatedDotLogo(colors.textPrimary, colors.accent, Modifier.size(width = 24.dp, height = 28.dp))
+        AnimatedDotLogo(colors.textPrimary, colors.accent, Modifier.size(width = 34.dp, height = 28.dp))
         Spacer(Modifier.width(Spacing.m))
         AnimatedWordmark(
             "CentiKeys",

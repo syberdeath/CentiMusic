@@ -29,7 +29,7 @@ fun AboutCard() {
                 .padding(horizontal = Spacing.xl, vertical = Spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            AnimatedDotLogo(colors.textPrimary, colors.accent, Modifier.size(width = 40.dp, height = 46.dp))
+            AnimatedDotLogo(colors.textPrimary, colors.accent, Modifier.size(width = 62.dp, height = 50.dp))
             Spacer(Modifier.height(Spacing.m))
             Text("CentiKeys", style = NmTheme.type.screenTitle, color = colors.textPrimary)
             Spacer(Modifier.height(Spacing.xs))

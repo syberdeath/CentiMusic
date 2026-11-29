@@ -504,48 +504,53 @@ private fun BarDivider(colors: KeyboardColors) {
     )
 }
 
-/** CentiKeys' dot-matrix "C" mark, with the theme's accent dot on dotted themes. */
-@Composable
-fun DotLogo(colors: KeyboardColors, modifier: Modifier = Modifier) {
-    val pattern = remember {
-        listOf(
-            ".###.",
-            "#...#",
-            "#....",
-            "#....",
-            "#....",
-            "#...#",
-            ".###.",
-        )
-    }
-    Canvas(modifier) {
-        val rows = pattern.size
-        val step = size.height / rows
-        val r = step * 0.36f
-        val width = step * pattern[0].length
-        val left = (size.width - width) / 2
-        pattern.forEachIndexed { y, line ->
-            line.forEachIndexed { x, c ->
-                if (c == '#') drawCircle(colors.text, r, Offset(left + step * (x + 0.5f), step * (y + 0.5f)))
-            }
-        }
-        if (colors.dotted || colors.glow) {
-            drawCircle(colors.accent, r * 1.15f, Offset(left + step * 5.3f, step * 0.5f))
-        }
+/**
+ * CentiKeys' mark: a keyboard drawn in dots, a rounded outline, two rows of keys and a space bar,
+ * with one red key. '#' = outline, 'k' = key, 's' = space bar, 'R' = the red key.
+ */
+internal object KeyboardMark {
+    val rows = listOf(
+        ".#########.",
+        "#.........#",
+        "#.k.k.k.R.#",
+        "#.........#",
+        "#..k.k.k..#",
+        "#.........#",
+        "#..sssss..#",
+        "#.........#",
+        ".#########.",
+    )
+    val columns = rows[0].length
+
+    /** Grid cells of each kind, as (row, column). */
+    fun cells(kind: Char) = rows.flatMapIndexed { r, line -> line.mapIndexedNotNull { c, ch -> if (ch == kind) r to c else null } }
+
+    /** Outline cells in order around the frame, clockwise from top left, for tracing animations. */
+    val outline: List<Pair<Int, Int>> by lazy {
+        val all = cells('#').toSet()
+        val cy = (rows.size - 1) / 2f
+        val cx = (columns - 1) / 2f
+        all.sortedBy { (r, c) -> (Math.atan2((r - cy).toDouble(), (c - cx).toDouble()) + Math.PI * 1.5) % (Math.PI * 2) }
     }
 }
 
+/** The CentiKeys mark, still. */
 @Composable
-private fun RowScope.Key(
-    spec: KeySpec,
-    shift: ShiftState,
-    enterKind: EnterKind,
-    colors: KeyboardColors,
-    metrics: KeyboardMetrics,
-    haptics: Boolean,
-    popup: Boolean,
-    onKey: (KeyAction) -> Unit,
-) = KeyBox(spec, shift, enterKind, colors, metrics, haptics, onKey, Modifier.weight(spec.weight).fillMaxHeight(), popup)
+fun DotLogo(colors: KeyboardColors, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val step = minOf(size.width / KeyboardMark.columns, size.height / KeyboardMark.rows.size)
+        val r = step * 0.34f
+        val left = (size.width - step * KeyboardMark.columns) / 2
+        val top = (size.height - step * KeyboardMark.rows.size) / 2
+        KeyboardMark.rows.forEachIndexed { y, line ->
+            line.forEachIndexed { x, ch ->
+                if (ch == '.') return@forEachIndexed
+                val color = if (ch == 'R') colors.accent else colors.text
+                drawCircle(color, if (ch == 'R') r * 1.2f else r, Offset(left + step * (x + 0.5f), top + step * (y + 0.5f)))
+            }
+        }
+    }
+}
 
 /** One key: glass drawing, press animation, haptics, and backspace repeat. */
 @Composable
