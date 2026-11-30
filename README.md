@@ -89,22 +89,26 @@ machine's own debug key.
 `.github/workflows/android.yml` builds the debug APK and runs the unit tests on every push. The APK
 is attached to each run as **CentiMusic.apk**, uploaded un-zipped so it installs straight from the download.
 
-## Contacts (companion app)
+## CentiContacts
 
-The `contacts/` module is a separate app, **Contacts** (`com.centimusic.contacts`), built in the
-same CentiMusic design: Doto dot-matrix type, near-black / off-white surfaces, one red accent kept for
-calling, dotted dividers and the floating three-tab dock.
+`centicontacts/` is a separate app, **CentiContacts** (`com.centi.contacts`), with its own
+Nothing-style design: pure black or paper-grey backgrounds, white cards with 28dp corners, Doto
+dot-matrix type for names and numbers, monospaced spec-sheet labels, and one signal red for calling.
 
-- **Contacts**: dot-field hero, People / Favourites tiles, a favourites shelf and an A–Z list with a
-  dot-matrix fast scroller on the right edge.
-- **Search**: by name, part of a number, or initials ("jc" finds John Capitulo).
-- **Favourites**: a grid of big avatars, each with a red quick-call disc.
-- **Contact page**: Text / Call / Email discs, numbers, emails, addresses and notes; star, edit and
-  share (vCard). Calls open in the dialer, so the app needs no phone permission.
+- **Header and switch**: the CENTI wordmark with its red dot, a live contact count, and a sliding
+  People / Starred / Keypad switch. Swipe between the pages too.
+- **People**: search capsule, contacts grouped into one rounded card per letter, a letter rail on the
+  right edge for jumping.
+- **Starred**: favourites as square widgets, two across, each with a red call button.
+- **Keypad**: dial a number, or spell a name on the keys (T9) to find someone; save a dialled number.
+- **Contact page**: the portrait rendered on a round dot-matrix display (a halftone of the photo, or
+  the lit initials), the name in dot type, a red Call capsule with Message and Email, and cards for
+  numbers, emails, addresses and notes. Star, edit and share (vCard).
 
 It reads the phone's own contacts (`READ_CONTACTS`; `WRITE_CONTACTS` is only used to star someone).
-Adding and editing a contact open the system editor. CI attaches it to each run as **Contacts.apk**,
-signed with the same key as CentiMusic. Build it locally with `./gradlew :contacts:assembleRelease`.
+Calls open the dialer, so no phone permission is needed; adding and editing open the system editor.
+CI attaches it to each run as **CentiContacts.apk**. Build locally with
+`./gradlew :centicontacts:assembleRelease`.
 
 ## Visualizer and the lock screen
 

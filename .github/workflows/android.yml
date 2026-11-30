@@ -54,7 +54,7 @@ jobs:
         if: steps.signing.outputs.present == 'true'
         run: |
           cp app/build/outputs/apk/release/app-release.apk CentiMusic.apk
-          cp contacts/build/outputs/apk/release/contacts-release.apk Contacts.apk
+          cp centicontacts/build/outputs/apk/release/centicontacts-release.apk CentiContacts.apk
 
       - name: Upload APK artifact
         if: steps.signing.outputs.present == 'true'
@@ -64,11 +64,11 @@ jobs:
           archive: false
           if-no-files-found: error
 
-      - name: Upload Contacts APK artifact
+      - name: Upload CentiContacts APK artifact
         if: steps.signing.outputs.present == 'true'
         uses: actions/upload-artifact@v7
         with:
-          path: Contacts.apk
+          path: CentiContacts.apk
           archive: false
           if-no-files-found: error
 
@@ -88,6 +88,6 @@ jobs:
           path: |
             app/build/reports/
             app/build/test-results/
-            contacts/build/reports/
-            contacts/build/test-results/
+            centicontacts/build/reports/
+            centicontacts/build/test-results/
           if-no-files-found: ignore
