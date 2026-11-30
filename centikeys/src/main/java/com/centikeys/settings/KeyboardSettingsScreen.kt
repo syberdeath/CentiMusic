@@ -616,11 +616,23 @@ private fun GifKeyCard(saved: String, onChange: (String) -> Unit) {
     val text = draft ?: saved
     SettingsCard {
         Column(Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.m)) {
+            val builtIn = com.centikeys.BuildConfig.GIPHY_API_KEY.isNotBlank()
             Text(
-                if (text.isBlank()) "Paste a free GIPHY API key to search GIFs from the keyboard." else "GIF search is on.",
+                when {
+                    text.isNotBlank() -> "GIF search is on, using your own key."
+                    builtIn -> "GIF search is ready. Nothing to set up."
+                    else -> "Paste a free GIPHY API key to search GIFs from the keyboard."
+                },
                 style = NmTheme.type.body,
                 color = colors.textPrimary,
             )
+            if (builtIn) {
+                Text(
+                    "Optional: use your own key instead.",
+                    style = NmTheme.type.caption,
+                    color = colors.textSecondary,
+                )
+            }
             Spacer(Modifier.height(Spacing.s))
             Row(
                 Modifier
