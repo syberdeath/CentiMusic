@@ -8,15 +8,25 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
 
-enum class AvatarStyle(val label: String) { DOTS("Dot-matrix photo"), INITIALS("Initials") }
+enum class AvatarStyle(val label: String) { PHOTO("Photo"), INITIALS("Initials") }
 
-enum class OrbitStyle(val label: String) { HUD("HUD"), RING("Ring"), OFF("Off") }
+enum class OrbitStyle(val label: String, val description: String) {
+    HUD("HUD", "Rings, radar sweep and pulses"),
+    GLYPH("Glyph", "Light strips chasing round"),
+    PULSE("Pulse", "Rings lighting outward"),
+    SONAR("Sonar", "Ripples spreading out"),
+    BARS("Sound bars", "A ring of dancing dot bars"),
+    ATOM("Atom", "Dots orbiting on three paths"),
+    VORTEX("Vortex", "Spiral arms turning"),
+    RING("Ring", "One ring with a comet"),
+    OFF("Off", "Just the picture"),
+}
 
 enum class StartTab(val label: String) { FAVOURITES("Favourites"), RECENTS("Recents"), CONTACTS("Contacts"), KEYPAD("Keypad") }
 
 data class DialPrefs(
     val theme: ThemeMode = ThemeMode.SYSTEM,
-    val avatarStyle: AvatarStyle = AvatarStyle.DOTS,
+    val avatarStyle: AvatarStyle = AvatarStyle.PHOTO,
     val orbitStyle: OrbitStyle = OrbitStyle.HUD,
     val startTab: StartTab = StartTab.RECENTS,
     val keypadTones: Boolean = true,

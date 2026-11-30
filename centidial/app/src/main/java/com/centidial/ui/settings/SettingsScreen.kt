@@ -12,7 +12,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -52,6 +57,7 @@ import com.centidial.data.DialSettings
 import com.centidial.data.OrbitStyle
 import com.centidial.data.StartTab
 import com.centidial.data.ThemeMode
+import com.centidial.ui.components.CallerOrb
 import com.centidial.ui.components.CardDivider
 import com.centidial.ui.components.ChoiceDialog
 import com.centidial.ui.components.CircleIcon
@@ -247,17 +253,8 @@ fun SettingsScreen(actions: DialerActions) {
             onSelect = { style -> update { it.copy(avatarStyle = style) }; dialog = null },
             onDismiss = { dialog = null },
         )
-        SettingsDialog.Orbit -> ChoiceDialog(
-            title = "Caller animation",
-            options = OrbitStyle.entries,
+        SettingsDialog.Orbit -> OrbitPicker(
             selected = prefs.orbitStyle,
-            label = {
-                when (it) {
-                    OrbitStyle.HUD -> "HUD: rings, scanner and pulses"
-                    OrbitStyle.RING -> "Ring: one orbiting dot ring"
-                    OrbitStyle.OFF -> "Off"
-                }
-            },
             onSelect = { style -> update { it.copy(orbitStyle = style) }; dialog = null },
             onDismiss = { dialog = null },
         )
@@ -277,6 +274,62 @@ fun SettingsScreen(actions: DialerActions) {
         SettingsDialog.About -> AboutDialog(version) { dialog = null }
         null -> Unit
     }
+}
+
+/** Every caller animation as a live tile, so you can see them before choosing. */
+@Composable
+private fun OrbitPicker(selected: OrbitStyle, onSelect: (OrbitStyle) -> Unit, onDismiss: () -> Unit) {
+    val colors = NmTheme.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.background,
+        shape = RoundedCornerShape(28.dp),
+        title = { Text("Caller animation", style = NmTheme.type.sectionTitle, color = colors.textPrimary) },
+        text = {
+            // Plain rows (not a lazy grid): dialogs measure their content intrinsically.
+            Column(
+                Modifier
+                    .heightIn(max = 520.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s),
+            ) {
+                OrbitStyle.entries.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        pair.forEach { style ->
+                            val isSelected = style == selected
+                            Column(
+                                Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(colors.surface)
+                                    .border(
+                                        if (isSelected) 1.5.dp else 0.dp,
+                                        if (isSelected) colors.accent else Color.Transparent,
+                                        RoundedCornerShape(20.dp),
+                                    )
+                                    .clickable { onSelect(style) }
+                                    .padding(Spacing.m),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                CallerOrb(photo = null, animate = true, size = 96.dp, style = style)
+                                Spacer(Modifier.height(Spacing.s))
+                                Text(style.label.uppercase(), style = NmTheme.type.label, color = colors.textPrimary, maxLines = 1)
+                                Text(
+                                    style.description,
+                                    style = NmTheme.type.caption,
+                                    color = colors.textSecondary,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                )
+                            }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close", color = colors.textSecondary) } },
+    )
 }
 
 @Composable

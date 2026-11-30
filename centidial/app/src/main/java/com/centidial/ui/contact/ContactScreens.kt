@@ -65,7 +65,7 @@ import com.centidial.data.viewContactIntent
 import com.centidial.ui.components.CardDivider
 import com.centidial.ui.components.ChoiceDialog
 import com.centidial.ui.components.ConfirmDialog
-import com.centidial.ui.components.DotAvatar
+import com.centidial.ui.components.PersonPicture
 import com.centidial.ui.components.EmptyState
 import com.centidial.ui.components.GroupLabel
 import com.centidial.ui.components.Kicker
@@ -175,7 +175,7 @@ fun ContactScreen(contactId: Long, recents: List<RecentCall>, actions: DialerAct
                         .background(colors.surface),
                     contentAlignment = Alignment.Center,
                 ) {
-                    DotAvatar(photo = photo, size = 156.dp, resolution = 29, accentDot = contact.starred)
+                    PersonPicture(photo = photo, size = 156.dp, resolution = 29, accentDot = contact.starred)
                 }
                 Spacer(Modifier.height(Spacing.xl))
                 Kicker(if (contact.starred) "Favourite" else "Contact", color = colors.textTertiary)
@@ -449,7 +449,7 @@ fun EditContactScreen(contactId: Long?, prefillNumber: String, actions: DialerAc
                             .clip(CircleShape)
                             .background(colors.surface),
                         contentAlignment = Alignment.Center,
-                    ) { DotAvatar(photo = photo, size = 120.dp, resolution = 25) }
+                    ) { PersonPicture(photo = photo, size = 120.dp, resolution = 25) }
                     Spacer(Modifier.height(Spacing.s))
                 }
             }

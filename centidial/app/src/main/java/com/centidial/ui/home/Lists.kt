@@ -48,7 +48,7 @@ import com.centidial.data.Contact
 import com.centidial.data.PhoneText
 import com.centidial.data.RecentCall
 import com.centidial.ui.components.ContactAvatar
-import com.centidial.ui.components.DotAvatar
+import com.centidial.ui.components.PersonPicture
 import com.centidial.ui.components.EmptyState
 import com.centidial.ui.components.Kicker
 import com.centidial.ui.components.LocalPrefs
@@ -346,7 +346,7 @@ fun FavouritesGrid(favourites: List<Contact>, actions: DialerActions, permitted:
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(76.dp).clip(CircleShape).background(colors.surfaceHigh), contentAlignment = Alignment.Center) {
-                    DotAvatar(photo = photo, size = 76.dp, resolution = 21)
+                    PersonPicture(photo = photo, size = 76.dp, resolution = 21)
                 }
                 Spacer(Modifier.height(Spacing.m))
                 Text(contact.name.substringBefore(' '), style = NmTheme.type.label, color = colors.textPrimary, maxLines = 1)

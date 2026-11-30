@@ -5,6 +5,7 @@ import android.util.LruCache
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -25,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
@@ -143,16 +146,38 @@ fun DotAvatar(
     }
 }
 
+/** The contact's own photo, as is, in a circle. */
+@Composable
+fun ContactPhoto(photo: Bitmap, size: Dp, modifier: Modifier = Modifier) {
+    val image = remember(photo) { photo.asImageBitmap() }
+    Image(
+        bitmap = image,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape),
+    )
+}
+
+/** A contact's picture: their photo when they have one, otherwise the dot-matrix silhouette. */
+@Composable
+fun PersonPicture(photo: Bitmap?, size: Dp, modifier: Modifier = Modifier, resolution: Int = 29, accentDot: Boolean = false) {
+    if (photo != null) {
+        ContactPhoto(photo, size, modifier)
+    } else {
+        DotAvatar(photo = null, size = size, modifier = modifier, resolution = resolution, accentDot = accentDot)
+    }
+}
+
 /** Avatar for a contact, honouring the "avatar style" setting. */
 @Composable
 fun ContactAvatar(name: String?, photoUri: String?, size: Dp = 44.dp, modifier: Modifier = Modifier) {
     val style = LocalPrefs.current.avatarStyle
-    val photo = if (style == AvatarStyle.DOTS) rememberContactPhoto(photoUri) else null
+    val photo = if (style == AvatarStyle.PHOTO) rememberContactPhoto(photoUri) else null
     val colors = NmTheme.colors
     if (photo != null) {
-        Box(modifier.size(size).clip(CircleShape).background(colors.surfaceHigh), contentAlignment = Alignment.Center) {
-            DotAvatar(photo = photo, size = size, resolution = if (size > 80.dp) 31 else 17)
-        }
+        ContactPhoto(photo, size, modifier)
         return
     }
     Box(
@@ -172,17 +197,19 @@ fun ContactAvatar(name: String?, photoUri: String?, size: Dp = 44.dp, modifier: 
 }
 
 /**
- * The call screen's centrepiece: the dot avatar wrapped in an animated dot display.
- *
- * - HUD: a heads-up-display of dotted rings turning against each other, a radar sweep, sonar
- *   pulses and one red marker while the call rings or connects; once it's live everything slows to
- *   a calm drift.
- * - RING: a single dotted ring with a comet of lit dots.
+ * The call screen's centrepiece: the contact's picture wrapped in an animated dot display (see
+ * [OrbitStyle]). Every style is lively while the call rings or connects and settles to a calm drift
+ * once it's live.
  */
 @Composable
-fun CallerOrb(photo: Bitmap?, animate: Boolean, size: Dp, modifier: Modifier = Modifier) {
+fun CallerOrb(
+    photo: Bitmap?,
+    animate: Boolean,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    style: OrbitStyle = LocalPrefs.current.orbitStyle,
+) {
     val colors = NmTheme.colors
-    val style = LocalPrefs.current.orbitStyle
     val speed by animateFloatAsState(if (animate) 1f else 0.22f, tween(900), label = "speed")
     val energy by animateFloatAsState(if (animate) 1f else 0f, tween(900), label = "energy")
     // Accumulated, speed-scaled time: drives every layer without jumps when the speed changes.
@@ -197,7 +224,11 @@ fun CallerOrb(photo: Bitmap?, animate: Boolean, size: Dp, modifier: Modifier = M
             }
         }
     }
-    val avatarFraction = if (style == OrbitStyle.HUD) 0.62f else 0.84f
+    val avatarFraction = when (style) {
+        OrbitStyle.RING, OrbitStyle.OFF -> 0.84f
+        OrbitStyle.GLYPH -> 0.7f
+        else -> 0.62f
+    }
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         if (style != OrbitStyle.OFF) {
             Canvas(Modifier.size(size)) {
@@ -205,11 +236,18 @@ fun CallerOrb(photo: Bitmap?, animate: Boolean, size: Dp, modifier: Modifier = M
                 val unit = this.size.minDimension / 2f
                 val c = Offset(this.size.width / 2f, this.size.height / 2f)
                 val ink = colors.textPrimary
-                val dot = 1.5.dp.toPx()
-                if (style == OrbitStyle.HUD) {
-                    drawHud(c, unit, dot, t, energy, ink, colors.accent)
-                } else {
-                    drawRing(c, unit - 4.dp.toPx(), dot, t, energy, ink)
+                val accent = colors.accent
+                val dot = (unit / 100f).coerceIn(0.9.dp.toPx(), 1.7.dp.toPx())
+                when (style) {
+                    OrbitStyle.HUD -> drawHud(c, unit, dot, t, energy, ink, accent)
+                    OrbitStyle.GLYPH -> drawGlyph(c, unit, dot, t, energy, ink, accent)
+                    OrbitStyle.PULSE -> drawPulse(c, unit, dot, t, energy, ink, accent)
+                    OrbitStyle.SONAR -> drawSonar(c, unit, dot, t, energy, ink, accent)
+                    OrbitStyle.BARS -> drawBars(c, unit, dot, t, energy, ink, accent)
+                    OrbitStyle.ATOM -> drawAtom(c, unit, dot, t, energy, ink, accent)
+                    OrbitStyle.VORTEX -> drawVortex(c, unit, dot, t, energy, ink, accent)
+                    OrbitStyle.RING -> drawRing(c, unit - 2.5f * dot, dot, t, energy, ink)
+                    OrbitStyle.OFF -> Unit
                 }
             }
         }
@@ -220,7 +258,117 @@ fun CallerOrb(photo: Bitmap?, animate: Boolean, size: Dp, modifier: Modifier = M
                 .background(colors.surface),
             contentAlignment = Alignment.Center,
         ) {
-            DotAvatar(photo = photo, size = size * avatarFraction, resolution = 29)
+            PersonPicture(photo = photo, size = size * avatarFraction)
+        }
+    }
+}
+
+private fun breathe(t: Float) = 0.5f + 0.5f * sin(t * 4f)
+
+/** Nothing Phone-style light strips: four arcs lit one after another, and a filling progress arc. */
+private fun DrawScope.drawGlyph(c: Offset, unit: Float, dot: Float, t: Float, energy: Float, ink: Color, accent: Color) {
+    val calm = 1f - energy
+    val active = ((t * 2.6f).toInt()) % 4
+    val phase = (t * 2.6f) % 1f
+    for (s in 0 until 4) {
+        val start = -90f + s * 90f + 6f
+        val lit = if (s == active) 1f - phase * 0.4f else if (s == (active + 3) % 4) 0.6f - phase * 0.4f else 0.12f
+        val alpha = lit * energy + (0.25f + 0.2f * breathe(t)) * calm
+        dotArc(c, unit * 0.92f, start, 78f, 1.6f, dot * 1.35f, ink, alpha)
+    }
+    // Progress strip: fills round, red dot at its head.
+    val fill = ((t * 0.35f) % 1f) * 360f
+    dotArc(c, unit * 0.8f, -90f, 356f, 3f, dot * 0.6f, ink, 0.14f)
+    if (energy > 0.01f) {
+        dotArc(c, unit * 0.8f, -90f, fill, 3f, dot * 0.9f, ink, 0.75f * energy)
+        dotAt(c, unit * 0.8f, -90f + fill, dot * 1.7f, accent, energy)
+    }
+}
+
+/** Four rings that light up from the inside out. */
+private fun DrawScope.drawPulse(c: Offset, unit: Float, dot: Float, t: Float, energy: Float, ink: Color, accent: Color) {
+    val calm = 1f - energy
+    for (i in 0 until 4) {
+        val r = unit * (0.68f + i * 0.09f)
+        val wave = sin(2f * PI.toFloat() * (t * 1.1f - i * 0.17f)).coerceAtLeast(0f)
+        val alpha = 0.12f + 0.85f * wave * wave * wave * energy + 0.22f * calm * breathe(t - i * 0.3f)
+        val step = 360f / (48 + i * 12)
+        dotArc(c, r, i * 3f, 360f - step, step, dot * (0.8f + 0.12f * i), ink, alpha)
+    }
+    dotAt(c, unit * 0.95f, -90f, dot * 1.6f, accent, 0.4f + 0.6f * energy)
+}
+
+/** Ripples spreading off the picture. */
+private fun DrawScope.drawSonar(c: Offset, unit: Float, dot: Float, t: Float, energy: Float, ink: Color, accent: Color) {
+    val calm = 1f - energy
+    dotArc(c, unit * 0.66f, 0f, 356f, 4f, dot * 0.8f, ink, 0.35f + 0.25f * calm * breathe(t))
+    for (k in 0 until 4) {
+        val p = (t * 0.5f + k * 0.25f) % 1f
+        val fade = (1f - p) * (1f - p)
+        dotArc(c, unit * (0.66f + 0.33f * p), k * 7f, 354f, 5f, dot * (1f - 0.3f * p), ink, 0.75f * fade * energy)
+    }
+    if (energy > 0.01f) {
+        val p = (t * 0.5f) % 1f
+        dotAt(c, unit * (0.66f + 0.33f * p), -90f, dot * 1.6f, accent, (1f - p) * energy)
+    }
+}
+
+/** A ring of radial dot bars bouncing like an equalizer. */
+private fun DrawScope.drawBars(c: Offset, unit: Float, dot: Float, t: Float, energy: Float, ink: Color, accent: Color) {
+    val bars = 40
+    val maxDots = 7
+    for (k in 0 until bars) {
+        val deg = k * 360f / bars - 90f
+        val n = (sin(t * 6.3f + k * 0.9f) + sin(t * 3.7f + k * 2.3f) + 2f) / 4f
+        val height = 1 + ((maxDots - 1) * n * energy).toInt()
+        for (j in 0 until maxDots) {
+            val r = unit * (0.67f + j * 0.048f)
+            val on = j < height
+            val color = if (on && j == height - 1 && k == 0) accent else ink
+            dotAt(c, r, deg, dot * 0.95f, color, if (on) 0.85f - j * 0.07f else 0.08f)
+        }
+    }
+}
+
+/** Three tilted orbits with a dot travelling each, one of them red. */
+private fun DrawScope.drawAtom(c: Offset, unit: Float, dot: Float, t: Float, energy: Float, ink: Color, accent: Color) {
+    val spin = t * 10f
+    for (o in 0 until 3) {
+        val tilt = (spin + o * 60f) * PI.toFloat() / 180f
+        val rx = unit * 0.93f
+        val ry = unit * 0.36f
+        fun point(theta: Float): Offset {
+            val x = rx * cos(theta)
+            val y = ry * sin(theta)
+            return Offset(c.x + x * cos(tilt) - y * sin(tilt), c.y + x * sin(tilt) + y * cos(tilt))
+        }
+        for (k in 0 until 64) {
+            drawCircle(ink, radius = dot * 0.6f, center = point(k * 2f * PI.toFloat() / 64f), alpha = 0.18f)
+        }
+        val head = t * (1.6f + o * 0.35f) + o * 2.1f
+        for (k in 0 until 12) {
+            val alpha = (1f - k / 12f) * (0.35f + 0.65f * energy)
+            drawCircle(
+                if (o == 0 && k == 0) accent else ink,
+                radius = dot * (1.8f - k * 0.1f),
+                center = point(head - k * 0.07f),
+                alpha = alpha,
+            )
+        }
+    }
+}
+
+/** Spiral arms of dots turning around the picture. */
+private fun DrawScope.drawVortex(c: Offset, unit: Float, dot: Float, t: Float, energy: Float, ink: Color, accent: Color) {
+    val turn = t * 70f
+    val arms = 6
+    for (a in 0 until arms) {
+        for (i in 0 until 16) {
+            val f = i / 15f
+            val r = unit * (0.66f + 0.32f * f)
+            val deg = a * 360f / arms + i * 11f - turn
+            val alpha = (0.15f + 0.7f * f) * (0.4f + 0.6f * energy)
+            dotAt(c, r, deg, dot * (0.6f + 0.6f * f), if (a == 0 && i == 15) accent else ink, alpha)
         }
     }
 }
