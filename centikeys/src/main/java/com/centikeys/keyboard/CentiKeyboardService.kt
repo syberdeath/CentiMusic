@@ -1,6 +1,17 @@
 package com.centikeys.keyboard
 
+import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.net.Uri
+import androidx.core.content.FileProvider
+import androidx.core.view.inputmethod.EditorInfoCompat
+import androidx.core.view.inputmethod.InputConnectionCompat
+import androidx.core.view.inputmethod.InputContentInfoCompat
+import com.centikeys.BuildConfig
+import com.centikeys.keyboard.gif.Gif
+import com.centikeys.keyboard.gif.GifRepository
+import com.centikeys.keyboard.gif.GifUi
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
@@ -60,6 +71,13 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     private var keyboardState by mutableStateOf(KeyboardState())
     private var suggestions by mutableStateOf<List<String>>(emptyList())
     private var enterKind by mutableStateOf(EnterKind.RETURN)
+    private val gifs by lazy { GifRepository(applicationContext) }
+    private var gif by mutableStateOf(GifUi())
+    /** Typing a GIF search: keys go into [gifQuery] instead of the app. */
+    private var gifTyping by mutableStateOf(false)
+    private var gifQuery by mutableStateOf("")
+    private var gifJob: Job? = null
+
     /** Text editing panel's Select mode: arrows extend the selection. */
     private var selecting by mutableStateOf(false)
     /** Off in password and other sensitive fields: no completions, nothing read back. */
@@ -117,7 +135,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     suggestions = if (settings.suggestions) suggestions else emptyList(),
                     onSuggestion = ::pickSuggestion,
                     onToolbar = { handleToolbar(it, settings) },
-                    enterKind = enterKind,
+                    enterKind = if (gifTyping) EnterKind.SEARCH else enterKind,
                     haptics = settings.haptics,
                     heightPercent = settings.heightPercent,
                     recentEmoji = settings.recentEmoji,
@@ -135,6 +153,12 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     toolbarText = settings.toolbarText,
                     layout = settings.layout,
                     borderStyle = settings.borderStyle,
+                    keyShape = settings.keyShape,
+                    glyphStyle = settings.glyphStyle,
+                    gif = gif,
+                    gifTyping = gifTyping,
+                    gifQuery = gifQuery,
+                    gifImageLoader = if (keyboardState.layer == KeyboardLayer.GIF) gifs.imageLoader else null,
                 )
             }
         }
@@ -151,6 +175,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0
         enterKind = enterKindFor(info)
         selecting = false
+        gifTyping = false
         if (!restarting) {
             val numeric = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME
             keyboardState = KeyboardState(
@@ -170,6 +195,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     }
 
     private fun handleKey(action: KeyAction) {
+        if (gifTyping && typeGifSearch(action)) return
         val ic = currentInputConnection ?: return
         when (action) {
             is KeyAction.Text -> {
@@ -239,6 +265,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             is KeyAction.Layer -> {
                 if (action.target == KeyboardLayer.CLIPBOARD) rememberCurrentClip()
                 if (action.target != KeyboardLayer.EDIT) selecting = false
+                if (action.target == KeyboardLayer.GIF && (gif.items.isEmpty() || !gif.available)) loadGifs(gif.query)
                 keyboardState = keyboardState.toLayer(action.target)
                 if (action.target == KeyboardLayer.LETTERS) refresh(autoCaps = true)
             }
@@ -340,6 +367,17 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) runCatching { clipboardManager.clearPrimaryClip() }
             }
             is ToolbarAction.Theme -> lifecycleScope.launch { preferences.applyTheme(action.theme, settings.custom) }
+            is ToolbarAction.GifQuery -> loadGifs(action.query)
+            ToolbarAction.GifSearch -> {
+                gifQuery = ""
+                gifTyping = true
+                keyboardState = KeyboardState()
+            }
+            ToolbarAction.GifSearchCancel -> {
+                gifTyping = false
+                keyboardState = keyboardState.toLayer(KeyboardLayer.GIF)
+            }
+            is ToolbarAction.GifPick -> sendGif(action.gif)
             is ToolbarAction.Toggle -> lifecycleScope.launch {
                 when (action.option) {
                     KeyboardOption.NUMBER_ROW -> preferences.setNumberRow(!settings.numberRow)
@@ -349,6 +387,84 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     KeyboardOption.GLYPH -> preferences.setGlyphLight(!settings.glyphLight)
                 }
             }
+        }
+    }
+
+    /** Keys while typing a GIF search. Returns false for keys handled the normal way (shift, layers). */
+    private fun typeGifSearch(action: KeyAction): Boolean {
+        when (action) {
+            is KeyAction.Text -> {
+                gifQuery = (gifQuery + action.text).take(MAX_GIF_QUERY)
+                keyboardState = keyboardState.afterCharacter()
+            }
+            KeyAction.Space -> gifQuery = (gifQuery + " ").take(MAX_GIF_QUERY)
+            KeyAction.Backspace -> gifQuery = gifQuery.dropLast(1)
+            is KeyAction.DeleteWords -> gifQuery = gifQuery.dropLast(TextOps.deleteWordsLength(gifQuery, action.count))
+            KeyAction.Enter -> {
+                gifTyping = false
+                keyboardState = keyboardState.toLayer(KeyboardLayer.GIF)
+                loadGifs(gifQuery.trim())
+            }
+            KeyAction.Shift -> return false
+            is KeyAction.Layer -> {
+                // Letters/symbols keep the search going; anything else leaves it.
+                if (action.target != KeyboardLayer.LETTERS && action.target != KeyboardLayer.SYMBOLS && action.target != KeyboardLayer.MORE_SYMBOLS) gifTyping = false
+                return false
+            }
+            is KeyAction.MoveCursor, is KeyAction.Edit, is KeyAction.Emoji -> Unit
+        }
+        return true
+    }
+
+    private fun gifKey(): String = lastSettings.giphyKey.ifBlank { BuildConfig.GIPHY_API_KEY }
+
+    /** Loads trending ("" query), a category or a search into the GIF panel. */
+    private fun loadGifs(query: String) {
+        val key = gifKey()
+        gifJob?.cancel()
+        if (key.isBlank()) {
+            gif = GifUi(query = query, available = false)
+            return
+        }
+        gif = GifUi(query = query, items = if (gif.query == query) gif.items else emptyList(), loading = true)
+        gifJob = lifecycleScope.launch {
+            gif = try {
+                GifUi(query = query, items = gifs.load(key, query))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                gif.copy(loading = false, error = "Couldn't load GIFs. Check your connection.")
+            }
+        }
+    }
+
+    /** Sends a GIF as real content where the app accepts GIFs, otherwise as its link. */
+    private fun sendGif(item: Gif) {
+        lifecycleScope.launch {
+            val info = currentInputEditorInfo ?: return@launch
+            val accepts = EditorInfoCompat.getContentMimeTypes(info).any { ClipDescription.compareMimeTypes("image/gif", it) }
+            if (!accepts) {
+                currentInputConnection?.commitText(item.pageUrl, 1)
+                return@launch
+            }
+            val file = try {
+                gifs.download(item)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(this@CentiKeyboardService, "Couldn't download that GIF", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val ic = currentInputConnection ?: return@launch
+            val uri = FileProvider.getUriForFile(this@CentiKeyboardService, "$packageName.gifs", file)
+            val content = InputContentInfoCompat(uri, ClipDescription(item.title, arrayOf("image/gif")), Uri.parse(item.pageUrl))
+            val flags = if (Build.VERSION.SDK_INT >= 25) {
+                InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION
+            } else {
+                grantUriPermission(info.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                0
+            }
+            if (!InputConnectionCompat.commitContent(ic, info, content, flags, null)) ic.commitText(item.pageUrl, 1)
         }
     }
 
@@ -422,6 +538,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         private val CAPS_FLAGS = InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
             InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         private const val MAX_CLIPS = 20
+        private const val MAX_GIF_QUERY = 60
         private const val MAX_DELETE = 400
         private val PASSWORD_VARIATIONS = setOf(
             InputType.TYPE_TEXT_VARIATION_PASSWORD,

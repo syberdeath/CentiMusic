@@ -88,6 +88,8 @@ import kotlinx.coroutines.launch
 import com.centikeys.keyboard.KeyboardSettings
 import com.centikeys.keyboard.LetterLayout
 import com.centikeys.keyboard.BorderStyle
+import com.centikeys.keyboard.GlyphStyle
+import com.centikeys.keyboard.KeyShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import kotlin.math.roundToInt
@@ -171,6 +173,10 @@ fun KeyboardSettingsScreen() {
                         ToolbarTextCard(state.saved.toolbarText, vm::setToolbarText)
                     }
                     item {
+                        SectionTitle("Key shape")
+                        KeyShapeCard(state.saved.keyShape, state.palette, vm::setKeyShape)
+                    }
+                    item {
                         SectionTitle("Key borders")
                         BorderStyleCard(state.saved.borderStyle, state.palette, vm::setBorderStyle)
                     }
@@ -231,7 +237,12 @@ fun KeyboardSettingsScreen() {
                             ToggleRow(NmIcons.Note, "Word suggestions", "Never shown in password fields", state.saved.suggestions, vm::setSuggestions)
                             SettingsDivider()
                             ToggleRow(NmIcons.Pulse, "Glyph light", "Dots along the top light up as you type", state.saved.glyphLight, vm::setGlyphLight)
+                            if (state.saved.glyphLight) GlyphStyleRow(state.saved.glyphStyle, vm::setGlyphStyle)
                         }
+                    }
+                    item {
+                        SectionTitle("GIFs")
+                        GifKeyCard(state.saved.giphyKey, vm::setGiphyKey)
                     }
                     item {
                         SectionTitle("Try it")
@@ -506,6 +517,153 @@ private fun LayoutCard(selected: LetterLayout, onSelect: (LetterLayout) -> Unit)
                 }
                 if (on) Icon(NmIcons.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
             }
+        }
+    }
+}
+
+// ---- Key shape ---------------------------------------------------------------------------------
+
+/** Four key shapes, each shown as a sample key in the current theme. */
+@Composable
+private fun KeyShapeCard(selected: KeyShape, palette: KeyboardPalette, onSelect: (KeyShape) -> Unit) {
+    val colors = NmTheme.colors
+    val kb = remember(palette) { KeyboardColors.from(palette) }
+    SettingsCard {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.l, vertical = Spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            KeyShape.entries.forEach { shape ->
+                val on = shape == selected
+                val radius = when (shape) {
+                    KeyShape.ROUNDED -> 10.dp
+                    KeyShape.SOFT -> 14.dp
+                    KeyShape.PILL -> 20.dp
+                    KeyShape.SQUARE -> 3.dp
+                }
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (on) colors.surfaceHigh else Color.Transparent)
+                        .clickable(role = Role.RadioButton) { onSelect(shape) }
+                        .semantics { this.selected = on }
+                        .padding(vertical = Spacing.s),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier
+                            .size(width = 56.dp, height = 50.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(kb.background),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(width = 34.dp, height = 40.dp)
+                                .clip(RoundedCornerShape(radius))
+                                .background(kb.key)
+                                .border(1.dp, kb.border, RoundedCornerShape(radius)),
+                            contentAlignment = Alignment.Center,
+                        ) { Text("a", style = NmTheme.type.label, color = kb.text) }
+                    }
+                    Spacer(Modifier.height(Spacing.xs))
+                    Text(shape.label, style = NmTheme.type.caption, color = if (on) colors.textPrimary else colors.textSecondary)
+                }
+            }
+        }
+    }
+}
+
+// ---- Glyph style --------------------------------------------------------------------------------
+
+/** Chips for the Glyph light's reaction, shown under its switch. */
+@Composable
+private fun GlyphStyleRow(selected: GlyphStyle, onSelect: (GlyphStyle) -> Unit) {
+    val colors = NmTheme.colors
+    Column(Modifier.padding(start = 76.dp, end = Spacing.l, bottom = Spacing.m)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            GlyphStyle.entries.forEach { style ->
+                val on = style == selected
+                Text(
+                    style.label.uppercase(),
+                    style = NmTheme.type.dotCaption,
+                    color = if (on) colors.onAccent else colors.textSecondary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (on) colors.accent else colors.surfaceHigh)
+                        .clickable(role = Role.RadioButton) { onSelect(style) }
+                        .semantics { this.selected = on }
+                        .padding(horizontal = Spacing.m, vertical = Spacing.s),
+                )
+            }
+        }
+        Spacer(Modifier.height(Spacing.xs))
+        Text(selected.description, style = NmTheme.type.caption, color = colors.textTertiary)
+    }
+}
+
+// ---- GIFs ----------------------------------------------------------------------------------------
+
+/** The GIPHY API key for GIF search, saved as typed and hidden unless shown. */
+@Composable
+private fun GifKeyCard(saved: String, onChange: (String) -> Unit) {
+    val colors = NmTheme.colors
+    var draft by remember { mutableStateOf<String?>(null) }
+    var show by remember { mutableStateOf(false) }
+    val text = draft ?: saved
+    SettingsCard {
+        Column(Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.m)) {
+            Text(
+                if (text.isBlank()) "Paste a free GIPHY API key to search GIFs from the keyboard." else "GIF search is on.",
+                style = NmTheme.type.body,
+                color = colors.textPrimary,
+            )
+            Spacer(Modifier.height(Spacing.s))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.surfaceHigh)
+                    .padding(start = Spacing.l, end = Spacing.s, top = Spacing.s, bottom = Spacing.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) {
+                    if (text.isEmpty()) Text("GIPHY API key", style = NmTheme.type.body, color = colors.textTertiary)
+                    BasicTextField(
+                        value = text,
+                        onValueChange = {
+                            val v = it.trim()
+                            draft = v
+                            onChange(v)
+                        },
+                        singleLine = true,
+                        textStyle = NmTheme.type.body.copy(color = colors.textPrimary),
+                        cursorBrush = SolidColor(colors.accent),
+                        visualTransformation = if (show) androidx.compose.ui.text.input.VisualTransformation.None
+                        else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Text(
+                    if (show) "HIDE" else "SHOW",
+                    style = NmTheme.type.dotCaption,
+                    color = colors.textSecondary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable(role = Role.Button) { show = !show }
+                        .padding(horizontal = Spacing.m, vertical = Spacing.s),
+                )
+            }
+            Spacer(Modifier.height(Spacing.s))
+            Text(
+                "Get one free at developers.giphy.com (create an app, copy its API key). " +
+                    "Only your GIF searches are sent to GIPHY; nothing else you type leaves your phone.",
+                style = NmTheme.type.caption,
+                color = colors.textSecondary,
+            )
         }
     }
 }

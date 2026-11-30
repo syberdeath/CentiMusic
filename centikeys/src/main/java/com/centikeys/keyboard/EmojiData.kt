@@ -10,7 +10,7 @@ data class EmojiCategory(val name: String, val icon: String, val emojis: List<St
 object EmojiData {
     private fun list(s: String) = s.trim().split(Regex("\\s+")).distinct()
 
-    val categories: List<EmojiCategory> = listOf(
+    private val baseCategories: List<EmojiCategory> = listOf(
         EmojiCategory(
             "Smileys", "😀",
             list(
@@ -120,6 +120,23 @@ object EmojiData {
             ),
         ),
     )
+
+    /** Newer emoji (Unicode 13 to 15.1), added to their categories. Phones that can't draw them hide them. */
+    private val newer = mapOf(
+        "Smileys" to "🥲 🥸 🥹 🫠 🫢 🫣 🫡 🫥 🫤 😮‍💨 😵‍💫 😶‍🌫️ 🫨 🙂‍↔️ 🙂‍↕️ 🫶",
+        "People" to "🫰 🫵 🫱 🫲 🫳 🫴 🫷 🫸 🫦 🫅 🫃 🫄 🥷 🧌 🧑‍💻 🧑‍🎤 🧑‍🍳 🧑‍🎓 🧑‍🚀 🧑‍🎨 🫂",
+        "Animals & nature" to "🦬 🦣 🦫 🐻‍❄️ 🦤 🪶 🦭 🪲 🪳 🪰 🪱 🪸 🪷 🪹 🪺 🫎 🫏 🪽 🐦‍⬛ 🪿 🪼 🪻 🐦‍🔥 🍄‍🟫",
+        "Food & drink" to "🫐 🫒 🫑 🫓 🫔 🫕 🫖 🧋 🫗 🫘 🫙 🫚 🫛 🍋‍🟩",
+        "Activities" to "🪄 🪅 🪆 🪩 🪇 🪈 🪭",
+        "Travel & places" to "🛻 🛼 🛞 🛟 🪨 🪵 🛖 🛝",
+        "Objects" to "🪙 🪃 🪚 🪛 🪝 🪜 🛗 🪞 🪟 🪠 🪤 🪣 🪥 🪦 🪧 🪫 🩼 🩻 🫧 🪪 🪮 ⛓️‍💥",
+        "Symbols" to "🩷 🩵 🩶 ❤️‍🔥 ❤️‍🩹 🛜 🪯 🟰",
+        "Flags" to "🏳️‍⚧️",
+    )
+
+    val categories: List<EmojiCategory> = baseCategories.map { c ->
+        c.copy(emojis = (c.emojis + newer[c.name].orEmpty().let { if (it.isBlank()) emptyList() else list(it) }).distinct())
+    }
 
     /** Emoji the recents list remembers. */
     const val MAX_RECENT = 32

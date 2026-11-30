@@ -159,6 +159,10 @@ data class KeyboardSettings(
     /** Number and phone fields open the number pad instead of the symbols layer. */
     val numberPad: Boolean = true,
     val borderStyle: BorderStyle = BorderStyle.THIN,
+    val keyShape: KeyShape = KeyShape.ROUNDED,
+    val glyphStyle: GlyphStyle = GlyphStyle.RIPPLE,
+    /** The user's GIPHY API key for GIF search; empty = use the built-in one, if any. */
+    val giphyKey: String = "",
 ) {
     companion object {
         const val DEFAULT_HEIGHT = 100

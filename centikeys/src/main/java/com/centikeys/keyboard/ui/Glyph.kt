@@ -17,7 +17,43 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
+import com.centikeys.keyboard.GlyphStyle
 import kotlin.math.exp
+
+/** How lit one dot is (0..1) for a pulse of [age] (0..1) at [x]. */
+private fun intensity(style: GlyphStyle, fx: Float, index: Int, p: GlyphState.Pulse, age: Float): Float {
+    val fade = 1f - age
+    return when (style) {
+        // The light spreads outwards as it fades.
+        GlyphStyle.RIPPLE -> {
+            val d = (fx - p.x) / (0.05f + 0.12f * age)
+            exp(-d * d) * fade
+        }
+        // Two bright heads race from the key to both edges.
+        GlyphStyle.SWEEP -> {
+            val travel = age * 1.1f
+            val a = (fx - (p.x - travel)) / 0.035f
+            val b = (fx - (p.x + travel)) / 0.035f
+            val origin = (fx - p.x) / 0.04f
+            maxOf(exp(-a * a), exp(-b * b), exp(-origin * origin) * 0.6f) * fade
+        }
+        // A scatter of dots near the key twinkles on and off.
+        GlyphStyle.SPARKLE -> {
+            val near = kotlin.math.abs(fx - p.x) < 0.22f
+            val seed = ((index * 73856093) xor (p.startNs / 1_000_000L).toInt() * 19349663) and 0x7fffffff
+            if (!near || seed % 100 > 34) 0f else {
+                val phase = (seed % 17) / 17f
+                val twinkle = kotlin.math.sin(((age * 2.5f + phase) * kotlin.math.PI).toFloat()).coerceAtLeast(0f)
+                twinkle * fade
+            }
+        }
+        // The whole bar flashes, brightest at the key.
+        GlyphStyle.PULSE -> {
+            val d = (fx - p.x) / 0.3f
+            (0.35f + 0.65f * exp(-d * d)) * fade * fade
+        }
+    }
+}
 
 /** Lets a key report "pressed at x" (0..1 across the keyboard) to the Glyph light; null when off. */
 internal val LocalGlyphPulse = staticCompositionLocalOf<((Float) -> Unit)?> { null }
@@ -40,7 +76,7 @@ internal class GlyphState {
  * phones. Only animates while a pulse is alive.
  */
 @Composable
-internal fun GlyphBar(state: GlyphState, lit: Color, idle: Color, modifier: Modifier = Modifier) {
+internal fun GlyphBar(state: GlyphState, style: GlyphStyle, lit: Color, idle: Color, modifier: Modifier = Modifier) {
     var now by remember { mutableLongStateOf(System.nanoTime()) }
     LaunchedEffect(state) {
         while (true) {
@@ -66,10 +102,7 @@ internal fun GlyphBar(state: GlyphState, lit: Color, idle: Color, modifier: Modi
             for (p in pulses) {
                 val age = ((t - p.startNs).coerceAtLeast(0L)).toFloat() / LIFE_NS
                 if (age >= 1f) continue
-                // The light spreads outwards as it fades.
-                val width = 0.05f + 0.12f * age
-                val d = (fx - p.x) / width
-                glow = maxOf(glow, exp(-d * d) * (1f - age))
+                glow = maxOf(glow, intensity(style, fx, i, p, age))
             }
             drawCircle(
                 lerp(idle.copy(alpha = 0.10f), lit, glow.coerceIn(0f, 1f)),

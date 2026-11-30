@@ -62,12 +62,23 @@ enum class BorderStyle(val label: String, val description: String) {
     GLOW("Glow", "Accent-coloured glow"),
 }
 
+/** Corner shape of every key. */
+enum class KeyShape(val label: String) { ROUNDED("Rounded"), SOFT("Soft"), PILL("Pill"), SQUARE("Square") }
+
+/** How the Glyph light reacts to a key press. */
+enum class GlyphStyle(val label: String, val description: String) {
+    RIPPLE("Ripple", "Light spreads out from the key"),
+    SWEEP("Sweep", "Light shoots to both edges"),
+    SPARKLE("Sparkle", "Dots twinkle around the key"),
+    PULSE("Pulse", "The whole bar flashes"),
+}
+
 enum class KeyboardLayer {
     LETTERS, SYMBOLS, MORE_SYMBOLS,
     /** Phone-style number pad: number fields, or "…" → Number pad. */
     NUMPAD,
     /** Panels opened from the toolbar; they replace the key rows. */
-    EMOJI, CLIPBOARD, THEMES, MORE, EDIT,
+    EMOJI, CLIPBOARD, THEMES, MORE, EDIT, GIF,
     ;
 
     val isPanel: Boolean get() = this != LETTERS && this != SYMBOLS && this != MORE_SYMBOLS && this != NUMPAD
@@ -89,6 +100,12 @@ sealed interface ToolbarAction {
     data object ClearClipboard : ToolbarAction
     data class Theme(val theme: KeyboardThemeId) : ToolbarAction
     data class Toggle(val option: KeyboardOption) : ToolbarAction
+    /** GIF panel: browse a category or trending (empty query). */
+    data class GifQuery(val query: String) : ToolbarAction
+    /** Start typing a GIF search with the keyboard. */
+    data object GifSearch : ToolbarAction
+    data object GifSearchCancel : ToolbarAction
+    data class GifPick(val gif: com.centikeys.keyboard.gif.Gif) : ToolbarAction
 }
 
 enum class KeyboardOption(val label: String) {
@@ -212,7 +229,8 @@ object KeyboardLayouts {
                 bottomRow("ABC", KeyboardLayer.LETTERS),
             )
             KeyboardLayer.NUMPAD -> numpad
-            KeyboardLayer.EMOJI, KeyboardLayer.CLIPBOARD, KeyboardLayer.THEMES, KeyboardLayer.MORE, KeyboardLayer.EDIT -> emptyList()
+            KeyboardLayer.EMOJI, KeyboardLayer.CLIPBOARD, KeyboardLayer.THEMES, KeyboardLayer.MORE,
+            KeyboardLayer.EDIT, KeyboardLayer.GIF -> emptyList()
         }
     }
 }

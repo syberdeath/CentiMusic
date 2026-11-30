@@ -77,6 +77,9 @@ import com.centikeys.keyboard.KeyboardLayer
 import com.centikeys.keyboard.KeyboardSettings
 import com.centikeys.keyboard.LetterLayout
 import com.centikeys.keyboard.BorderStyle
+import com.centikeys.keyboard.GlyphStyle
+import com.centikeys.keyboard.KeyShape
+import com.centikeys.keyboard.gif.GifUi
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -155,9 +158,9 @@ data class KeyboardColors(
 data class KeyboardMetrics(val keyHeight: Dp, val rowGap: Dp, val keyGap: Dp, val barHeight: Dp, val corner: Dp, val maxWidth: Dp)
 
 @Composable
-fun rememberKeyboardMetrics(compact: Boolean = false, heightPercent: Int = 100): KeyboardMetrics {
+fun rememberKeyboardMetrics(compact: Boolean = false, heightPercent: Int = 100, shape: KeyShape = KeyShape.ROUNDED): KeyboardMetrics {
     val config = LocalConfiguration.current
-    return remember(config.screenHeightDp, config.screenWidthDp, config.orientation, compact, heightPercent) {
+    return remember(config.screenHeightDp, config.screenWidthDp, config.orientation, compact, heightPercent, shape) {
         val landscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
         // Keys stay close to square on phones: tall keys look stretched next to their narrow width.
         val base = if (landscape) {
@@ -173,7 +176,12 @@ fun rememberKeyboardMetrics(compact: Boolean = false, heightPercent: Int = 100):
             rowGap = (h * 0.2f).coerceIn(6f, 11f).dp,
             keyGap = if (config.screenWidthDp < 360) 4.dp else 5.dp,
             barHeight = (bar * 0.95f).dp,
-            corner = (h * 0.3f).coerceAtMost(16f).dp,
+            corner = when (shape) {
+                KeyShape.ROUNDED -> (h * 0.3f).coerceAtMost(16f)
+                KeyShape.SOFT -> h * 0.42f
+                KeyShape.PILL -> h * 0.5f
+                KeyShape.SQUARE -> (h * 0.1f).coerceAtMost(5f)
+            }.dp,
             maxWidth = if (landscape) 900.dp else 720.dp,
         )
     }
@@ -218,10 +226,17 @@ fun NothingKeyboard(
     toolbarText: String = KeyboardSettings.DEFAULT_TOOLBAR_TEXT,
     layout: LetterLayout = LetterLayout.QWERTY,
     borderStyle: BorderStyle = BorderStyle.THIN,
+    keyShape: KeyShape = KeyShape.ROUNDED,
+    glyphStyle: GlyphStyle = GlyphStyle.RIPPLE,
+    /** GIF panel contents, and the search being typed (keys go into it instead of the app). */
+    gif: GifUi = GifUi(),
+    gifTyping: Boolean = false,
+    gifQuery: String = "",
+    gifImageLoader: coil3.ImageLoader? = null,
 ) {
     val glyphState = remember { GlyphState() }
     val colors = remember(palette) { KeyboardColors.from(palette) }
-    val metrics = rememberKeyboardMetrics(compact, heightPercent)
+    val metrics = rememberKeyboardMetrics(compact, heightPercent, keyShape)
     val rows = remember(state.layer, state.upperCase, numberRow, layout) { KeyboardLayouts.rows(state, numberRow, layout) }
 
     Box(
@@ -242,7 +257,9 @@ fun NothingKeyboard(
                 .padding(start = 6.dp, end = 6.dp, top = metrics.rowGap, bottom = metrics.rowGap + bottomSpace.dp),
             verticalArrangement = Arrangement.spacedBy(metrics.rowGap),
         ) {
-            if (suggestions.isNotEmpty() && !state.layer.isPanel) {
+            if (gifTyping) {
+                GifSearchBar(colors, metrics, gifQuery, onToolbar)
+            } else if (suggestions.isNotEmpty() && !state.layer.isPanel) {
                 SuggestionStrip(colors, metrics, suggestions, onSuggestion)
             } else {
                 Toolbar(colors, metrics, toolbarText, state.layer, onKey, onToolbar)
@@ -255,6 +272,7 @@ fun NothingKeyboard(
                     KeyboardLayer.EMOJI -> EmojiPanel(colors, metrics, recentEmoji, haptics, onKey, panelModifier)
                     KeyboardLayer.CLIPBOARD -> ClipboardPanel(colors, metrics, clipboard, haptics, onKey, onToolbar, panelModifier)
                     KeyboardLayer.THEMES -> ThemesPanel(colors, metrics, theme, customPalette, haptics, onKey, onToolbar, panelModifier)
+                    KeyboardLayer.GIF -> GifPanel(colors, metrics, gif, gifImageLoader, haptics, onKey, onToolbar, panelModifier)
                     KeyboardLayer.EDIT -> EditPanel(colors, metrics, selecting, haptics, onKey, panelModifier)
                     KeyboardLayer.MORE -> MorePanel(
                         colors, metrics, haptics, onKey, onToolbar, panelModifier,
@@ -290,6 +308,7 @@ fun NothingKeyboard(
             // Sits in the gap above the toolbar, so it adds no height.
             GlyphBar(
                 glyphState,
+                glyphStyle,
                 if (colors.dotted || colors.glow) colors.accent else colors.text,
                 colors.text,
                 Modifier
@@ -377,6 +396,21 @@ private fun Toolbar(
             )
         }
         ToolbarButton(NmIcons.Clipboard, "Clipboard", layer == KeyboardLayer.CLIPBOARD, colors, metrics) { toggle(KeyboardLayer.CLIPBOARD) }
+        // GIF: a dot-matrix word, like the reference toolbar.
+        PressableBox(onClick = { toggle(KeyboardLayer.GIF) }, modifier = Modifier.weight(1f).fillMaxHeight(), label = "GIFs") {
+            Box(
+                Modifier
+                    .size(width = metrics.barHeight * 1.05f, height = metrics.barHeight * 0.78f)
+                    .background(if (layer == KeyboardLayer.GIF) colors.key else Color.Transparent, RoundedCornerShape(50)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "GIF",
+                    style = labelStyle((metrics.barHeight.value * 0.36f).sp, sans = false),
+                    color = if (layer == KeyboardLayer.GIF) colors.accent else colors.text.copy(alpha = 0.9f),
+                )
+            }
+        }
         ToolbarButton(NmIcons.Gear, "Settings", false, colors, metrics) { onToolbar(ToolbarAction.OpenSettings) }
         ToolbarButton(NmIcons.Palette, "Themes", layer == KeyboardLayer.THEMES, colors, metrics) { toggle(KeyboardLayer.THEMES) }
         PressableBox(

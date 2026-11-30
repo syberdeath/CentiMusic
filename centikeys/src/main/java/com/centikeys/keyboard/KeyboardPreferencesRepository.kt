@@ -46,6 +46,9 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val layout = stringPreferencesKey("letter_layout")
         val numberPad = booleanPreferencesKey("number_pad")
         val borderStyle = stringPreferencesKey("border_style")
+        val keyShape = stringPreferencesKey("key_shape")
+        val glyphStyle = stringPreferencesKey("glyph_style")
+        val giphyKey = stringPreferencesKey("giphy_key")
         val recentEmoji = stringPreferencesKey("recent_emoji")
     }
 
@@ -71,6 +74,9 @@ class KeyboardPreferencesRepository(private val context: Context) {
             backgroundBlur = p[Keys.backgroundBlur] ?: true,
             toolbarText = p[Keys.toolbarText] ?: KeyboardSettings.DEFAULT_TOOLBAR_TEXT,
             numberPad = p[Keys.numberPad] ?: true,
+            keyShape = p[Keys.keyShape]?.let { runCatching { KeyShape.valueOf(it) }.getOrNull() } ?: KeyShape.ROUNDED,
+            glyphStyle = p[Keys.glyphStyle]?.let { runCatching { GlyphStyle.valueOf(it) }.getOrNull() } ?: GlyphStyle.RIPPLE,
+            giphyKey = p[Keys.giphyKey] ?: "",
             borderStyle = p[Keys.borderStyle]?.let { runCatching { BorderStyle.valueOf(it) }.getOrNull() } ?: BorderStyle.THIN,
             layout = p[Keys.layout]?.let { runCatching { LetterLayout.valueOf(it) }.getOrNull() } ?: LetterLayout.QWERTY,
             bottomSpace = (p[Keys.bottomSpace] ?: KeyboardSettings.DEFAULT_BOTTOM_SPACE).coerceIn(0, KeyboardSettings.MAX_BOTTOM_SPACE),
@@ -96,6 +102,9 @@ class KeyboardPreferencesRepository(private val context: Context) {
     suspend fun setBottomSpace(value: Int) = context.keyboardDataStore.edit {
         it[Keys.bottomSpace] = value.coerceIn(0, KeyboardSettings.MAX_BOTTOM_SPACE)
     }
+    suspend fun setKeyShape(value: KeyShape) = context.keyboardDataStore.edit { it[Keys.keyShape] = value.name }
+    suspend fun setGlyphStyle(value: GlyphStyle) = context.keyboardDataStore.edit { it[Keys.glyphStyle] = value.name }
+    suspend fun setGiphyKey(value: String) = context.keyboardDataStore.edit { it[Keys.giphyKey] = value.trim() }
     suspend fun setBorderStyle(value: BorderStyle) = context.keyboardDataStore.edit { it[Keys.borderStyle] = value.name }
     suspend fun setNumberPad(value: Boolean) = context.keyboardDataStore.edit { it[Keys.numberPad] = value }
     suspend fun setLayout(value: LetterLayout) = context.keyboardDataStore.edit { it[Keys.layout] = value.name }

@@ -9,6 +9,8 @@ plugins {
 val ciKeystore: File? = System.getenv("CENTIMUSIC_KEYSTORE_FILE")?.let { File(it) }?.takeIf { it.exists() }
 val ciKeyPassword: String? = System.getenv("CENTIMUSIC_KEY_PASSWORD")
 val ciRunNumber: Int? = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+// Optional built-in GIPHY key from CI (secret GIPHY_API_KEY); users can also enter their own in the app.
+val giphyKey: String = System.getenv("GIPHY_API_KEY").orEmpty()
 
 android {
     namespace = "com.centikeys"
@@ -21,6 +23,7 @@ android {
         versionCode = ciRunNumber ?: 1
         versionName = "1.0.${ciRunNumber ?: 0}"
         vectorDrawables { useSupportLibrary = true }
+        buildConfigField("String", "GIPHY_API_KEY", "\"" + giphyKey.replace("\"", "") + "\"")
     }
 
     signingConfigs {
@@ -78,6 +81,11 @@ dependencies {
 
     implementation(libs.datastore.preferences)
     implementation(libs.coroutines.android)
+
+    implementation(libs.coil.compose)
+    implementation(libs.coil.gif)
+    implementation(libs.coil.network.okhttp)
+    implementation(libs.okhttp)
 
     testImplementation(libs.junit)
 }

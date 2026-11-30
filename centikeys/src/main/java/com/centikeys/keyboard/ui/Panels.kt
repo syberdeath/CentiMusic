@@ -75,7 +75,7 @@ private val deleteKey = KeySpec("⌫", KeyAction.Backspace, 1.5f, KeyKind.FUNCTI
 
 /** ABC on the left, backspace on the right, and optional panel actions between them. */
 @Composable
-private fun PanelBottomRow(
+internal fun PanelBottomRow(
     colors: KeyboardColors,
     metrics: KeyboardMetrics,
     haptics: Boolean,

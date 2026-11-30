@@ -72,6 +72,15 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
     fun setNumberRow(v: Boolean) {
         viewModelScope.launch { repo.setNumberRow(v) }
     }
+    fun setKeyShape(v: com.centikeys.keyboard.KeyShape) {
+        viewModelScope.launch { repo.setKeyShape(v) }
+    }
+    fun setGlyphStyle(v: com.centikeys.keyboard.GlyphStyle) {
+        viewModelScope.launch { repo.setGlyphStyle(v) }
+    }
+    fun setGiphyKey(v: String) {
+        viewModelScope.launch { repo.setGiphyKey(v) }
+    }
     fun setBorderStyle(v: com.centikeys.keyboard.BorderStyle) {
         viewModelScope.launch { repo.setBorderStyle(v) }
     }

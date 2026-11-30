@@ -16,7 +16,7 @@ A toolbar sits above the keys: the CENTIKEYS wordmark, then dotted icons for cli
 settings, themes, more and hide keyboard. While a word is being typed it turns into three word suggestions
 (offline, and off in password and incognito fields).
 
-- **Emoji**: nine categories plus recently used; emoji the phone can't draw are hidden.
+- **Emoji**: nine categories (including Unicode 15.1 emoji) plus recently used; emoji the phone can't draw are hidden.
 - **Clipboard**: text copied while the keyboard runs, tap to paste. Kept in memory only, never
   saved, and text marked sensitive by the source app is skipped.
 - **Themes**: switch theme straight from the keyboard.
@@ -34,7 +34,13 @@ settings, themes, more and hide keyboard. While a word is being typed it turns i
 Letter layouts: QWERTY, QWERTZ, AZERTY, Colemak and Dvorak (Typing → Keyboard layout).
 Number pad: a phone-style pad (1–9 grid, 0, ., −, space, ⌫, enter) opens in number and phone fields, or from More → Number pad.
 
-Key borders: None, Thin, Bold, Dotted or Glow (Style → Key borders).
+Key borders: None, Thin, Bold, Dotted or Glow (Style → Key borders). Key shape: Rounded, Soft, Pill or
+Square (Style → Key shape). Glyph light styles: Ripple, Sweep, Sparkle or Pulse.
+
+**GIFs**: the toolbar's GIF button opens trending GIFs, quick categories and search (typed with the
+keyboard). GIFs are sent as real animated GIFs where the app accepts them, otherwise as a link. Needs a
+free GIPHY API key, entered under Typing → GIFs (or built in from the `GIPHY_API_KEY` CI secret). Only
+GIF searches go online; this is the only reason CentiKeys has the internet permission.
 
 Key height is adjustable in the app (75–130%).
 

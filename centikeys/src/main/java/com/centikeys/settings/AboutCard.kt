@@ -58,7 +58,7 @@ fun AboutCard() {
 
             Spacer(Modifier.height(Spacing.l))
             Text(
-                "Works offline. What you type stays on your phone.",
+                "What you type stays on your phone. Only GIF searches go online.",
                 style = NmTheme.type.caption,
                 color = colors.textSecondary,
                 textAlign = TextAlign.Center,

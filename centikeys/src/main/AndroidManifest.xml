@@ -3,6 +3,8 @@
 
     <!-- Keypress vibration. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- GIF search (GIPHY) only; nothing typed elsewhere is sent. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="true"
@@ -36,5 +38,15 @@
                 android:name="android.view.im"
                 android:resource="@xml/method" />
         </service>
+        <!-- Shares downloaded GIFs with the app being typed in. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.gifs"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/gif_paths" />
+        </provider>
     </application>
 </manifest>

@@ -39,6 +39,9 @@ jobs:
 
       # Release build: R8-optimized and not debuggable, which makes Compose much faster on the phone.
       - name: Build release APK
+        env:
+          # Optional: a GIPHY key built into CentiKeys (users can also enter their own in the app).
+          GIPHY_API_KEY: ${{ secrets.GIPHY_API_KEY }}
         run: ./gradlew --no-daemon --stacktrace assembleRelease
 
       # Separate run: debug and release Room processing in parallel race on the shared schema file.
