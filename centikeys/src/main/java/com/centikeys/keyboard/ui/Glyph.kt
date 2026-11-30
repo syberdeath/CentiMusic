@@ -53,6 +53,8 @@ private fun intensity(style: GlyphStyle, fx: Float, index: Int, p: GlyphState.Pu
             val d = (fx - p.x) / 0.3f
             (0.35f + 0.65f * exp(-d * d)) * fade * fade
         }
+        // Drawn by drawBlaster instead.
+        GlyphStyle.BLASTER -> 0f
     }
 }
 

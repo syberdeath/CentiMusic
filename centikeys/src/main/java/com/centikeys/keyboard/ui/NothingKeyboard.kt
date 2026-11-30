@@ -13,6 +13,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -243,8 +246,8 @@ fun NothingKeyboard(
     // Room for system buttons the phone draws over the keyboard without reserving space for them:
     // the tappable system area at the bottom, minus the navigation bar padding already applied.
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val tappableBottom = androidx.compose.foundation.layout.WindowInsets.tappableElement.getBottom(density)
-    val navBottom = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(density)
+    val tappableBottom = WindowInsets.tappableElement.getBottom(density)
+    val navBottom = WindowInsets.navigationBars.getBottom(density)
     // The Blaster glyph needs three rows of dots; the others fit in the gap above the toolbar.
     val glyphHeight = if (glyphLight && glyphStyle == GlyphStyle.BLASTER) maxOf(metrics.rowGap, 18.dp) else metrics.rowGap
     val systemButtonsGap = if (fillNavigationBar) with(density) { (tappableBottom - navBottom).coerceAtLeast(0).toDp() } else 0.dp
