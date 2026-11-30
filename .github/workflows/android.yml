@@ -52,13 +52,24 @@ jobs:
       # Uploaded as a plain .apk (not zipped) so it can be installed straight from the download.
       - name: Upload APK
         if: steps.signing.outputs.present == 'true'
-        run: cp app/build/outputs/apk/release/app-release.apk CentiMusic.apk
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk CentiMusic.apk
+          cp centidial/build/outputs/apk/release/centidial-release.apk CentiDial.apk
 
       - name: Upload APK artifact
         if: steps.signing.outputs.present == 'true'
         uses: actions/upload-artifact@v7
         with:
           path: CentiMusic.apk
+          archive: false
+          if-no-files-found: error
+
+      # CentiDial, the phone app: a separate app with its own APK.
+      - name: Upload CentiDial APK artifact
+        if: steps.signing.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: CentiDial.apk
           archive: false
           if-no-files-found: error
 
