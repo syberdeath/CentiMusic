@@ -38,8 +38,8 @@ Key borders: None, Thin, Bold, Dotted or Glow (Style → Key borders). Key shape
 Square (Style → Key shape). Glyph light styles: Ripple, Sweep, Sparkle, Pulse or Blaster (a tiny dot ship that shoots with every key).
 
 **GIFs**: the toolbar's GIF button opens trending GIFs, quick categories and search (typed with the
-keyboard). GIFs are sent as real animated GIFs where the app accepts them, otherwise as a link. Needs a
-free GIPHY API key, entered under Typing → GIFs (or built in from the `GIPHY_API_KEY` CI secret). Only
+keyboard). GIFs are sent as real animated GIFs where the app accepts them, otherwise as a link. The GIPHY
+API key is built in at compile time from the `GIPHY_API_KEY` CI secret; there's nothing to set up in the app. Only
 GIF searches go online; this is the only reason CentiKeys has the internet permission.
 
 Key height is adjustable in the app (75–130%).

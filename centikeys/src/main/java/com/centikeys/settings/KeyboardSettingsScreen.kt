@@ -268,10 +268,6 @@ fun KeyboardSettingsScreen() {
                         }
                     }
                     item {
-                        SectionTitle("GIFs")
-                        GifKeyCard(state.saved.giphyKey, vm::setGiphyKey)
-                    }
-                    item {
                         SectionTitle("Try it")
                         TryField()
                     }
@@ -635,81 +631,6 @@ private fun GlyphStyleRow(selected: GlyphStyle, onSelect: (GlyphStyle) -> Unit) 
     }
 }
 
-// ---- GIFs ----------------------------------------------------------------------------------------
-
-/** The GIPHY API key for GIF search, saved as typed and hidden unless shown. */
-@Composable
-private fun GifKeyCard(saved: String, onChange: (String) -> Unit) {
-    val colors = NmTheme.colors
-    var draft by remember { mutableStateOf<String?>(null) }
-    var show by remember { mutableStateOf(false) }
-    val text = draft ?: saved
-    SettingsCard {
-        Column(Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.m)) {
-            val builtIn = com.centikeys.BuildConfig.GIPHY_API_KEY.isNotBlank()
-            Text(
-                when {
-                    text.isNotBlank() -> "GIF search is on, using your own key."
-                    builtIn -> "GIF search is ready. Nothing to set up."
-                    else -> "Paste a free GIPHY API key to search GIFs from the keyboard."
-                },
-                style = NmTheme.type.body,
-                color = colors.textPrimary,
-            )
-            if (builtIn) {
-                Text(
-                    "Optional: use your own key instead.",
-                    style = NmTheme.type.caption,
-                    color = colors.textSecondary,
-                )
-            }
-            Spacer(Modifier.height(Spacing.s))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colors.surfaceHigh)
-                    .padding(start = Spacing.l, end = Spacing.s, top = Spacing.s, bottom = Spacing.s),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.weight(1f)) {
-                    if (text.isEmpty()) Text("GIPHY API key", style = NmTheme.type.body, color = colors.textTertiary)
-                    BasicTextField(
-                        value = text,
-                        onValueChange = {
-                            val v = it.trim()
-                            draft = v
-                            onChange(v)
-                        },
-                        singleLine = true,
-                        textStyle = NmTheme.type.body.copy(color = colors.textPrimary),
-                        cursorBrush = SolidColor(colors.accent),
-                        visualTransformation = if (show) androidx.compose.ui.text.input.VisualTransformation.None
-                        else androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                Text(
-                    if (show) "HIDE" else "SHOW",
-                    style = NmTheme.type.dotCaption,
-                    color = colors.textSecondary,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(role = Role.Button) { show = !show }
-                        .padding(horizontal = Spacing.m, vertical = Spacing.s),
-                )
-            }
-            Spacer(Modifier.height(Spacing.s))
-            Text(
-                "Get one free at developers.giphy.com (create an app, copy its API key). " +
-                    "Only your GIF searches are sent to GIPHY; nothing else you type leaves your phone.",
-                style = NmTheme.type.caption,
-                color = colors.textSecondary,
-            )
-        }
-    }
-}
-
 // ---- Key borders -------------------------------------------------------------------------------
 
 /** Five border styles, each shown on a sample key in the current theme's colours. */
@@ -996,34 +917,33 @@ private fun HeightCard(
                 Text("Keeps the bottom row clear of system buttons. Auto adds more room with gesture navigation.", style = NmTheme.type.caption, color = colors.textSecondary)
             }
             Spacer(Modifier.width(Spacing.m))
-            Text(if (bottomSpaceAuto) "AUTO · $bottomSpace dp" else "$bottomSpace dp", style = NmTheme.type.dotCaption, color = colors.textSecondary)
+            Text("$bottomSpace dp", style = NmTheme.type.dotCaption, color = colors.textSecondary)
         }
-        Slider(
-            value = bottomSpace.toFloat(),
-            onValueChange = { onSpaceChange(((it / 4f).roundToInt() * 4).coerceIn(0, KeyboardSettings.MAX_BOTTOM_SPACE)) },
-            onValueChangeFinished = onSpaceDone,
-            valueRange = 0f..KeyboardSettings.MAX_BOTTOM_SPACE.toFloat(),
-            steps = KeyboardSettings.MAX_BOTTOM_SPACE / 4 - 1,
-            colors = SliderDefaults.colors(
-                thumbColor = colors.accent,
-                activeTrackColor = colors.accent,
-                inactiveTrackColor = colors.surfaceHigh,
-                activeTickColor = colors.onAccent.copy(alpha = 0.5f),
-                inactiveTickColor = colors.textTertiary.copy(alpha = 0.5f),
-            ),
-            modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = if (bottomSpaceAuto) Spacing.s else 0.dp),
-        )
-        if (!bottomSpaceAuto) {
-            Text(
-                "Back to Auto",
-                style = NmTheme.type.label,
-                color = colors.accent,
-                modifier = Modifier
-                    .padding(start = Spacing.gutter, bottom = Spacing.m)
-                    .clip(RoundedCornerShape(50))
-                    .clickable(role = Role.Button, onClick = onSpaceAuto)
-                    .padding(vertical = Spacing.xs),
-            )
+        // Tap to choose: saves at once, no dragging involved.
+        Row(
+            Modifier
+                .padding(horizontal = Spacing.l)
+                .padding(top = Spacing.s, bottom = Spacing.m)
+                .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            val options = listOf(KeyboardSettings.AUTO_BOTTOM_SPACE) + (0..KeyboardSettings.MAX_BOTTOM_SPACE step 8).toList()
+            options.forEach { option ->
+                val on = if (option == KeyboardSettings.AUTO_BOTTOM_SPACE) bottomSpaceAuto else !bottomSpaceAuto && bottomSpace == option
+                Text(
+                    if (option == KeyboardSettings.AUTO_BOTTOM_SPACE) "AUTO" else "$option",
+                    style = NmTheme.type.dotCaption,
+                    color = if (on) colors.onAccent else colors.textSecondary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (on) colors.accent else colors.surfaceHigh)
+                        .clickable(role = Role.RadioButton) {
+                            if (option == KeyboardSettings.AUTO_BOTTOM_SPACE) onSpaceAuto() else onSpaceChange(option)
+                        }
+                        .semantics { this.selected = on }
+                        .padding(horizontal = Spacing.m, vertical = Spacing.s),
+                )
+            }
         }
     }
 }

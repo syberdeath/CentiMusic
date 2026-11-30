@@ -48,7 +48,6 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val borderStyle = stringPreferencesKey("border_style")
         val keyShape = stringPreferencesKey("key_shape")
         val glyphStyle = stringPreferencesKey("glyph_style")
-        val giphyKey = stringPreferencesKey("giphy_key")
         val recentEmoji = stringPreferencesKey("recent_emoji")
     }
 
@@ -76,7 +75,6 @@ class KeyboardPreferencesRepository(private val context: Context) {
             numberPad = p[Keys.numberPad] ?: true,
             keyShape = p[Keys.keyShape]?.let { runCatching { KeyShape.valueOf(it) }.getOrNull() } ?: KeyShape.ROUNDED,
             glyphStyle = p[Keys.glyphStyle]?.let { runCatching { GlyphStyle.valueOf(it) }.getOrNull() } ?: GlyphStyle.RIPPLE,
-            giphyKey = p[Keys.giphyKey] ?: "",
             borderStyle = p[Keys.borderStyle]?.let { runCatching { BorderStyle.valueOf(it) }.getOrNull() } ?: BorderStyle.THIN,
             layout = p[Keys.layout]?.let { runCatching { LetterLayout.valueOf(it) }.getOrNull() } ?: LetterLayout.QWERTY,
             bottomSpace = (p[Keys.bottomSpace] ?: KeyboardSettings.AUTO_BOTTOM_SPACE)
@@ -105,7 +103,6 @@ class KeyboardPreferencesRepository(private val context: Context) {
     }
     suspend fun setKeyShape(value: KeyShape) = context.keyboardDataStore.edit { it[Keys.keyShape] = value.name }
     suspend fun setGlyphStyle(value: GlyphStyle) = context.keyboardDataStore.edit { it[Keys.glyphStyle] = value.name }
-    suspend fun setGiphyKey(value: String) = context.keyboardDataStore.edit { it[Keys.giphyKey] = value.trim() }
     suspend fun setBorderStyle(value: BorderStyle) = context.keyboardDataStore.edit { it[Keys.borderStyle] = value.name }
     suspend fun setNumberPad(value: Boolean) = context.keyboardDataStore.edit { it[Keys.numberPad] = value }
     suspend fun setLayout(value: LetterLayout) = context.keyboardDataStore.edit { it[Keys.layout] = value.name }

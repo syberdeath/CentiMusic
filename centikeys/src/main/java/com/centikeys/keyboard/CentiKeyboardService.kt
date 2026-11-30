@@ -417,7 +417,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         return true
     }
 
-    private fun gifKey(): String = lastSettings.giphyKey.ifBlank { BuildConfig.GIPHY_API_KEY }
+    /** The GIPHY key built in at compile time (CI secret GIPHY_API_KEY). */
+    private fun gifKey(): String = BuildConfig.GIPHY_API_KEY
 
     /** Loads trending ("" query), a category or a search into the GIF panel. */
     private fun loadGifs(query: String) {

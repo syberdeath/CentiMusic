@@ -87,7 +87,7 @@ internal fun GifPanel(
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             when {
-                !gif.available -> Message("Add a free GIPHY API key in CentiKeys settings (Typing → GIFs) to search GIFs.", colors)
+                !gif.available -> Message("GIF search isn't available in this version of CentiKeys.", colors)
                 gif.error != null && gif.items.isEmpty() -> Message(gif.error, colors)
                 gif.loading && gif.items.isEmpty() -> Loading(colors)
                 gif.items.isEmpty() -> Message("No GIFs found", colors)
