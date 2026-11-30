@@ -79,7 +79,8 @@ class KeyboardPreferencesRepository(private val context: Context) {
             giphyKey = p[Keys.giphyKey] ?: "",
             borderStyle = p[Keys.borderStyle]?.let { runCatching { BorderStyle.valueOf(it) }.getOrNull() } ?: BorderStyle.THIN,
             layout = p[Keys.layout]?.let { runCatching { LetterLayout.valueOf(it) }.getOrNull() } ?: LetterLayout.QWERTY,
-            bottomSpace = (p[Keys.bottomSpace] ?: KeyboardSettings.DEFAULT_BOTTOM_SPACE).coerceIn(0, KeyboardSettings.MAX_BOTTOM_SPACE),
+            bottomSpace = (p[Keys.bottomSpace] ?: KeyboardSettings.AUTO_BOTTOM_SPACE)
+                .coerceIn(KeyboardSettings.AUTO_BOTTOM_SPACE, KeyboardSettings.MAX_BOTTOM_SPACE),
             heightPercent = (p[Keys.heightPercent] ?: KeyboardSettings.DEFAULT_HEIGHT)
                 .coerceIn(KeyboardSettings.MIN_HEIGHT, KeyboardSettings.MAX_HEIGHT),
             recentEmoji = p[Keys.recentEmoji]?.split(' ')?.filter { it.isNotEmpty() } ?: emptyList(),
@@ -100,7 +101,7 @@ class KeyboardPreferencesRepository(private val context: Context) {
     suspend fun setNumberRow(value: Boolean) = context.keyboardDataStore.edit { it[Keys.numberRow] = value }
     suspend fun setSuggestions(value: Boolean) = context.keyboardDataStore.edit { it[Keys.suggestions] = value }
     suspend fun setBottomSpace(value: Int) = context.keyboardDataStore.edit {
-        it[Keys.bottomSpace] = value.coerceIn(0, KeyboardSettings.MAX_BOTTOM_SPACE)
+        it[Keys.bottomSpace] = value.coerceIn(KeyboardSettings.AUTO_BOTTOM_SPACE, KeyboardSettings.MAX_BOTTOM_SPACE)
     }
     suspend fun setKeyShape(value: KeyShape) = context.keyboardDataStore.edit { it[Keys.keyShape] = value.name }
     suspend fun setGlyphStyle(value: GlyphStyle) = context.keyboardDataStore.edit { it[Keys.glyphStyle] = value.name }

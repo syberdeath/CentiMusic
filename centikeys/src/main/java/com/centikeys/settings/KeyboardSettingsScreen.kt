@@ -86,6 +86,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.launch
 import com.centikeys.keyboard.KeyboardSettings
+import com.centikeys.keyboard.SystemNavigation
 import com.centikeys.keyboard.LetterLayout
 import com.centikeys.keyboard.BorderStyle
 import com.centikeys.keyboard.GlyphStyle
@@ -134,7 +135,9 @@ fun KeyboardSettingsScreen() {
     var heightDraft by remember { mutableStateOf<Int?>(null) }
     val height = heightDraft ?: state.saved.heightPercent
     var spaceDraft by remember { mutableStateOf<Int?>(null) }
-    val bottomSpace = spaceDraft ?: state.saved.bottomSpace
+    val gestureNav = remember { SystemNavigation.isGesture(appContext) }
+    val bottomSpaceAuto = spaceDraft == null && state.saved.bottomSpace == KeyboardSettings.AUTO_BOTTOM_SPACE
+    val bottomSpace = spaceDraft ?: state.saved.effectiveBottomSpace(gestureNav)
 
     var tab by rememberSaveable { mutableStateOf(SettingsTab.THEMES) }
     val setUp = status.enabled && status.active
@@ -210,6 +213,8 @@ fun KeyboardSettingsScreen() {
                                 heightDraft = null
                             },
                             bottomSpace = bottomSpace,
+                            bottomSpaceAuto = bottomSpaceAuto,
+                            onSpaceAuto = { vm.setBottomSpace(KeyboardSettings.AUTO_BOTTOM_SPACE) },
                             onSpaceChange = { spaceDraft = it },
                             onSpaceDone = {
                                 spaceDraft?.let(vm::setBottomSpace)
@@ -898,6 +903,8 @@ private fun HeightCard(
     onChange: (Int) -> Unit,
     onDone: () -> Unit,
     bottomSpace: Int,
+    bottomSpaceAuto: Boolean,
+    onSpaceAuto: () -> Unit,
     onSpaceChange: (Int) -> Unit,
     onSpaceDone: () -> Unit,
 ) {
@@ -961,10 +968,10 @@ private fun HeightCard(
         ) {
             Column(Modifier.weight(1f)) {
                 Text("Space below keys", style = NmTheme.type.title, color = colors.textPrimary)
-                Text("Keeps the bottom row away from the system's hide button", style = NmTheme.type.caption, color = colors.textSecondary)
+                Text("Keeps the bottom row clear of system buttons. Auto adds more room with gesture navigation.", style = NmTheme.type.caption, color = colors.textSecondary)
             }
             Spacer(Modifier.width(Spacing.m))
-            Text("$bottomSpace dp", style = NmTheme.type.dotCaption, color = colors.textSecondary)
+            Text(if (bottomSpaceAuto) "AUTO · $bottomSpace dp" else "$bottomSpace dp", style = NmTheme.type.dotCaption, color = colors.textSecondary)
         }
         Slider(
             value = bottomSpace.toFloat(),
@@ -979,8 +986,20 @@ private fun HeightCard(
                 activeTickColor = colors.onAccent.copy(alpha = 0.5f),
                 inactiveTickColor = colors.textTertiary.copy(alpha = 0.5f),
             ),
-            modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s),
+            modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = if (bottomSpaceAuto) Spacing.s else 0.dp),
         )
+        if (!bottomSpaceAuto) {
+            Text(
+                "Back to Auto",
+                style = NmTheme.type.label,
+                color = colors.accent,
+                modifier = Modifier
+                    .padding(start = Spacing.gutter, bottom = Spacing.m)
+                    .clip(RoundedCornerShape(50))
+                    .clickable(role = Role.Button, onClick = onSpaceAuto)
+                    .padding(vertical = Spacing.xs),
+            )
+        }
     }
 }
 

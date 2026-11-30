@@ -240,6 +240,12 @@ fun NothingKeyboard(
     val glyphState = remember { GlyphState() }
     val colors = remember(palette) { KeyboardColors.from(palette) }
     val metrics = rememberKeyboardMetrics(compact, heightPercent, keyShape)
+    // Room for system buttons the phone draws over the keyboard without reserving space for them:
+    // the tappable system area at the bottom, minus the navigation bar padding already applied.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val tappableBottom = androidx.compose.foundation.layout.WindowInsets.tappableElement.getBottom(density)
+    val navBottom = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(density)
+    val systemButtonsGap = if (fillNavigationBar) with(density) { (tappableBottom - navBottom).coerceAtLeast(0).toDp() } else 0.dp
     val rows = remember(state.layer, state.upperCase, numberRow, layout) { KeyboardLayouts.rows(state, numberRow, layout) }
 
     Box(
@@ -257,7 +263,7 @@ fun NothingKeyboard(
             Modifier
                 .widthIn(max = metrics.maxWidth)
                 .fillMaxWidth()
-                .padding(start = 6.dp, end = 6.dp, top = metrics.rowGap, bottom = metrics.rowGap + bottomSpace.dp),
+                .padding(start = 6.dp, end = 6.dp, top = metrics.rowGap, bottom = metrics.rowGap + bottomSpace.dp + systemButtonsGap),
             verticalArrangement = Arrangement.spacedBy(metrics.rowGap),
         ) {
             if (gifTyping) {

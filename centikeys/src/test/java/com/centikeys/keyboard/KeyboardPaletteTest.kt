@@ -49,4 +49,13 @@ class KeyboardPaletteTest {
             assertTrue(c != KeyboardPalettes.multicolorKey(row + 1, col))
         }
     }
+
+    @Test fun autoBottomSpaceDependsOnNavigation() {
+        val auto = KeyboardSettings()
+        assertEquals(KeyboardSettings.GESTURE_BOTTOM_SPACE, auto.effectiveBottomSpace(gestureNavigation = true))
+        assertEquals(KeyboardSettings.NORMAL_BOTTOM_SPACE, auto.effectiveBottomSpace(gestureNavigation = false))
+        // A value the user picked wins, including zero.
+        assertEquals(0, KeyboardSettings(bottomSpace = 0).effectiveBottomSpace(true))
+        assertEquals(20, KeyboardSettings(bottomSpace = 20).effectiveBottomSpace(false))
+    }
 }

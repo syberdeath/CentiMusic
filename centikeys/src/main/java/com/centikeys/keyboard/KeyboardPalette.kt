@@ -163,7 +163,7 @@ data class KeyboardSettings(
     /** Key height as a percentage of the default for this screen. */
     val heightPercent: Int = DEFAULT_HEIGHT,
     /** Extra space (dp) under the bottom row, keeping it clear of the system's hide-keyboard button. */
-    val bottomSpace: Int = DEFAULT_BOTTOM_SPACE,
+    val bottomSpace: Int = AUTO_BOTTOM_SPACE,
     /** Most recent first. */
     val recentEmoji: List<String> = emptyList(),
     /** Dot-matrix light along the top that ripples from each key press. */
@@ -192,9 +192,20 @@ data class KeyboardSettings(
         const val MAX_HEIGHT = 130
         const val DEFAULT_TOOLBAR_TEXT = "CENTIKEYS"
         const val MAX_TOOLBAR_TEXT = 16
-        const val DEFAULT_BOTTOM_SPACE = 12
+        /** [bottomSpace] value meaning "pick for this phone" (see [effectiveBottomSpace]). */
+        const val AUTO_BOTTOM_SPACE = -1
+        const val NORMAL_BOTTOM_SPACE = 12
+        /** With gesture navigation, many phones draw system buttons over the keyboard's bottom edge. */
+        const val GESTURE_BOTTOM_SPACE = 28
         const val MAX_BOTTOM_SPACE = 40
     }
 
     val palette: KeyboardPalette get() = theme.palette(custom)
+
+    /** The space under the bottom row: the user's own value, or Auto's pick for the navigation mode. */
+    fun effectiveBottomSpace(gestureNavigation: Boolean): Int = when {
+        bottomSpace >= 0 -> bottomSpace
+        gestureNavigation -> GESTURE_BOTTOM_SPACE
+        else -> NORMAL_BOTTOM_SPACE
+    }
 }

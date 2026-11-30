@@ -85,6 +85,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     /** Last settings seen, so a new input view draws in the right theme from its first frame. */
     private var lastSettings = KeyboardSettings()
     private var lastSpaceMs = 0L
+    private val gestureNavigation by lazy { SystemNavigation.isGesture(this) }
 
     /** Text copied while the keyboard is running, newest first. Memory only: never written to disk. */
     private val clipboardHistory = mutableStateListOf<String>()
@@ -145,7 +146,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     theme = settings.theme,
                     customPalette = settings.custom,
                     fillNavigationBar = true,
-                    bottomSpace = settings.bottomSpace,
+                    bottomSpace = settings.effectiveBottomSpace(gestureNavigation),
                     backgroundImage = photo,
                     backgroundDim = settings.backgroundDim / 100f,
                     glyphLight = settings.glyphLight,
