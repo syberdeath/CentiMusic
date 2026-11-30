@@ -317,7 +317,7 @@ fun EmptyState(
     }
 }
 
-/** A choice list in a dialog, like CentiMusic's theme picker. */
+/** A choice list in a dialog, such as the theme picker. */
 @Composable
 fun <T> ChoiceDialog(
     title: String,

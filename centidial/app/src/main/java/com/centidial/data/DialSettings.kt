@@ -10,12 +10,14 @@ enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK
 
 enum class AvatarStyle(val label: String) { DOTS("Dot-matrix photo"), INITIALS("Initials") }
 
+enum class OrbitStyle(val label: String) { HUD("HUD"), RING("Ring"), OFF("Off") }
+
 enum class StartTab(val label: String) { FAVOURITES("Favourites"), RECENTS("Recents"), CONTACTS("Contacts"), KEYPAD("Keypad") }
 
 data class DialPrefs(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val avatarStyle: AvatarStyle = AvatarStyle.DOTS,
-    val orbitAnimation: Boolean = true,
+    val orbitStyle: OrbitStyle = OrbitStyle.HUD,
     val startTab: StartTab = StartTab.RECENTS,
     val keypadTones: Boolean = true,
     val keypadHaptics: Boolean = true,
@@ -50,7 +52,7 @@ object DialSettings {
         prefs?.edit()?.apply {
             putString("theme", next.theme.name)
             putString("avatar", next.avatarStyle.name)
-            putBoolean("orbit", next.orbitAnimation)
+            putString("orbit_style", next.orbitStyle.name)
             putString("start_tab", next.startTab.name)
             putBoolean("keypad_tones", next.keypadTones)
             putBoolean("keypad_haptics", next.keypadHaptics)
@@ -74,7 +76,8 @@ object DialSettings {
         _state.value = DialPrefs(
             theme = enumOr(p.getString("theme", null), d.theme),
             avatarStyle = enumOr(p.getString("avatar", null), d.avatarStyle),
-            orbitAnimation = p.getBoolean("orbit", d.orbitAnimation),
+            // Older builds stored a plain on/off switch.
+            orbitStyle = enumOr(p.getString("orbit_style", null), if (p.getBoolean("orbit", true)) d.orbitStyle else OrbitStyle.OFF),
             startTab = enumOr(p.getString("start_tab", null), d.startTab),
             keypadTones = p.getBoolean("keypad_tones", d.keypadTones),
             keypadHaptics = p.getBoolean("keypad_haptics", d.keypadHaptics),

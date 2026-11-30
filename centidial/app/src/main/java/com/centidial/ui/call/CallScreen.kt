@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -123,7 +124,9 @@ private fun CallContent(call: CallInfo, secondary: CallInfo?, audio: AudioInfo) 
 
         Spacer(Modifier.weight(if (keypadOpen) 0.25f else 1f))
 
-        CallerOrb(photo = photo, animate = ringingOrDialing, size = if (keypadOpen) 112.dp else 232.dp)
+        // As big as the screen allows next to the controls.
+        val orbSize = (LocalConfiguration.current.screenHeightDp - 500).coerceIn(190, 300).dp
+        CallerOrb(photo = photo, animate = ringingOrDialing, size = if (keypadOpen) 120.dp else orbSize)
 
         Spacer(Modifier.height(if (keypadOpen) Spacing.l else Spacing.xxl))
 

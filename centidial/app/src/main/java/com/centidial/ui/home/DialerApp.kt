@@ -333,7 +333,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mod
 }
 
 /**
- * CentiMusic's floating dock: a rounded capsule of tab icons with a dot under the active one, and
+ * The floating dock: a rounded capsule of tab icons with a dot under the active one, and
  * the keypad as a round button beside it.
  */
 @Composable

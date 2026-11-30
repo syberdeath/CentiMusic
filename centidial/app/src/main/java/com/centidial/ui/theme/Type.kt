@@ -18,7 +18,7 @@ val DotFamily = FontFamily(
 
 val SansFamily: FontFamily = FontFamily.SansSerif
 
-/** The same type scale as CentiMusic, plus the dialer's own display sizes. */
+/** The app's type scale, plus the dialer's own display sizes. */
 @Immutable
 data class NmType(
     val screenTitle: TextStyle,

@@ -49,6 +49,7 @@ import com.centidial.call.Telephony
 import com.centidial.data.AvatarStyle
 import com.centidial.data.DialPrefs
 import com.centidial.data.DialSettings
+import com.centidial.data.OrbitStyle
 import com.centidial.data.StartTab
 import com.centidial.data.ThemeMode
 import com.centidial.ui.components.CardDivider
@@ -69,7 +70,7 @@ import com.centidial.ui.theme.Spacing
 import kotlin.math.PI
 import kotlin.math.sin
 
-private enum class SettingsDialog { Theme, Avatar, StartTab, Privacy, About }
+private enum class SettingsDialog { Theme, Avatar, Orbit, StartTab, Privacy, About }
 
 @Composable
 fun SettingsScreen(actions: DialerActions) {
@@ -139,9 +140,7 @@ fun SettingsScreen(actions: DialerActions) {
                 CardDivider()
                 NavigationRow(DialIcons.Person, "Contact pictures", { dialog = SettingsDialog.Avatar }, value = prefs.avatarStyle.label)
                 CardDivider()
-                ToggleRow(DialIcons.Clock, "Orbit animation", "Dots circle the caller while ringing", prefs.orbitAnimation) { v ->
-                    update { it.copy(orbitAnimation = v) }
-                }
+                NavigationRow(DialIcons.Clock, "Caller animation", { dialog = SettingsDialog.Orbit }, value = prefs.orbitStyle.label)
                 CardDivider()
                 NavigationRow(DialIcons.Star, "Open on", { dialog = SettingsDialog.StartTab }, value = prefs.startTab.label)
             }
@@ -248,6 +247,20 @@ fun SettingsScreen(actions: DialerActions) {
             onSelect = { style -> update { it.copy(avatarStyle = style) }; dialog = null },
             onDismiss = { dialog = null },
         )
+        SettingsDialog.Orbit -> ChoiceDialog(
+            title = "Caller animation",
+            options = OrbitStyle.entries,
+            selected = prefs.orbitStyle,
+            label = {
+                when (it) {
+                    OrbitStyle.HUD -> "HUD: rings, scanner and pulses"
+                    OrbitStyle.RING -> "Ring: one orbiting dot ring"
+                    OrbitStyle.OFF -> "Off"
+                }
+            },
+            onSelect = { style -> update { it.copy(orbitStyle = style) }; dialog = null },
+            onDismiss = { dialog = null },
+        )
         SettingsDialog.StartTab -> ChoiceDialog(
             title = "Open on",
             options = StartTab.entries,
@@ -301,7 +314,7 @@ private fun AboutDialog(version: String, onDismiss: () -> Unit) {
                 Text("Version $version", style = NmTheme.type.dotCaption, color = colors.textTertiary, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(Spacing.l))
                 Text(
-                    "A phone app in the CentiMusic family: dots, black and white, and one red button.",
+                    "Calls, clearly. Dots, black and white, and one red button.",
                     style = NmTheme.type.title,
                     color = colors.textPrimary,
                     textAlign = TextAlign.Center,
