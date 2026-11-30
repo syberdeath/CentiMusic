@@ -14,6 +14,8 @@ data class KeyboardPalette(
     val glow: Boolean = false,
     /** Faint dot lattice behind the keys and dotted details (the Nothing theme). */
     val dotted: Boolean = false,
+    /** Keys in a mix of solid colours ([KeyboardPalettes.multicolorKeys]) instead of one (the Bauhaus theme). */
+    val multicolor: Boolean = false,
 ) {
     val isLight: Boolean get() = luminance(background) > 0.5f
 
@@ -80,6 +82,7 @@ enum class KeyboardThemeId(val label: String, val tagline: String) {
     RED("Red", "Deep black, red glow"),
     LIGHT("Light", "Off-white and soft gray"),
     NOTHING("Nothing", "Pure black, dotted, red accent"),
+    BAUHAUS("Bauhaus", "Five bold colours"),
     CUSTOM("Custom", "Your own colours"),
     ;
 
@@ -89,6 +92,7 @@ enum class KeyboardThemeId(val label: String, val tagline: String) {
         RED -> KeyboardPalettes.Red
         LIGHT -> KeyboardPalettes.Light
         NOTHING -> KeyboardPalettes.Nothing
+        BAUHAUS -> KeyboardPalettes.Bauhaus
         CUSTOM -> custom
     }
 }
@@ -124,6 +128,24 @@ object KeyboardPalettes {
         border = 0xFF333333.toInt(),
         dotted = true,
     )
+
+    val Bauhaus = KeyboardPalette(
+        background = 0xFF000000.toInt(),
+        key = 0xFF1F2023.toInt(),
+        keyText = 0xFFFFFFFF.toInt(),
+        accent = 0xFFC63A36.toInt(),
+        border = 0xFF000000.toInt(),
+        multicolor = true,
+    )
+
+    /** Bauhaus key colours: mustard, blue, charcoal, cream, brick red. */
+    val multicolorKeys = listOf(0xFFE5B53A, 0xFF2D5592, 0xFF1F2023, 0xFFEAE6DE, 0xFFC63A36).map { it.toInt() }
+
+    /**
+     * Colour for the key at [row], [column]: a diagonal pattern, so keys next to each other (sideways
+     * or above) never share a colour.
+     */
+    fun multicolorKey(row: Int, column: Int): Int = multicolorKeys[Math.floorMod(row * 3 + column, multicolorKeys.size)]
 
     /** Starting point for the custom theme. */
     val CustomDefault = Dark.copy(accent = 0xFFD71921.toInt())

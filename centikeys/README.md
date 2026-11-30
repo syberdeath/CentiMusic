@@ -45,7 +45,7 @@ GIF searches go online; this is the only reason CentiKeys has the internet permi
 Key height is adjustable in the app (75–130%).
 
 ## Themes
-Dark, Red (glowing borders), Light, Nothing (pure black, dotted, red accent) and Custom (background,
+Dark, Red (glowing borders), Light, Nothing (pure black, dotted, red accent), Bauhaus (keys in five bold colours) and Custom (background,
 key, key text, accent and border colours with an HSV colour picker and hex entry). The app shows
 setup steps, a working live preview, theme cards, the colour list and an **Apply theme** button.
 Settings are saved in DataStore; an open keyboard changes immediately.

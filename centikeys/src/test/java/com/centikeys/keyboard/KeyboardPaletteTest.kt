@@ -40,4 +40,13 @@ class KeyboardPaletteTest {
         assertEquals(KeyboardPalettes.Red, KeyboardThemeId.RED.palette(custom))
         assertEquals(custom, KeyboardSettings(theme = KeyboardThemeId.CUSTOM, custom = custom).palette)
     }
+
+    @Test fun bauhausNeighboursNeverMatch() {
+        assertTrue(KeyboardThemeId.BAUHAUS.palette(KeyboardPalettes.CustomDefault).multicolor)
+        for (row in 0 until 5) for (col in 0 until 11) {
+            val c = KeyboardPalettes.multicolorKey(row, col)
+            assertTrue(c != KeyboardPalettes.multicolorKey(row, col + 1))
+            assertTrue(c != KeyboardPalettes.multicolorKey(row + 1, col))
+        }
+    }
 }

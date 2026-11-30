@@ -99,6 +99,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
 import com.centikeys.keyboard.KeyboardLayouts
+import com.centikeys.keyboard.KeyboardPalettes
 import com.centikeys.keyboard.KeyboardPalette
 import com.centikeys.keyboard.KeyboardState
 import com.centikeys.keyboard.ShiftState
@@ -128,6 +129,7 @@ data class KeyboardColors(
     val isLight: Boolean,
     val glow: Boolean,
     val dotted: Boolean,
+    val multicolor: Boolean = false,
 ) {
     companion object {
         fun from(p: KeyboardPalette): KeyboardColors {
@@ -137,7 +139,7 @@ data class KeyboardColors(
             return KeyboardColors(
                 background = Color(p.background),
                 // Translucent "glass": the background (and its light) shows through a little.
-                key = key.copy(alpha = if (light) 0.94f else 0.80f),
+                key = key.copy(alpha = if (p.multicolor) 1f else if (light) 0.94f else 0.80f),
                 functionKey = lerp(key, text, if (light) 0.07f else 0.09f).copy(alpha = if (light) 0.94f else 0.82f),
                 text = text,
                 accent = Color(p.accent),
@@ -148,6 +150,7 @@ data class KeyboardColors(
                 isLight = light,
                 glow = p.glow,
                 dotted = p.dotted,
+                multicolor = p.multicolor,
             )
         }
     }
@@ -287,18 +290,18 @@ fun NothingKeyboard(
                     else -> Unit
                 }
             }
-            rows.forEach { row ->
+            rows.forEachIndexed { rowIndex, row ->
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .height(metrics.keyHeight),
                     horizontalArrangement = Arrangement.spacedBy(metrics.keyGap),
                 ) {
-                    row.forEach { spec ->
+                    row.forEachIndexed { column, spec ->
                         if (spec.kind == KeyKind.GAP) {
                             Spacer(Modifier.weight(spec.weight))
                         } else {
-                            Key(spec, state.shift, enterKind, colors, metrics, haptics, keyPopup, onKey)
+                            Key(spec, state.shift, enterKind, colors, metrics, haptics, keyPopup, onKey, rowIndex, column)
                         }
                     }
                 }
@@ -600,7 +603,9 @@ private fun RowScope.Key(
     haptics: Boolean,
     popup: Boolean,
     onKey: (KeyAction) -> Unit,
-) = KeyBox(spec, shift, enterKind, colors, metrics, haptics, onKey, Modifier.weight(spec.weight).fillMaxHeight(), popup)
+    row: Int,
+    column: Int,
+) = KeyBox(spec, shift, enterKind, colors, metrics, haptics, onKey, Modifier.weight(spec.weight).fillMaxHeight(), popup, row, column)
 
 /** One key: glass drawing, press animation, haptics, and backspace repeat. */
 @Composable
@@ -614,6 +619,9 @@ internal fun KeyBox(
     onKey: (KeyAction) -> Unit,
     modifier: Modifier,
     popup: Boolean = false,
+    /** Grid position, for themes that colour keys individually; -1 outside the key rows. */
+    row: Int = -1,
+    column: Int = -1,
 ) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -635,12 +643,23 @@ internal fun KeyBox(
         spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessHigh),
         label = "keyScale",
     )
-    val fill = when (spec.kind) {
-        KeyKind.ACCENT -> colors.accent
-        KeyKind.FUNCTION -> colors.functionKey
+    // Multicolour themes: every key except space and enter gets its own solid colour.
+    val ownColor = if (colors.multicolor && row >= 0 && spec.kind != KeyKind.ACCENT && spec.kind != KeyKind.SPACE) {
+        KeyboardPalettes.multicolorKey(row, column)
+    } else {
+        null
+    }
+    val fill = when {
+        ownColor != null -> Color(ownColor)
+        spec.kind == KeyKind.ACCENT -> colors.accent
+        spec.kind == KeyKind.FUNCTION -> colors.functionKey
         else -> colors.key
     }
-    val content = if (spec.kind == KeyKind.ACCENT) colors.onAccent else colors.text
+    val content = when {
+        ownColor != null -> Color(KeyboardPalette.contentOn(ownColor))
+        spec.kind == KeyKind.ACCENT -> colors.onAccent
+        else -> colors.text
+    }
     val corner = metrics.corner
 
     Box(
@@ -1054,10 +1073,12 @@ fun MiniKeyboard(palette: KeyboardPalette, modifier: Modifier = Modifier) {
                     val w = (size.width - inset * 2 - gap * (count - 1)) / count
                     for (k in 0 until count) {
                         val x = inset + k * (w + gap)
-                        drawRoundRect(colors.key, Offset(x, top), Size(w, rowH), r)
+                        val keyColor = if (colors.multicolor) Color(KeyboardPalettes.multicolorKey(i, k)) else colors.key
+                        drawRoundRect(keyColor, Offset(x, top), Size(w, rowH), r)
                         drawRoundRect(if (colors.glow) colors.accent else colors.border, Offset(x, top), Size(w, rowH), r, style = Stroke(1f))
                         // A dot for the letter.
-                        drawCircle(colors.text, rowH * 0.09f, Offset(x + w / 2, top + rowH / 2))
+                        val dot = if (colors.multicolor) Color(KeyboardPalette.contentOn(KeyboardPalettes.multicolorKey(i, k))) else colors.text
+                        drawCircle(dot, rowH * 0.09f, Offset(x + w / 2, top + rowH / 2))
                     }
                 }
             }
