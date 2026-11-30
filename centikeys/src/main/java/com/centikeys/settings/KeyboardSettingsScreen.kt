@@ -50,6 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -139,6 +140,11 @@ fun KeyboardSettingsScreen() {
     val gestureNav = remember { SystemNavigation.isGesture(appContext) }
     val bottomSpaceAuto = spaceDraft == null && state.saved.bottomSpace == KeyboardSettings.AUTO_BOTTOM_SPACE
     val bottomSpace = spaceDraft ?: state.saved.effectiveBottomSpace(gestureNav)
+    // Sliders save as they move (so a value sticks even if the slider never reports the drag ending);
+    // their drafts only bridge the moment until the saved value comes back.
+    LaunchedEffect(state.saved.bottomSpace) { if (spaceDraft == state.saved.bottomSpace) spaceDraft = null }
+    LaunchedEffect(state.saved.heightPercent) { if (heightDraft == state.saved.heightPercent) heightDraft = null }
+    LaunchedEffect(state.saved.backgroundDim) { if (dimDraft == state.saved.backgroundDim) dimDraft = null }
 
     var tab by rememberSaveable { mutableStateOf(SettingsTab.THEMES) }
     val setUp = status.enabled && status.active
@@ -196,10 +202,14 @@ fun KeyboardSettingsScreen() {
                                 vm.setBackgroundImage(false)
                                 scope.launch { KeyboardBackground.delete(context.applicationContext) }
                             },
-                            onDim = { dimDraft = it },
+                            onDim = {
+                                if (it != dimDraft) {
+                                    dimDraft = it
+                                    vm.setBackgroundDim(it)
+                                }
+                            },
                             onDimDone = {
-                                dimDraft?.let(vm::setBackgroundDim)
-                                dimDraft = null
+                                // Saved while dragging; the draft clears once the saved value catches up.
                             },
                             onBlur = vm::setBackgroundBlur,
                         )
@@ -208,18 +218,29 @@ fun KeyboardSettingsScreen() {
                         SectionTitle("Size")
                         HeightCard(
                             value = height,
-                            onChange = { heightDraft = it },
+                            onChange = {
+                                if (it != heightDraft) {
+                                    heightDraft = it
+                                    vm.setHeightPercent(it)
+                                }
+                            },
                             onDone = {
-                                heightDraft?.let(vm::setHeightPercent)
-                                heightDraft = null
+                                // Saved while dragging; the draft clears once the saved value catches up.
                             },
                             bottomSpace = bottomSpace,
                             bottomSpaceAuto = bottomSpaceAuto,
-                            onSpaceAuto = { vm.setBottomSpace(KeyboardSettings.AUTO_BOTTOM_SPACE) },
-                            onSpaceChange = { spaceDraft = it },
-                            onSpaceDone = {
-                                spaceDraft?.let(vm::setBottomSpace)
+                            onSpaceAuto = {
                                 spaceDraft = null
+                                vm.setBottomSpace(KeyboardSettings.AUTO_BOTTOM_SPACE)
+                            },
+                            onSpaceChange = {
+                                if (it != spaceDraft) {
+                                    spaceDraft = it
+                                    vm.setBottomSpace(it)
+                                }
+                            },
+                            onSpaceDone = {
+                                // Saved while dragging; the draft clears once the saved value catches up.
                             },
                         )
                     }
