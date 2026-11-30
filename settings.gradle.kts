@@ -21,4 +21,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "CentiMusic"
 include(":app")
-include(":centidial")

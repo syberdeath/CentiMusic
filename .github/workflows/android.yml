@@ -3,7 +3,10 @@ name: Android build
 on:
   push:
     branches: [main, "claude/**"]
+    # CentiDial is a separate app with its own workflow (centidial.yml).
+    paths-ignore: ["centidial/**", ".github/workflows/centidial.yml"]
   pull_request:
+    paths-ignore: ["centidial/**", ".github/workflows/centidial.yml"]
   workflow_dispatch:
 
 jobs:
@@ -52,24 +55,13 @@ jobs:
       # Uploaded as a plain .apk (not zipped) so it can be installed straight from the download.
       - name: Upload APK
         if: steps.signing.outputs.present == 'true'
-        run: |
-          cp app/build/outputs/apk/release/app-release.apk CentiMusic.apk
-          cp centidial/build/outputs/apk/release/centidial-release.apk CentiDial.apk
+        run: cp app/build/outputs/apk/release/app-release.apk CentiMusic.apk
 
       - name: Upload APK artifact
         if: steps.signing.outputs.present == 'true'
         uses: actions/upload-artifact@v7
         with:
           path: CentiMusic.apk
-          archive: false
-          if-no-files-found: error
-
-      # CentiDial, the phone app: a separate app with its own APK.
-      - name: Upload CentiDial APK artifact
-        if: steps.signing.outputs.present == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          path: CentiDial.apk
           archive: false
           if-no-files-found: error
 

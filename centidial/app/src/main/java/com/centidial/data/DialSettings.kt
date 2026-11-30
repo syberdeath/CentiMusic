@@ -1,0 +1,93 @@
+package com.centidial.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
+
+enum class AvatarStyle(val label: String) { DOTS("Dot-matrix photo"), INITIALS("Initials") }
+
+enum class StartTab(val label: String) { FAVOURITES("Favourites"), RECENTS("Recents"), CONTACTS("Contacts"), KEYPAD("Keypad") }
+
+data class DialPrefs(
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val avatarStyle: AvatarStyle = AvatarStyle.DOTS,
+    val orbitAnimation: Boolean = true,
+    val startTab: StartTab = StartTab.RECENTS,
+    val keypadTones: Boolean = true,
+    val keypadHaptics: Boolean = true,
+    val t9Search: Boolean = true,
+    val flipToSilence: Boolean = false,
+    val proximity: Boolean = true,
+    val vibrateOnConnect: Boolean = true,
+    val vibrateOnEnd: Boolean = false,
+    val groupRecents: Boolean = true,
+    val tapRecentToCall: Boolean = false,
+)
+
+/** App settings, kept in SharedPreferences so the call service can read them synchronously. */
+object DialSettings {
+    private var prefs: SharedPreferences? = null
+    private val _state = MutableStateFlow(DialPrefs())
+
+    fun state(context: Context): StateFlow<DialPrefs> {
+        ensure(context)
+        return _state.asStateFlow()
+    }
+
+    fun current(context: Context): DialPrefs {
+        ensure(context)
+        return _state.value
+    }
+
+    fun update(context: Context, change: (DialPrefs) -> DialPrefs) {
+        ensure(context)
+        val next = change(_state.value)
+        _state.value = next
+        prefs?.edit()?.apply {
+            putString("theme", next.theme.name)
+            putString("avatar", next.avatarStyle.name)
+            putBoolean("orbit", next.orbitAnimation)
+            putString("start_tab", next.startTab.name)
+            putBoolean("keypad_tones", next.keypadTones)
+            putBoolean("keypad_haptics", next.keypadHaptics)
+            putBoolean("t9", next.t9Search)
+            putBoolean("flip_silence", next.flipToSilence)
+            putBoolean("proximity", next.proximity)
+            putBoolean("vibrate_connect", next.vibrateOnConnect)
+            putBoolean("vibrate_end", next.vibrateOnEnd)
+            putBoolean("group_recents", next.groupRecents)
+            putBoolean("tap_recent_call", next.tapRecentToCall)
+            apply()
+        }
+    }
+
+    @Synchronized
+    private fun ensure(context: Context) {
+        if (prefs != null) return
+        val p = context.applicationContext.getSharedPreferences("centidial_settings", Context.MODE_PRIVATE)
+        prefs = p
+        val d = DialPrefs()
+        _state.value = DialPrefs(
+            theme = enumOr(p.getString("theme", null), d.theme),
+            avatarStyle = enumOr(p.getString("avatar", null), d.avatarStyle),
+            orbitAnimation = p.getBoolean("orbit", d.orbitAnimation),
+            startTab = enumOr(p.getString("start_tab", null), d.startTab),
+            keypadTones = p.getBoolean("keypad_tones", d.keypadTones),
+            keypadHaptics = p.getBoolean("keypad_haptics", d.keypadHaptics),
+            t9Search = p.getBoolean("t9", d.t9Search),
+            flipToSilence = p.getBoolean("flip_silence", d.flipToSilence),
+            proximity = p.getBoolean("proximity", d.proximity),
+            vibrateOnConnect = p.getBoolean("vibrate_connect", d.vibrateOnConnect),
+            vibrateOnEnd = p.getBoolean("vibrate_end", d.vibrateOnEnd),
+            groupRecents = p.getBoolean("group_recents", d.groupRecents),
+            tapRecentToCall = p.getBoolean("tap_recent_call", d.tapRecentToCall),
+        )
+    }
+
+    private inline fun <reified E : Enum<E>> enumOr(name: String?, fallback: E): E =
+        name?.let { n -> enumValues<E>().firstOrNull { it.name == n } } ?: fallback
+}

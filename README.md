@@ -205,21 +205,3 @@ The CentiMusic mark is an original dot-matrix equalizer: five columns of white d
 common baseline on black, with the top dot of the tallest column in red. It ships as an adaptive
 vector icon with a monochrome layer for Android 13 themed icons, and the same mark is used for the
 launch screen and the notification icon.
-
-## CentiDial — the phone app
-
-`centidial/` is a second, separate app in this repo: a phone dialer in the same Nothing-inspired
-style. CI builds it alongside CentiMusic and attaches it to each run as **CentiDial.apk**.
-
-| Area | What it does |
-| --- | --- |
-| **Call screen** | Dot-matrix caller avatar (the contact photo re-drawn in dots, or a silhouette) with dotted arcs that orbit while calling or ringing. Caller name in Doto, live call timer, Mute, Keypad (DTMF), Speaker / Bluetooth, Add call, More (hold, swap, merge) and a red hang-up button. Shows over the lock screen; the screen turns off near your ear. |
-| **Incoming calls** | Full-screen ringing screen with Answer / Decline, and a heads-up notification with the same actions. Telecom plays your ringtone. |
-| **Keypad** | Dot-matrix keypad with DTMF tones (follows the system setting) and haptics, T9 contact search as you type, long-press 0 for `+`, long-press 1 for voicemail, long-press the number to paste, long-press ⌫ to clear, call with an empty keypad to recall the last number. |
-| **Recents** | Call log grouped by day, consecutive calls folded, missed calls in red; tap to expand for Call, Message and Add contact. |
-| **Contacts / Favourites** | A–Z contacts with every number, and starred contacts as a dot-avatar grid. Search across names and numbers. |
-| **Dual SIM** | When Android asks which SIM to use, the call screen lists them. |
-
-To answer calls with it, open CentiDial and tap **Make CentiDial your phone app** (Android's
-default-phone-app role). Without the role it can still place calls; Android's own call screen then
-handles them. Permissions: phone, contacts, call log, notifications. No internet permission.
