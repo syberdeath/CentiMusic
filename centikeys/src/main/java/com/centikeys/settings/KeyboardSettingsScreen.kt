@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -589,7 +590,10 @@ private fun KeyShapeCard(selected: KeyShape, palette: KeyboardPalette, onSelect:
 private fun GlyphStyleRow(selected: GlyphStyle, onSelect: (GlyphStyle) -> Unit) {
     val colors = NmTheme.colors
     Column(Modifier.padding(start = 76.dp, end = Spacing.l, bottom = Spacing.m)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Row(
+            Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
             GlyphStyle.entries.forEach { style ->
                 val on = style == selected
                 Text(

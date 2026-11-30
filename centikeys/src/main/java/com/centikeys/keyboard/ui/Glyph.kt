@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 import com.centikeys.keyboard.GlyphStyle
 import kotlin.math.exp
+import kotlin.math.roundToInt
 
 /** How lit one dot is (0..1) for a pulse of [age] (0..1) at [x]. */
 private fun intensity(style: GlyphStyle, fx: Float, index: Int, p: GlyphState.Pulse, age: Float): Float {
@@ -64,10 +65,81 @@ internal class GlyphState {
     class Pulse(val x: Float, val startNs: Long)
 
     val pulses = mutableStateListOf<Pulse>()
+    val blaster = Blaster()
 
     fun pulse(x: Float) {
-        pulses.add(Pulse(x, System.nanoTime()))
+        val now = System.nanoTime()
+        pulses.add(Pulse(x, now))
         if (pulses.size > 8) pulses.removeAt(0)
+        blaster.fire(x, now)
+    }
+}
+
+/**
+ * The Blaster glyph: a dot ship on the left of a three-row strip. Each key press moves it to the lane
+ * matching where the key is (left / middle / right of the keyboard) and fires a shot; dots drift in
+ * from the right while typing and burst when hit. Positions are fractions of the strip width.
+ */
+internal class Blaster {
+    class Shot(var x: Float, val row: Int)
+    class Enemy(var x: Float, val row: Int, val bornNs: Long)
+    class Boom(val x: Float, val row: Int, val startNs: Long)
+
+    var shipRow = 1
+        private set
+    val shots = ArrayList<Shot>()
+    val enemies = ArrayList<Enemy>()
+    val booms = ArrayList<Boom>()
+    private var lastFireNs = 0L
+    private var lastStepNs = 0L
+    private val random = java.util.Random()
+
+    val active: Boolean get() = shots.isNotEmpty() || enemies.isNotEmpty() || booms.isNotEmpty()
+
+    fun fire(keyX: Float, now: Long) {
+        shipRow = when {
+            keyX < 0.34f -> 0
+            keyX < 0.67f -> 1
+            else -> 2
+        }
+        if (shots.size < 12) shots.add(Shot(SHIP_X + 0.02f, shipRow))
+        if (!active || lastStepNs == 0L) lastStepNs = now
+        lastFireNs = now
+    }
+
+    /** Advances the game to [now]. */
+    fun step(now: Long) {
+        val dt = ((now - lastStepNs).coerceAtLeast(0L) / 1e9f).coerceAtMost(0.05f)
+        lastStepNs = now
+        shots.forEach { it.x += SHOT_SPEED * dt }
+        shots.removeAll { it.x > 1.02f }
+        enemies.forEach { it.x -= ENEMY_SPEED * dt }
+        enemies.removeAll { it.x < SHIP_X }
+        // New targets only while typing; they leave once typing stops.
+        val typing = now - lastFireNs < TYPING_NS
+        if (typing && enemies.size < 3 && random.nextFloat() < dt * 1.2f) {
+            enemies.add(Enemy(1f, random.nextInt(3), now))
+        }
+        if (!typing) enemies.clear()
+        // Hits.
+        val shotIterator = shots.iterator()
+        while (shotIterator.hasNext()) {
+            val shot = shotIterator.next()
+            val hit = enemies.firstOrNull { it.row == shot.row && kotlin.math.abs(it.x - shot.x) < 0.025f } ?: continue
+            enemies.remove(hit)
+            shotIterator.remove()
+            booms.add(Boom(hit.x, hit.row, now))
+        }
+        booms.removeAll { now - it.startNs > BOOM_NS }
+    }
+
+    companion object {
+        const val ROWS = 3
+        const val SHIP_X = 0.02f
+        private const val SHOT_SPEED = 1.5f
+        private const val ENEMY_SPEED = 0.16f
+        private const val TYPING_NS = 3_000_000_000L
+        const val BOOM_NS = 420_000_000L
     }
 }
 
@@ -78,14 +150,21 @@ internal class GlyphState {
 @Composable
 internal fun GlyphBar(state: GlyphState, style: GlyphStyle, lit: Color, idle: Color, modifier: Modifier = Modifier) {
     var now by remember { mutableLongStateOf(System.nanoTime()) }
-    LaunchedEffect(state) {
+    LaunchedEffect(state, style) {
         while (true) {
             snapshotFlow { state.pulses.size }.first { it > 0 }
-            while (state.pulses.isNotEmpty()) {
-                withFrameNanos { now = it }
+            while (state.pulses.isNotEmpty() || (style == GlyphStyle.BLASTER && state.blaster.active)) {
+                withFrameNanos {
+                    now = it
+                    if (style == GlyphStyle.BLASTER) state.blaster.step(it)
+                }
                 state.pulses.removeAll { now - it.startNs > LIFE_NS }
             }
         }
+    }
+    if (style == GlyphStyle.BLASTER) {
+        Canvas(modifier) { drawBlaster(state.blaster, now, lit, idle) }
+        return
     }
     Canvas(modifier) {
         val spacing = 7.dp.toPx()
@@ -109,6 +188,56 @@ internal fun GlyphBar(state: GlyphState, style: GlyphStyle, lit: Color, idle: Co
                 radius = r * (1f + 0.35f * glow),
                 center = Offset(x, y),
             )
+        }
+    }
+}
+
+/** Draws the Blaster strip: three rows of dots with the ship, shots, targets and bursts lit. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBlaster(game: Blaster, now: Long, lit: Color, idle: Color) {
+    val spacing = 7.dp.toPx()
+    val cols = (size.width / spacing).toInt().coerceAtLeast(4)
+    val startX = (size.width - (cols - 1) * spacing) / 2
+    val rowStep = size.height / Blaster.ROWS
+    val r = 1.3.dp.toPx()
+    fun col(x: Float) = (x * (cols - 1)).roundToInt().coerceIn(0, cols - 1)
+    val glow = Array(Blaster.ROWS) { FloatArray(cols) }
+    val hot = Array(Blaster.ROWS) { BooleanArray(cols) }
+    fun light(row: Int, c: Int, v: Float, accent: Boolean = true) {
+        if (row !in 0 until Blaster.ROWS || c !in 0 until cols) return
+        if (v > glow[row][c]) {
+            glow[row][c] = v
+            hot[row][c] = accent
+        }
+    }
+    // Ship: a little arrow pointing right.
+    light(game.shipRow, 0, 1f)
+    light(game.shipRow, 1, 1f)
+    light(game.shipRow - 1, 0, 0.55f)
+    light(game.shipRow + 1, 0, 0.55f)
+    // Shots with a short trail.
+    game.shots.forEach {
+        light(it.row, col(it.x), 1f)
+        light(it.row, col(it.x) - 1, 0.35f)
+    }
+    // Targets blink in the key colour.
+    val blink = if ((now / 160_000_000L) % 2 == 0L) 1f else 0.55f
+    game.enemies.forEach { light(it.row, col(it.x), blink, accent = false) }
+    // Bursts: a ring of dots spreading out and fading.
+    game.booms.forEach { b ->
+        val age = ((now - b.startNs).coerceAtLeast(0L)).toFloat() / Blaster.BOOM_NS
+        val radius = 1 + (age * 3).toInt()
+        val fade = 1f - age
+        val c = col(b.x)
+        for (dr in -1..1) for (dc in -radius..radius) {
+            if (kotlin.math.abs(dc) >= radius - 1 || dr != 0) light(b.row + dr, c + dc, fade * 0.9f)
+        }
+    }
+    for (row in 0 until Blaster.ROWS) {
+        val y = rowStep * (row + 0.5f)
+        for (c in 0 until cols) {
+            val g = glow[row][c]
+            val color = if (hot[row][c]) lit else idle
+            drawCircle(lerp(idle.copy(alpha = 0.08f), color, g.coerceIn(0f, 1f)), r * (1f + 0.3f * g), Offset(startX + c * spacing, y))
         }
     }
 }

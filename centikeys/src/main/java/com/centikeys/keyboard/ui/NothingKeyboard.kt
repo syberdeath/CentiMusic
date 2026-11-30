@@ -245,6 +245,8 @@ fun NothingKeyboard(
     val density = androidx.compose.ui.platform.LocalDensity.current
     val tappableBottom = androidx.compose.foundation.layout.WindowInsets.tappableElement.getBottom(density)
     val navBottom = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(density)
+    // The Blaster glyph needs three rows of dots; the others fit in the gap above the toolbar.
+    val glyphHeight = if (glyphLight && glyphStyle == GlyphStyle.BLASTER) maxOf(metrics.rowGap, 18.dp) else metrics.rowGap
     val systemButtonsGap = if (fillNavigationBar) with(density) { (tappableBottom - navBottom).coerceAtLeast(0).toDp() } else 0.dp
     val rows = remember(state.layer, state.upperCase, numberRow, layout) { KeyboardLayouts.rows(state, numberRow, layout) }
 
@@ -263,7 +265,7 @@ fun NothingKeyboard(
             Modifier
                 .widthIn(max = metrics.maxWidth)
                 .fillMaxWidth()
-                .padding(start = 6.dp, end = 6.dp, top = metrics.rowGap, bottom = metrics.rowGap + bottomSpace.dp + systemButtonsGap),
+                .padding(start = 6.dp, end = 6.dp, top = glyphHeight, bottom = metrics.rowGap + bottomSpace.dp + systemButtonsGap),
             verticalArrangement = Arrangement.spacedBy(metrics.rowGap),
         ) {
             if (gifTyping) {
@@ -323,7 +325,7 @@ fun NothingKeyboard(
                 Modifier
                     .widthIn(max = metrics.maxWidth)
                     .fillMaxWidth()
-                    .height(metrics.rowGap)
+                    .height(glyphHeight)
                     .padding(horizontal = 12.dp),
             )
         }

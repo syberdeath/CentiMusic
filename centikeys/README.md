@@ -35,7 +35,7 @@ Letter layouts: QWERTY, QWERTZ, AZERTY, Colemak and Dvorak (Typing → Keyboard 
 Number pad: a phone-style pad (1–9 grid, 0, ., −, space, ⌫, enter) opens in number and phone fields, or from More → Number pad.
 
 Key borders: None, Thin, Bold, Dotted or Glow (Style → Key borders). Key shape: Rounded, Soft, Pill or
-Square (Style → Key shape). Glyph light styles: Ripple, Sweep, Sparkle or Pulse.
+Square (Style → Key shape). Glyph light styles: Ripple, Sweep, Sparkle, Pulse or Blaster (a tiny dot ship that shoots with every key).
 
 **GIFs**: the toolbar's GIF button opens trending GIFs, quick categories and search (typed with the
 keyboard). GIFs are sent as real animated GIFs where the app accepts them, otherwise as a link. Needs a

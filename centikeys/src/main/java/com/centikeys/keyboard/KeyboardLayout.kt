@@ -71,6 +71,7 @@ enum class GlyphStyle(val label: String, val description: String) {
     SWEEP("Sweep", "Light shoots to both edges"),
     SPARKLE("Sparkle", "Dots twinkle around the key"),
     PULSE("Pulse", "The whole bar flashes"),
+    BLASTER("Blaster", "A tiny dot ship fires with every key"),
 }
 
 enum class KeyboardLayer {
