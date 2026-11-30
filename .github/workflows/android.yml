@@ -52,13 +52,23 @@ jobs:
       # Uploaded as a plain .apk (not zipped) so it can be installed straight from the download.
       - name: Upload APK
         if: steps.signing.outputs.present == 'true'
-        run: cp app/build/outputs/apk/release/app-release.apk CentiMusic.apk
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk CentiMusic.apk
+          cp contacts/build/outputs/apk/release/contacts-release.apk Contacts.apk
 
       - name: Upload APK artifact
         if: steps.signing.outputs.present == 'true'
         uses: actions/upload-artifact@v7
         with:
           path: CentiMusic.apk
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload Contacts APK artifact
+        if: steps.signing.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: Contacts.apk
           archive: false
           if-no-files-found: error
 
@@ -78,4 +88,6 @@ jobs:
           path: |
             app/build/reports/
             app/build/test-results/
+            contacts/build/reports/
+            contacts/build/test-results/
           if-no-files-found: ignore
