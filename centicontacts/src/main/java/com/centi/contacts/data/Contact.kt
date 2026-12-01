@@ -11,12 +11,21 @@ data class Contact(
     val starred: Boolean,
     /** First (or primary) phone number, shown under the name and used for search. */
     val phone: String?,
+    /** "Last, First" form from the system, used when sorting by last name. */
+    val altName: String = name,
+    /** What the list is sorted and grouped by: [name] or [altName], per the sort setting. */
+    val sortKey: String = name,
 ) {
     val initials: String get() = initialsOf(name)
 
     /** A–Z section; everything that doesn't start with a letter goes under "#". */
-    val section: String get() = sectionOf(name)
+    val section: String get() = sectionOf(sortKey)
 }
+
+/** Letters first, then "#", case-insensitive, by [Contact.sortKey]. */
+fun List<Contact>.sortedForList(byLastName: Boolean): List<Contact> =
+    map { it.copy(sortKey = if (byLastName) it.altName.ifBlank { it.name } else it.name) }
+        .sortedWith(compareBy<Contact> { it.section == "#" }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.sortKey })
 
 @Immutable
 data class LabeledValue(val label: String, val value: String)

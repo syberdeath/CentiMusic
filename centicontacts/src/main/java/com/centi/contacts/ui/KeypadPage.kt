@@ -73,14 +73,37 @@ fun KeypadPage(state: ContactsUiState, onOpen: (Contact) -> Unit) {
             .navigationBarsPadding()
             .padding(horizontal = C.gutter),
     ) {
-        // Suggestions.
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (matches.isEmpty()) {
-                Label(
-                    if (digits.isEmpty()) "Dial or spell a name" else "No match",
-                    Modifier.align(Alignment.Center),
-                )
+        // The number, in big dot-matrix, right under the switch.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(84.dp)
+                .clip(RoundedCornerShape(C.cardRadius))
+                .background(colors.card)
+                .padding(horizontal = 20.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (number.isEmpty()) {
+                Label("Dial or spell a name")
             } else {
+                val size = when {
+                    number.length > 15 -> 24.sp
+                    number.length > 11 -> 30.sp
+                    else -> 38.sp
+                }
+                Text(
+                    number,
+                    style = C.type.display.copy(fontSize = size, lineHeight = size),
+                    color = colors.text,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+
+        // People whose name or number matches what's typed.
+        Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 10.dp)) {
+            if (matches.isNotEmpty()) {
                 LazyColumn(Modifier.fillMaxSize().clip(RoundedCornerShape(C.cardRadius)).background(colors.card)) {
                     items(matches, key = { it.id }) { person ->
                         Row(
@@ -90,96 +113,80 @@ fun KeypadPage(state: ContactsUiState, onOpen: (Contact) -> Unit) {
                                 .padding(horizontal = 14.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Avatar(person.initials, person.photoThumbUri, 36.dp)
+                            Avatar(person.initials, person.photoThumbUri, 40.dp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(person.name, style = C.type.body, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 person.phone?.let { Label(it) }
                             }
                             person.phone?.let { n ->
-                                RoundButton(CIcons.Call, "Call ${person.name}", { ContactActions.call(context, n) }, size = 36.dp, background = colors.cardHigh)
+                                RoundButton(CIcons.Call, "Call ${person.name}", { ContactActions.call(context, n) }, size = 40.dp, background = colors.cardHigh)
                             }
                         }
                     }
                 }
+            } else if (digits.isNotEmpty()) {
+                Label("No contact matches", Modifier.align(Alignment.Center))
             }
         }
 
-        // The number, in big dot-matrix.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(72.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            val size = when {
-                number.length > 14 -> 26.sp
-                number.length > 10 -> 32.sp
-                else -> 40.sp
-            }
-            Text(
-                number,
-                style = C.type.display.copy(fontSize = size, lineHeight = size),
-                color = colors.text,
-                maxLines = 1,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 56.dp),
-            )
-            if (number.isEmpty()) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(colors.red))
-            }
-        }
-
-        // 4 × 3 keys.
+        // 4 × 3 keys, filling the width.
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Keys.chunked(3).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { (digit, letters) ->
                         Key(
                             digit,
                             letters,
                             onTap = { if (number.length < 32) number += digit },
                             onLong = if (digit == "0") ({ if (number.length < 32) number += "+" }) else null,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
             }
         }
 
-        Spacer(Modifier.height(14.dp))
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .padding(top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RoundButton(
-                CIcons.PersonAdd, "Save number", { ContactActions.addNumber(context, number) },
-                size = 56.dp, background = Color.Transparent, enabled = number.isNotEmpty(),
-            )
-            RoundButton(
-                CIcons.CallFilled, "Call", { ContactActions.call(context, number) },
-                size = 72.dp, background = if (number.isEmpty()) colors.cardHigh else colors.red,
-                tint = if (number.isEmpty()) colors.textFaint else colors.onRed, enabled = number.isNotEmpty(),
-            )
-            BackspaceKey(
-                onTap = { number = number.dropLast(1) },
-                onLong = { number = "" },
-                enabled = number.isNotEmpty(),
-            )
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                RoundButton(
+                    CIcons.PersonAdd, "Save number", { ContactActions.addNumber(context, number) },
+                    size = 56.dp, background = Color.Transparent, enabled = number.isNotEmpty(),
+                )
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                RoundButton(
+                    CIcons.CallFilled, "Call", { ContactActions.call(context, number) },
+                    size = 72.dp,
+                    background = if (number.isEmpty()) colors.red.copy(alpha = 0.35f) else colors.red,
+                    tint = colors.onRed,
+                    enabled = number.isNotEmpty(),
+                )
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                BackspaceKey(
+                    onTap = { number = number.dropLast(1) },
+                    onLong = { number = "" },
+                    enabled = number.isNotEmpty(),
+                )
+            }
         }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Key(digit: String, letters: String, onTap: () -> Unit, onLong: (() -> Unit)?) {
+private fun Key(digit: String, letters: String, onTap: () -> Unit, onLong: (() -> Unit)?, modifier: Modifier = Modifier) {
     val colors = C.colors
     val haptics = rememberHaptics()
     Column(
-        Modifier
-            .size(width = 96.dp, height = 60.dp)
+        modifier
+            .height(64.dp)
             .clip(RoundedCornerShape(50))
             .background(colors.card)
             .combinedClickable(
@@ -191,8 +198,9 @@ private fun Key(digit: String, letters: String, onTap: () -> Unit, onLong: (() -
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(digit, style = C.type.dot.copy(fontSize = 26.sp, lineHeight = 26.sp), color = colors.text)
-        if (letters.isNotEmpty()) Text(letters, style = C.type.monoSmall, color = colors.textFaint)
+        Text(digit, style = C.type.dot.copy(fontSize = 28.sp, lineHeight = 28.sp), color = colors.text)
+        Spacer(Modifier.height(2.dp))
+        Text(letters.ifEmpty { " " }, style = C.type.monoSmall, color = colors.textFaint)
     }
 }
 

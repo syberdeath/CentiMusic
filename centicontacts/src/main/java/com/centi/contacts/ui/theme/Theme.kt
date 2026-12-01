@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.centi.contacts.R
+import com.centi.contacts.data.ThemeMode
 
 /*
  * CentiContacts design: Nothing-style hardware minimalism. Pure black or paper grey, white cards,
@@ -104,6 +105,9 @@ val DefaultType = CType(
 val LocalCColors = staticCompositionLocalOf { DarkColors }
 val LocalCType = staticCompositionLocalOf { DefaultType }
 
+/** Off when the user turns haptic feedback off in Settings. */
+val LocalHapticsEnabled = staticCompositionLocalOf { true }
+
 object C {
     val colors: CColors
         @Composable get() = LocalCColors.current
@@ -115,8 +119,12 @@ object C {
 }
 
 @Composable
-fun CentiTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+fun CentiTheme(mode: ThemeMode, content: @Composable () -> Unit) {
+    val dark = when (mode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
     val colors = if (dark) DarkColors else LightColors
 
     val view = LocalView.current

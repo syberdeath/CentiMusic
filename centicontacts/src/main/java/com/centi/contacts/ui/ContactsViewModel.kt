@@ -6,12 +6,16 @@ import androidx.lifecycle.viewModelScope
 import com.centi.contacts.data.Contact
 import com.centi.contacts.data.ContactDetail
 import com.centi.contacts.data.ContactsRepository
+import com.centi.contacts.data.Settings
+import com.centi.contacts.data.SettingsStore
+import com.centi.contacts.data.sortedForList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -36,6 +40,10 @@ sealed interface DetailState {
 class ContactsViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = ContactsRepository(app)
     private val granted = MutableStateFlow<Boolean?>(null)
+    private val store = SettingsStore.get(app)
+    val settings: StateFlow<Settings> = store.settings
+
+    fun updateSettings(change: (Settings) -> Settings) = store.update(change)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<ContactsUiState> = granted
@@ -43,7 +51,7 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
             when (g) {
                 null -> flowOf(ContactsUiState(loading = true))
                 false -> flowOf(ContactsUiState(loading = false, granted = false))
-                true -> repo.contacts()
+                true -> combine(repo.contacts(), store.settings) { list, s -> list.sortedForList(s.sortByLastName) }
                     .map { ContactsUiState(loading = false, granted = true, contacts = it) }
                     .catch { emit(ContactsUiState(loading = false, granted = true, error = it.message ?: "Unknown error")) }
             }

@@ -81,6 +81,7 @@ fun CentiRoot() {
     NavHost(nav, startDestination = "main", modifier = Modifier.fillMaxSize().background(C.colors.bg)) {
         composable("main") {
             MainScreen(
+                vm = vm,
                 state = state,
                 onOpen = { nav.navigate("contact/${it.id}") },
                 gate = { ContactsGate(state, permanentlyDenied, request) },
@@ -93,14 +94,14 @@ fun CentiRoot() {
     }
 }
 
-private val Pages = listOf("People", "Starred", "Keypad")
+private val Pages = listOf("People", "Starred", "Keypad", "Settings")
 
-/** Wordmark header, a sliding three-way switch, and the pages beneath it (swipeable). */
+/** The switch at the top and the pages beneath it (swipeable). No header: the content is the point. */
 @Composable
-private fun MainScreen(state: ContactsUiState, onOpen: (Contact) -> Unit, gate: @Composable () -> Unit) {
-    val context = LocalContext.current
+private fun MainScreen(vm: ContactsViewModel, state: ContactsUiState, onOpen: (Contact) -> Unit, gate: @Composable () -> Unit) {
     val colors = C.colors
-    val pager = rememberPagerState { Pages.size }
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val pager = rememberPagerState(initialPage = vm.settings.value.startPage.ordinal) { Pages.size }
     val scope = rememberCoroutineScope()
 
     Column(
@@ -108,41 +109,22 @@ private fun MainScreen(state: ContactsUiState, onOpen: (Contact) -> Unit, gate: 
             .fillMaxSize()
             .background(colors.bg),
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(start = C.gutter + 4.dp, end = C.gutter, top = 14.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("CENTI", style = C.type.display.copy(fontSize = C.type.display.fontSize * 0.85f), color = colors.text)
-                    Spacer(Modifier.width(6.dp))
-                    androidx.compose.foundation.layout.Box(Modifier.size(9.dp).clip(CircleShape).background(colors.red))
-                }
-                Spacer(Modifier.height(2.dp))
-                Label(
-                    if (state.granted && !state.loading) "Contacts / ${state.contacts.size.toString().padStart(3, '0')}" else "Contacts",
-                    color = colors.textDim,
-                )
-            }
-            RoundButton(CIcons.Plus, "New contact", { ContactActions.add(context) }, size = 48.dp)
-        }
-
         SegmentedSwitch(
             labels = Pages,
             position = pager.currentPage + pager.currentPageOffsetFraction,
             onSelect = { scope.launch { pager.animateScrollToPage(it) } },
-            modifier = Modifier.padding(horizontal = C.gutter),
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(start = C.gutter, end = C.gutter, top = 12.dp),
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
 
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), beyondViewportPageCount = 1) { page ->
             when (page) {
-                0 -> PeoplePage(state, onOpen, gate)
+                0 -> PeoplePage(state, settings.showNumbers, onOpen, gate)
                 1 -> StarredPage(state, onOpen, gate)
-                else -> KeypadPage(state, onOpen)
+                2 -> KeypadPage(state, onOpen)
+                else -> SettingsPage(state, settings, vm::updateSettings)
             }
         }
     }

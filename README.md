@@ -95,12 +95,15 @@ is attached to each run as **CentiMusic.apk**, uploaded un-zipped so it installs
 Nothing-style design: pure black or paper-grey backgrounds, white cards with 28dp corners, Doto
 dot-matrix type for names and numbers, monospaced spec-sheet labels, and one signal red for calling.
 
-- **Header and switch**: the CENTI wordmark with its red dot, a live contact count, and a sliding
-  People / Starred / Keypad switch. Swipe between the pages too.
-- **People**: search capsule, contacts grouped into one rounded card per letter, a letter rail on the
-  right edge for jumping.
+- **Switch**: no header, just a sliding People / Starred / Keypad / Settings switch at the top;
+  swipe between the pages too.
+- **People**: search capsule, a dot-type letter header over one rounded card per letter, and a large
+  A–Z scroller that appears while scrolling (or drag the right edge).
 - **Starred**: favourites as square widgets, two across, each with a red call button.
-- **Keypad**: dial a number, or spell a name on the keys (T9) to find someone; save a dialled number.
+- **Keypad**: the number at the top, full-width keys; dial, or spell a name on the keys (T9) to find
+  someone; save a dialled number.
+- **Settings**: theme (system / light / dark), which page to open on, sort by last name, show
+  numbers in the list, haptics, shortcuts to the system's accounts / import & export and permissions.
 - **Contact page**: the portrait rendered on a round dot-matrix display (a halftone of the photo, or
   the lit initials), the name in dot type, a red Call capsule with Message and Email, and cards for
   numbers, emails, addresses and notes. Star, edit and share (vCard).

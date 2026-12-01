@@ -116,4 +116,6 @@ object CIcons {
             moveTo(8.5f, 10.5f); lineTo(8.5f, 7.5f); curveTo(8.5f, 5.6f, 10.1f, 4f, 12f, 4f); curveTo(13.9f, 4f, 15.5f, 5.6f, 15.5f, 7.5f); lineTo(15.5f, 10.5f)
         }
     }
+
+    val ArrowOut by lazy { icon("ArrowOut") { moveTo(7f, 17f); lineTo(17f, 7f); moveTo(9f, 7f); lineTo(17f, 7f); lineTo(17f, 15f) } }
 }

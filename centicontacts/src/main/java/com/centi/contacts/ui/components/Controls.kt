@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.centi.contacts.ui.theme.C
 import com.centi.contacts.ui.theme.CIcons
@@ -127,15 +129,22 @@ fun OutlinePill(label: String, onClick: () -> Unit, modifier: Modifier = Modifie
  * [position] is the page plus the swipe fraction.
  */
 @Composable
-fun SegmentedSwitch(labels: List<String>, position: Float, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun SegmentedSwitch(
+    labels: List<String>,
+    position: Float,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 48.dp,
+    track: Color = C.colors.card,
+) {
     val colors = C.colors
     val haptics = rememberHaptics()
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(height)
             .clip(RoundedCornerShape(50))
-            .background(colors.card)
+            .background(track)
             .padding(4.dp),
     ) {
         val segment = maxWidth / labels.size
@@ -163,7 +172,12 @@ fun SegmentedSwitch(labels: List<String>, position: Float, onSelect: (Int) -> Un
                         .semantics { selected = active },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label.uppercase(), style = C.type.mono, color = if (active) colors.bg else colors.textDim)
+                    Text(
+                        label.uppercase(),
+                        style = C.type.mono.copy(letterSpacing = 0.08.em),
+                        color = if (active) colors.bg else colors.textDim,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -266,5 +280,33 @@ fun Notice(
                 Text(action.uppercase(), style = C.type.mono, color = colors.bg)
             }
         }
+    }
+}
+
+/** Nothing-style switch: a capsule with a sliding dot; on = filled track, red dot. */
+@Composable
+fun DotToggle(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val colors = C.colors
+    val haptics = rememberHaptics()
+    val x by androidx.compose.animation.core.animateDpAsState(if (checked) 22.dp else 0.dp, label = "toggle")
+    Box(
+        modifier
+            .size(width = 52.dp, height = 30.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (checked) colors.text else colors.cardHigh)
+            .clickable(role = Role.Switch) {
+                haptics.tick()
+                onChange(!checked)
+            }
+            .semantics { selected = checked }
+            .padding(4.dp),
+    ) {
+        Box(
+            Modifier
+                .offset(x = x)
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(if (checked) colors.red else colors.textFaint),
+        )
     }
 }

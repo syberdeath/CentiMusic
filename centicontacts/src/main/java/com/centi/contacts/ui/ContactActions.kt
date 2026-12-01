@@ -58,6 +58,10 @@ object ContactActions {
         launch(context, Intent.createChooser(send, "Share ${contact.name}"), "Nothing to share with")
     }
 
+    /** The phone's own Contacts app: accounts, import / export, merging. */
+    fun openSystemContacts(context: Context) =
+        launch(context, Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI), "No contacts app found")
+
     fun appSettings(context: Context) =
         launch(
             context,

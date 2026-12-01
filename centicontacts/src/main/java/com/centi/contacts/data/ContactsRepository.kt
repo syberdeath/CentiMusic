@@ -53,6 +53,7 @@ class ContactsRepository(context: Context) {
             ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
             ContactsContract.Contacts.PHOTO_THUMBNAIL_URI,
             ContactsContract.Contacts.STARRED,
+            ContactsContract.Contacts.DISPLAY_NAME_ALTERNATIVE,
         )
         val out = ArrayList<Contact>()
         resolver.query(
@@ -73,11 +74,12 @@ class ContactsRepository(context: Context) {
                     photoThumbUri = c.getString(3),
                     starred = c.getInt(4) != 0,
                     phone = phones[id],
+                    altName = c.getString(5)?.trim().orEmpty().ifEmpty { name },
                 )
             }
         }
         // Letters A–Z first, then everything else under "#", like the system dialer.
-        return out.sortedWith(compareBy<Contact> { it.section == "#" }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+        return out.sortedForList(byLastName = false)
     }
 
     /** contact id → its primary phone number (or the first one listed). */

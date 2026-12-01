@@ -5,6 +5,7 @@ import com.centi.contacts.data.initialsOf
 import com.centi.contacts.data.matches
 import com.centi.contacts.data.matchesKeypad
 import com.centi.contacts.data.sectionOf
+import com.centi.contacts.data.sortedForList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -47,5 +48,18 @@ class ContactTest {
         assertTrue(c.matchesKeypad("5551"))  // part of the number
         assertFalse(c.matchesKeypad("999"))
         assertFalse(c.matchesKeypad(""))
+    }
+
+    @Test
+    fun sortsByFirstOrLastName() {
+        val list = listOf(
+            contact("Zed Adams").copy(altName = "Adams, Zed"),
+            contact("Amy Young").copy(altName = "Young, Amy"),
+            contact("+63 Hotline"),
+        )
+        assertEquals(listOf("Amy Young", "Zed Adams", "+63 Hotline"), list.sortedForList(false).map { it.name })
+        val byLast = list.sortedForList(true)
+        assertEquals(listOf("Zed Adams", "Amy Young", "+63 Hotline"), byLast.map { it.name })
+        assertEquals(listOf("A", "Y", "#"), byLast.map { it.section })
     }
 }

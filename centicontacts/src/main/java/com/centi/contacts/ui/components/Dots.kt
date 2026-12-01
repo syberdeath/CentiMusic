@@ -30,32 +30,34 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.centi.contacts.data.ContactsRepository
 import com.centi.contacts.ui.theme.C
+import com.centi.contacts.ui.theme.LocalHapticsEnabled
 import kotlin.math.PI
 import kotlin.math.hypot
 import kotlin.math.sin
 
 /** Light haptic ticks. Respects the system "touch feedback" setting. */
 @Stable
-class Haptics(private val view: View) {
+class Haptics(private val view: View, private val enabled: Boolean) {
     fun tick() {
-        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        if (enabled) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
     }
 
     fun confirm() {
-        view.performHapticFeedback(
+        if (enabled) view.performHapticFeedback(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.CONTEXT_CLICK,
         )
     }
 
     fun gesture() {
-        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        if (enabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 }
 
 @Composable
 fun rememberHaptics(): Haptics {
     val view = LocalView.current
-    return remember(view) { Haptics(view) }
+    val enabled = LocalHapticsEnabled.current
+    return remember(view, enabled) { Haptics(view, enabled) }
 }
 
 /** Loads a contact photo off the main thread; null while loading or when there is none. */
