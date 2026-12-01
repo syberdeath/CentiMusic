@@ -79,6 +79,8 @@ import com.centidial.ui.contact.ContactScreen
 import com.centidial.ui.contact.EditContactScreen
 import com.centidial.ui.settings.SettingsScreen
 import com.centidial.ui.theme.DialIcons
+import com.centidial.ui.theme.DotGlyphs
+import com.centidial.ui.theme.DotIcon
 import com.centidial.ui.theme.NmTheme
 import com.centidial.ui.theme.Spacing
 
@@ -399,7 +401,7 @@ private fun BottomDock(selected: Tab, onSelect: (Tab) -> Unit, onKeypad: () -> U
                 .clickable(role = Role.Button, onClickLabel = "Keypad", onClick = onKeypad),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(DialIcons.Dialpad, "Keypad", tint = colors.onInverse, modifier = Modifier.size(24.dp))
+            DotIcon(DotGlyphs.Keypad, colors.onInverse, size = 24.dp, showGrid = false)
         }
     }
 }

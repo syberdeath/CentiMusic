@@ -18,6 +18,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,7 +33,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -48,9 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -75,6 +73,9 @@ import com.centidial.ui.components.NmDivider
 import com.centidial.ui.components.PillButton
 import com.centidial.ui.components.rememberContactPhoto
 import com.centidial.ui.theme.DialIcons
+import com.centidial.ui.theme.DotGlyph
+import com.centidial.ui.theme.DotGlyphs
+import com.centidial.ui.theme.DotIcon
 import com.centidial.ui.theme.NmTheme
 import com.centidial.ui.theme.Spacing
 import kotlinx.coroutines.delay
@@ -122,47 +123,62 @@ private fun CallContent(call: CallInfo, secondary: CallInfo?, audio: AudioInfo) 
         StateBar(call)
         NmDivider(Modifier.padding(horizontal = Spacing.gutter))
 
-        Spacer(Modifier.weight(if (keypadOpen) 0.25f else 1f))
-
-        // As big as the screen allows next to the controls.
-        val orbSize = (LocalConfiguration.current.screenHeightDp - 500).coerceIn(190, 300).dp
-        CallerOrb(photo = photo, animate = ringingOrDialing, size = if (keypadOpen) 120.dp else orbSize)
-
-        Spacer(Modifier.height(if (keypadOpen) Spacing.l else Spacing.xxl))
-
-        val title = call.name ?: formatter.format(call.number).ifBlank { "Unknown" }
-        val nameSize = when {
-            keypadOpen -> 28.sp
-            title.length > 16 -> 30.sp
-            title.length > 10 -> 36.sp
-            else -> 44.sp
+        // Everything above the controls is sized to the space that's actually left, so the picture,
+        // name and status never run into the control card.
+        BoxWithConstraints(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            val textBlock = when {
+                keypadOpen -> 84.dp
+                call.name != null && call.number.isNotBlank() -> 158.dp
+                else -> 132.dp
+            } + if (secondary != null && !keypadOpen) 52.dp else 0.dp
+            val orbSize = minOf(maxWidth * 0.8f, maxHeight - textBlock, 300.dp)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (orbSize >= 88.dp) {
+                    CallerOrb(photo = photo, animate = ringingOrDialing, size = orbSize)
+                    Spacer(Modifier.height(Spacing.l))
+                }
+                val title = call.name ?: formatter.format(call.number).ifBlank { "Unknown" }
+                val nameSize = when {
+                    keypadOpen -> 26.sp
+                    title.length > 16 -> 28.sp
+                    title.length > 10 -> 34.sp
+                    else -> 42.sp
+                }
+                Text(
+                    title,
+                    style = NmTheme.type.callerName.copy(fontSize = nameSize, lineHeight = nameSize * 1.15f),
+                    color = colors.textPrimary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = Spacing.gutter),
+                )
+                if (call.name != null && call.number.isNotBlank() && !keypadOpen) {
+                    Spacer(Modifier.height(Spacing.xs))
+                    Text(
+                        formatter.format(call.number),
+                        style = NmTheme.type.label.copy(fontSize = 15.sp, lineHeight = 18.sp),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                    )
+                }
+                Spacer(Modifier.height(Spacing.m))
+                if (keypadOpen && dtmf.isNotEmpty()) {
+                    Text(dtmf.takeLast(18), style = NmTheme.type.number.copy(fontSize = 22.sp, lineHeight = 26.sp), color = colors.textPrimary, maxLines = 1)
+                } else {
+                    StatusPill(call)
+                }
+                if (secondary != null && !keypadOpen) {
+                    Spacer(Modifier.height(Spacing.m))
+                    HeldCallChip(secondary)
+                }
+            }
         }
-        Text(
-            title,
-            style = NmTheme.type.callerName.copy(fontSize = nameSize, lineHeight = nameSize * 1.1f),
-            color = colors.textPrimary,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = Spacing.gutter),
-        )
-        if (call.name != null && call.number.isNotBlank() && !keypadOpen) {
-            Spacer(Modifier.height(Spacing.xs))
-            Text(formatter.format(call.number), style = NmTheme.type.body, color = colors.textSecondary)
-        }
-        Spacer(Modifier.height(Spacing.m))
-        if (keypadOpen && dtmf.isNotEmpty()) {
-            Text(dtmf, style = NmTheme.type.number.copy(fontSize = 24.sp), color = colors.textPrimary, maxLines = 1)
-        } else {
-            StatusPill(call)
-        }
-
-        if (secondary != null && !keypadOpen) {
-            Spacer(Modifier.height(Spacing.m))
-            HeldCallChip(secondary)
-        }
-
-        Spacer(Modifier.weight(1f))
 
         when (call.phase) {
             CallPhase.Ringing -> IncomingControls(call)
@@ -249,7 +265,7 @@ private fun StateBar(call: CallInfo) {
 private fun StatusPill(call: CallInfo) {
     val colors = NmTheme.colors
     val text = when (call.phase) {
-        CallPhase.Connecting, CallPhase.Dialing -> "CALLING…"
+        CallPhase.Connecting, CallPhase.Dialing -> ""
         CallPhase.Ringing -> "MOBILE"
         CallPhase.Holding -> "ON HOLD"
         CallPhase.SelectAccount -> "PICK A SIM"
@@ -272,11 +288,38 @@ private fun StatusPill(call: CallInfo) {
             .background(if (ended) colors.accent else colors.surface)
             .padding(horizontal = Spacing.l, vertical = Spacing.s),
     ) {
-        Text(
-            text,
-            style = NmTheme.type.label.copy(fontSize = 15.sp),
-            color = if (ended) colors.onAccent else colors.textPrimary,
-        )
+        if (text.isEmpty()) {
+            DotWave(colors.textPrimary)
+        } else {
+            Text(
+                text,
+                style = NmTheme.type.label.copy(fontSize = 15.sp, lineHeight = 18.sp),
+                color = if (ended) colors.onAccent else colors.textPrimary,
+            )
+        }
+    }
+}
+
+/** Five dots rising and falling in turn: "connecting". */
+@Composable
+private fun DotWave(color: androidx.compose.ui.graphics.Color) {
+    val phase by rememberInfiniteTransition(label = "wave").animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1100, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "phase",
+    )
+    androidx.compose.foundation.Canvas(Modifier.size(width = 58.dp, height = 18.dp)) {
+        val n = 5
+        val step = size.width / n
+        for (i in 0 until n) {
+            val w = kotlin.math.sin(2f * kotlin.math.PI.toFloat() * (phase - i * 0.14f)).coerceAtLeast(0f)
+            drawCircle(
+                color,
+                radius = 2.4.dp.toPx(),
+                center = androidx.compose.ui.geometry.Offset(step * (i + 0.5f), size.height / 2f - w * 4.dp.toPx()),
+                alpha = 0.3f + 0.7f * w,
+            )
+        }
     }
 }
 
@@ -291,7 +334,7 @@ private fun HeldCallChip(call: CallInfo) {
             .padding(start = Spacing.l, end = Spacing.s, top = Spacing.s, bottom = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(DialIcons.Pause, null, tint = colors.textSecondary, modifier = Modifier.size(16.dp))
+        DotIcon(DotGlyphs.Hold, colors.textSecondary, size = 16.dp, showGrid = false)
         Spacer(Modifier.width(Spacing.s))
         Text(
             if (call.phase == CallPhase.Holding) "${call.title} · on hold" else call.title,
@@ -326,7 +369,7 @@ private fun ControlCard(content: @Composable () -> Unit) {
 /** Round control: surface circle, icon, small label; inverts when [active]. */
 @Composable
 private fun RoundControl(
-    icon: ImageVector,
+    icon: DotGlyph,
     label: String,
     onClick: () -> Unit,
     active: Boolean = false,
@@ -366,10 +409,10 @@ private fun RoundControl(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(24.dp))
+            DotIcon(icon, tint, size = 26.dp, showGrid = false)
         }
         Spacer(Modifier.height(Spacing.s))
-        Text(label, style = NmTheme.type.caption.copy(fontSize = 12.sp), color = colors.textSecondary, maxLines = 1)
+        Text(label.uppercase(), style = NmTheme.type.dotCaption, color = colors.textSecondary, maxLines = 1)
     }
 }
 
@@ -384,13 +427,13 @@ private fun CallButtons(
     val haptics = LocalHapticFeedback.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            RoundControl(DialIcons.MicOff, if (audio.muted) "Muted" else "Mute", active = audio.muted, onClick = {
+            RoundControl(DotGlyphs.Mute, if (audio.muted) "Muted" else "Mute", active = audio.muted, onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 CallManager.setMuted(!audio.muted)
             })
-            RoundControl(DialIcons.Dialpad, "Keypad", onClick = onKeypad)
+            RoundControl(DotGlyphs.Keypad, "Keypad", onClick = onKeypad)
             RoundControl(
-                icon = if (audio.bluetoothOn) DialIcons.Bluetooth else DialIcons.Speaker,
+                icon = if (audio.bluetoothOn) DotGlyphs.Bluetooth else DotGlyphs.Speaker,
                 label = if (audio.bluetoothOn) "Bluetooth" else "Speaker",
                 active = audio.speakerOn || audio.bluetoothOn,
                 onClick = {
@@ -401,12 +444,12 @@ private fun CallButtons(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             RoundControl(
-                DialIcons.PersonAdd, "Add call",
+                DotGlyphs.AddCall, "Add call",
                 enabled = call.phase == CallPhase.Active && !hasSecondary,
                 onClick = onAddCall,
             )
             RoundControl(
-                DialIcons.Pause,
+                DotGlyphs.Hold,
                 if (call.phase == CallPhase.Holding) "Resume" else "Hold",
                 active = call.phase == CallPhase.Holding,
                 enabled = call.canHold || call.phase == CallPhase.Holding,
@@ -422,7 +465,7 @@ private fun MoreControl(call: CallInfo, hasSecondary: Boolean) {
     var open by remember { mutableStateOf(false) }
     val colors = NmTheme.colors
     Box {
-        RoundControl(DialIcons.More, "More", onClick = { open = true })
+        RoundControl(DotGlyphs.More, "More", onClick = { open = true })
         DropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },
@@ -430,20 +473,20 @@ private fun MoreControl(call: CallInfo, hasSecondary: Boolean) {
             shape = RoundedCornerShape(20.dp),
         ) {
             DropdownMenuItem(
-                text = { Text("Swap calls", style = NmTheme.type.title) },
-                leadingIcon = { Icon(DialIcons.Swap, null, modifier = Modifier.size(20.dp)) },
+                text = { Text("SWAP CALLS", style = NmTheme.type.label) },
+                leadingIcon = { DotIcon(DotGlyphs.Swap, NmTheme.colors.textPrimary, size = 18.dp, showGrid = false) },
                 enabled = hasSecondary,
                 onClick = { open = false; CallManager.swap() },
             )
             DropdownMenuItem(
-                text = { Text("Merge calls", style = NmTheme.type.title) },
-                leadingIcon = { Icon(DialIcons.Merge, null, modifier = Modifier.size(20.dp)) },
+                text = { Text("MERGE CALLS", style = NmTheme.type.label) },
+                leadingIcon = { DotIcon(DotGlyphs.Merge, NmTheme.colors.textPrimary, size = 18.dp, showGrid = false) },
                 enabled = call.canMerge,
                 onClick = { open = false; CallManager.merge() },
             )
             DropdownMenuItem(
-                text = { Text("Video call", style = NmTheme.type.title) },
-                leadingIcon = { Icon(DialIcons.Video, null, modifier = Modifier.size(20.dp)) },
+                text = { Text("VIDEO CALL", style = NmTheme.type.label) },
+                leadingIcon = { DotIcon(DotGlyphs.Video, NmTheme.colors.textTertiary, size = 18.dp, showGrid = false) },
                 enabled = false,
                 onClick = { open = false },
             )
@@ -463,11 +506,11 @@ private fun HangUpButton(onClick: () -> Unit, size: Dp = 76.dp, label: String? =
                 .clickable(role = Role.Button, onClickLabel = label ?: "Hang up", onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(DialIcons.HangUp, contentDescription = label ?: "Hang up", tint = colors.onAccent, modifier = Modifier.size(size * 0.42f))
+            DotIcon(DotGlyphs.HangUp, colors.onAccent, size = size * 0.4f, showGrid = false)
         }
         if (label != null) {
             Spacer(Modifier.height(Spacing.s))
-            Text(label, style = NmTheme.type.caption.copy(fontSize = 12.sp), color = colors.textSecondary)
+            Text(label.uppercase(), style = NmTheme.type.dotCaption, color = colors.textSecondary)
         }
     }
 }
@@ -499,10 +542,10 @@ private fun IncomingControls(call: CallInfo) {
                         .clickable(role = Role.Button, onClickLabel = "Answer") { CallManager.answer() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(DialIcons.Phone, "Answer", tint = colors.onInverse, modifier = Modifier.size(32.dp))
+                    DotIcon(DotGlyphs.Phone, colors.onInverse, size = 32.dp, showGrid = false)
                 }
                 Spacer(Modifier.height(Spacing.s))
-                Text("Answer", style = NmTheme.type.caption.copy(fontSize = 12.sp), color = colors.textSecondary)
+                Text("ANSWER", style = NmTheme.type.dotCaption, color = colors.textSecondary)
             }
         }
         if (call.number.isNotBlank()) {

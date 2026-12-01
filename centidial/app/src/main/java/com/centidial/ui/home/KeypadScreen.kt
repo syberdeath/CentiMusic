@@ -50,6 +50,8 @@ import com.centidial.ui.components.NmIconButton
 import com.centidial.ui.components.PillButton
 import com.centidial.ui.components.rememberKeyTones
 import com.centidial.ui.theme.DialIcons
+import com.centidial.ui.theme.DotGlyphs
+import com.centidial.ui.theme.DotIcon
 import com.centidial.ui.theme.NmTheme
 import com.centidial.ui.theme.Spacing
 
@@ -213,7 +215,7 @@ fun KeypadScreen(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(DialIcons.Phone, "Call", tint = colors.onInverse, modifier = Modifier.size(28.dp))
+                DotIcon(DotGlyphs.Phone, colors.onInverse, size = 28.dp, showGrid = false)
             }
             Box(
                 Modifier
