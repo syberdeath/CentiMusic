@@ -139,7 +139,9 @@ fun HomeScreen() {
                     }
                     Spacer(Modifier.height(Spacing.m))
                 }
-                val resumeSong = playback.current ?: state.recentlyPlayed.firstOrNull()
+                // While something is loaded the mini-player already shows it; this card is only for
+                // picking up where you left off.
+                val resumeSong = if (playback.current == null) state.recentlyPlayed.firstOrNull() else null
                 if (resumeSong != null) {
                     item(key = "continue") {
                         ContinueCard(

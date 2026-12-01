@@ -44,6 +44,7 @@ fun PulseHalo(
         if (g.activity <= 0.001f) return@Canvas
         when (style) {
             PulseStyle.HALO -> halo(g, dotColor, accent)
+            PulseStyle.HUD -> hud(g, dotColor, accent)
             PulseStyle.ORBIT -> orbit(g, dotColor, accent)
             PulseStyle.SONAR -> sonar(g, dotColor, accent)
             PulseStyle.GALAXY -> galaxy(g, dotColor, accent)
@@ -219,4 +220,120 @@ private fun DrawScope.wave(g: Geometry, dotColor: Color, accent: Color) {
             )
         }
     }
+}
+
+/** One arc on a circle of radius [r] around the centre, angles in degrees (0 = 3 o'clock). */
+private fun DrawScope.arcAt(color: Color, r: Float, startDeg: Float, sweepDeg: Float, width: Float, alpha: Float, cap: StrokeCap = StrokeCap.Butt) =
+    drawArc(
+        color = color,
+        startAngle = startDeg,
+        sweepAngle = sweepDeg,
+        useCenter = false,
+        topLeft = Offset(center.x - r, center.y - r),
+        size = Size(r * 2f, r * 2f),
+        alpha = alpha.coerceIn(0f, 1f),
+        style = Stroke(width = width, cap = cap),
+    )
+
+/**
+ * Heads-up display, in the spirit of a sci-fi helmet HUD: counter-rotating segmented arcs, a tick
+ * ring that lights with the music, a radar sweep, targeting brackets that breathe with the beat,
+ * and a red level gauge.
+ */
+private fun DrawScope.hud(g: Geometry, dotColor: Color, accent: Color) {
+    val a = g.activity
+    val band = g.bandEnd - g.bandStart
+    val deg = 180f / PI.toFloat()
+    val t = g.time
+    val px = density
+
+    // 1 · Inner ring hugging the cover, with a red level gauge sweeping clockwise from 12 o'clock.
+    val r1 = g.artHalf * 1.05f
+    arcAt(dotColor, r1, 0f, 360f, 1f * px, a * 0.35f)
+    arcAt(accent, r1, -90f, 360f * (0.08f + 0.92f * g.level), 2.5f * px, a * 0.95f, StrokeCap.Round)
+
+    // 2 · Three thick segments turning clockwise.
+    val r2 = g.bandStart + band * 0.16f
+    val spin2 = t * 40f
+    for (k in 0 until 3) {
+        arcAt(dotColor, r2, spin2 + k * 120f, 64f, (2.5f + 2f * g.level) * px, a * 0.8f)
+        // Small notch just after each segment.
+        arcAt(dotColor, r2, spin2 + k * 120f + 70f, 6f, (2.5f + 2f * g.level) * px, a * 0.4f)
+    }
+
+    // 3 · Tick ring turning slowly the other way; ticks light up with the loudness at their angle.
+    val r3 = g.bandStart + band * 0.42f
+    val ticks = 72
+    val spin3 = -t * 0.18f
+    for (i in 0 until ticks) {
+        val ang = angle(i, ticks, spin3)
+        val v = g.value(i, ticks)
+        val major = i % 6 == 0
+        val len = (if (major) 0.16f else 0.08f) * band * (1f + 0.6f * v)
+        val c = cos(ang)
+        val s = sin(ang)
+        drawLine(
+            dotColor,
+            start = Offset(center.x + c * r3, center.y + s * r3),
+            end = Offset(center.x + c * (r3 + len), center.y + s * (r3 + len)),
+            strokeWidth = (if (major) 1.6f else 1f) * px,
+            alpha = (a * (0.25f + 0.75f * v) * (if (major) 1f else 0.7f)).coerceIn(0f, 1f),
+        )
+    }
+
+    // 4 · Radar sweep: a bright leading line with a fading trail.
+    val sweepDeg = (t * 90f) % 360f - 90f
+    val r4 = g.bandStart + band * 0.66f
+    for (k in 0 until 8) {
+        arcAt(dotColor, (r2 + r4) / 2f, sweepDeg - k * 6f, 6f, (r4 - r2), a * 0.07f * (1f - k / 8f))
+    }
+    val sa = sweepDeg / deg
+    drawLine(
+        dotColor,
+        start = Offset(center.x + cos(sa) * r2, center.y + sin(sa) * r2),
+        end = Offset(center.x + cos(sa) * r4, center.y + sin(sa) * r4),
+        strokeWidth = 1.2f * px,
+        alpha = a * 0.6f,
+    )
+
+    // 5 · Two long arcs turning anticlockwise, faster, with dot end-caps.
+    val r5 = g.bandStart + band * 0.74f
+    val spin5 = -t * 65f
+    for (k in 0 until 2) {
+        val start = spin5 + k * 180f
+        val sweep = 100f + 30f * g.level
+        arcAt(dotColor, r5, start, sweep, 1.5f * px, a * 0.75f)
+        val e1 = start / deg
+        val e2 = (start + sweep) / deg
+        drawCircle(dotColor, radius = 2.4f * px, center = Offset(center.x + cos(e1) * r5, center.y + sin(e1) * r5), alpha = a)
+        drawCircle(if (k == 0) accent else dotColor, radius = 2.4f * px, center = Offset(center.x + cos(e2) * r5, center.y + sin(e2) * r5), alpha = a)
+    }
+
+    // 6 · Dashed outer ring, drifting slowly.
+    val r6 = g.bandEnd - 2f * px
+    val dashes = 48
+    val drift = t * 6f
+    for (i in 0 until dashes) {
+        arcAt(dotColor, r6, drift + i * 360f / dashes, 360f / dashes * 0.45f, 1.2f * px, a * 0.3f)
+    }
+
+    // 7 · Targeting brackets at the diagonals, pushed outward by the beat.
+    val br = r5 + band * (0.05f + 0.12f * g.level)
+    for (k in 0 until 4) {
+        val mid = 45f + k * 90f
+        arcAt(dotColor, br, mid - 9f, 18f, 2f * px, a * 0.9f)
+        val ma = mid / deg
+        val inner = br - band * 0.08f
+        drawLine(
+            dotColor,
+            start = Offset(center.x + cos(ma) * inner, center.y + sin(ma) * inner),
+            end = Offset(center.x + cos(ma) * br, center.y + sin(ma) * br),
+            strokeWidth = 2f * px,
+            alpha = a * 0.9f,
+        )
+    }
+
+    // 8 · A red marker riding the outer ring.
+    val ma = (-t * 25f - 90f) / deg
+    drawCircle(accent, radius = 3f * px, center = Offset(center.x + cos(ma) * r6, center.y + sin(ma) * r6), alpha = a)
 }
