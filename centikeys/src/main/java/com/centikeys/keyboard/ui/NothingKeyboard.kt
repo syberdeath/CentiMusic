@@ -274,6 +274,8 @@ fun NothingKeyboard(
     LaunchedEffect(bootKey) {
         if (bootKey == 0) return@LaunchedEffect
         boot.snapTo(0f)
+        // Let the system finish sliding the keyboard up, so the power-on is actually seen.
+        delay(BOOT_DELAY_MS)
         if (glyphLight) {
             launch {
                 for ((i, x) in listOf(0.5f, 0.35f, 0.65f, 0.2f, 0.8f, 0.05f, 0.95f).withIndex()) {
@@ -282,7 +284,7 @@ fun NothingKeyboard(
                 }
             }
         }
-        boot.animateTo(1f, tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        boot.animateTo(1f, tween(BOOT_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
     }
     val colors = remember(palette) { KeyboardColors.from(palette) }
     val metrics = rememberKeyboardMetrics(compact, heightPercent, keyShape)
@@ -377,10 +379,10 @@ fun NothingKeyboard(
                         .height(metrics.keyHeight)
                         .graphicsLayer {
                             // Each row appears a little after the one above it.
-                            val p = ((boot.value * 1.6f) - rowIndex * 0.15f).coerceIn(0f, 1f)
+                            val p = ((boot.value * 1.8f) - rowIndex * 0.2f).coerceIn(0f, 1f)
                             alpha = p
-                            translationY = (1f - p) * 10.dp.toPx()
-                            scaleX = 0.96f + 0.04f * p
+                            translationY = (1f - p) * 16.dp.toPx()
+                            scaleX = 0.92f + 0.08f * p
                         },
                     horizontalArrangement = Arrangement.spacedBy(metrics.keyGap),
                 ) {
@@ -1225,6 +1227,8 @@ private fun keyDescription(spec: KeySpec, shift: ShiftState): String = when (val
 }
 
 private const val LONG_PRESS_MS = 380L
+private const val BOOT_DELAY_MS = 160L
+private const val BOOT_MS = 620
 
 /** The key outline style for every key in this keyboard. */
 internal val LocalBorderStyle = androidx.compose.runtime.staticCompositionLocalOf { BorderStyle.THIN }

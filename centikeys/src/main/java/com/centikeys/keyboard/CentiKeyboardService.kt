@@ -188,9 +188,14 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         }
     }
 
+    /** Boot animation: play it once the keyboard is actually on screen, not while it's being set up. */
+    override fun onWindowShown() {
+        super.onWindowShown()
+        if (lastSettings.bootAnimation) bootKey++
+    }
+
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        if (!restarting && lastSettings.bootAnimation) bootKey++
         // Clip chips are for something copied just now, not long ago.
         if (SystemClock.uptimeMillis() - clipActionsAtMs > CLIP_CHIPS_MS) clipActions = emptyList()
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
