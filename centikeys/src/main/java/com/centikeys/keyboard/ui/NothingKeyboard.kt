@@ -52,6 +52,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -269,6 +270,7 @@ fun NothingKeyboard(
     onFloatingBounds: (androidx.compose.ui.geometry.Rect) -> Unit = {},
 ) {
     val glyphState = remember { GlyphState() }
+    val keyPulse: (Float) -> Unit = remember(glyphState) { { x -> glyphState.pulse(x) } }
     // Boot animation: rows rise in from the centre outwards while the Glyph strip sweeps.
     val boot = remember { androidx.compose.animation.core.Animatable(1f) }
     LaunchedEffect(bootKey) {
@@ -308,7 +310,7 @@ fun NothingKeyboard(
         contentAlignment = Alignment.TopCenter,
     ) {
       CompositionLocalProvider(
-          LocalGlyphPulse provides if (glyphLight) glyphState::pulse else null,
+          LocalGlyphPulse provides if (glyphLight) keyPulse else null,
           LocalBorderStyle provides borderStyle,
           LocalKeyShape provides keyShape,
       ) {
