@@ -28,6 +28,7 @@ import android.widget.Toast
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
@@ -90,7 +91,23 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     /** Text copied while the keyboard is running, newest first. Memory only: never written to disk. */
     private val clipboardHistory = mutableStateListOf<String>()
     private val clipboardManager by lazy { getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager }
-    private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { rememberCurrentClip() }
+    private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { rememberCurrentClip(fresh = true) }
+
+    /** Smart clipboard chips for the latest copy, and when it was copied. */
+    private var clipActions by mutableStateOf<List<ClipAction>>(emptyList())
+    private var clipActionsAtMs = 0L
+
+    /** Toolbar readout: time, battery and typing speed. */
+    private var status by mutableStateOf("")
+    private val typingSpeed = TypingSpeed()
+    private var statusUpdatedMs = 0L
+    private var statusJob: Job? = null
+
+    /** Bumped each time the keyboard opens, to play the boot animation. */
+    private var bootKey by mutableIntStateOf(0)
+
+    /** Floating mode: the keyboard card's bounds in the window, so only it takes touches. */
+    private var floatBounds: androidx.compose.ui.geometry.Rect? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -152,6 +169,19 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     glyphLight = settings.glyphLight,
                     selecting = selecting,
                     toolbarText = settings.toolbarText,
+                    status = if (settings.toolbarStatus) status else null,
+                    clipActions = if (privateField) emptyList() else clipActions,
+                    bootKey = bootKey,
+                    mode = settings.keyboardMode,
+                    oneHandedRight = settings.oneHandedRight,
+                    floatX = settings.floatX,
+                    floatY = settings.floatY,
+                    onFloatingBounds = { bounds ->
+                        if (bounds != floatBounds) {
+                            floatBounds = bounds
+                            window.window?.decorView?.requestLayout()
+                        }
+                    },
                     layout = settings.layout,
                     borderStyle = settings.borderStyle,
                     keyShape = settings.keyShape,
@@ -167,6 +197,10 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        if (!restarting && lastSettings.bootAnimation) bootKey++
+        // Clip chips are for something copied just now, not long ago.
+        if (SystemClock.uptimeMillis() - clipActionsAtMs > CLIP_CHIPS_MS) clipActions = emptyList()
+        startStatusUpdates()
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
         val variation = info.inputType and InputType.TYPE_MASK_VARIATION
         privateField = (cls == InputType.TYPE_CLASS_TEXT && variation in PASSWORD_VARIATIONS) ||
@@ -196,6 +230,13 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     }
 
     private fun handleKey(action: KeyAction) {
+        if (action is KeyAction.Text || action == KeyAction.Space || action == KeyAction.Backspace) {
+            val now = SystemClock.uptimeMillis()
+            typingSpeed.press(now)
+            // Typing uses the chips' spot for suggestions; once the user types on, drop them.
+            if (clipActions.isNotEmpty() && now - clipActionsAtMs > 1_500L) clipActions = emptyList()
+            if (now - statusUpdatedMs > 2_000L) updateStatus()
+        }
         if (gifTyping && typeGifSearch(action)) return
         val ic = currentInputConnection ?: return
         when (action) {
@@ -379,6 +420,14 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                 keyboardState = keyboardState.toLayer(KeyboardLayer.GIF)
             }
             is ToolbarAction.GifPick -> sendGif(action.gif)
+            is ToolbarAction.SetMode -> lifecycleScope.launch { preferences.setKeyboardMode(action.mode) }
+            ToolbarAction.SwapHand -> lifecycleScope.launch { preferences.setOneHandedRight(!settings.oneHandedRight) }
+            is ToolbarAction.FloatMoved -> lifecycleScope.launch { preferences.setFloatPosition(action.x, action.y) }
+            ToolbarAction.DismissClip -> clipActions = emptyList()
+            is ToolbarAction.UseClip -> {
+                clipActions = emptyList()
+                useClip(action.action)
+            }
             is ToolbarAction.Toggle -> lifecycleScope.launch {
                 when (action.option) {
                     KeyboardOption.NUMBER_ROW -> preferences.setNumberRow(!settings.numberRow)
@@ -500,7 +549,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     }
 
     /** Adds the current clipboard text to the history (the keyboard in use may read the clipboard). */
-    private fun rememberCurrentClip() {
+    private fun rememberCurrentClip(fresh: Boolean = false) {
         val text = runCatching { clipboardManager.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString() }.getOrNull()
         if (text.isNullOrBlank()) return
         // Don't keep text the source app marked as sensitive (passwords, codes).
@@ -509,7 +558,64 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         if (sensitive) return
         clipboardHistory.remove(text)
         clipboardHistory.add(0, text)
+        if (fresh) {
+            clipActions = ClipSmarts.detect(text)
+            clipActionsAtMs = SystemClock.uptimeMillis()
+        }
         while (clipboardHistory.size > MAX_CLIPS) clipboardHistory.removeAt(clipboardHistory.lastIndex)
+    }
+
+    private fun useClip(action: ClipAction) {
+        val intent = when (action) {
+            is ClipAction.Code -> {
+                currentInputConnection?.commitText(action.code, 1)
+                return
+            }
+            is ClipAction.Link -> Intent(Intent.ACTION_VIEW, Uri.parse(action.url))
+            is ClipAction.Phone -> Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + action.number.filter { it.isDigit() || it == '+' }))
+            is ClipAction.Email -> Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + action.address))
+        }
+        runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { Toast.makeText(this, "No app to open that", Toast.LENGTH_SHORT).show() }
+    }
+
+    /** Refreshes the toolbar readout now and then every 20 s while the keyboard is up. */
+    private fun startStatusUpdates() {
+        updateStatus()
+        statusJob?.cancel()
+        statusJob = lifecycleScope.launch {
+            while (true) {
+                delay(20_000L)
+                if (isInputViewShown) updateStatus()
+            }
+        }
+    }
+
+    private fun updateStatus() {
+        val now = SystemClock.uptimeMillis()
+        statusUpdatedMs = now
+        val time = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date())
+        val battery = (getSystemService(Context.BATTERY_SERVICE) as? android.os.BatteryManager)
+            ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            ?.takeIf { it in 0..100 }
+        val wpm = typingSpeed.wpm(now)
+        status = buildString {
+            append(time.uppercase())
+            if (battery != null) append(" · $battery%")
+            append(" · $wpm WPM")
+        }
+    }
+
+    override fun onComputeInsets(outInsets: InputMethodService.Insets) {
+        super.onComputeInsets(outInsets)
+        val bounds = floatBounds
+        if (lastSettings.keyboardMode != KeyboardMode.FLOATING || bounds == null) return
+        val height = window.window?.decorView?.height ?: return
+        // The app keeps its full height; only the floating card takes touches.
+        outInsets.contentTopInsets = height
+        outInsets.visibleTopInsets = height
+        outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION
+        outInsets.touchableRegion.set(bounds.left.toInt(), bounds.top.toInt(), bounds.right.toInt(), bounds.bottom.toInt())
     }
 
     private fun openSettings() {
@@ -540,6 +646,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         private val CAPS_FLAGS = InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
             InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         private const val MAX_CLIPS = 20
+        private const val CLIP_CHIPS_MS = 3 * 60_000L
         private const val MAX_GIF_QUERY = 60
         private const val MAX_DELETE = 400
         private val PASSWORD_VARIATIONS = setOf(

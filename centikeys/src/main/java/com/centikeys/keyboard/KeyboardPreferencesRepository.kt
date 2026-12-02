@@ -47,6 +47,12 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val numberPad = booleanPreferencesKey("number_pad")
         val borderStyle = stringPreferencesKey("border_style")
         val keyShape = stringPreferencesKey("key_shape")
+        val bootAnimation = booleanPreferencesKey("boot_animation")
+        val toolbarStatus = booleanPreferencesKey("toolbar_status")
+        val keyboardMode = stringPreferencesKey("keyboard_mode")
+        val oneHandedRight = booleanPreferencesKey("one_handed_right")
+        val floatX = androidx.datastore.preferences.core.floatPreferencesKey("float_x")
+        val floatY = androidx.datastore.preferences.core.floatPreferencesKey("float_y")
         val glyphStyle = stringPreferencesKey("glyph_style")
         val recentEmoji = stringPreferencesKey("recent_emoji")
     }
@@ -73,6 +79,12 @@ class KeyboardPreferencesRepository(private val context: Context) {
             backgroundBlur = p[Keys.backgroundBlur] ?: true,
             toolbarText = p[Keys.toolbarText] ?: KeyboardSettings.DEFAULT_TOOLBAR_TEXT,
             numberPad = p[Keys.numberPad] ?: true,
+            bootAnimation = p[Keys.bootAnimation] ?: true,
+            toolbarStatus = p[Keys.toolbarStatus] ?: false,
+            keyboardMode = p[Keys.keyboardMode]?.let { runCatching { KeyboardMode.valueOf(it) }.getOrNull() } ?: KeyboardMode.FULL,
+            oneHandedRight = p[Keys.oneHandedRight] ?: true,
+            floatX = (p[Keys.floatX] ?: 0.08f).coerceIn(0f, 1f),
+            floatY = (p[Keys.floatY] ?: 0.25f).coerceIn(0f, 1f),
             keyShape = p[Keys.keyShape]?.let { runCatching { KeyShape.valueOf(it) }.getOrNull() } ?: KeyShape.ROUNDED,
             glyphStyle = p[Keys.glyphStyle]?.let { runCatching { GlyphStyle.valueOf(it) }.getOrNull() } ?: GlyphStyle.RIPPLE,
             borderStyle = p[Keys.borderStyle]?.let { runCatching { BorderStyle.valueOf(it) }.getOrNull() } ?: BorderStyle.THIN,
@@ -100,6 +112,14 @@ class KeyboardPreferencesRepository(private val context: Context) {
     suspend fun setSuggestions(value: Boolean) = context.keyboardDataStore.edit { it[Keys.suggestions] = value }
     suspend fun setBottomSpace(value: Int) = context.keyboardDataStore.edit {
         it[Keys.bottomSpace] = value.coerceIn(KeyboardSettings.AUTO_BOTTOM_SPACE, KeyboardSettings.MAX_BOTTOM_SPACE)
+    }
+    suspend fun setBootAnimation(value: Boolean) = context.keyboardDataStore.edit { it[Keys.bootAnimation] = value }
+    suspend fun setToolbarStatus(value: Boolean) = context.keyboardDataStore.edit { it[Keys.toolbarStatus] = value }
+    suspend fun setKeyboardMode(value: KeyboardMode) = context.keyboardDataStore.edit { it[Keys.keyboardMode] = value.name }
+    suspend fun setOneHandedRight(value: Boolean) = context.keyboardDataStore.edit { it[Keys.oneHandedRight] = value }
+    suspend fun setFloatPosition(x: Float, y: Float) = context.keyboardDataStore.edit {
+        it[Keys.floatX] = x.coerceIn(0f, 1f)
+        it[Keys.floatY] = y.coerceIn(0f, 1f)
     }
     suspend fun setKeyShape(value: KeyShape) = context.keyboardDataStore.edit { it[Keys.keyShape] = value.name }
     suspend fun setGlyphStyle(value: GlyphStyle) = context.keyboardDataStore.edit { it[Keys.glyphStyle] = value.name }

@@ -22,12 +22,13 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 
 /** How lit one dot is (0..1) for a pulse of [age] (0..1) at [x]. */
-private fun intensity(style: GlyphStyle, fx: Float, index: Int, p: GlyphState.Pulse, age: Float): Float {
-    val fade = 1f - age
+private fun intensity(style: GlyphStyle, fx: Float, index: Int, p: GlyphState.Pulse, age: Float, boost: Float): Float {
+    val fade = (1f - age) * (0.6f + 0.4f * boost)
+    val spread = 0.85f + 0.6f * boost
     return when (style) {
         // The light spreads outwards as it fades.
         GlyphStyle.RIPPLE -> {
-            val d = (fx - p.x) / (0.05f + 0.12f * age)
+            val d = (fx - p.x) / ((0.05f + 0.12f * age) * spread)
             exp(-d * d) * fade
         }
         // Two bright heads race from the key to both edges.
@@ -68,12 +69,17 @@ internal class GlyphState {
 
     val pulses = mutableStateListOf<Pulse>()
     val blaster = Blaster()
+    val speed = com.centikeys.keyboard.TypingSpeed(windowMs = 3_000L)
 
-    fun pulse(x: Float) {
+    /** A key press at [x] (or, with [fromKey] false, a decorative pulse like the boot sweep). */
+    fun pulse(x: Float, fromKey: Boolean = true) {
         val now = System.nanoTime()
         pulses.add(Pulse(x, now))
-        if (pulses.size > 8) pulses.removeAt(0)
-        blaster.fire(x, now)
+        if (pulses.size > 10) pulses.removeAt(0)
+        if (fromKey) {
+            blaster.fire(x, now)
+            speed.press(now / 1_000_000L)
+        }
     }
 }
 
@@ -176,6 +182,8 @@ internal fun GlyphBar(state: GlyphState, style: GlyphStyle, lit: Color, idle: Co
         val r = 1.3.dp.toPx()
         val pulses = state.pulses.toList()
         val t = now
+        // Faster typing = brighter, wider light.
+        val boost = state.speed.intensity(t / 1_000_000L)
         for (i in 0 until count) {
             val x = start + i * spacing
             val fx = x / size.width
@@ -183,7 +191,7 @@ internal fun GlyphBar(state: GlyphState, style: GlyphStyle, lit: Color, idle: Co
             for (p in pulses) {
                 val age = ((t - p.startNs).coerceAtLeast(0L)).toFloat() / LIFE_NS
                 if (age >= 1f) continue
-                glow = maxOf(glow, intensity(style, fx, i, p, age))
+                glow = maxOf(glow, intensity(style, fx, i, p, age, boost))
             }
             drawCircle(
                 lerp(idle.copy(alpha = 0.10f), lit, glow.coerceIn(0f, 1f)),

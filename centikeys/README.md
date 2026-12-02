@@ -42,6 +42,14 @@ keyboard). GIFs are sent as real animated GIFs where the app accepts them, other
 API key is built in at compile time from the `GIPHY_API_KEY` CI secret; there's nothing to set up in the app. Only
 GIF searches go online; this is the only reason CentiKeys has the internet permission.
 
+- **Smart clipboard**: copy a one-time code, link, phone number or email and a chip offers to paste
+  the code, open the link, call or write.
+- **HUD readout**: the toolbar can show time · battery · typing speed (WPM) instead of your text.
+- **Boot animation**: rows power on and the Glyph strip sweeps when the keyboard opens.
+- **Keyboard modes**: full, one-handed (left or right, with a side strip) or floating (drag it anywhere).
+- The Glyph light gets brighter and wider the faster you type. ARC theme: navy HUD with cyan glow and
+  a scan line on the space bar. Key shapes add Chamfer (cut corners) and Outline.
+
 Key height is adjustable in the app (75–130%).
 
 ## Themes

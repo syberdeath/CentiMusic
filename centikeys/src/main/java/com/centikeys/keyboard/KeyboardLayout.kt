@@ -63,7 +63,22 @@ enum class BorderStyle(val label: String, val description: String) {
 }
 
 /** Corner shape of every key. */
-enum class KeyShape(val label: String) { ROUNDED("Rounded"), SOFT("Soft"), PILL("Pill"), SQUARE("Square") }
+enum class KeyShape(val label: String) {
+    ROUNDED("Rounded"), SOFT("Soft"), PILL("Pill"), SQUARE("Square"),
+    /** Angled, cut corners: a HUD look. */
+    CHAMFER("Chamfer"),
+    /** Rounded keys drawn as lines only, no fill. */
+    OUTLINE("Outline"),
+}
+
+/** How much of the screen the keyboard uses. */
+enum class KeyboardMode(val label: String) {
+    FULL("Full"),
+    /** Narrower and pushed to one side, for thumbs on big phones. */
+    ONE_HANDED("One-handed"),
+    /** A smaller keyboard that can be dragged anywhere on screen. */
+    FLOATING("Floating"),
+}
 
 /** How the Glyph light reacts to a key press. */
 enum class GlyphStyle(val label: String, val description: String) {
@@ -107,6 +122,13 @@ sealed interface ToolbarAction {
     data object GifSearch : ToolbarAction
     data object GifSearchCancel : ToolbarAction
     data class GifPick(val gif: com.centikeys.keyboard.gif.Gif) : ToolbarAction
+    data class SetMode(val mode: KeyboardMode) : ToolbarAction
+    /** One-handed: move the keys to the other side. */
+    data object SwapHand : ToolbarAction
+    /** Floating: the keyboard was dragged to a new spot (screen fractions). */
+    data class FloatMoved(val x: Float, val y: Float) : ToolbarAction
+    data class UseClip(val action: ClipAction) : ToolbarAction
+    data object DismissClip : ToolbarAction
 }
 
 enum class KeyboardOption(val label: String) {

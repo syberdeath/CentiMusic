@@ -181,6 +181,14 @@ fun KeyboardSettingsScreen() {
                     item {
                         SectionTitle("Toolbar text")
                         ToolbarTextCard(state.saved.toolbarText, vm::setToolbarText)
+                        Spacer(Modifier.height(Spacing.s))
+                        SettingsCard {
+                            ToggleRow(NmIcons.Clock, "Show status instead", "Time · battery · typing speed (WPM)", state.saved.toolbarStatus, vm::setToolbarStatus)
+                        }
+                    }
+                    item {
+                        SectionTitle("Keyboard mode")
+                        KeyboardModeCard(state.saved.keyboardMode, state.saved.oneHandedRight, vm::setKeyboardMode, vm::setOneHandedRight)
                     }
                     item {
                         SectionTitle("Key shape")
@@ -265,6 +273,8 @@ fun KeyboardSettingsScreen() {
                             SettingsDivider()
                             ToggleRow(NmIcons.Pulse, "Glyph light", "Dots along the top light up as you type", state.saved.glyphLight, vm::setGlyphLight)
                             if (state.saved.glyphLight) GlyphStyleRow(state.saved.glyphStyle, vm::setGlyphStyle)
+                            SettingsDivider()
+                            ToggleRow(NmIcons.Play, "Boot animation", "Keys power on when the keyboard opens", state.saved.bootAnimation, vm::setBootAnimation)
                         }
                     }
                     item {
@@ -552,20 +562,23 @@ private fun KeyShapeCard(selected: KeyShape, palette: KeyboardPalette, onSelect:
     val colors = NmTheme.colors
     val kb = remember(palette) { KeyboardColors.from(palette) }
     SettingsCard {
+        KeyShape.entries.chunked(3).forEach { rowShapes ->
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.l, vertical = Spacing.m),
+                .padding(horizontal = Spacing.l, vertical = Spacing.s),
             horizontalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
-            KeyShape.entries.forEach { shape ->
+            rowShapes.forEach { shape ->
                 val on = shape == selected
-                val radius = when (shape) {
-                    KeyShape.ROUNDED -> 10.dp
-                    KeyShape.SOFT -> 14.dp
-                    KeyShape.PILL -> 20.dp
-                    KeyShape.SQUARE -> 3.dp
+                val sampleShape: androidx.compose.ui.graphics.Shape = when (shape) {
+                    KeyShape.ROUNDED, KeyShape.OUTLINE -> RoundedCornerShape(10.dp)
+                    KeyShape.SOFT -> RoundedCornerShape(14.dp)
+                    KeyShape.PILL -> RoundedCornerShape(20.dp)
+                    KeyShape.SQUARE -> RoundedCornerShape(3.dp)
+                    KeyShape.CHAMFER -> androidx.compose.foundation.shape.CutCornerShape(8.dp)
                 }
+                val outline = shape == KeyShape.OUTLINE
                 Column(
                     Modifier
                         .weight(1f)
@@ -586,9 +599,9 @@ private fun KeyShapeCard(selected: KeyShape, palette: KeyboardPalette, onSelect:
                         Box(
                             Modifier
                                 .size(width = 34.dp, height = 40.dp)
-                                .clip(RoundedCornerShape(radius))
-                                .background(kb.key)
-                                .border(1.dp, kb.border, RoundedCornerShape(radius)),
+                                .clip(sampleShape)
+                                .background(if (outline) Color.Transparent else kb.key)
+                                .border(if (outline) 2.dp else 1.dp, if (outline) androidx.compose.ui.graphics.lerp(kb.border, kb.text, 0.35f) else kb.border, sampleShape),
                             contentAlignment = Alignment.Center,
                         ) { Text("a", style = NmTheme.type.label, color = kb.text) }
                     }
@@ -597,6 +610,54 @@ private fun KeyShapeCard(selected: KeyShape, palette: KeyboardPalette, onSelect:
                 }
             }
         }
+        }
+    }
+}
+
+// ---- Keyboard mode -------------------------------------------------------------------------------
+
+/** Full, one-handed (with side choice) or floating. */
+@Composable
+private fun KeyboardModeCard(
+    mode: com.centikeys.keyboard.KeyboardMode,
+    right: Boolean,
+    onMode: (com.centikeys.keyboard.KeyboardMode) -> Unit,
+    onRight: (Boolean) -> Unit,
+) {
+    val colors = NmTheme.colors
+    SettingsCard {
+        Row(
+            Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            com.centikeys.keyboard.KeyboardMode.entries.forEach { m ->
+                val on = m == mode
+                Text(
+                    m.label.uppercase(),
+                    style = NmTheme.type.dotCaption,
+                    color = if (on) colors.onAccent else colors.textSecondary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (on) colors.accent else colors.surfaceHigh)
+                        .clickable(role = Role.RadioButton) { onMode(m) }
+                        .semantics { this.selected = on }
+                        .padding(horizontal = Spacing.m, vertical = Spacing.s),
+                )
+            }
+        }
+        if (mode == com.centikeys.keyboard.KeyboardMode.ONE_HANDED) {
+            ToggleRow(NmIcons.ChevronRight, "Keys on the right", "Off puts them on the left", right, onRight)
+        }
+        Text(
+            when (mode) {
+                com.centikeys.keyboard.KeyboardMode.FULL -> "The full-width keyboard."
+                com.centikeys.keyboard.KeyboardMode.ONE_HANDED -> "Narrower keys on one side; the side strip swaps sides or goes back to full."
+                com.centikeys.keyboard.KeyboardMode.FLOATING -> "Drag the handle to move it anywhere; the arrow on the handle docks it again."
+            },
+            style = NmTheme.type.caption,
+            color = colors.textTertiary,
+            modifier = Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.m),
+        )
     }
 }
 

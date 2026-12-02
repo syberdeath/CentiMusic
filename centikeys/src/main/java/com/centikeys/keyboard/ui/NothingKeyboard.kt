@@ -5,6 +5,11 @@ import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -111,6 +116,13 @@ import com.centikeys.ui.theme.DotFamily
 import com.centikeys.ui.theme.NmIcons
 import com.centikeys.ui.theme.SansFamily
 import kotlinx.coroutines.Job
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onSizeChanged
+import com.centikeys.keyboard.ClipAction
+import com.centikeys.keyboard.KeyboardMode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -133,6 +145,7 @@ data class KeyboardColors(
     val glow: Boolean,
     val dotted: Boolean,
     val multicolor: Boolean = false,
+    val hud: Boolean = false,
 ) {
     companion object {
         fun from(p: KeyboardPalette): KeyboardColors {
@@ -154,6 +167,7 @@ data class KeyboardColors(
                 glow = p.glow,
                 dotted = p.dotted,
                 multicolor = p.multicolor,
+                hud = p.hud,
             )
         }
     }
@@ -187,6 +201,8 @@ fun rememberKeyboardMetrics(compact: Boolean = false, heightPercent: Int = 100, 
                 KeyShape.SOFT -> h * 0.42f
                 KeyShape.PILL -> h * 0.5f
                 KeyShape.SQUARE -> (h * 0.1f).coerceAtMost(5f)
+                KeyShape.CHAMFER -> h * 0.22f
+                KeyShape.OUTLINE -> (h * 0.3f).coerceAtMost(16f)
             }.dp,
             maxWidth = if (landscape) 900.dp else 720.dp,
         )
@@ -239,8 +255,35 @@ fun NothingKeyboard(
     gifTyping: Boolean = false,
     gifQuery: String = "",
     gifImageLoader: coil3.ImageLoader? = null,
+    /** Toolbar readout (time, battery, typing speed) shown instead of [toolbarText]; null = text. */
+    status: String? = null,
+    /** Smart clipboard: actions for something just copied (codes, links, numbers). */
+    clipActions: List<ClipAction> = emptyList(),
+    /** Changes each time the keyboard opens; plays the boot animation when it does. */
+    bootKey: Int = 0,
+    mode: KeyboardMode = KeyboardMode.FULL,
+    oneHandedRight: Boolean = true,
+    floatX: Float = 0.08f,
+    floatY: Float = 0.25f,
+    /** Floating mode: where the keyboard card is on screen (window pixels), for touch handling. */
+    onFloatingBounds: (androidx.compose.ui.geometry.Rect) -> Unit = {},
 ) {
     val glyphState = remember { GlyphState() }
+    // Boot animation: rows rise in from the centre outwards while the Glyph strip sweeps.
+    val boot = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(bootKey) {
+        if (bootKey == 0) return@LaunchedEffect
+        boot.snapTo(0f)
+        if (glyphLight) {
+            launch {
+                for ((i, x) in listOf(0.5f, 0.35f, 0.65f, 0.2f, 0.8f, 0.05f, 0.95f).withIndex()) {
+                    glyphState.pulse(x, fromKey = false)
+                    if (i % 2 == 0) delay(45)
+                }
+            }
+        }
+        boot.animateTo(1f, tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
     val colors = remember(palette) { KeyboardColors.from(palette) }
     val metrics = rememberKeyboardMetrics(compact, heightPercent, keyShape)
     // Room for system buttons the phone draws over the keyboard without reserving space for them:
@@ -253,19 +296,43 @@ fun NothingKeyboard(
     val systemButtonsGap = if (fillNavigationBar) with(density) { (tappableBottom - navBottom).coerceAtLeast(0).toDp() } else 0.dp
     val rows = remember(state.layer, state.upperCase, numberRow, layout) { KeyboardLayouts.rows(state, numberRow, layout) }
 
+    val floating = mode == KeyboardMode.FLOATING
+    val oneHanded = mode == KeyboardMode.ONE_HANDED
+    FloatingFrame(floating, floatX, floatY, colors, onToolbar, onFloatingBounds) { frame ->
     Box(
         modifier
+            .then(frame)
             .fillMaxWidth()
             .keyboardBackdrop(colors, backgroundImage, backgroundDim)
-            .then(if (fillNavigationBar) Modifier.navigationBarsPadding() else Modifier),
+            .then(if (fillNavigationBar && !floating) Modifier.navigationBarsPadding() else Modifier),
         contentAlignment = Alignment.TopCenter,
     ) {
       CompositionLocalProvider(
           LocalGlyphPulse provides if (glyphLight) glyphState::pulse else null,
           LocalBorderStyle provides borderStyle,
+          LocalKeyShape provides keyShape,
       ) {
+        if (oneHanded) {
+            OneHandedRail(
+                colors,
+                onRight = oneHandedRight,
+                onToolbar = onToolbar,
+                modifier = Modifier
+                    .align(if (oneHandedRight) Alignment.CenterStart else Alignment.CenterEnd)
+                    .fillMaxWidth(0.16f),
+            )
+        }
         Column(
             Modifier
+                .then(
+                    if (oneHanded) {
+                        Modifier
+                            .align(if (oneHandedRight) Alignment.TopEnd else Alignment.TopStart)
+                            .fillMaxWidth(0.84f)
+                    } else {
+                        Modifier
+                    },
+                )
                 .widthIn(max = metrics.maxWidth)
                 .fillMaxWidth()
                 .padding(start = 6.dp, end = 6.dp, top = glyphHeight, bottom = metrics.rowGap + bottomSpace.dp + systemButtonsGap),
@@ -275,8 +342,10 @@ fun NothingKeyboard(
                 GifSearchBar(colors, metrics, gifQuery, onToolbar)
             } else if (suggestions.isNotEmpty() && !state.layer.isPanel) {
                 SuggestionStrip(colors, metrics, suggestions, onSuggestion)
+            } else if (clipActions.isNotEmpty() && !state.layer.isPanel) {
+                ClipStrip(colors, metrics, clipActions, onToolbar)
             } else {
-                Toolbar(colors, metrics, toolbarText, state.layer, onKey, onToolbar)
+                Toolbar(colors, metrics, status ?: toolbarText, status != null, state.layer, onKey, onToolbar)
             }
             if (state.layer.isPanel) {
                 // Panels take the same height as the letter rows, so the keyboard doesn't jump.
@@ -305,7 +374,14 @@ fun NothingKeyboard(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .height(metrics.keyHeight),
+                        .height(metrics.keyHeight)
+                        .graphicsLayer {
+                            // Each row appears a little after the one above it.
+                            val p = ((boot.value * 1.6f) - rowIndex * 0.15f).coerceIn(0f, 1f)
+                            alpha = p
+                            translationY = (1f - p) * 10.dp.toPx()
+                            scaleX = 0.96f + 0.04f * p
+                        },
                     horizontalArrangement = Arrangement.spacedBy(metrics.keyGap),
                 ) {
                     row.forEachIndexed { column, spec ->
@@ -333,6 +409,137 @@ fun NothingKeyboard(
             )
         }
       }
+    }
+    }
+}
+
+/** One-handed mode: the strip beside the keys, to swap sides or go back to the full keyboard. */
+@Composable
+private fun OneHandedRail(colors: KeyboardColors, onRight: Boolean, onToolbar: (ToolbarAction) -> Unit, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        PressableBox(onClick = { onToolbar(ToolbarAction.SwapHand) }, modifier = Modifier.size(48.dp), label = "Move keyboard to the other side") {
+            Icon(if (onRight) NmIcons.Back else NmIcons.ChevronRight, null, tint = colors.text, modifier = Modifier.size(26.dp))
+        }
+        PressableBox(onClick = { onToolbar(ToolbarAction.SetMode(KeyboardMode.FULL)) }, modifier = Modifier.size(48.dp), label = "Full width keyboard") {
+            DotIcon(NmIcons.Keyboard, colors.text, Modifier.size(26.dp))
+        }
+    }
+}
+
+/**
+ * Floating mode: a full-height transparent area with the keyboard as a card that can be dragged by its
+ * handle. Reports the card's bounds so only the card takes touches. Otherwise just shows [content].
+ */
+@Composable
+private fun FloatingFrame(
+    enabled: Boolean,
+    floatX: Float,
+    floatY: Float,
+    colors: KeyboardColors,
+    onToolbar: (ToolbarAction) -> Unit,
+    onBounds: (androidx.compose.ui.geometry.Rect) -> Unit,
+    content: @Composable (Modifier) -> Unit,
+) {
+    if (!enabled) {
+        content(Modifier)
+        return
+    }
+    val config = LocalConfiguration.current
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(config.screenHeightDp.dp)) {
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val cardWidth = minOf(maxWidth * 0.88f, 440.dp)
+        val cardWidthPx = with(density) { cardWidth.toPx() }
+        var cardHeight by remember { mutableIntStateOf(0) }
+        val maxX = (constraints.maxWidth - cardWidthPx).coerceAtLeast(0f)
+        val maxY = (constraints.maxHeight - cardHeight).toFloat().coerceAtLeast(0f)
+        // Saved position as fractions: x from the left, y up from the bottom.
+        var drag by remember { mutableStateOf<Offset?>(null) }
+        val position = drag ?: Offset(floatX * maxX, (1f - floatY) * maxY)
+        val currentOnToolbar by rememberUpdatedState(onToolbar)
+        Column(
+            Modifier
+                .offset { androidx.compose.ui.unit.IntOffset(position.x.toInt(), position.y.toInt()) }
+                .width(cardWidth)
+                .onSizeChanged { cardHeight = it.height }
+                .onGloballyPositioned { onBounds(it.boundsInWindow()) }
+                .clip(RoundedCornerShape(24.dp))
+                .border(1.dp, colors.border.copy(alpha = 0.7f), RoundedCornerShape(24.dp))
+                .background(colors.background),
+        ) {
+            // Drag handle, with a button back to the docked keyboard.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(26.dp)
+                    .pointerInput(maxX, maxY) {
+                        detectDragGestures(
+                            onDragEnd = {
+                                val p = drag ?: return@detectDragGestures
+                                val x = if (maxX > 0f) p.x / maxX else 0f
+                                val y = if (maxY > 0f) 1f - p.y / maxY else 0f
+                                currentOnToolbar(ToolbarAction.FloatMoved(x, y))
+                            },
+                        ) { change, amount ->
+                            change.consume()
+                            val start = drag ?: position
+                            drag = Offset((start.x + amount.x).coerceIn(0f, maxX), (start.y + amount.y).coerceIn(0f, maxY))
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(width = 44.dp, height = 4.dp).background(colors.text.copy(alpha = 0.35f), RoundedCornerShape(50)))
+                PressableBox(
+                    onClick = { onToolbar(ToolbarAction.SetMode(KeyboardMode.FULL)) },
+                    modifier = Modifier.align(Alignment.CenterEnd).size(width = 44.dp, height = 26.dp),
+                    label = "Dock keyboard",
+                ) {
+                    Icon(NmIcons.ChevronDown, null, tint = colors.text.copy(alpha = 0.7f), modifier = Modifier.size(18.dp))
+                }
+            }
+            content(Modifier)
+        }
+    }
+}
+
+/** Smart clipboard: one-tap actions for what was just copied, with a close button. */
+@Composable
+private fun ClipStrip(colors: KeyboardColors, metrics: KeyboardMetrics, actions: List<ClipAction>, onToolbar: (ToolbarAction) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(metrics.barHeight),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        DotIcon(NmIcons.Clipboard, colors.accent, Modifier.padding(start = 6.dp).size(metrics.barHeight * 0.45f))
+        androidx.compose.foundation.lazy.LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(actions.size) { i ->
+                val action = actions[i]
+                val shape = RoundedCornerShape(50)
+                PressableBox(
+                    onClick = { onToolbar(ToolbarAction.UseClip(action)) },
+                    modifier = Modifier
+                        .height(metrics.barHeight * 0.72f)
+                        .clip(shape)
+                        .background(colors.key, shape)
+                        .border(1.dp, colors.accent.copy(alpha = 0.6f), shape)
+                        .padding(horizontal = 14.dp),
+                    label = action.label,
+                ) {
+                    Text(
+                        action.label,
+                        style = TextStyle(fontFamily = SansFamily, fontSize = 14.sp),
+                        color = colors.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 220.dp),
+                    )
+                }
+            }
+        }
+        PressableBox(onClick = { onToolbar(ToolbarAction.DismissClip) }, modifier = Modifier.size(metrics.barHeight), label = "Dismiss") {
+            Icon(NmIcons.Close, null, tint = colors.text.copy(alpha = 0.7f), modifier = Modifier.size(18.dp))
+        }
     }
 }
 
@@ -382,6 +589,7 @@ private fun Toolbar(
     colors: KeyboardColors,
     metrics: KeyboardMetrics,
     toolbarText: String,
+    isStatus: Boolean,
     layer: KeyboardLayer,
     onKey: (KeyAction) -> Unit,
     onToolbar: (ToolbarAction) -> Unit,
@@ -396,14 +604,14 @@ private fun Toolbar(
         // The user's own text (set in the app); just a label, settings has its own icon.
         Box(
             Modifier
-                .weight(1.9f)
+                .weight(if (isStatus) 2.6f else 1.9f)
                 .fillMaxHeight()
                 .padding(horizontal = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 toolbarText,
-                style = labelStyle((metrics.barHeight.value * 0.33f).sp, sans = false).copy(letterSpacing = 0.06.sp),
+                style = labelStyle((metrics.barHeight.value * if (isStatus) 0.27f else 0.33f).sp, sans = false).copy(letterSpacing = 0.06.sp),
                 color = colors.text.copy(alpha = 0.85f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -649,6 +857,18 @@ internal fun KeyBox(
     val position = remember { PositionHolder() }
     val glyph = LocalGlyphPulse.current
     val borderStyle = LocalBorderStyle.current
+    val keyShape = LocalKeyShape.current
+    // HUD themes: a scan line drifts across the space bar.
+    val scan = if (colors.hud && spec.kind == KeyKind.SPACE) {
+        rememberInfiniteTransition(label = "scan").animateFloat(
+            initialValue = -0.1f,
+            targetValue = 1.1f,
+            animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing)),
+            label = "scanX",
+        )
+    } else {
+        null
+    }
     val scale by animateFloatAsState(
         if (pressed) 0.92f else 1f,
         spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessHigh),
@@ -681,7 +901,7 @@ internal fun KeyBox(
                 scaleY = scale
             }
             .drawWithCache {
-                val r = CornerRadius(corner.toPx())
+                val rPx = corner.toPx()
                 val stroke = 1.dp.toPx()
                 val shine = Brush.verticalGradient(0f to colors.highlight, 0.55f to Color.Transparent)
                 val glowWidth = 3.dp.toPx()
@@ -690,47 +910,62 @@ internal fun KeyBox(
                     cap = StrokeCap.Round,
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 4.2.dp.toPx())),
                 )
+                val chamfer = keyShape == KeyShape.CHAMFER
+                val outlineOnly = keyShape == KeyShape.OUTLINE && spec.kind != KeyKind.ACCENT
                 val glowOn = borderStyle == BorderStyle.GLOW || (colors.glow && borderStyle != BorderStyle.NONE)
+                val body = keyOutline(0f, 0f, size.width, size.height, rPx, chamfer)
+                val shadowPath = keyOutline(0f, 1.dp.toPx(), size.width, size.height + 1.dp.toPx(), rPx, chamfer)
+                val glowPath = keyOutline(-glowWidth / 2, -glowWidth / 2, size.width + glowWidth / 2, size.height + glowWidth / 2, rPx + glowWidth / 2, chamfer)
+                val lineWidth = when {
+                    borderStyle == BorderStyle.BOLD || outlineOnly -> stroke * 2f
+                    else -> stroke
+                }
+                val linePath = keyOutline(lineWidth / 2, lineWidth / 2, size.width - lineWidth / 2, size.height - lineWidth / 2, rPx - lineWidth / 2, chamfer)
                 onDrawBehind {
-                    drawRoundRect(colors.shadow, topLeft = Offset(0f, 1.dp.toPx()), size = size, cornerRadius = r)
-                    if (glowOn) {
-                        drawRoundRect(
-                            colors.accent.copy(alpha = if (pressed) 0.45f else 0.16f),
-                            topLeft = Offset(-glowWidth / 2, -glowWidth / 2),
-                            size = Size(size.width + glowWidth, size.height + glowWidth),
-                            cornerRadius = CornerRadius(r.x + glowWidth / 2),
-                            style = Stroke(glowWidth),
+                    if (!outlineOnly) drawPath(shadowPath, colors.shadow)
+                    if (glowOn) drawPath(glowPath, colors.accent.copy(alpha = if (pressed) 0.45f else 0.16f), style = Stroke(glowWidth))
+                    if (!outlineOnly) {
+                        drawPath(body, fill)
+                        if (spec.kind != KeyKind.ACCENT) drawPath(body, shine)
+                    }
+                    if (pressed) {
+                        // HUD themes flash the accent; others darken or lighten slightly.
+                        drawPath(body, if (colors.hud) colors.accent.copy(alpha = 0.22f) else content.copy(alpha = 0.14f))
+                    }
+                    // Space bar scan line on HUD themes.
+                    if (scan != null) {
+                        val x = scan.value * size.width
+                        drawRect(
+                            Brush.horizontalGradient(
+                                listOf(Color.Transparent, colors.accent.copy(alpha = 0.35f), Color.Transparent),
+                                startX = x - 24.dp.toPx(),
+                                endX = x + 24.dp.toPx(),
+                            ),
+                            topLeft = Offset(x - 24.dp.toPx(), 2.dp.toPx()),
+                            size = Size(48.dp.toPx(), size.height - 4.dp.toPx()),
                         )
                     }
-                    drawRoundRect(fill, cornerRadius = r)
-                    if (spec.kind != KeyKind.ACCENT) drawRoundRect(shine, cornerRadius = r)
-                    if (pressed) drawRoundRect(content.copy(alpha = 0.14f), cornerRadius = r)
                     // The outline, per the chosen border style. Enter (accent fill) only shows it when glowing.
                     val accentKey = spec.kind == KeyKind.ACCENT
                     val lineColor = when {
                         glowOn -> colors.accent.copy(alpha = 0.85f)
                         pressed -> colors.accent.copy(alpha = 0.6f)
+                        outlineOnly -> lerp(colors.border, colors.text, 0.35f)
                         borderStyle == BorderStyle.DOTTED -> lerp(colors.border, colors.text, 0.45f)
                         borderStyle == BorderStyle.BOLD -> colors.border.copy(alpha = 1f)
                         else -> colors.border.copy(alpha = 0.5f)
                     }
-                    val width = when (borderStyle) {
-                        BorderStyle.BOLD -> stroke * 2.2f
-                        else -> stroke
-                    }
                     val visible = when {
+                        outlineOnly -> true
                         borderStyle == BorderStyle.NONE -> pressed
                         accentKey -> glowOn
                         else -> true
                     }
                     if (visible) {
-                        val inset = width / 2
-                        drawRoundRect(
+                        drawPath(
+                            linePath,
                             lineColor,
-                            topLeft = Offset(inset, inset),
-                            size = Size(size.width - width, size.height - width),
-                            cornerRadius = CornerRadius(r.x - inset),
-                            style = if (borderStyle == BorderStyle.DOTTED && !pressed && !glowOn) dotted else Stroke(width),
+                            style = if (borderStyle == BorderStyle.DOTTED && !pressed && !glowOn && !outlineOnly) dotted else Stroke(lineWidth),
                         )
                     }
                 }
@@ -994,6 +1229,29 @@ private const val LONG_PRESS_MS = 380L
 
 /** The key outline style for every key in this keyboard. */
 internal val LocalBorderStyle = androidx.compose.runtime.staticCompositionLocalOf { BorderStyle.THIN }
+
+/** Key shape, for drawing cut (chamfered) corners and outline-only keys. */
+internal val LocalKeyShape = androidx.compose.runtime.staticCompositionLocalOf { KeyShape.ROUNDED }
+
+/** A key's outline: a rounded rectangle, or one with cut corners when [chamfer]. */
+internal fun keyOutline(left: Float, top: Float, right: Float, bottom: Float, radius: Float, chamfer: Boolean): androidx.compose.ui.graphics.Path {
+    val path = androidx.compose.ui.graphics.Path()
+    val r = radius.coerceIn(0f, minOf(right - left, bottom - top) / 2)
+    if (chamfer) {
+        path.moveTo(left + r, top)
+        path.lineTo(right - r, top)
+        path.lineTo(right, top + r)
+        path.lineTo(right, bottom - r)
+        path.lineTo(right - r, bottom)
+        path.lineTo(left + r, bottom)
+        path.lineTo(left, bottom - r)
+        path.lineTo(left, top + r)
+        path.close()
+    } else {
+        path.addRoundRect(androidx.compose.ui.geometry.RoundRect(left, top, right, bottom, CornerRadius(r)))
+    }
+    return path
+}
 
 /** A key's last layout coordinates, read only when it's pressed. */
 private class PositionHolder {

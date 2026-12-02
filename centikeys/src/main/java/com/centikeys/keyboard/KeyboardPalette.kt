@@ -16,6 +16,8 @@ data class KeyboardPalette(
     val dotted: Boolean = false,
     /** Keys in a mix of solid colours ([KeyboardPalettes.multicolorKeys]) instead of one (the Bauhaus theme). */
     val multicolor: Boolean = false,
+    /** HUD extras (the ARC theme): a scan line on the space bar and a flicker on key press. */
+    val hud: Boolean = false,
 ) {
     val isLight: Boolean get() = luminance(background) > 0.5f
 
@@ -83,6 +85,7 @@ enum class KeyboardThemeId(val label: String, val tagline: String) {
     LIGHT("Light", "Off-white and soft gray"),
     NOTHING("Nothing", "Pure black, dotted, red accent"),
     BAUHAUS("Bauhaus", "Five bold colours"),
+    ARC("ARC", "Navy HUD with cyan glow"),
     CUSTOM("Custom", "Your own colours"),
     ;
 
@@ -93,6 +96,7 @@ enum class KeyboardThemeId(val label: String, val tagline: String) {
         LIGHT -> KeyboardPalettes.Light
         NOTHING -> KeyboardPalettes.Nothing
         BAUHAUS -> KeyboardPalettes.Bauhaus
+        ARC -> KeyboardPalettes.Arc
         CUSTOM -> custom
     }
 }
@@ -127,6 +131,16 @@ object KeyboardPalettes {
         accent = 0xFFD71921.toInt(),
         border = 0xFF333333.toInt(),
         dotted = true,
+    )
+
+    val Arc = KeyboardPalette(
+        background = 0xFF040A13.toInt(),
+        key = 0xFF0A1826.toInt(),
+        keyText = 0xFFCFF6FF.toInt(),
+        accent = 0xFF22D3EE.toInt(),
+        border = 0xFF1E5F73.toInt(),
+        glow = true,
+        hud = true,
     )
 
     val Bauhaus = KeyboardPalette(
@@ -183,6 +197,16 @@ data class KeyboardSettings(
     val borderStyle: BorderStyle = BorderStyle.THIN,
     val keyShape: KeyShape = KeyShape.ROUNDED,
     val glyphStyle: GlyphStyle = GlyphStyle.RIPPLE,
+    /** Short power-on animation when the keyboard opens. */
+    val bootAnimation: Boolean = true,
+    /** The toolbar's left side shows time, battery and typing speed instead of [toolbarText]. */
+    val toolbarStatus: Boolean = false,
+    val keyboardMode: KeyboardMode = KeyboardMode.FULL,
+    /** One-handed: true = keys on the right. */
+    val oneHandedRight: Boolean = true,
+    /** Floating keyboard position: left edge and distance up from the bottom, as screen fractions. */
+    val floatX: Float = 0.08f,
+    val floatY: Float = 0.25f,
 ) {
     companion object {
         const val DEFAULT_HEIGHT = 100

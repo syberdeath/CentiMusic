@@ -247,6 +247,8 @@ internal fun MorePanel(
     val tiles = listOf(
         Tile(NmIcons.Edit, "Text editing", null) { onKey(KeyAction.Layer(KeyboardLayer.EDIT)) },
         Tile(NmIcons.Keyboard, "Number pad", null) { onKey(KeyAction.Layer(KeyboardLayer.NUMPAD)) },
+        Tile(NmIcons.Back, "One-handed", null) { onToolbar(ToolbarAction.SetMode(com.centikeys.keyboard.KeyboardMode.ONE_HANDED)) },
+        Tile(NmIcons.Plus, "Floating", null) { onToolbar(ToolbarAction.SetMode(com.centikeys.keyboard.KeyboardMode.FLOATING)) },
         Tile(NmIcons.Mic, "Voice typing", null) { onToolbar(ToolbarAction.Voice) },
         Tile(NmIcons.Keyboard, "Switch keyboard", null) { onToolbar(ToolbarAction.SwitchKeyboard) },
         Tile(NmIcons.ChevronDown, "Hide keyboard", null) { onToolbar(ToolbarAction.Hide) },

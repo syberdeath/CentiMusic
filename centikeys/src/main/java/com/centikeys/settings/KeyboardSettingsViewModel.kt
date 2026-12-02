@@ -72,6 +72,18 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
     fun setNumberRow(v: Boolean) {
         viewModelScope.launch { repo.setNumberRow(v) }
     }
+    fun setBootAnimation(v: Boolean) {
+        viewModelScope.launch { repo.setBootAnimation(v) }
+    }
+    fun setToolbarStatus(v: Boolean) {
+        viewModelScope.launch { repo.setToolbarStatus(v) }
+    }
+    fun setKeyboardMode(v: com.centikeys.keyboard.KeyboardMode) {
+        viewModelScope.launch { repo.setKeyboardMode(v) }
+    }
+    fun setOneHandedRight(v: Boolean) {
+        viewModelScope.launch { repo.setOneHandedRight(v) }
+    }
     fun setKeyShape(v: com.centikeys.keyboard.KeyShape) {
         viewModelScope.launch { repo.setKeyShape(v) }
     }
