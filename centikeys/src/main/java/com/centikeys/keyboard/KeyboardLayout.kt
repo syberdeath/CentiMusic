@@ -69,6 +69,8 @@ enum class KeyShape(val label: String) {
     CHAMFER("Chamfer"),
     /** Rounded keys drawn as lines only, no fill. */
     OUTLINE("Outline"),
+    /** Six-sided, honeycomb keys. */
+    HEX("Hexagon"),
 }
 
 /** How much of the screen the keyboard uses. */
@@ -87,6 +89,7 @@ enum class GlyphStyle(val label: String, val description: String) {
     SPARKLE("Sparkle", "Dots twinkle around the key"),
     PULSE("Pulse", "The whole bar flashes"),
     BLASTER("Blaster", "A tiny dot ship fires with every key"),
+    WAVE("Wave", "A sound wave jumps as you type"),
 }
 
 enum class KeyboardLayer {

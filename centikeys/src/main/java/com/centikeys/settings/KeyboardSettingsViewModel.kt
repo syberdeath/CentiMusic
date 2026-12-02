@@ -72,6 +72,9 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
     fun setNumberRow(v: Boolean) {
         viewModelScope.launch { repo.setNumberRow(v) }
     }
+    fun setHudEffects(v: com.centikeys.keyboard.HudEffects) {
+        viewModelScope.launch { repo.setHudEffects(v) }
+    }
     fun setBootAnimation(v: Boolean) {
         viewModelScope.launch { repo.setBootAnimation(v) }
     }

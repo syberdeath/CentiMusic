@@ -49,6 +49,13 @@ GIF searches go online; this is the only reason CentiKeys has the internet permi
 - The Glyph light gets brighter and wider the faster you type. ARC theme: navy HUD with cyan glow and
   a scan line on the space bar. Key shapes add Chamfer (cut corners) and Outline.
 
+- **HUD effects** (each switchable): HUD frame, reactor space bar, shockwave presses with a reticle,
+  light trail, terminal boot line, theme-switch glitch, curved one-handed rows.
+- **Radial menu**: hold the emoji key, slide to clipboard, GIF, edit, themes, one-handed or settings.
+- **Commands**: type `/` for `/time`, `/date`, `/calc 12*8`, `/upper`, `/lower`, `/title`, `/flip`,
+  `/shrug`, `/tableflip`; tap the result to insert it.
+- Themes add Crimson Gold and Hologram; key shapes add Hexagon; Glyph styles add Wave.
+
 Key height is adjustable in the app (75–130%).
 
 ## Themes

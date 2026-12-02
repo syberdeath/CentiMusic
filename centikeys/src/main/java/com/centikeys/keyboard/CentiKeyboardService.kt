@@ -97,6 +97,9 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     private var clipActions by mutableStateOf<List<ClipAction>>(emptyList())
     private var clipActionsAtMs = 0L
 
+    /** The `/command` being typed, if any. */
+    private var commandMatch by mutableStateOf<CommandMatch?>(null)
+
     /** Bumped each time the keyboard opens, to play the boot animation. */
     private var bootKey by mutableIntStateOf(0)
 
@@ -165,6 +168,10 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     toolbarText = settings.toolbarText,
                     clipActions = if (privateField) emptyList() else clipActions,
                     bootKey = bootKey,
+                    bootAnimation = settings.bootAnimation,
+                    hudEffects = settings.hudEffects,
+                    commandOptions = commandMatch?.options.orEmpty(),
+                    onCommand = ::runCommand,
                     mode = settings.keyboardMode,
                     oneHandedRight = settings.oneHandedRight,
                     floatX = settings.floatX,
@@ -191,7 +198,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     /** Boot animation: play it once the keyboard is actually on screen, not while it's being set up. */
     override fun onWindowShown() {
         super.onWindowShown()
-        if (lastSettings.bootAnimation) bootKey++
+        // Drives the boot animation and the terminal boot line (each checks its own switch).
+        bootKey++
     }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
@@ -346,6 +354,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         if (privateField) {
             // Never read the text of sensitive fields; ask the editor for the caps state only.
             suggestions = emptyList()
+            commandMatch = null
             if (autoCaps && info != null) keyboardState = keyboardState.withAutoCaps(capsFlags != 0 && ic.getCursorCapsMode(info.inputType) != 0)
             return
         }
@@ -356,8 +365,13 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             val text = if (before.length >= TEXT_WINDOW) "a$before" else before
             keyboardState = keyboardState.withAutoCaps(capsFlags != 0 && TextUtils.getCapsMode(text, text.length, capsFlags) != 0)
         }
+        commandMatch = Commands.match(
+            before,
+            time = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date()),
+            date = android.text.format.DateFormat.getMediumDateFormat(this).format(java.util.Date()),
+        )
         val word = Suggestions.currentWord(before)
-        suggestions = if (word.isEmpty()) emptyList() else Suggestions.suggest(word)
+        suggestions = if (word.isEmpty() || commandMatch != null) emptyList() else Suggestions.suggest(word)
     }
 
     private fun updateSuggestions() = refresh(autoCaps = false)
@@ -558,6 +572,17 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             clipActionsAtMs = SystemClock.uptimeMillis()
         }
         while (clipboardHistory.size > MAX_CLIPS) clipboardHistory.removeAt(clipboardHistory.lastIndex)
+    }
+
+    /** Replaces the typed `/command` with the chosen result (or the full command name). */
+    private fun runCommand(option: CommandOption) {
+        val ic = currentInputConnection ?: return
+        val match = commandMatch ?: return
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(match.length, 0)
+        ic.commitText(option.replacement, 1)
+        ic.endBatchEdit()
+        refresh(autoCaps = false)
     }
 
     private fun useClip(action: ClipAction) {

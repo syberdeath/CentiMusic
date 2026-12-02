@@ -18,6 +18,8 @@ data class KeyboardPalette(
     val multicolor: Boolean = false,
     /** HUD extras (the ARC theme): a scan line on the space bar and a flicker on key press. */
     val hud: Boolean = false,
+    /** See-through keys with scan lines and an occasional flicker (the Hologram theme). */
+    val hologram: Boolean = false,
 ) {
     val isLight: Boolean get() = luminance(background) > 0.5f
 
@@ -86,6 +88,8 @@ enum class KeyboardThemeId(val label: String, val tagline: String) {
     NOTHING("Nothing", "Pure black, dotted, red accent"),
     BAUHAUS("Bauhaus", "Five bold colours"),
     ARC("ARC", "Navy HUD with cyan glow"),
+    CRIMSON_GOLD("Crimson Gold", "Deep red keys, gold glow"),
+    HOLOGRAM("Hologram", "See-through cyan, scan lines"),
     CUSTOM("Custom", "Your own colours"),
     ;
 
@@ -97,6 +101,8 @@ enum class KeyboardThemeId(val label: String, val tagline: String) {
         NOTHING -> KeyboardPalettes.Nothing
         BAUHAUS -> KeyboardPalettes.Bauhaus
         ARC -> KeyboardPalettes.Arc
+        CRIMSON_GOLD -> KeyboardPalettes.CrimsonGold
+        HOLOGRAM -> KeyboardPalettes.Hologram
         CUSTOM -> custom
     }
 }
@@ -143,6 +149,27 @@ object KeyboardPalettes {
         hud = true,
     )
 
+    val CrimsonGold = KeyboardPalette(
+        background = 0xFF0A0505.toInt(),
+        key = 0xFF5A0F14.toInt(),
+        keyText = 0xFFF5C451.toInt(),
+        accent = 0xFFF5C451.toInt(),
+        border = 0xFFC9A13A.toInt(),
+        glow = true,
+        hud = true,
+    )
+
+    val Hologram = KeyboardPalette(
+        background = 0xFF02080C.toInt(),
+        key = 0xFF0E3A46.toInt(),
+        keyText = 0xFFA5F3FC.toInt(),
+        accent = 0xFF22D3EE.toInt(),
+        border = 0xFF22D3EE.toInt(),
+        glow = true,
+        hud = true,
+        hologram = true,
+    )
+
     val Bauhaus = KeyboardPalette(
         background = 0xFF000000.toInt(),
         key = 0xFF1F2023.toInt(),
@@ -164,6 +191,24 @@ object KeyboardPalettes {
     /** Starting point for the custom theme. */
     val CustomDefault = Dark.copy(accent = 0xFFD71921.toInt())
 }
+
+/** Optional HUD visual effects, each on its own switch. */
+data class HudEffects(
+    /** Corner brackets, tick marks and a faint grid around the keyboard. */
+    val frame: Boolean = true,
+    /** A glowing core in the space bar that spins up with typing speed. */
+    val reactor: Boolean = true,
+    /** A ring ripples out from each press, with a reticle on the key. */
+    val shockwave: Boolean = true,
+    /** A fading line joins the last few keys pressed. */
+    val trail: Boolean = true,
+    /** The toolbar types "SYSTEMS ONLINE" when the keyboard opens. */
+    val terminal: Boolean = true,
+    /** A quick glitch when the theme changes. */
+    val glitch: Boolean = true,
+    /** One-handed rows bend in an arc that follows the thumb. */
+    val curved: Boolean = true,
+)
 
 /** Everything the keyboard reads from settings. */
 data class KeyboardSettings(
@@ -199,6 +244,7 @@ data class KeyboardSettings(
     val glyphStyle: GlyphStyle = GlyphStyle.RIPPLE,
     /** Short power-on animation when the keyboard opens. */
     val bootAnimation: Boolean = true,
+    val hudEffects: HudEffects = HudEffects(),
     val keyboardMode: KeyboardMode = KeyboardMode.FULL,
     /** One-handed: true = keys on the right. */
     val oneHandedRight: Boolean = true,

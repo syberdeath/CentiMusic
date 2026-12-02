@@ -55,7 +55,7 @@ private fun intensity(style: GlyphStyle, fx: Float, index: Int, p: GlyphState.Pu
             (0.35f + 0.65f * exp(-d * d)) * fade * fade
         }
         // Drawn by drawBlaster instead.
-        GlyphStyle.BLASTER -> 0f
+        GlyphStyle.BLASTER, GlyphStyle.WAVE -> 0f
     }
 }
 
@@ -170,6 +170,10 @@ internal fun GlyphBar(state: GlyphState, style: GlyphStyle, lit: Color, idle: Co
             }
         }
     }
+    if (style == GlyphStyle.WAVE) {
+        Canvas(modifier) { drawWave(state, now, lit, idle) }
+        return
+    }
     if (style == GlyphStyle.BLASTER) {
         Canvas(modifier) { drawBlaster(state.blaster, now, lit, idle) }
         return
@@ -249,5 +253,36 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBlaster(game: B
             val color = if (hot[row][c]) lit else idle
             drawCircle(lerp(idle.copy(alpha = 0.08f), color, g.coerceIn(0f, 1f)), r * (1f + 0.3f * g), Offset(startX + c * spacing, y))
         }
+    }
+}
+
+/** Wave glyph: a line of dots shaped like a sound wave; each key press makes it jump, then it settles. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWave(state: GlyphState, now: Long, lit: Color, idle: Color) {
+    val spacing = 6.dp.toPx()
+    val count = (size.width / spacing).toInt().coerceAtLeast(4)
+    val start = (size.width - (count - 1) * spacing) / 2
+    val mid = size.height / 2
+    val r = 1.2.dp.toPx()
+    var energy = 0f
+    var centre = 0.5f
+    for (p in state.pulses) {
+        val age = ((now - p.startNs).coerceAtLeast(0L)).toFloat() / LIFE_NS
+        if (age < 1f) {
+            val e = (1f - age) * 0.7f
+            if (e > energy) centre = p.x
+            energy += e
+        }
+    }
+    val boost = state.speed.intensity(now / 1_000_000L)
+    val amplitude = (energy * (0.6f + 0.6f * boost)).coerceIn(0f, 1f)
+    val phase = (now / 1_000_000L % 100_000L) / 1000f * 9f
+    for (i in 0 until count) {
+        val fx = i.toFloat() / (count - 1)
+        // Tallest near the last key, tapering towards the edges.
+        val envelope = exp(-((fx - centre) / 0.35f).let { it * it })
+        val wave = kotlin.math.sin(fx * 26f + phase) * kotlin.math.sin(fx * 7f - phase * 0.6f)
+        val y = mid + wave * envelope * amplitude * (size.height / 2 - r)
+        val glow = (0.15f + 0.85f * amplitude * envelope).coerceIn(0f, 1f)
+        drawCircle(lerp(idle.copy(alpha = 0.1f), lit, glow), r, Offset(start + i * spacing, y))
     }
 }

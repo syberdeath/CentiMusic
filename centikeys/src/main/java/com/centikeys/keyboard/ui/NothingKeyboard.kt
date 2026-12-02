@@ -124,6 +124,8 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onSizeChanged
 import com.centikeys.keyboard.ClipAction
 import com.centikeys.keyboard.KeyboardMode
+import com.centikeys.keyboard.HudEffects
+import com.centikeys.keyboard.CommandOption
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -147,6 +149,7 @@ data class KeyboardColors(
     val dotted: Boolean,
     val multicolor: Boolean = false,
     val hud: Boolean = false,
+    val hologram: Boolean = false,
 ) {
     companion object {
         fun from(p: KeyboardPalette): KeyboardColors {
@@ -156,7 +159,7 @@ data class KeyboardColors(
             return KeyboardColors(
                 background = Color(p.background),
                 // Translucent "glass": the background (and its light) shows through a little.
-                key = key.copy(alpha = if (p.multicolor) 1f else if (light) 0.94f else 0.80f),
+                key = key.copy(alpha = if (p.multicolor) 1f else if (p.hologram) 0.38f else if (light) 0.94f else 0.80f),
                 functionKey = lerp(key, text, if (light) 0.07f else 0.09f).copy(alpha = if (light) 0.94f else 0.82f),
                 text = text,
                 accent = Color(p.accent),
@@ -169,6 +172,7 @@ data class KeyboardColors(
                 dotted = p.dotted,
                 multicolor = p.multicolor,
                 hud = p.hud,
+                hologram = p.hologram,
             )
         }
     }
@@ -204,6 +208,7 @@ fun rememberKeyboardMetrics(compact: Boolean = false, heightPercent: Int = 100, 
                 KeyShape.SQUARE -> (h * 0.1f).coerceAtMost(5f)
                 KeyShape.CHAMFER -> h * 0.22f
                 KeyShape.OUTLINE -> (h * 0.3f).coerceAtMost(16f)
+                KeyShape.HEX -> 0f
             }.dp,
             maxWidth = if (landscape) 900.dp else 720.dp,
         )
@@ -266,13 +271,42 @@ fun NothingKeyboard(
     floatY: Float = 0.25f,
     /** Floating mode: where the keyboard card is on screen (window pixels), for touch handling. */
     onFloatingBounds: (androidx.compose.ui.geometry.Rect) -> Unit = {},
+    hudEffects: HudEffects = HudEffects(),
+    /** Rows power on when the keyboard opens (the [bootKey] change still drives other effects). */
+    bootAnimation: Boolean = true,
+    /** `/command` results, shown in place of word suggestions. */
+    commandOptions: List<CommandOption> = emptyList(),
+    onCommand: (CommandOption) -> Unit = {},
 ) {
+    val hudState = remember { HudState() }
+    // Terminal boot line: the toolbar briefly types a status message when the keyboard opens.
+    var terminalText by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(bootKey) {
+        if (bootKey == 0 || !hudEffects.terminal) return@LaunchedEffect
+        val message = "CENTIKEYS // SYSTEMS ONLINE"
+        for (i in 1..message.length) {
+            terminalText = message.take(i) + "_"
+            delay(26)
+        }
+        delay(900)
+        terminalText = null
+    }
+    // Theme change glitch (not on the first frame).
+    val glitch = remember { androidx.compose.animation.core.Animatable(0f) }
+    var lastPalette by remember { mutableStateOf(palette) }
+    LaunchedEffect(palette) {
+        if (palette == lastPalette) return@LaunchedEffect
+        lastPalette = palette
+        if (!hudEffects.glitch) return@LaunchedEffect
+        glitch.snapTo(1f)
+        glitch.animateTo(0f, tween(260))
+    }
     val glyphState = remember { GlyphState() }
     val keyPulse: (Float) -> Unit = remember(glyphState) { { x -> glyphState.pulse(x) } }
     // Boot animation: rows rise in from the centre outwards while the Glyph strip sweeps.
     val boot = remember { androidx.compose.animation.core.Animatable(1f) }
     LaunchedEffect(bootKey) {
-        if (bootKey == 0) return@LaunchedEffect
+        if (bootKey == 0 || !bootAnimation) return@LaunchedEffect
         boot.snapTo(0f)
         // Let the system finish sliding the keyboard up, so the power-on is actually seen.
         delay(BOOT_DELAY_MS)
@@ -294,10 +328,31 @@ fun NothingKeyboard(
     val tappableBottom = WindowInsets.tappableElement.getBottom(density)
     val navBottom = WindowInsets.navigationBars.getBottom(density)
     // The Blaster glyph needs three rows of dots; the others fit in the gap above the toolbar.
-    val glyphHeight = if (glyphLight && glyphStyle == GlyphStyle.BLASTER) maxOf(metrics.rowGap, 18.dp) else metrics.rowGap
+    val glyphHeight = if (glyphLight && (glyphStyle == GlyphStyle.BLASTER || glyphStyle == GlyphStyle.WAVE)) maxOf(metrics.rowGap, 18.dp) else metrics.rowGap
     val systemButtonsGap = if (fillNavigationBar) with(density) { (tappableBottom - navBottom).coerceAtLeast(0).toDp() } else 0.dp
     val rows = remember(state.layer, state.upperCase, numberRow, layout) { KeyboardLayouts.rows(state, numberRow, layout) }
 
+    // Hologram theme: a band sweeps down and the image flickers now and then.
+    val holoSweep = if (colors.hologram) {
+        rememberInfiniteTransition(label = "holo").animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = LinearEasing)), label = "holoSweep")
+    } else {
+        null
+    }
+    var flicker by remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(colors.hologram) {
+        if (!colors.hologram) return@LaunchedEffect
+        val random = java.util.Random()
+        while (true) {
+            delay(2_500L + random.nextInt(4_000))
+            flicker = 0.72f
+            delay(60)
+            flicker = 1f
+            delay(70)
+            flicker = 0.85f
+            delay(40)
+            flicker = 1f
+        }
+    }
     val floating = mode == KeyboardMode.FLOATING
     val oneHanded = mode == KeyboardMode.ONE_HANDED
     FloatingFrame(floating, floatX, floatY, colors, onToolbar, onFloatingBounds) { frame ->
@@ -305,7 +360,11 @@ fun NothingKeyboard(
         modifier
             .then(frame)
             .fillMaxWidth()
+            .graphicsLayer { alpha = flicker }
+            .glitch({ glitch.value }, colors.accent)
+            .hologramOverlay(colors.accent, colors.hologram) { holoSweep?.value ?: 0f }
             .keyboardBackdrop(colors, backgroundImage, backgroundDim)
+            .hudFrame(colors.accent, hudEffects.frame)
             .then(if (fillNavigationBar && !floating) Modifier.navigationBarsPadding() else Modifier),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -313,6 +372,7 @@ fun NothingKeyboard(
           LocalGlyphPulse provides if (glyphLight) keyPulse else null,
           LocalBorderStyle provides borderStyle,
           LocalKeyShape provides keyShape,
+          LocalHud provides HudContext(hudEffects, hudState) { hudState.speed.intensity(System.nanoTime() / 1_000_000L) },
       ) {
         if (oneHanded) {
             OneHandedRail(
@@ -342,12 +402,14 @@ fun NothingKeyboard(
         ) {
             if (gifTyping) {
                 GifSearchBar(colors, metrics, gifQuery, onToolbar)
+            } else if (commandOptions.isNotEmpty() && !state.layer.isPanel) {
+                CommandStrip(colors, metrics, commandOptions, onCommand)
             } else if (suggestions.isNotEmpty() && !state.layer.isPanel) {
                 SuggestionStrip(colors, metrics, suggestions, onSuggestion)
             } else if (clipActions.isNotEmpty() && !state.layer.isPanel) {
                 ClipStrip(colors, metrics, clipActions, onToolbar)
             } else {
-                Toolbar(colors, metrics, toolbarText, state.layer, onKey, onToolbar)
+                Toolbar(colors, metrics, terminalText ?: toolbarText, state.layer, onKey, onToolbar)
             }
             if (state.layer.isPanel) {
                 // Panels take the same height as the letter rows, so the keyboard doesn't jump.
@@ -390,12 +452,29 @@ fun NothingKeyboard(
                         if (spec.kind == KeyKind.GAP) {
                             Spacer(Modifier.weight(spec.weight))
                         } else {
-                            Key(spec, state.shift, enterKind, colors, metrics, haptics, keyPopup, onKey, rowIndex, column)
+                            val curve = if (oneHanded && hudEffects.curved) (column + 0.5f) / row.size - 0.5f else null
+                            Key(spec, state.shift, enterKind, colors, metrics, haptics, keyPopup, onKey, rowIndex, column, curve)
                         }
                     }
                 }
             }
         }
+        if (hudEffects.trail) TrailOverlay(hudState, colors.accent, Modifier.matchParentSize())
+        RadialOverlay(
+            hudState,
+            listOf(
+                RadialItem("Clips", NmIcons.Clipboard) { onKey(KeyAction.Layer(KeyboardLayer.CLIPBOARD)) },
+                RadialItem("GIF", NmIcons.Smile) { onKey(KeyAction.Layer(KeyboardLayer.GIF)) },
+                RadialItem("Edit", NmIcons.Edit) { onKey(KeyAction.Layer(KeyboardLayer.EDIT)) },
+                RadialItem("Themes", NmIcons.Palette) { onKey(KeyAction.Layer(KeyboardLayer.THEMES)) },
+                RadialItem(if (oneHanded) "Full" else "One hand", NmIcons.Keyboard) {
+                    onToolbar(ToolbarAction.SetMode(if (oneHanded) KeyboardMode.FULL else KeyboardMode.ONE_HANDED))
+                },
+                RadialItem("Settings", NmIcons.Gear) { onToolbar(ToolbarAction.OpenSettings) },
+            ),
+            colors,
+            Modifier.matchParentSize(),
+        )
         if (glyphLight) {
             // Sits in the gap above the toolbar, so it adds no height.
             GlyphBar(
@@ -499,6 +578,42 @@ private fun FloatingFrame(
                 }
             }
             content(Modifier)
+        }
+    }
+}
+
+/** `/command` results and matching commands, HUD-style. */
+@Composable
+private fun CommandStrip(colors: KeyboardColors, metrics: KeyboardMetrics, options: List<CommandOption>, onCommand: (CommandOption) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(metrics.barHeight),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("›", style = labelStyle((metrics.barHeight.value * 0.5f).sp, sans = false), color = colors.accent, modifier = Modifier.padding(start = 8.dp))
+        options.forEach { option ->
+            val shape = RoundedCornerShape(50)
+            PressableBox(
+                onClick = { onCommand(option) },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(metrics.barHeight * 0.72f)
+                    .clip(shape)
+                    .background(if (option.complete) colors.accent.copy(alpha = 0.18f) else colors.key, shape)
+                    .border(1.dp, colors.accent.copy(alpha = if (option.complete) 0.9f else 0.4f), shape),
+                label = option.label,
+            ) {
+                Text(
+                    option.label,
+                    style = TextStyle(fontFamily = if (option.complete) SansFamily else DotFamily, fontSize = 14.sp),
+                    color = colors.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
         }
     }
 }
@@ -825,7 +940,8 @@ private fun RowScope.Key(
     onKey: (KeyAction) -> Unit,
     row: Int,
     column: Int,
-) = KeyBox(spec, shift, enterKind, colors, metrics, haptics, onKey, Modifier.weight(spec.weight).fillMaxHeight(), popup, row, column)
+    curve: Float?,
+) = KeyBox(spec, shift, enterKind, colors, metrics, haptics, onKey, Modifier.weight(spec.weight).fillMaxHeight(), popup, row, column, curve)
 
 /** One key: glass drawing, press animation, haptics, and backspace repeat. */
 @Composable
@@ -842,7 +958,19 @@ internal fun KeyBox(
     /** Grid position, for themes that colour keys individually; -1 outside the key rows. */
     row: Int = -1,
     column: Int = -1,
+    /** Curved one-handed rows: this key's position from the row's middle (-0.5..0.5); null = flat. */
+    curve: Float? = null,
 ) {
+    val hud = LocalHud.current
+    val reactorOn = hud?.effects?.reactor == true && spec.kind == KeyKind.SPACE
+    val spin = if (reactorOn) {
+        rememberInfiniteTransition(label = "reactor").animateFloat(0f, 360f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "spin")
+    } else {
+        null
+    }
+    // Shockwave: a ring from the touch point after each press.
+    val shock = remember { androidx.compose.animation.core.Animatable(1f) }
+    var shockAt by remember { mutableStateOf(Offset.Zero) }
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val currentOnKey by rememberUpdatedState(onKey)
@@ -900,6 +1028,11 @@ internal fun KeyBox(
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
+                if (curve != null) {
+                    // A gentle smile-shaped arc: edges lower and tilted, like a thumb's sweep.
+                    translationY = curve * curve * 4f * 9.dp.toPx()
+                    rotationZ = curve * 9f
+                }
             }
             .drawWithCache {
                 val rPx = corner.toPx()
@@ -911,17 +1044,16 @@ internal fun KeyBox(
                     cap = StrokeCap.Round,
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 4.2.dp.toPx())),
                 )
-                val chamfer = keyShape == KeyShape.CHAMFER
                 val outlineOnly = keyShape == KeyShape.OUTLINE && spec.kind != KeyKind.ACCENT
                 val glowOn = borderStyle == BorderStyle.GLOW || (colors.glow && borderStyle != BorderStyle.NONE)
-                val body = keyOutline(0f, 0f, size.width, size.height, rPx, chamfer)
-                val shadowPath = keyOutline(0f, 1.dp.toPx(), size.width, size.height + 1.dp.toPx(), rPx, chamfer)
-                val glowPath = keyOutline(-glowWidth / 2, -glowWidth / 2, size.width + glowWidth / 2, size.height + glowWidth / 2, rPx + glowWidth / 2, chamfer)
+                val body = keyOutline(0f, 0f, size.width, size.height, rPx, keyShape)
+                val shadowPath = keyOutline(0f, 1.dp.toPx(), size.width, size.height + 1.dp.toPx(), rPx, keyShape)
+                val glowPath = keyOutline(-glowWidth / 2, -glowWidth / 2, size.width + glowWidth / 2, size.height + glowWidth / 2, rPx + glowWidth / 2, keyShape)
                 val lineWidth = when {
                     borderStyle == BorderStyle.BOLD || outlineOnly -> stroke * 2f
                     else -> stroke
                 }
-                val linePath = keyOutline(lineWidth / 2, lineWidth / 2, size.width - lineWidth / 2, size.height - lineWidth / 2, rPx - lineWidth / 2, chamfer)
+                val linePath = keyOutline(lineWidth / 2, lineWidth / 2, size.width - lineWidth / 2, size.height - lineWidth / 2, rPx - lineWidth / 2, keyShape)
                 onDrawBehind {
                     if (!outlineOnly) drawPath(shadowPath, colors.shadow)
                     if (glowOn) drawPath(glowPath, colors.accent.copy(alpha = if (pressed) 0.45f else 0.16f), style = Stroke(glowWidth))
@@ -945,6 +1077,34 @@ internal fun KeyBox(
                             topLeft = Offset(x - 24.dp.toPx(), 2.dp.toPx()),
                             size = Size(48.dp.toPx(), size.height - 4.dp.toPx()),
                         )
+                    }
+                    if (spin != null && hud != null) {
+                        val flare = ((System.nanoTime() - hud.state.flareNs) / 1e9f).let { if (it in 0f..0.5f) 1f - it * 2f else 0f }
+                        drawReactor(center, size.height * 0.3f, colors.accent, spin.value, hud.intensity() + flare)
+                    }
+                    if (shock.value < 1f) {
+                        val t = shock.value
+                        drawCircle(
+                            colors.accent.copy(alpha = 0.6f * (1f - t)),
+                            radius = maxOf(size.width, size.height) * (0.2f + 0.8f * t),
+                            center = shockAt,
+                            style = Stroke(1.5.dp.toPx()),
+                        )
+                    }
+                    if (pressed && hud?.effects?.shockwave == true) {
+                        // Targeting reticle: corner marks just inside the key.
+                        val i = 3.dp.toPx()
+                        val l = 7.dp.toPx()
+                        val w = 1.5.dp.toPx()
+                        val c = colors.accent
+                        drawLine(c, Offset(i, i), Offset(i + l, i), w)
+                        drawLine(c, Offset(i, i), Offset(i, i + l), w)
+                        drawLine(c, Offset(size.width - i, i), Offset(size.width - i - l, i), w)
+                        drawLine(c, Offset(size.width - i, i), Offset(size.width - i, i + l), w)
+                        drawLine(c, Offset(i, size.height - i), Offset(i + l, size.height - i), w)
+                        drawLine(c, Offset(i, size.height - i), Offset(i, size.height - i - l), w)
+                        drawLine(c, Offset(size.width - i, size.height - i), Offset(size.width - i - l, size.height - i), w)
+                        drawLine(c, Offset(size.width - i, size.height - i), Offset(size.width - i, size.height - i - l), w)
                     }
                     // The outline, per the chosen border style. Enter (accent fill) only shows it when glowing.
                     val accentKey = spec.kind == KeyKind.ACCENT
@@ -984,6 +1144,17 @@ internal fun KeyBox(
                     pressed = true
                     if (haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     glyph?.invoke(position.centerFraction())
+                    if (hud != null) {
+                        position.centerInRoot()?.let { hud.state.press(it) }
+                        if (spec.action == KeyAction.Enter) hud.state.flare()
+                        if (hud.effects.shockwave) {
+                            shockAt = down.position
+                            scope.launch {
+                                shock.snapTo(0f)
+                                shock.animateTo(1f, tween(380))
+                            }
+                        }
+                    }
                     var repeatJob: Job? = null
                     longPressed = false
                     if (spec.action == KeyAction.Space || repeats) {
@@ -1052,6 +1223,19 @@ internal fun KeyBox(
                         return@awaitEachGesture
                     }
                     val hint = spec.hint
+                    // Emoji key: hold to open the radial command menu.
+                    val radialKey = hud != null && spec.action == KeyAction.Layer(KeyboardLayer.EMOJI)
+                    var radialOpen = false
+                    if (radialKey) {
+                        repeatJob = scope.launch {
+                            delay(420)
+                            position.centerInRoot()?.let {
+                                hud!!.state.openRadial(Offset(maxOf(it.x, RADIAL_RADIUS.toPx() + 24.dp.toPx()), it.y))
+                                radialOpen = true
+                                if (haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            }
+                        }
+                    }
                     if (hint != null) {
                         repeatJob = scope.launch {
                             delay(LONG_PRESS_MS)
@@ -1064,6 +1248,12 @@ internal fun KeyBox(
                     var released = false
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (radialOpen) {
+                            change.consume()
+                            position.originInRoot()?.let { o ->
+                                hud!!.state.hoverRadial(o + change.position, RADIAL_RADIUS.toPx(), 40.dp.toPx())
+                            }
+                        }
                         if (!change.pressed) {
                             released = true
                             break
@@ -1071,7 +1261,14 @@ internal fun KeyBox(
                     }
                     repeatJob?.cancel()
                     pressed = false
-                    if (released) {
+                    if (radialOpen) {
+                        // Lifting on an item runs it; a cancelled gesture just closes the menu.
+                        if (released) {
+                            hud!!.state.releaseRadial()
+                        } else {
+                            hud!!.state.radialCenter = null
+                        }
+                    } else if (released) {
                         currentOnKey(if (longPressed && hint != null) KeyAction.Text(hint) else spec.action)
                     }
                     longPressed = false
@@ -1086,7 +1283,7 @@ internal fun KeyBox(
                 color = colors.accent,
                 maxLines = 1,
             )
-        } else {
+        } else if (!reactorOn) {
             KeyContent(spec, shift, enterKind, content, colors, metrics)
         }
         if (spec.hint != null) {
@@ -1237,10 +1434,23 @@ internal val LocalBorderStyle = androidx.compose.runtime.staticCompositionLocalO
 internal val LocalKeyShape = androidx.compose.runtime.staticCompositionLocalOf { KeyShape.ROUNDED }
 
 /** A key's outline: a rounded rectangle, or one with cut corners when [chamfer]. */
-internal fun keyOutline(left: Float, top: Float, right: Float, bottom: Float, radius: Float, chamfer: Boolean): androidx.compose.ui.graphics.Path {
+internal fun keyOutline(left: Float, top: Float, right: Float, bottom: Float, radius: Float, shape: KeyShape): androidx.compose.ui.graphics.Path {
     val path = androidx.compose.ui.graphics.Path()
     val r = radius.coerceIn(0f, minOf(right - left, bottom - top) / 2)
-    if (chamfer) {
+    if (shape == KeyShape.HEX) {
+        // Points at the left and right edges, flat top and bottom.
+        val c = minOf((bottom - top) * 0.3f, (right - left) * 0.3f)
+        val mid = (top + bottom) / 2
+        path.moveTo(left, mid)
+        path.lineTo(left + c, top)
+        path.lineTo(right - c, top)
+        path.lineTo(right, mid)
+        path.lineTo(right - c, bottom)
+        path.lineTo(left + c, bottom)
+        path.close()
+        return path
+    }
+    if (shape == KeyShape.CHAMFER) {
         path.moveTo(left + r, top)
         path.lineTo(right - r, top)
         path.lineTo(right, top + r)
@@ -1259,6 +1469,12 @@ internal fun keyOutline(left: Float, top: Float, right: Float, bottom: Float, ra
 /** A key's last layout coordinates, read only when it's pressed. */
 private class PositionHolder {
     var coords: androidx.compose.ui.layout.LayoutCoordinates? = null
+
+    fun originInRoot(): Offset? = coords?.takeIf { it.isAttached }?.positionInRoot()
+
+    fun centerInRoot(): Offset? = coords?.takeIf { it.isAttached }?.let {
+        it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f)
+    }
 
     /** Where the key's centre sits across the keyboard, 0..1 (for the Glyph light). */
     fun centerFraction(): Float {

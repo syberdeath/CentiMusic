@@ -183,6 +183,10 @@ fun KeyboardSettingsScreen() {
                         ToolbarTextCard(state.saved.toolbarText, vm::setToolbarText)
                     }
                     item {
+                        SectionTitle("HUD effects")
+                        HudEffectsCard(state.saved.hudEffects, vm::setHudEffects)
+                    }
+                    item {
                         SectionTitle("Keyboard mode")
                         KeyboardModeCard(state.saved.keyboardMode, state.saved.oneHandedRight, vm::setKeyboardMode, vm::setOneHandedRight)
                     }
@@ -573,6 +577,16 @@ private fun KeyShapeCard(selected: KeyShape, palette: KeyboardPalette, onSelect:
                     KeyShape.PILL -> RoundedCornerShape(20.dp)
                     KeyShape.SQUARE -> RoundedCornerShape(3.dp)
                     KeyShape.CHAMFER -> androidx.compose.foundation.shape.CutCornerShape(8.dp)
+                    KeyShape.HEX -> androidx.compose.foundation.shape.GenericShape { size, _ ->
+                        val c = size.width * 0.28f
+                        moveTo(0f, size.height / 2)
+                        lineTo(c, 0f)
+                        lineTo(size.width - c, 0f)
+                        lineTo(size.width, size.height / 2)
+                        lineTo(size.width - c, size.height)
+                        lineTo(c, size.height)
+                        close()
+                    }
                 }
                 val outline = shape == KeyShape.OUTLINE
                 Column(
@@ -607,6 +621,28 @@ private fun KeyShapeCard(selected: KeyShape, palette: KeyboardPalette, onSelect:
             }
         }
         }
+    }
+}
+
+// ---- HUD effects ---------------------------------------------------------------------------------
+
+/** One switch per HUD effect. */
+@Composable
+private fun HudEffectsCard(effects: com.centikeys.keyboard.HudEffects, onChange: (com.centikeys.keyboard.HudEffects) -> Unit) {
+    SettingsCard {
+        ToggleRow(NmIcons.Keyboard, "HUD frame", "Corner brackets, ticks and a faint grid", effects.frame) { onChange(effects.copy(frame = it)) }
+        SettingsDivider()
+        ToggleRow(NmIcons.Pulse, "Reactor space bar", "A glowing core that spins up as you type", effects.reactor) { onChange(effects.copy(reactor = it)) }
+        SettingsDivider()
+        ToggleRow(NmIcons.Waveform, "Shockwave presses", "A ring and a targeting reticle on each key", effects.shockwave) { onChange(effects.copy(shockwave = it)) }
+        SettingsDivider()
+        ToggleRow(NmIcons.Edit, "Light trail", "A line joins your last few keys", effects.trail) { onChange(effects.copy(trail = it)) }
+        SettingsDivider()
+        ToggleRow(NmIcons.Play, "Terminal boot line", "\"SYSTEMS ONLINE\" types out when the keyboard opens", effects.terminal) { onChange(effects.copy(terminal = it)) }
+        SettingsDivider()
+        ToggleRow(NmIcons.Palette, "Theme switch glitch", "A quick glitch when the theme changes", effects.glitch) { onChange(effects.copy(glitch = it)) }
+        SettingsDivider()
+        ToggleRow(NmIcons.Back, "Curved one-handed rows", "Rows bend to follow your thumb", effects.curved) { onChange(effects.copy(curved = it)) }
     }
 }
 

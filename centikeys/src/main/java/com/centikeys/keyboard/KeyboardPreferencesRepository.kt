@@ -48,6 +48,13 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val borderStyle = stringPreferencesKey("border_style")
         val keyShape = stringPreferencesKey("key_shape")
         val bootAnimation = booleanPreferencesKey("boot_animation")
+        val hudFrame = booleanPreferencesKey("hud_frame")
+        val hudReactor = booleanPreferencesKey("hud_reactor")
+        val hudShockwave = booleanPreferencesKey("hud_shockwave")
+        val hudTrail = booleanPreferencesKey("hud_trail")
+        val hudTerminal = booleanPreferencesKey("hud_terminal")
+        val hudGlitch = booleanPreferencesKey("hud_glitch")
+        val hudCurved = booleanPreferencesKey("hud_curved")
         val keyboardMode = stringPreferencesKey("keyboard_mode")
         val oneHandedRight = booleanPreferencesKey("one_handed_right")
         val floatX = androidx.datastore.preferences.core.floatPreferencesKey("float_x")
@@ -79,6 +86,15 @@ class KeyboardPreferencesRepository(private val context: Context) {
             toolbarText = p[Keys.toolbarText] ?: KeyboardSettings.DEFAULT_TOOLBAR_TEXT,
             numberPad = p[Keys.numberPad] ?: true,
             bootAnimation = p[Keys.bootAnimation] ?: true,
+            hudEffects = HudEffects(
+                frame = p[Keys.hudFrame] ?: true,
+                reactor = p[Keys.hudReactor] ?: true,
+                shockwave = p[Keys.hudShockwave] ?: true,
+                trail = p[Keys.hudTrail] ?: true,
+                terminal = p[Keys.hudTerminal] ?: true,
+                glitch = p[Keys.hudGlitch] ?: true,
+                curved = p[Keys.hudCurved] ?: true,
+            ),
             keyboardMode = p[Keys.keyboardMode]?.let { runCatching { KeyboardMode.valueOf(it) }.getOrNull() } ?: KeyboardMode.FULL,
             oneHandedRight = p[Keys.oneHandedRight] ?: true,
             floatX = (p[Keys.floatX] ?: 0.08f).coerceIn(0f, 1f),
@@ -110,6 +126,15 @@ class KeyboardPreferencesRepository(private val context: Context) {
     suspend fun setSuggestions(value: Boolean) = context.keyboardDataStore.edit { it[Keys.suggestions] = value }
     suspend fun setBottomSpace(value: Int) = context.keyboardDataStore.edit {
         it[Keys.bottomSpace] = value.coerceIn(KeyboardSettings.AUTO_BOTTOM_SPACE, KeyboardSettings.MAX_BOTTOM_SPACE)
+    }
+    suspend fun setHudEffects(value: HudEffects) = context.keyboardDataStore.edit {
+        it[Keys.hudFrame] = value.frame
+        it[Keys.hudReactor] = value.reactor
+        it[Keys.hudShockwave] = value.shockwave
+        it[Keys.hudTrail] = value.trail
+        it[Keys.hudTerminal] = value.terminal
+        it[Keys.hudGlitch] = value.glitch
+        it[Keys.hudCurved] = value.curved
     }
     suspend fun setBootAnimation(value: Boolean) = context.keyboardDataStore.edit { it[Keys.bootAnimation] = value }
     suspend fun setKeyboardMode(value: KeyboardMode) = context.keyboardDataStore.edit { it[Keys.keyboardMode] = value.name }
