@@ -44,7 +44,6 @@ GIF searches go online; this is the only reason CentiKeys has the internet permi
 
 - **Smart clipboard**: copy a one-time code, link, phone number or email and a chip offers to paste
   the code, open the link, call or write.
-- **HUD readout**: the toolbar can show time · battery · typing speed (WPM) instead of your text.
 - **Boot animation**: rows power on and the Glyph strip sweeps when the keyboard opens.
 - **Keyboard modes**: full, one-handed (left or right, with a side strip) or floating (drag it anywhere).
 - The Glyph light gets brighter and wider the faster you type. ARC theme: navy HUD with cyan glow and

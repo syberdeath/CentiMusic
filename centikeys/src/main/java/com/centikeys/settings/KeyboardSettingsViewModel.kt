@@ -75,9 +75,6 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
     fun setBootAnimation(v: Boolean) {
         viewModelScope.launch { repo.setBootAnimation(v) }
     }
-    fun setToolbarStatus(v: Boolean) {
-        viewModelScope.launch { repo.setToolbarStatus(v) }
-    }
     fun setKeyboardMode(v: com.centikeys.keyboard.KeyboardMode) {
         viewModelScope.launch { repo.setKeyboardMode(v) }
     }

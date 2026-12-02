@@ -199,8 +199,6 @@ data class KeyboardSettings(
     val glyphStyle: GlyphStyle = GlyphStyle.RIPPLE,
     /** Short power-on animation when the keyboard opens. */
     val bootAnimation: Boolean = true,
-    /** The toolbar's left side shows time, battery and typing speed instead of [toolbarText]. */
-    val toolbarStatus: Boolean = false,
     val keyboardMode: KeyboardMode = KeyboardMode.FULL,
     /** One-handed: true = keys on the right. */
     val oneHandedRight: Boolean = true,

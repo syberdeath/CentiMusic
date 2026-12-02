@@ -256,8 +256,6 @@ fun NothingKeyboard(
     gifTyping: Boolean = false,
     gifQuery: String = "",
     gifImageLoader: coil3.ImageLoader? = null,
-    /** Toolbar readout (time, battery, typing speed) shown instead of [toolbarText]; null = text. */
-    status: String? = null,
     /** Smart clipboard: actions for something just copied (codes, links, numbers). */
     clipActions: List<ClipAction> = emptyList(),
     /** Changes each time the keyboard opens; plays the boot animation when it does. */
@@ -347,7 +345,7 @@ fun NothingKeyboard(
             } else if (clipActions.isNotEmpty() && !state.layer.isPanel) {
                 ClipStrip(colors, metrics, clipActions, onToolbar)
             } else {
-                Toolbar(colors, metrics, status ?: toolbarText, status != null, state.layer, onKey, onToolbar)
+                Toolbar(colors, metrics, toolbarText, state.layer, onKey, onToolbar)
             }
             if (state.layer.isPanel) {
                 // Panels take the same height as the letter rows, so the keyboard doesn't jump.
@@ -591,7 +589,6 @@ private fun Toolbar(
     colors: KeyboardColors,
     metrics: KeyboardMetrics,
     toolbarText: String,
-    isStatus: Boolean,
     layer: KeyboardLayer,
     onKey: (KeyAction) -> Unit,
     onToolbar: (ToolbarAction) -> Unit,
@@ -606,14 +603,14 @@ private fun Toolbar(
         // The user's own text (set in the app); just a label, settings has its own icon.
         Box(
             Modifier
-                .weight(if (isStatus) 2.6f else 1.9f)
+                .weight(1.9f)
                 .fillMaxHeight()
                 .padding(horizontal = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 toolbarText,
-                style = labelStyle((metrics.barHeight.value * if (isStatus) 0.27f else 0.33f).sp, sans = false).copy(letterSpacing = 0.06.sp),
+                style = labelStyle((metrics.barHeight.value * 0.33f).sp, sans = false).copy(letterSpacing = 0.06.sp),
                 color = colors.text.copy(alpha = 0.85f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

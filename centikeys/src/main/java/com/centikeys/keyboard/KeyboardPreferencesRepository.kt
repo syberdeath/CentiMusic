@@ -48,7 +48,6 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val borderStyle = stringPreferencesKey("border_style")
         val keyShape = stringPreferencesKey("key_shape")
         val bootAnimation = booleanPreferencesKey("boot_animation")
-        val toolbarStatus = booleanPreferencesKey("toolbar_status")
         val keyboardMode = stringPreferencesKey("keyboard_mode")
         val oneHandedRight = booleanPreferencesKey("one_handed_right")
         val floatX = androidx.datastore.preferences.core.floatPreferencesKey("float_x")
@@ -80,7 +79,6 @@ class KeyboardPreferencesRepository(private val context: Context) {
             toolbarText = p[Keys.toolbarText] ?: KeyboardSettings.DEFAULT_TOOLBAR_TEXT,
             numberPad = p[Keys.numberPad] ?: true,
             bootAnimation = p[Keys.bootAnimation] ?: true,
-            toolbarStatus = p[Keys.toolbarStatus] ?: false,
             keyboardMode = p[Keys.keyboardMode]?.let { runCatching { KeyboardMode.valueOf(it) }.getOrNull() } ?: KeyboardMode.FULL,
             oneHandedRight = p[Keys.oneHandedRight] ?: true,
             floatX = (p[Keys.floatX] ?: 0.08f).coerceIn(0f, 1f),
@@ -114,7 +112,6 @@ class KeyboardPreferencesRepository(private val context: Context) {
         it[Keys.bottomSpace] = value.coerceIn(KeyboardSettings.AUTO_BOTTOM_SPACE, KeyboardSettings.MAX_BOTTOM_SPACE)
     }
     suspend fun setBootAnimation(value: Boolean) = context.keyboardDataStore.edit { it[Keys.bootAnimation] = value }
-    suspend fun setToolbarStatus(value: Boolean) = context.keyboardDataStore.edit { it[Keys.toolbarStatus] = value }
     suspend fun setKeyboardMode(value: KeyboardMode) = context.keyboardDataStore.edit { it[Keys.keyboardMode] = value.name }
     suspend fun setOneHandedRight(value: Boolean) = context.keyboardDataStore.edit { it[Keys.oneHandedRight] = value }
     suspend fun setFloatPosition(x: Float, y: Float) = context.keyboardDataStore.edit {

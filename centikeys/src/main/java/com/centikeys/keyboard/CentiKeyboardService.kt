@@ -97,12 +97,6 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     private var clipActions by mutableStateOf<List<ClipAction>>(emptyList())
     private var clipActionsAtMs = 0L
 
-    /** Toolbar readout: time, battery and typing speed. */
-    private var status by mutableStateOf("")
-    private val typingSpeed = TypingSpeed()
-    private var statusUpdatedMs = 0L
-    private var statusJob: Job? = null
-
     /** Bumped each time the keyboard opens, to play the boot animation. */
     private var bootKey by mutableIntStateOf(0)
 
@@ -169,7 +163,6 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     glyphLight = settings.glyphLight,
                     selecting = selecting,
                     toolbarText = settings.toolbarText,
-                    status = if (settings.toolbarStatus) status else null,
                     clipActions = if (privateField) emptyList() else clipActions,
                     bootKey = bootKey,
                     mode = settings.keyboardMode,
@@ -200,7 +193,6 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         if (!restarting && lastSettings.bootAnimation) bootKey++
         // Clip chips are for something copied just now, not long ago.
         if (SystemClock.uptimeMillis() - clipActionsAtMs > CLIP_CHIPS_MS) clipActions = emptyList()
-        startStatusUpdates()
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
         val variation = info.inputType and InputType.TYPE_MASK_VARIATION
         privateField = (cls == InputType.TYPE_CLASS_TEXT && variation in PASSWORD_VARIATIONS) ||
@@ -232,10 +224,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     private fun handleKey(action: KeyAction) {
         if (action is KeyAction.Text || action == KeyAction.Space || action == KeyAction.Backspace) {
             val now = SystemClock.uptimeMillis()
-            typingSpeed.press(now)
             // Typing uses the chips' spot for suggestions; once the user types on, drop them.
             if (clipActions.isNotEmpty() && now - clipActionsAtMs > 1_500L) clipActions = emptyList()
-            if (now - statusUpdatedMs > 2_000L) updateStatus()
         }
         if (gifTyping && typeGifSearch(action)) return
         val ic = currentInputConnection ?: return
@@ -577,33 +567,6 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         }
         runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             .onFailure { Toast.makeText(this, "No app to open that", Toast.LENGTH_SHORT).show() }
-    }
-
-    /** Refreshes the toolbar readout now and then every 20 s while the keyboard is up. */
-    private fun startStatusUpdates() {
-        updateStatus()
-        statusJob?.cancel()
-        statusJob = lifecycleScope.launch {
-            while (true) {
-                delay(20_000L)
-                if (isInputViewShown) updateStatus()
-            }
-        }
-    }
-
-    private fun updateStatus() {
-        val now = SystemClock.uptimeMillis()
-        statusUpdatedMs = now
-        val time = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date())
-        val battery = (getSystemService(Context.BATTERY_SERVICE) as? android.os.BatteryManager)
-            ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
-            ?.takeIf { it in 0..100 }
-        val wpm = typingSpeed.wpm(now)
-        status = buildString {
-            append(time.uppercase())
-            if (battery != null) append(" · $battery%")
-            append(" · $wpm WPM")
-        }
     }
 
     override fun onComputeInsets(outInsets: InputMethodService.Insets) {

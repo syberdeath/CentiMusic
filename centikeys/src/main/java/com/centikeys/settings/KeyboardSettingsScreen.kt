@@ -181,10 +181,6 @@ fun KeyboardSettingsScreen() {
                     item {
                         SectionTitle("Toolbar text")
                         ToolbarTextCard(state.saved.toolbarText, vm::setToolbarText)
-                        Spacer(Modifier.height(Spacing.s))
-                        SettingsCard {
-                            ToggleRow(NmIcons.Clock, "Show status instead", "Time · battery · typing speed (WPM)", state.saved.toolbarStatus, vm::setToolbarStatus)
-                        }
                     }
                     item {
                         SectionTitle("Keyboard mode")
