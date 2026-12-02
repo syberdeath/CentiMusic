@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -38,6 +41,21 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
         KeyboardSettingsUi(loaded = true, saved = saved, selected = sel ?: saved.theme, custom = custom ?: saved.custom)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KeyboardSettingsUi())
 
+    init {
+        // When the saved theme changes (applied here, or picked from the keyboard's theme panel),
+        // drop the unapplied pick so the screen shows what the keyboard actually uses.
+        viewModelScope.launch {
+            repo.settings
+                .map { it.theme to it.custom }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect {
+                    selection.value = null
+                    customDraft.value = null
+                }
+        }
+    }
+
     fun select(theme: KeyboardThemeId) {
         selection.value = theme
     }
@@ -62,6 +80,8 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
         val s = state.value
         viewModelScope.launch {
             repo.applyTheme(s.selected, s.custom)
+            selection.value = null
+            customDraft.value = null
             onDone()
         }
     }
