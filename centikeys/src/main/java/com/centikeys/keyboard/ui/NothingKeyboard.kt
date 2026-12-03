@@ -381,16 +381,16 @@ fun NothingKeyboard(
             .glitch({ glitch.value }, colors.accent)
             .hologramOverlay(colors.accent, colors.hologram) { holoSweep?.value ?: 0f }
             .keyboardBackdrop(colors, backgroundImage, backgroundDim)
+            .then(if (fillNavigationBar && !floating) Modifier.navigationBarsPadding() else Modifier)
+            // Frames wrap the keyboard only, not the navigation bar strip below it.
             .hudFrame(colors.accent, hudEffects.frame && !colors.armorFrame)
-            .armorFrame(colors.accent, colors.armorFrame, colors.glint)
-            .then(if (fillNavigationBar && !floating) Modifier.navigationBarsPadding() else Modifier),
+            .armorFrame(colors.accent, colors.armorFrame, colors.glint, topMark = !colors.plated),
         contentAlignment = Alignment.TopCenter,
     ) {
       CompositionLocalProvider(
           LocalGlyphPulse provides if (glyphLight) keyPulse else null,
           LocalBorderStyle provides borderStyle,
           LocalKeyShape provides keyShape,
-          LocalSpaceLabel provides spaceLabel,
           LocalHud provides HudContext(hudEffects, hudState) { hudState.speed.intensity(System.nanoTime() / 1_000_000L) },
       ) {
         if (oneHanded) {
@@ -427,8 +427,8 @@ fun NothingKeyboard(
                     headerTagline,
                     Modifier
                         .fillMaxWidth()
-                        .height(20.dp)
-                        .padding(start = 8.dp, end = 60.dp),
+                        .height(22.dp)
+                        .padding(start = 12.dp, end = 58.dp, top = 4.dp),
                 )
             }
             if (gifTyping) {
@@ -491,7 +491,7 @@ fun NothingKeyboard(
             }
         }
         if (colors.plated) {
-            PlateEmblem(colors, Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 6.dp).size(52.dp))
+            PlateEmblem(colors, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 14.dp).size(40.dp))
         }
         if (hudEffects.trail) TrailOverlay(hudState, colors.accent, Modifier.matchParentSize())
         RadialOverlay(
@@ -1373,15 +1373,7 @@ internal fun KeyBox(
         } else if (!reactorOn) {
             KeyContent(spec, shift, enterKind, content, colors, metrics)
         }
-        if (colors.plated && spec.kind == KeyKind.SPACE && LocalSpaceLabel.current.isNotBlank()) {
-            Text(
-                LocalSpaceLabel.current.uppercase(),
-                style = TextStyle(fontSize = 8.sp, letterSpacing = 1.sp),
-                color = content.copy(alpha = 0.55f),
-                maxLines = 1,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 8.dp),
-            )
-        }
+
         if (spec.hint != null) {
             Text(
                 spec.hint,
@@ -1456,7 +1448,15 @@ private fun KeyContent(spec: KeySpec, shift: ShiftState, enterKind: EnterKind, c
         }
         KeyAction.Backspace -> Icon(NmIcons.Backspace, null, tint = content, modifier = Modifier.size(iconSize * 1.05f))
         KeyAction.Enter -> Icon(enterIcon(enterKind), null, tint = content, modifier = Modifier.size(iconSize))
-        KeyAction.Space -> if (spec.kind == KeyKind.SPACE) {
+        KeyAction.Space -> if (spec.kind == KeyKind.SPACE && colors.plated) {
+            // Crimson Plate: just the name.
+            Text(
+                "CENTIKEYS",
+                style = labelStyle((metrics.keyHeight.value * 0.26f).sp, sans = false).copy(letterSpacing = 0.1.sp),
+                color = content.copy(alpha = 0.7f),
+                maxLines = 1,
+            )
+        } else if (spec.kind == KeyKind.SPACE) {
             SpaceLabel(content, colors.accent, metrics)
         } else {
             Text(spec.label, style = labelStyle(15.sp, sans = true), color = content, maxLines = 1)
@@ -1525,9 +1525,6 @@ private const val BOOT_MS = 620
 
 /** The key outline style for every key in this keyboard. */
 internal val LocalBorderStyle = androidx.compose.runtime.staticCompositionLocalOf { BorderStyle.THIN }
-
-/** Crimson Plate: the small label on the space bar. */
-internal val LocalSpaceLabel = androidx.compose.runtime.staticCompositionLocalOf { "" }
 
 /** Key shape, for drawing cut (chamfered) corners and outline-only keys. */
 internal val LocalKeyShape = androidx.compose.runtime.staticCompositionLocalOf { KeyShape.ROUNDED }

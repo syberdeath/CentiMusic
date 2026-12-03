@@ -632,7 +632,7 @@ private fun KeyShapeCard(selected: KeyShape, palette: KeyboardPalette, onSelect:
 
 // ---- Crimson Plate text ------------------------------------------------------------------------
 
-/** The header title, tag and tagline, and the space bar label, for the Crimson Plate theme. */
+/** The header title, tag and tagline for the Crimson Plate theme. */
 @Composable
 private fun PlateTextCard(saved: KeyboardSettings, onChange: (String, String, String, String) -> Unit) {
     val colors = NmTheme.colors
@@ -649,7 +649,6 @@ private fun PlateTextCard(saved: KeyboardSettings, onChange: (String, String, St
             PlateField("Title", t, 16) { title = it; onChange(it, g, l, sp) }
             PlateField("Tag (in red)", g, 12) { tag = it; onChange(t, it, l, sp) }
             PlateField("Tagline", l, 40) { tagline = it; onChange(t, g, it, sp) }
-            PlateField("Space bar label", sp, 18) { space = it; onChange(t, g, l, it) }
         }
     }
 }

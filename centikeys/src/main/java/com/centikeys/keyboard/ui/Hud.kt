@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -152,7 +154,7 @@ internal fun Modifier.hudFrame(color: Color, enabled: Boolean): Modifier = if (!
  * Core themes: an armour-panel frame. Angled corner pieces, short notches half-way down each side and
  * a "///" mark at the top, all in the accent with a soft glow.
  */
-internal fun Modifier.armorFrame(color: Color, enabled: Boolean, glint: Color = color): Modifier = if (!enabled) this else this.drawBehind {
+internal fun Modifier.armorFrame(color: Color, enabled: Boolean, glint: Color = color, topMark: Boolean = true): Modifier = if (!enabled) this else this.drawBehind {
     val w = 1.8.dp.toPx()
     val glow = 5.dp.toPx()
     val inset = 2.dp.toPx()
@@ -183,7 +185,8 @@ internal fun Modifier.armorFrame(color: Color, enabled: Boolean, glint: Color = 
     val notch = 14.dp.toPx()
     stroke(listOf(Offset(inset, midY - notch), Offset(inset + 4.dp.toPx(), midY - notch + 4.dp.toPx()), Offset(inset + 4.dp.toPx(), midY + notch - 4.dp.toPx()), Offset(inset, midY + notch)), glint)
     stroke(listOf(Offset(r, midY - notch), Offset(r - 4.dp.toPx(), midY - notch + 4.dp.toPx()), Offset(r - 4.dp.toPx(), midY + notch - 4.dp.toPx()), Offset(r, midY + notch)), glint)
-    // "///" at the top, slightly left of centre.
+    // "///" at the top, slightly left of centre (left out when a header draws its own).
+    if (!topMark) return@drawBehind
     val barW = 7.dp.toPx()
     val barH = 3.dp.toPx()
     val startX = size.width * 0.42f
@@ -353,20 +356,25 @@ internal fun PlateHeader(colors: KeyboardColors, title: String, tag: String, tag
     androidx.compose.foundation.layout.Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(
             title.uppercase(),
-            style = TextStyle(fontFamily = DotFamily, fontSize = 13.sp, letterSpacing = 2.sp),
+            style = TextStyle(fontFamily = DotFamily, fontSize = 12.sp, letterSpacing = 1.sp),
             color = colors.text,
             maxLines = 1,
         )
         if (tag.isNotBlank()) {
-            Text("  ×  ", style = TextStyle(fontFamily = DotFamily, fontSize = 11.sp), color = colors.text.copy(alpha = 0.6f))
-            Text(tag.uppercase(), style = TextStyle(fontFamily = DotFamily, fontSize = 13.sp, letterSpacing = 2.sp), color = colors.accent, maxLines = 1)
+            Text(" × ", style = TextStyle(fontFamily = DotFamily, fontSize = 10.sp), color = colors.text.copy(alpha = 0.55f))
+            Text(tag.uppercase(), style = TextStyle(fontFamily = DotFamily, fontSize = 12.sp, letterSpacing = 1.sp), color = colors.accent, maxLines = 1)
         }
-        Canvas(Modifier.weight(1f).height(12.dp)) {
-            // "///" then an angled rule running to the tagline.
+        // "///" and a short angled rule, in a fixed slot so nothing runs into it.
+        Canvas(
+            Modifier
+                .padding(horizontal = 8.dp)
+                .width(40.dp)
+                .height(12.dp),
+        ) {
             val y = size.height / 2
-            val bar = 6.dp.toPx()
-            val gap = 3.dp.toPx()
-            var x = 10.dp.toPx()
+            val bar = 5.dp.toPx()
+            val gap = 2.5.dp.toPx()
+            var x = 0f
             for (i in 0 until 3) {
                 val path = androidx.compose.ui.graphics.Path().apply {
                     moveTo(x + 3.dp.toPx(), y - 3.dp.toPx())
@@ -378,15 +386,15 @@ internal fun PlateHeader(colors: KeyboardColors, title: String, tag: String, tag
                 drawPath(path, colors.accent.copy(alpha = 0.95f - i * 0.2f))
                 x += bar + gap
             }
-            val start = x + 4.dp.toPx()
-            drawLine(colors.accent.copy(alpha = 0.6f), Offset(start, y + 3.dp.toPx()), Offset(start + 8.dp.toPx(), y - 3.dp.toPx()), 1.dp.toPx())
-            drawLine(colors.accent.copy(alpha = 0.35f), Offset(start + 8.dp.toPx(), y - 3.dp.toPx()), Offset(size.width - 6.dp.toPx(), y - 3.dp.toPx()), 1.dp.toPx())
+            drawLine(colors.accent.copy(alpha = 0.5f), Offset(x + 2.dp.toPx(), y + 3.dp.toPx()), Offset(size.width, y - 3.dp.toPx()), 1.dp.toPx())
         }
         Text(
             tagline.uppercase(),
-            style = TextStyle(fontSize = 9.sp, letterSpacing = 1.2.sp),
-            color = colors.text.copy(alpha = 0.6f),
+            style = TextStyle(fontSize = 8.5.sp, letterSpacing = 0.8.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End),
+            color = colors.text.copy(alpha = 0.55f),
             maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
     }
 }
