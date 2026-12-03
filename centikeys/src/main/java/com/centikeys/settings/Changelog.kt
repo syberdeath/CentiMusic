@@ -13,7 +13,7 @@ val Changelog = listOf(
             "Hold a key for accents and symbols (é, ñ, ü…); hold the period for ! ? , and more",
             "Personal dictionary: CentiKeys learns your words and suggests them first (on your phone only)",
             "Dot stickers: animated dot-matrix stickers (LOL, GG, ♥…) or your own scrolling text, made on your phone",
-            "Key sounds: Tick, Mechanical or Pop",
+            "Key sounds: Tick, Mechanical or Pop, one per key with no delay, even when typing fast",
             "Press styles: Sink, Pop, Ripple or Glow",
             "Key fonts: Dot matrix, Clean or Mono",
         ),

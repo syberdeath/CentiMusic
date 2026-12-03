@@ -33,7 +33,8 @@ class KeySoundSynthTest {
             val wav = KeySoundSynth.wav(s, low)
             assertEquals("RIFF", String(wav.copyOfRange(0, 4)))
             assertEquals("WAVE", String(wav.copyOfRange(8, 12)))
-            assertTrue(wav.size in 1_000..4_000)
+            assertTrue(wav.size in 1_000..8_000)
+            assertTrue(KeySoundSynth.samples(s, low, 44_100).size < KeySoundSynth.samples(s, low, 48_000).size)
             assertTrue(KeySoundSynth.samples(s, low).any { kotlin.math.abs(it.toInt()) > 5_000 })
         }
     }

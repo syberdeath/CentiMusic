@@ -1059,7 +1059,8 @@ internal fun KeyBox(
     var altLeft by remember { mutableFloatStateOf(0f) }
     var altCell by remember { mutableFloatStateOf(1f) }
     val pressStyle = LocalPressStyle.current
-    val keySound = LocalKeySound.current
+    // Read through state so a key always plays the current sound, even mid-gesture after a change.
+    val keySound by rememberUpdatedState(LocalKeySound.current)
     // Ripple press style: a ring from the finger.
     val ripple = remember { androidx.compose.animation.core.Animatable(1f) }
     var rippleAt by remember { mutableStateOf(Offset.Zero) }

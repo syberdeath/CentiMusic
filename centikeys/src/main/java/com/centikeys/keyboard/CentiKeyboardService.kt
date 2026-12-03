@@ -138,7 +138,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         lifecycleScope.launch {
             preferences.settings.collect {
                 lastSettings = it
-                if (it.keySound != KeySound.OFF) sounds().prepare(it.keySound)
+                // Load the chosen sound ahead of typing; turning sounds off frees them.
+                if (it.keySound != KeySound.OFF || sounds != null) sounds().prepare(it.keySound)
             }
         }
         // Check which emoji the phone can draw now, off the main thread, so the panel opens instantly.
