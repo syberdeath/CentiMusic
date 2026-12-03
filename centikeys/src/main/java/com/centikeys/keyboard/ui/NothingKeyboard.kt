@@ -382,7 +382,9 @@ fun NothingKeyboard(
             .hologramOverlay(colors.accent, colors.hologram) { holoSweep?.value ?: 0f }
             .keyboardBackdrop(colors, backgroundImage, backgroundDim)
             .then(if (fillNavigationBar && !floating) Modifier.navigationBarsPadding() else Modifier)
-            // Frames wrap the keyboard only, not the navigation bar strip below it.
+            // The gap kept clear for system buttons stays outside the frames, as plain background.
+            .padding(bottom = bottomSpace.dp + systemButtonsGap)
+            // Frames wrap the keys only.
             .hudFrame(colors.accent, hudEffects.frame && !colors.armorFrame)
             .armorFrame(colors.accent, colors.armorFrame, colors.glint, topMark = !colors.plated),
         contentAlignment = Alignment.TopCenter,
@@ -416,7 +418,7 @@ fun NothingKeyboard(
                 )
                 .widthIn(max = metrics.maxWidth)
                 .fillMaxWidth()
-                .padding(start = 6.dp, end = 6.dp, top = glyphHeight, bottom = metrics.rowGap + bottomSpace.dp + systemButtonsGap),
+                .padding(start = 6.dp, end = 6.dp, top = glyphHeight, bottom = metrics.rowGap),
             verticalArrangement = Arrangement.spacedBy(metrics.rowGap),
         ) {
             if (colors.plated) {
@@ -1449,13 +1451,8 @@ private fun KeyContent(spec: KeySpec, shift: ShiftState, enterKind: EnterKind, c
         KeyAction.Backspace -> Icon(NmIcons.Backspace, null, tint = content, modifier = Modifier.size(iconSize * 1.05f))
         KeyAction.Enter -> Icon(enterIcon(enterKind), null, tint = content, modifier = Modifier.size(iconSize))
         KeyAction.Space -> if (spec.kind == KeyKind.SPACE && colors.plated) {
-            // Crimson Plate: just the name.
-            Text(
-                "CENTIKEYS",
-                style = labelStyle((metrics.keyHeight.value * 0.26f).sp, sans = false).copy(letterSpacing = 0.1.sp),
-                color = content.copy(alpha = 0.7f),
-                maxLines = 1,
-            )
+            // Crimson Plate: the name with the accent dot, like the Core themes.
+            SpaceLabel(content, colors.accent, metrics, "CENTICORE")
         } else if (spec.kind == KeyKind.SPACE) {
             SpaceLabel(content, colors.accent, metrics)
         } else {
@@ -1582,11 +1579,11 @@ private class PositionHolder {
 
 /** The space bar: small dot-matrix wordmark with the accent dot. */
 @Composable
-private fun SpaceLabel(content: Color, accent: Color, metrics: KeyboardMetrics) {
+private fun SpaceLabel(content: Color, accent: Color, metrics: KeyboardMetrics, text: String = "CENTIKEYS") {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "CENTIKEYS",
+                text,
                 style = labelStyle((metrics.keyHeight.value * 0.25f).sp, sans = false),
                 color = content.copy(alpha = 0.55f),
                 maxLines = 1,
