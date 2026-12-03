@@ -385,19 +385,21 @@ private fun ThreadRow(
                 Spacer(Modifier.width(Spacing.m))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            th.name,
-                            style = if (hasUnread) t.title.copy(fontWeight = FontWeight.SemiBold) else t.title,
-                            color = c.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        if (th.pinned) {
-                            Spacer(Modifier.width(6.dp))
-                            Icon(NmIcons.Pin, "Pinned", tint = c.textTertiary, modifier = Modifier.size(13.dp))
+                        // Name and pin share the left; the time always sits flush right.
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                th.name,
+                                style = if (hasUnread) t.title.copy(fontWeight = FontWeight.SemiBold) else t.title,
+                                color = c.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (th.pinned) {
+                                Spacer(Modifier.width(6.dp))
+                                Icon(NmIcons.Pin, "Pinned", tint = c.textTertiary, modifier = Modifier.size(13.dp))
+                            }
                         }
-                        Spacer(Modifier.weight(1f))
                         Spacer(Modifier.width(Spacing.s))
                         Text(
                             inboxTime(last.date, now),
