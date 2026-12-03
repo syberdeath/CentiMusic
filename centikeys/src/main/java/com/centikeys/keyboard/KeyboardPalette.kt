@@ -26,6 +26,13 @@ data class KeyboardPalette(
     val armorFrame: Boolean = false,
     /** Colour of the reactor core in the space bar; 0 = use the accent. */
     val coreColor: Int = 0,
+    /**
+     * Armour plating (Crimson Plate): header strip, beveled keys, an armour-panel space bar with a
+     * hexagon core, and a corner emblem.
+     */
+    val plated: Boolean = false,
+    /** Second frame colour for corner and notch glints; 0 = none. */
+    val glint: Int = 0,
 ) {
     val isLight: Boolean get() = luminance(background) > 0.5f
 
@@ -99,6 +106,7 @@ enum class KeyboardThemeId(val label: String, val tagline: String) {
     CRIMSON_CORE("Crimson Core", "Black armour, red edge glow"),
     GOLD_CORE("Gold Core", "Black and gold, gold glow"),
     TITANIUM("Titanium", "Gunmetal with white light"),
+    CRIMSON_PLATE("Crimson Plate", "Armour plates, header, emblem"),
     CUSTOM("Custom", "Your own colours"),
     ;
 
@@ -115,6 +123,7 @@ enum class KeyboardThemeId(val label: String, val tagline: String) {
         CRIMSON_CORE -> KeyboardPalettes.CrimsonCore
         GOLD_CORE -> KeyboardPalettes.GoldCore
         TITANIUM -> KeyboardPalettes.Titanium
+        CRIMSON_PLATE -> KeyboardPalettes.CrimsonPlate
         CUSTOM -> custom
     }
 }
@@ -215,6 +224,12 @@ object KeyboardPalettes {
         coreColor = 0xFFFFFFFF.toInt(),
     )
 
+    val CrimsonPlate = CrimsonCore.copy(
+        key = 0xFF161316.toInt(),
+        plated = true,
+        glint = 0xFFF5A524.toInt(),
+    )
+
     val Bauhaus = KeyboardPalette(
         background = 0xFF000000.toInt(),
         key = 0xFF1F2023.toInt(),
@@ -290,6 +305,11 @@ data class KeyboardSettings(
     /** Short power-on animation when the keyboard opens. */
     val bootAnimation: Boolean = true,
     val hudEffects: HudEffects = HudEffects(),
+    /** Crimson Plate header: "TITLE × TAG" on the left, a tagline on the right; and the space bar label. */
+    val headerTitle: String = "CENTIKEYS",
+    val headerTag: String = "CORE",
+    val headerTagline: String = "BUILT DIFFERENT. TYPED FASTER.",
+    val spaceLabel: String = "CENTI SYSTEMS",
     val keyboardMode: KeyboardMode = KeyboardMode.FULL,
     /** One-handed: true = keys on the right. */
     val oneHandedRight: Boolean = true,

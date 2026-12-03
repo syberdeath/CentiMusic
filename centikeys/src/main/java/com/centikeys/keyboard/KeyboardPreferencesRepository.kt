@@ -49,6 +49,10 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val keyShape = stringPreferencesKey("key_shape")
         val bootAnimation = booleanPreferencesKey("boot_animation")
         val hudFrame = booleanPreferencesKey("hud_frame")
+        val headerTitle = stringPreferencesKey("header_title")
+        val headerTag = stringPreferencesKey("header_tag")
+        val headerTagline = stringPreferencesKey("header_tagline")
+        val spaceLabel = stringPreferencesKey("space_label")
         val hudReactor = booleanPreferencesKey("hud_reactor")
         val hudShockwave = booleanPreferencesKey("hud_shockwave")
         val hudTrail = booleanPreferencesKey("hud_trail")
@@ -86,6 +90,10 @@ class KeyboardPreferencesRepository(private val context: Context) {
             toolbarText = p[Keys.toolbarText] ?: KeyboardSettings.DEFAULT_TOOLBAR_TEXT,
             numberPad = p[Keys.numberPad] ?: true,
             bootAnimation = p[Keys.bootAnimation] ?: true,
+            headerTitle = p[Keys.headerTitle] ?: "CENTIKEYS",
+            headerTag = p[Keys.headerTag] ?: "CORE",
+            headerTagline = p[Keys.headerTagline] ?: "BUILT DIFFERENT. TYPED FASTER.",
+            spaceLabel = p[Keys.spaceLabel] ?: "CENTI SYSTEMS",
             hudEffects = HudEffects(
                 frame = p[Keys.hudFrame] ?: true,
                 reactor = p[Keys.hudReactor] ?: true,
@@ -126,6 +134,12 @@ class KeyboardPreferencesRepository(private val context: Context) {
     suspend fun setSuggestions(value: Boolean) = context.keyboardDataStore.edit { it[Keys.suggestions] = value }
     suspend fun setBottomSpace(value: Int) = context.keyboardDataStore.edit {
         it[Keys.bottomSpace] = value.coerceIn(KeyboardSettings.AUTO_BOTTOM_SPACE, KeyboardSettings.MAX_BOTTOM_SPACE)
+    }
+    suspend fun setPlateText(title: String, tag: String, tagline: String, spaceLabel: String) = context.keyboardDataStore.edit {
+        it[Keys.headerTitle] = title.take(16)
+        it[Keys.headerTag] = tag.take(12)
+        it[Keys.headerTagline] = tagline.take(40)
+        it[Keys.spaceLabel] = spaceLabel.take(18)
     }
     suspend fun setHudEffects(value: HudEffects) = context.keyboardDataStore.edit {
         it[Keys.hudFrame] = value.frame

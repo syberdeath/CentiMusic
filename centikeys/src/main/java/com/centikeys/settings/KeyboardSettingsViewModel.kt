@@ -66,7 +66,7 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
      */
     fun setColor(slot: ColorSlot, color: Int) {
         val current = state.value
-        val base = if (current.selected == KeyboardThemeId.CUSTOM) current.custom else current.palette.copy(glow = false, dotted = false, multicolor = false, edgeGlow = false, armorFrame = false, coreColor = 0)
+        val base = if (current.selected == KeyboardThemeId.CUSTOM) current.custom else current.palette.copy(glow = false, dotted = false, multicolor = false, edgeGlow = false, armorFrame = false, coreColor = 0, plated = false, glint = 0)
         customDraft.value = base.with(slot, color)
         selection.value = KeyboardThemeId.CUSTOM
     }
@@ -91,6 +91,9 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
     }
     fun setNumberRow(v: Boolean) {
         viewModelScope.launch { repo.setNumberRow(v) }
+    }
+    fun setPlateText(title: String, tag: String, tagline: String, spaceLabel: String) {
+        viewModelScope.launch { repo.setPlateText(title, tag, tagline, spaceLabel) }
     }
     fun setHudEffects(v: com.centikeys.keyboard.HudEffects) {
         viewModelScope.launch { repo.setHudEffects(v) }

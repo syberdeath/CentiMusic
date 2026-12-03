@@ -182,6 +182,12 @@ fun KeyboardSettingsScreen() {
                         SectionTitle("Toolbar text")
                         ToolbarTextCard(state.saved.toolbarText, vm::setToolbarText)
                     }
+                    if (state.selected == KeyboardThemeId.CRIMSON_PLATE || state.saved.theme == KeyboardThemeId.CRIMSON_PLATE) {
+                        item {
+                            SectionTitle("Crimson Plate text")
+                            PlateTextCard(state.saved) { t, g, l, sp -> vm.setPlateText(t, g, l, sp) }
+                        }
+                    }
                     item {
                         SectionTitle("HUD effects")
                         HudEffectsCard(state.saved.hudEffects, vm::setHudEffects)
@@ -620,6 +626,55 @@ private fun KeyShapeCard(selected: KeyShape, palette: KeyboardPalette, onSelect:
                 }
             }
         }
+        }
+    }
+}
+
+// ---- Crimson Plate text ------------------------------------------------------------------------
+
+/** The header title, tag and tagline, and the space bar label, for the Crimson Plate theme. */
+@Composable
+private fun PlateTextCard(saved: KeyboardSettings, onChange: (String, String, String, String) -> Unit) {
+    val colors = NmTheme.colors
+    var title by remember { mutableStateOf<String?>(null) }
+    var tag by remember { mutableStateOf<String?>(null) }
+    var tagline by remember { mutableStateOf<String?>(null) }
+    var space by remember { mutableStateOf<String?>(null) }
+    val t = title ?: saved.headerTitle
+    val g = tag ?: saved.headerTag
+    val l = tagline ?: saved.headerTagline
+    val sp = space ?: saved.spaceLabel
+    SettingsCard {
+        Column(Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            PlateField("Title", t, 16) { title = it; onChange(it, g, l, sp) }
+            PlateField("Tag (in red)", g, 12) { tag = it; onChange(t, it, l, sp) }
+            PlateField("Tagline", l, 40) { tagline = it; onChange(t, g, it, sp) }
+            PlateField("Space bar label", sp, 18) { space = it; onChange(t, g, l, it) }
+        }
+    }
+}
+
+@Composable
+private fun PlateField(label: String, value: String, max: Int, onChange: (String) -> Unit) {
+    val colors = NmTheme.colors
+    Column {
+        Text(label.uppercase(), style = NmTheme.type.dotCaption, color = colors.textSecondary)
+        Spacer(Modifier.height(Spacing.xs))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surfaceHigh)
+                .padding(horizontal = Spacing.l, vertical = Spacing.m),
+        ) {
+            BasicTextField(
+                value = value,
+                onValueChange = { onChange(it.replace("\n", " ").take(max)) },
+                singleLine = true,
+                textStyle = NmTheme.type.body.copy(color = colors.textPrimary),
+                cursorBrush = SolidColor(colors.accent),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

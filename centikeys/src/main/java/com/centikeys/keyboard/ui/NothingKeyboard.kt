@@ -154,6 +154,9 @@ data class KeyboardColors(
     val armorFrame: Boolean = false,
     /** Reactor core colour in the space bar. */
     val core: Color = Color.Unspecified,
+    val plated: Boolean = false,
+    /** Second colour for frame glints (gold on Crimson Plate). */
+    val glint: Color = Color.Unspecified,
 ) {
     companion object {
         fun from(p: KeyboardPalette): KeyboardColors {
@@ -180,6 +183,8 @@ data class KeyboardColors(
                 edgeGlow = p.edgeGlow,
                 armorFrame = p.armorFrame,
                 core = if (p.coreColor != 0) Color(p.coreColor) else Color(p.accent),
+                plated = p.plated,
+                glint = if (p.glint != 0) Color(p.glint) else Color(p.accent),
             )
         }
     }
@@ -284,6 +289,11 @@ fun NothingKeyboard(
     /** `/command` results, shown in place of word suggestions. */
     commandOptions: List<CommandOption> = emptyList(),
     onCommand: (CommandOption) -> Unit = {},
+    /** Crimson Plate texts: header title and tag, tagline, and the space bar label. */
+    headerTitle: String = "CENTIKEYS",
+    headerTag: String = "CORE",
+    headerTagline: String = "",
+    spaceLabel: String = "",
 ) {
     val hudState = remember { HudState() }
     // Terminal boot line: the toolbar briefly types a status message when the keyboard opens.
@@ -372,7 +382,7 @@ fun NothingKeyboard(
             .hologramOverlay(colors.accent, colors.hologram) { holoSweep?.value ?: 0f }
             .keyboardBackdrop(colors, backgroundImage, backgroundDim)
             .hudFrame(colors.accent, hudEffects.frame && !colors.armorFrame)
-            .armorFrame(colors.accent, colors.armorFrame)
+            .armorFrame(colors.accent, colors.armorFrame, colors.glint)
             .then(if (fillNavigationBar && !floating) Modifier.navigationBarsPadding() else Modifier),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -380,6 +390,7 @@ fun NothingKeyboard(
           LocalGlyphPulse provides if (glyphLight) keyPulse else null,
           LocalBorderStyle provides borderStyle,
           LocalKeyShape provides keyShape,
+          LocalSpaceLabel provides spaceLabel,
           LocalHud provides HudContext(hudEffects, hudState) { hudState.speed.intensity(System.nanoTime() / 1_000_000L) },
       ) {
         if (oneHanded) {
@@ -408,6 +419,18 @@ fun NothingKeyboard(
                 .padding(start = 6.dp, end = 6.dp, top = glyphHeight, bottom = metrics.rowGap + bottomSpace.dp + systemButtonsGap),
             verticalArrangement = Arrangement.spacedBy(metrics.rowGap),
         ) {
+            if (colors.plated) {
+                PlateHeader(
+                    colors,
+                    headerTitle,
+                    headerTag,
+                    headerTagline,
+                    Modifier
+                        .fillMaxWidth()
+                        .height(20.dp)
+                        .padding(start = 8.dp, end = 60.dp),
+                )
+            }
             if (gifTyping) {
                 GifSearchBar(colors, metrics, gifQuery, onToolbar)
             } else if (commandOptions.isNotEmpty() && !state.layer.isPanel) {
@@ -466,6 +489,9 @@ fun NothingKeyboard(
                     }
                 }
             }
+        }
+        if (colors.plated) {
+            PlateEmblem(colors, Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 6.dp).size(52.dp))
         }
         if (hudEffects.trail) TrailOverlay(hudState, colors.accent, Modifier.matchParentSize())
         RadialOverlay(
@@ -1088,7 +1114,7 @@ internal fun KeyBox(
                     }
                     if (spin != null && hud != null) {
                         val flare = ((System.nanoTime() - hud.state.flareNs) / 1e9f).let { if (it in 0f..0.5f) 1f - it * 2f else 0f }
-                        drawReactor(center, size.height * 0.3f, colors.core, spin.value, hud.intensity() + flare)
+                        drawReactor(center, size.height * 0.3f, colors.core, spin.value, hud.intensity() + flare, hexagon = colors.plated)
                     }
                     if (shock.value < 1f) {
                         val t = shock.value
@@ -1126,6 +1152,44 @@ internal fun KeyBox(
                                 Brush.verticalGradient(0f to colors.border.copy(alpha = 0.55f), 0.6f to colors.border.copy(alpha = 0.7f), 1f to colors.accent),
                                 style = Stroke(lineWidth * 1.4f),
                             )
+                        }
+                    }
+                    if (colors.plated && spec.kind != KeyKind.ACCENT) {
+                        // Bevel: a lit upper inner edge and a red underglow rising from the lower left.
+                        drawPath(
+                            linePath,
+                            Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 0.35f to Color.Transparent),
+                            style = Stroke(lineWidth * 2.2f),
+                        )
+                        drawPath(
+                            body,
+                            Brush.linearGradient(
+                                0f to colors.accent.copy(alpha = 0.3f),
+                                0.45f to Color.Transparent,
+                                start = Offset(0f, size.height),
+                                end = Offset(size.width * 0.6f, size.height * 0.2f),
+                            ),
+                        )
+                        if (spec.kind == KeyKind.SPACE) {
+                            // Armour panel: an angled red rail and chevrons along the bottom.
+                            val y = size.height - 4.dp.toPx()
+                            val mid = size.width / 2
+                            val gapHalf = size.height * 0.5f
+                            drawLine(colors.accent.copy(alpha = 0.85f), Offset(size.width * 0.12f, y), Offset(mid - gapHalf, y), 2.dp.toPx())
+                            drawLine(colors.accent.copy(alpha = 0.85f), Offset(mid + gapHalf, y), Offset(size.width * 0.88f, y), 2.dp.toPx())
+                            for (side in listOf(-1f, 1f)) {
+                                val x = mid + side * gapHalf
+                                val chevron = androidx.compose.ui.graphics.Path().apply {
+                                    moveTo(x, y)
+                                    lineTo(x - side * 8.dp.toPx(), y - 6.dp.toPx())
+                                    lineTo(x - side * 14.dp.toPx(), y - 6.dp.toPx())
+                                    lineTo(x - side * 6.dp.toPx(), y)
+                                    close()
+                                }
+                                drawPath(chevron, colors.accent.copy(alpha = 0.7f))
+                            }
+                            drawLine(colors.text.copy(alpha = 0.12f), Offset(size.width * 0.08f, 6.dp.toPx()), Offset(size.width * 0.35f, 6.dp.toPx()), 1.dp.toPx())
+                            drawLine(colors.text.copy(alpha = 0.12f), Offset(size.width * 0.65f, 6.dp.toPx()), Offset(size.width * 0.92f, 6.dp.toPx()), 1.dp.toPx())
                         }
                     }
                     // The outline, per the chosen border style. Enter (accent fill) only shows it when glowing.
@@ -1309,6 +1373,15 @@ internal fun KeyBox(
         } else if (!reactorOn) {
             KeyContent(spec, shift, enterKind, content, colors, metrics)
         }
+        if (colors.plated && spec.kind == KeyKind.SPACE && LocalSpaceLabel.current.isNotBlank()) {
+            Text(
+                LocalSpaceLabel.current.uppercase(),
+                style = TextStyle(fontSize = 8.sp, letterSpacing = 1.sp),
+                color = content.copy(alpha = 0.55f),
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 8.dp),
+            )
+        }
         if (spec.hint != null) {
             Text(
                 spec.hint,
@@ -1452,6 +1525,9 @@ private const val BOOT_MS = 620
 
 /** The key outline style for every key in this keyboard. */
 internal val LocalBorderStyle = androidx.compose.runtime.staticCompositionLocalOf { BorderStyle.THIN }
+
+/** Crimson Plate: the small label on the space bar. */
+internal val LocalSpaceLabel = androidx.compose.runtime.staticCompositionLocalOf { "" }
 
 /** Key shape, for drawing cut (chamfered) corners and outline-only keys. */
 internal val LocalKeyShape = androidx.compose.runtime.staticCompositionLocalOf { KeyShape.ROUNDED }
