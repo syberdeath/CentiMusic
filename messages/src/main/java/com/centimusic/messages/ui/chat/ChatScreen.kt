@@ -5,8 +5,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,8 +24,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -46,18 +48,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.centimusic.messages.data.Conversation
-import com.centimusic.messages.data.Delivery
-import com.centimusic.messages.data.Message
+import androidx.compose.ui.unit.em
 import com.centimusic.messages.data.Sender
+import com.centimusic.messages.data.Sms
+import com.centimusic.messages.data.Status
+import com.centimusic.messages.sms.copyToClipboard
 import com.centimusic.messages.ui.components.DotAvatar
-import com.centimusic.messages.ui.components.TypingDots
 import com.centimusic.messages.ui.components.clockTime
 import com.centimusic.messages.ui.components.dayLabel
 import com.centimusic.messages.ui.components.sameDay
@@ -72,49 +77,48 @@ private const val GROUP_GAP = 5 * 60_000L
 private sealed interface ChatRow {
     val key: String
     data class Day(val at: Long) : ChatRow { override val key = "day-$at" }
-    data class Bubble(val message: Message, val first: Boolean, val last: Boolean) : ChatRow {
-        override val key = "m-${message.id}"
+    data class Bubble(val sms: Sms, val first: Boolean, val last: Boolean) : ChatRow {
+        override val key = "m-${sms.id}"
     }
 }
 
-private fun rows(messages: List<Message>): List<ChatRow> = buildList {
+private fun rows(messages: List<Sms>): List<ChatRow> = buildList {
+    fun joins(a: Sms?, b: Sms?) =
+        a != null && b != null && a.sender == b.sender && sameDay(a.date, b.date) && b.date - a.date < GROUP_GAP
     messages.forEachIndexed { i, m ->
         val prev = messages.getOrNull(i - 1)
-        val next = messages.getOrNull(i + 1)
-        if (prev == null || !sameDay(prev.sentAt, m.sentAt)) add(ChatRow.Day(m.sentAt))
-        fun joins(a: Message?, b: Message?) =
-            a != null && b != null && a.sender == b.sender && sameDay(a.sentAt, b.sentAt) && b.sentAt - a.sentAt < GROUP_GAP
-        add(ChatRow.Bubble(m, first = !joins(prev, m), last = !joins(m, next)))
+        if (prev == null || !sameDay(prev.date, m.date)) add(ChatRow.Day(m.date))
+        add(ChatRow.Bubble(m, first = !joins(prev, m), last = !joins(m, messages.getOrNull(i + 1))))
     }
 }
 
 @Composable
-fun ChatScreen(conversation: Conversation, onBack: () -> Unit, onSend: (String) -> Unit) {
+fun ChatScreen(
+    address: String,
+    name: String,
+    messages: List<Sms>,
+    canReply: Boolean,
+    onBack: () -> Unit,
+    onSend: (String) -> Boolean,
+) {
     val c = NmTheme.colors
-    var draft by rememberSaveable(conversation.id) { mutableStateOf("") }
+    var draft by rememberSaveable(address) { mutableStateOf("") }
     val list = rememberLazyListState()
     // Newest first, because the list is laid out bottom-up.
-    val items = remember(conversation.messages) { rows(conversation.messages).asReversed() }
+    val items = remember(messages) { rows(messages).asReversed() }
     val scrolled by remember { derivedStateOf { list.canScrollForward } }
 
-    // Follow the conversation: new messages and the typing bubble bring the list back to the bottom.
-    LaunchedEffect(conversation.messages.size, conversation.typing) {
+    LaunchedEffect(messages.lastOrNull()?.id) {
         if (list.firstVisibleItemIndex <= 2) list.animateScrollToItem(0)
     }
 
-    fun send(text: String) {
-        if (text.isBlank()) return
-        onSend(text)
-        draft = ""
-    }
-
     Column(Modifier.fillMaxSize().background(c.background).imePadding()) {
-        TopBar(conversation, onBack)
+        TopBar(name, address, onBack)
         AnimatedVisibility(scrolled, enter = fadeIn(), exit = fadeOut()) { HorizontalDivider(color = c.divider) }
 
         Box(Modifier.weight(1f)) {
-            if (conversation.messages.isEmpty() && !conversation.typing) {
-                EmptyChat(conversation, onQuickReply = ::send)
+            if (messages.isEmpty()) {
+                EmptyChat(name, address)
             } else {
                 LazyColumn(
                     state = list,
@@ -122,35 +126,32 @@ fun ChatScreen(conversation: Conversation, onBack: () -> Unit, onSend: (String) 
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = Spacing.l, vertical = Spacing.l),
                 ) {
-                    if (conversation.typing) {
-                        item(key = "typing") {
-                            Box(Modifier.animateItem().padding(top = Spacing.s)) {
-                                Box(
-                                    Modifier
-                                        .clip(RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp))
-                                        .background(c.bubbles.theirs)
-                                        .padding(horizontal = 16.dp, vertical = 14.dp)
-                                        .semantics { contentDescription = "${conversation.contact.name} is typing" },
-                                ) { TypingDots(c.textSecondary) }
-                            }
-                        }
-                    }
                     items(items, key = { it.key }) { row ->
                         when (row) {
-                            is ChatRow.Day -> DaySeparator(row.at, Modifier.animateItem())
-                            is ChatRow.Bubble -> Bubble(row, Modifier.animateItem())
+                            is ChatRow.Day -> DaySeparator(row.at)
+                            is ChatRow.Bubble -> Bubble(row)
                         }
                     }
                 }
             }
         }
 
-        Composer(draft, { draft = it }, onSend = { send(draft) })
+        if (canReply) {
+            Composer(draft, { draft = it }, onSend = { if (onSend(draft)) draft = "" })
+        } else {
+            Text(
+                "THIS SENDER DOESN'T ACCEPT REPLIES",
+                style = NmTheme.type.dotCaption,
+                color = c.textTertiary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.l),
+            )
+        }
     }
 }
 
 @Composable
-private fun TopBar(conversation: Conversation, onBack: () -> Unit) {
+private fun TopBar(name: String, address: String, onBack: () -> Unit) {
     val c = NmTheme.colors
     val t = NmTheme.type
     Row(
@@ -162,85 +163,133 @@ private fun TopBar(conversation: Conversation, onBack: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) { Icon(NmIcons.Back, "Back", tint = c.textPrimary) }
         Spacer(Modifier.width(Spacing.xs))
-        DotAvatar(conversation.contact.name, size = 40.dp)
+        DotAvatar(name, size = 40.dp)
         Spacer(Modifier.width(Spacing.m))
         Column(Modifier.weight(1f)) {
-            Text(conversation.contact.name.uppercase(), style = t.chatTitle, color = c.textPrimary, maxLines = 1)
-            Spacer(Modifier.height(2.dp))
-            if (conversation.typing) {
-                Text("TYPING…", style = t.dotCaption, color = c.accent)
-            } else {
-                Text(conversation.contact.about, style = t.caption, color = c.textSecondary, maxLines = 1)
+            Text(name.uppercase(), style = t.chatTitle, color = c.textPrimary, maxLines = 1)
+            if (name != address) {
+                Spacer(Modifier.height(2.dp))
+                Text(address, style = t.caption, color = c.textSecondary, maxLines = 1)
             }
         }
     }
 }
 
 @Composable
-private fun DaySeparator(at: Long, modifier: Modifier = Modifier) {
+private fun DaySeparator(at: Long) {
     Text(
         dayLabel(at),
         style = NmTheme.type.dotCaption,
         color = NmTheme.colors.textTertiary,
         textAlign = TextAlign.Center,
-        modifier = modifier.fillMaxWidth().padding(top = Spacing.xl, bottom = Spacing.s),
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xl, bottom = Spacing.s),
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Bubble(row: ChatRow.Bubble, modifier: Modifier = Modifier) {
+private fun Bubble(row: ChatRow.Bubble) {
     val c = NmTheme.colors
     val t = NmTheme.type
-    val m = row.message
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val m = row.sms
     val mine = m.sender == Sender.ME
     val big = 20.dp
     val tail = 6.dp
-    // Within a group the sender-side corners tighten, and the last bubble keeps a small "tail" corner.
     val shape = if (mine) {
         RoundedCornerShape(big, if (row.first) big else tail, tail, big)
     } else {
         RoundedCornerShape(if (row.first) big else tail, big, big, tail)
     }
-    val maxWidth = (LocalConfiguration.current.screenWidthDp * 0.76f).dp
+    val fg = if (mine) c.bubbles.onMine else c.bubbles.onTheirs
+    val maxWidth = (LocalConfiguration.current.screenWidthDp * 0.8f).dp
 
     Column(
-        modifier.fillMaxWidth().padding(top = if (row.first) Spacing.s else 2.dp),
+        Modifier.fillMaxWidth().padding(top = if (row.first) Spacing.s else 2.dp),
         horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
     ) {
-        Box(
+        Column(
             Modifier
                 .widthIn(max = maxWidth)
                 .clip(shape)
                 .background(if (mine) c.bubbles.mine else c.bubbles.theirs)
+                .combinedClickable(
+                    onClick = {},
+                    onLongClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        copyToClipboard(context, m.body, sensitive = m.otp != null, label = "Message copied")
+                    },
+                    onLongClickLabel = "Copy message",
+                )
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
-            Text(m.text, style = t.body, color = if (mine) c.bubbles.onMine else c.bubbles.onTheirs)
+            m.transaction?.let { tx ->
+                Text(
+                    (if (tx.debit) "− " else "+ ") + tx.amount + if (tx.debit) "  DEBIT" else "  CREDIT",
+                    style = t.label,
+                    color = if (tx.debit) c.accent else fg,
+                )
+                Spacer(Modifier.height(6.dp))
+            }
+            Text(m.body, style = t.body, color = fg)
+            m.otp?.let { code -> OtpCard(code) }
         }
-        if (row.last) {
+        if (row.last || m.status == Status.FAILED || m.status == Status.SENDING) {
             Row(
                 Modifier.padding(top = Spacing.xs, start = Spacing.xs, end = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
-                Text(clockTime(m.sentAt), style = t.dotCaption, color = c.textTertiary)
-                if (mine) DeliveryMark(m.delivery)
+                Text(clockTime(m.date), style = t.dotCaption, color = c.textTertiary)
+                when (m.status) {
+                    Status.SENT -> Icon(NmIcons.Check, "Sent", tint = c.textTertiary, modifier = Modifier.size(14.dp))
+                    Status.SENDING -> Text("SENDING", style = t.dotCaption, color = c.textTertiary)
+                    Status.FAILED -> Text("NOT SENT", style = t.dotCaption, color = c.accent)
+                    Status.RECEIVED -> Unit
+                }
             }
         }
     }
 }
 
+/** The code, large in dot-matrix, with a copy button: the point of most bank and login texts. */
 @Composable
-private fun DeliveryMark(delivery: Delivery) {
+private fun OtpCard(code: String) {
     val c = NmTheme.colors
-    when (delivery) {
-        Delivery.SENT -> Icon(NmIcons.Check, "Sent", tint = c.textTertiary, modifier = Modifier.size(14.dp))
-        Delivery.DELIVERED -> Icon(NmIcons.DoubleCheck, "Delivered", tint = c.textTertiary, modifier = Modifier.size(14.dp))
-        Delivery.READ -> Text("READ", style = NmTheme.type.dotCaption, color = c.accent)
+    val context = LocalContext.current
+    Spacer(Modifier.height(Spacing.m))
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(c.background)
+            .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            code,
+            style = NmTheme.type.chatTitle.copy(fontSize = NmTheme.type.chatTitle.fontSize * 1.3f, letterSpacing = 0.14.em),
+            color = c.textPrimary,
+        )
+        Spacer(Modifier.width(Spacing.m))
+        Row(
+            Modifier
+                .clip(CircleShape)
+                .background(c.accent)
+                .clickable { copyToClipboard(context, code, sensitive = true, label = "Code copied") }
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .semantics { contentDescription = "Copy code" },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(NmIcons.Copy, null, tint = c.onAccent, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("COPY", style = NmTheme.type.dotCaption, color = c.onAccent)
+        }
     }
 }
 
 @Composable
-private fun EmptyChat(conversation: Conversation, onQuickReply: (String) -> Unit) {
+private fun EmptyChat(name: String, address: String) {
     val c = NmTheme.colors
     val t = NmTheme.type
     Column(
@@ -248,23 +297,15 @@ private fun EmptyChat(conversation: Conversation, onQuickReply: (String) -> Unit
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        DotAvatar(conversation.contact.name, size = 112.dp)
+        DotAvatar(name, size = 112.dp)
         Spacer(Modifier.height(Spacing.xl))
-        Text(conversation.contact.name.uppercase(), style = t.chatTitle, color = c.textPrimary)
-        Spacer(Modifier.height(Spacing.xs))
-        Text(conversation.contact.about, style = t.bodySmall, color = c.textSecondary)
-        Spacer(Modifier.height(Spacing.xxl))
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            listOf("Hey!", "How's it going?", "●").forEach { text ->
-                Box(
-                    Modifier
-                        .clip(CircleShape)
-                        .background(c.surface)
-                        .clickable { onQuickReply(text) }
-                        .padding(horizontal = Spacing.l, vertical = 10.dp),
-                ) { Text(text, style = t.bodySmall, color = c.textPrimary) }
-            }
+        Text(name.uppercase(), style = t.chatTitle, color = c.textPrimary, textAlign = TextAlign.Center)
+        if (name != address) {
+            Spacer(Modifier.height(Spacing.xs))
+            Text(address, style = t.bodySmall, color = c.textSecondary)
         }
+        Spacer(Modifier.height(Spacing.l))
+        Text("NO MESSAGES YET", style = t.dotCaption, color = c.textTertiary)
     }
 }
 
@@ -291,7 +332,7 @@ private fun Composer(value: String, onChange: (String) -> Unit, onSend: () -> Un
                 .padding(horizontal = 18.dp, vertical = 13.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            if (value.isEmpty()) Text("Message", style = NmTheme.type.body, color = c.textTertiary)
+            if (value.isEmpty()) Text("Text message", style = NmTheme.type.body, color = c.textTertiary)
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
@@ -299,7 +340,7 @@ private fun Composer(value: String, onChange: (String) -> Unit, onSend: () -> Un
                 cursorBrush = SolidColor(c.accent),
                 maxLines = 5,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Message" },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Text message" },
             )
         }
         Spacer(Modifier.width(Spacing.s))
@@ -311,8 +352,6 @@ private fun Composer(value: String, onChange: (String) -> Unit, onSend: () -> Un
                 .clickable(enabled = ready, onClick = onSend)
                 .semantics { contentDescription = "Send" },
             contentAlignment = Alignment.Center,
-        ) {
-            Icon(NmIcons.Send, null, tint = sendFg, modifier = Modifier.size(22.dp))
-        }
+        ) { Icon(NmIcons.Send, null, tint = sendFg, modifier = Modifier.size(22.dp)) }
     }
 }

@@ -88,4 +88,19 @@ object NmIcons {
             lineTo(13.2f, 7.6f)
         })
     }
+
+    /** Two overlapping rounded squares. */
+    val Copy by lazy {
+        icon(
+            "Copy", 1.6f,
+            {
+                moveTo(9.5f, 8f); lineTo(17f, 8f)
+                curveTo(18.1f, 8f, 19f, 8.9f, 19f, 10f); lineTo(19f, 17.5f)
+                curveTo(19f, 18.6f, 18.1f, 19.5f, 17f, 19.5f); lineTo(9.5f, 19.5f)
+                curveTo(8.4f, 19.5f, 7.5f, 18.6f, 7.5f, 17.5f); lineTo(7.5f, 10f)
+                curveTo(7.5f, 8.9f, 8.4f, 8f, 9.5f, 8f); close()
+            },
+            { moveTo(4.5f, 14.5f); lineTo(4.5f, 6.5f); curveTo(4.5f, 5.4f, 5.4f, 4.5f, 6.5f, 4.5f); lineTo(14.5f, 4.5f) },
+        )
+    }
 }

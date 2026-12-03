@@ -2,39 +2,42 @@ package com.centimusic.messages.data
 
 import androidx.compose.runtime.Immutable
 
-@Immutable
-data class Contact(
-    val id: String,
-    val name: String,
-    /** Short line under the name in a chat: "Design, London". */
-    val about: String,
-)
-
 enum class Sender { ME, THEM }
 
-/** Delivery state of a message I sent. Messages from the other side are always [READ]. */
-enum class Delivery { SENT, DELIVERED, READ }
+enum class Status { RECEIVED, SENT, SENDING, FAILED }
 
 @Immutable
-data class Message(
+data class Sms(
     val id: Long,
-    val sender: Sender,
-    val text: String,
+    val threadId: Long,
+    val address: String,
+    val body: String,
     /** Epoch millis. */
-    val sentAt: Long,
-    val delivery: Delivery = Delivery.READ,
-)
+    val date: Long,
+    val sender: Sender,
+    val status: Status,
+    val read: Boolean,
+) {
+    val otp: String? by lazy { if (sender == Sender.THEM) SmsClassifier.otp(body) else null }
+    val transaction: SmsClassifier.Transaction? by lazy {
+        if (sender == Sender.THEM) SmsClassifier.transaction(body) else null
+    }
+}
+
+/** One row of the inbox: a thread and its latest message. */
+@Immutable
+data class Thread(
+    val id: Long,
+    val address: String,
+    val name: String,
+    val last: Sms,
+    val unread: Int,
+    val pinned: Boolean,
+    val category: SmsClassifier.Category,
+) {
+    /** Letter senders ("HDFCBK") don't accept replies. */
+    val replyable: Boolean get() = !SmsClassifier.isBusiness(address)
+}
 
 @Immutable
-data class Conversation(
-    val id: String,
-    val contact: Contact,
-    val messages: List<Message>,
-    val pinned: Boolean = false,
-    val unread: Int = 0,
-    /** The other side is typing a reply right now. */
-    val typing: Boolean = false,
-) {
-    val last: Message? get() = messages.lastOrNull()
-    val lastActivity: Long get() = last?.sentAt ?: 0L
-}
+data class PhoneContact(val name: String, val number: String)

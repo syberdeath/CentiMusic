@@ -15,55 +15,72 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.centimusic.messages.ui.chat.ChatScreen
 import com.centimusic.messages.ui.inbox.InboxScreen
+import com.centimusic.messages.ui.permission.PermissionScreen
 import com.centimusic.messages.ui.theme.NmTheme
+import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Two screens: the inbox, and one chat slid in over it. */
+/** Permission gate, then the inbox with one chat slid in over it. Chats are keyed by phone number. */
 @Composable
-fun MessagesApp(vm: MessagesViewModel = viewModel()) {
-    val conversations by vm.conversations.collectAsStateWithLifecycle()
-    var openId by rememberSaveable { mutableStateOf<String?>(null) }
+fun MessagesApp(openRequests: MutableStateFlow<String?>, vm: MessagesViewModel = viewModel()) {
+    val hasSms by vm.hasSms.collectAsStateWithLifecycle()
+    val threads by vm.threads.collectAsStateWithLifecycle()
+    val request by openRequests.collectAsStateWithLifecycle()
+    var openAddress by rememberSaveable { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(openId) { openId?.let(vm::open) ?: vm.close() }
-    // A chat that no longer exists (deleted) falls back to the inbox.
-    LaunchedEffect(openId, conversations) {
-        if (openId != null && conversations.none { it.id == openId }) openId = null
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshPermissions() }
+
+    // A tapped notification opens that sender's chat.
+    LaunchedEffect(request) {
+        request?.let { openAddress = it; openRequests.value = null }
     }
-    BackHandler(enabled = openId != null) { openId = null }
+    BackHandler(enabled = openAddress != null) { openAddress = null }
 
     Box(Modifier.fillMaxSize().background(NmTheme.colors.background)) {
-        AnimatedContent(
-            targetState = openId,
+        if (!hasSms) {
+            PermissionScreen(onResult = vm::refreshPermissions)
+        } else AnimatedContent(
+            targetState = openAddress,
             transitionSpec = {
-                val forward = targetState != null
-                val dir = if (forward) 1 else -1
+                val dir = if (targetState != null) 1 else -1
                 (slideInHorizontally(tween(320)) { it / 3 * dir } + fadeIn(tween(220)))
                     .togetherWith(slideOutHorizontally(tween(320)) { -it / 3 * dir } + fadeOut(tween(180)))
             },
             label = "screen",
-        ) { id ->
-            val chat = id?.let { cid -> conversations.firstOrNull { it.id == cid } }
-            if (chat == null) {
+        ) { address ->
+            if (address == null) {
                 InboxScreen(
-                    conversations = conversations,
-                    contacts = vm.contacts,
-                    onOpen = { openId = it },
-                    onStart = { contactId -> vm.conversationWith(contactId)?.let { openId = it } },
+                    threads = threads,
+                    onOpen = { openAddress = it },
                     onTogglePin = vm::togglePin,
-                    onMarkRead = vm::markRead,
-                    onDelete = vm::delete,
+                    onMarkRead = vm::markSeen,
+                    loadContacts = vm::contacts,
                 )
             } else {
+                val thread = vm.threadFor(address, threads)
+                val messagesFlow = remember(address) { vm.messagesFor(address) }
+                val messages by messagesFlow.collectAsStateWithLifecycle(emptyList())
+                val name = remember(address, thread?.name) { thread?.name ?: vm.displayName(address) }
+
+                // Reading a chat clears its unread count and its notification, including texts that arrive while open.
+                LaunchedEffect(thread?.id, thread?.last?.id) { thread?.let(vm::markSeen) }
+
                 ChatScreen(
-                    conversation = chat,
-                    onBack = { openId = null },
-                    onSend = { vm.send(chat.id, it) },
+                    address = address,
+                    name = name,
+                    messages = messages,
+                    canReply = (thread?.replyable ?: true),
+                    onBack = { openAddress = null },
+                    onSend = { vm.send(address, it) },
                 )
             }
         }
