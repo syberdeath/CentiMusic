@@ -13,7 +13,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatRepositoryTest {
     private fun TestScope.repo() = ChatRepository(
-        scope = backgroundScope,
+        scope = this,
         clock = { 1_000_000_000L + testScheduler.currentTime },
     )
 
