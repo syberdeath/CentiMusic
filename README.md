@@ -58,17 +58,21 @@ app, notification, lock screen and headset buttons always agree.
 
 ## CentiMessages (companion app)
 
-`:messages` is a second, standalone app in this repo: a messenger in the same design language —
-dot-matrix Doto type, monochrome surfaces and one red accent. It has no network permission; the other
-side of each chat is simulated on the phone.
+`:messages` is a second, standalone app in this repo: an SMS app in the same design language —
+dot-matrix Doto type, monochrome surfaces and one red accent. It reads the texts already on the phone,
+shows new ones as they arrive and sends replies with the SIM. It has no internet permission.
 
 | Area | What it does |
 | --- | --- |
-| **Inbox** | Unread kicker, dot-matrix title, search over names and message text, pinned contacts row, recent conversations with "You:" previews, live "TYPING…" and red unread badges. Long-press a chat to pin, mark as read or delete. |
-| **New message** | The **+** button opens a contact sheet; picking someone opens the existing chat or a fresh one with quick replies. |
-| **Chat** | Inverse (black/white) bubbles for you, raised surface bubbles for them, grouped by sender with tightened corners, day separators, times, sent ✓ → delivered ✓✓ → red READ, an animated dot typing indicator, and a pill composer whose send button turns red when there is something to send. |
-| **Avatars** | Initials in dot-matrix over a fading dot-panel circle, so every person looks distinct without colour. |
-| **Theme** | Follows the system light/dark setting; edge-to-edge with IME-aware layout. |
+| **Setup** | Asks for SMS (read/receive/send), contacts (optional, for names) and notifications. If Android blocks the SMS permission for a sideloaded app, it explains "Allow restricted settings" and opens App info. |
+| **Inbox** | Live list of real threads from the SMS provider: contact names, tidied business senders (`VM-HDFCBK-S` → `HDFCBK`), unread badges, search, pinned row, and tabs: All, Personal, Codes, Bank, Other. Recent one-time codes get a copy chip right in the row; bank alerts show the amount (−₹2,500 in red, +₹1,000 in white/black). Long-press: pin, mark as read, copy code, copy message. |
+| **Codes & alerts** | Incoming texts post a notification. OTPs go to a "One-time codes" channel with a **Copy 482913** action, are hidden on the lock screen, and expire after 10 minutes. Copied codes are marked sensitive on Android 13+. |
+| **Chat** | Grouped bubbles with day separators, a large dot-matrix code card with COPY in OTP texts, a DEBIT/CREDIT line on bank alerts, sent/sending/not-sent states, long-press to copy. Letter senders show "doesn't accept replies" instead of a composer. |
+| **New message** | Pick a contact or type a number. Also opens from `sms:` links. |
+
+CentiMessages runs **alongside** the default SMS app (Google Messages etc.), so both may notify for the
+same text; turn off the other app's notifications if you prefer. Only the default SMS app can change the
+SMS database, so "read" and "pinned" are kept inside CentiMessages, and MMS (picture messages) are not shown.
 
 ```bash
 ./gradlew :messages:assembleDebug   # → messages/build/outputs/apk/debug/messages-debug.apk
