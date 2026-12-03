@@ -122,6 +122,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     private var voice by mutableStateOf(VoiceUi())
     private var recognizer: SpeechRecognizer? = null
     private var voiceTyped = 0
+    private var voiceJob: Job? = null
 
     private var sounds: KeySounds? = null
     private fun sounds(): KeySounds = sounds ?: KeySounds(this).also { sounds = it }
@@ -268,6 +269,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             // Incognito tabs and similar ask keyboards not to look at what is typed.
             (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0
         enterKind = enterKindFor(info)
+        // A different field (or a password field) never inherits a running microphone.
+        if (!restarting || privateField) stopVoice(backToKeys = true)
         selecting = false
         gifTyping = false
         if (!restarting) {
@@ -448,6 +451,10 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
 
     /** Opens the voice panel and starts listening (asks for the microphone first if needed). */
     private fun startVoice() {
+        if (privateField) {
+            Toast.makeText(this, "Voice typing is off in password fields", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             Toast.makeText(this, "Allow the microphone for voice typing", Toast.LENGTH_SHORT).show()
             requestHideSelf(0)
@@ -486,6 +493,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     }
 
     private fun stopVoice(backToKeys: Boolean) {
+        voiceJob?.cancel()
         recognizer?.let { runCatching { it.cancel(); it.destroy() } }
         recognizer = null
         voice = VoiceUi()
@@ -512,7 +520,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         }
         override fun onError(error: Int) {
             val message = when (error) {
-                SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> null
+                // Nothing heard, or the recognizer was cancelled on purpose: just wait for a tap.
+                SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT, SpeechRecognizer.ERROR_CLIENT -> null
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "MIC NOT ALLOWED"
                 SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "NO CONNECTION"
                 SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "VOICE SERVICE BUSY"
@@ -527,8 +536,15 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         override fun onResults(results: Bundle?) {
             val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
             voice = voice.copy(partial = "", level = 0f)
-            // Keep listening for the next phrase until told to stop.
-            if (applyVoice(text) && keyboardState.layer == KeyboardLayer.VOICE) listen()
+            // Keep listening for the next phrase until told to stop. Restarting from inside this
+            // callback makes some recognizers report "busy", so give it a moment first.
+            if (applyVoice(text)) {
+                voiceJob?.cancel()
+                voiceJob = lifecycleScope.launch {
+                    delay(VOICE_RESTART_MS)
+                    if (keyboardState.layer == KeyboardLayer.VOICE && recognizer != null) listen()
+                }
+            }
         }
         override fun onEvent(eventType: Int, params: Bundle?) = Unit
     }
@@ -758,7 +774,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                 )
                 val dir = File(cacheDir, "gifs").apply { mkdirs() }
                 val name = "dot_${id}_${Integer.toHexString(text.hashCode())}_${Integer.toHexString(accent)}.gif"
-                File(dir, name).apply { writeBytes(bytes) }
+                File(dir, name).apply { writeBytes(bytes) }.also { gifs.trimCache(dir) }
             }
             if (!commitGif(info, file, "Dot sticker", null)) {
                 Toast.makeText(this@CentiKeyboardService, "Couldn't send that sticker", Toast.LENGTH_SHORT).show()
@@ -880,6 +896,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         private const val CLIP_CHIPS_MS = 3 * 60_000L
         private const val MAX_GIF_QUERY = 60
         private const val MAX_DELETE = 400
+        private const val VOICE_RESTART_MS = 250L
         private val PASSWORD_VARIATIONS = setOf(
             InputType.TYPE_TEXT_VARIATION_PASSWORD,
             InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,

@@ -82,7 +82,7 @@ object DotStickers {
     }
 
     private fun scroll(raw: String): List<IntArray> {
-        val text = raw.uppercase().take(24)
+        val text = DotFont.clean(raw).ifEmpty { "HI" }.take(24)
         val width = textWidth(text)
         return (0..width + GRID step 1).map { step ->
             Grid().apply { drawText(text, GRID - step, 8, WHITE); set(GRID - 3, 2, ACCENT) }.cells
@@ -151,6 +151,16 @@ object DotFont {
         '\'' to "..#..|..#..|.....|.....|.....|.....|.....", '♥' to ".....|.#.#.|#####|#####|.###.|..#..|.....",
         '…' to ".....|.....|.....|.....|.....|.....|#.#.#", ' ' to ".....|.....|.....|.....|.....|.....|.....",
     ).mapValues { it.value.split('|') }
+
+    /**
+     * [text] made drawable: uppercase, accents removed (É → E), and anything without a glyph
+     * (emoji, other scripts) dropped, with runs of spaces collapsed.
+     */
+    fun clean(text: String): String {
+        val plain = java.text.Normalizer.normalize(text.uppercase(), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+        return plain.filter { it in glyphs }.replace(Regex(" +"), " ").trim()
+    }
 
     /** The glyph for [c] (uppercased); unknown characters show as a small block. */
     fun glyph(c: Char): List<String> = glyphs[c.uppercaseChar()] ?: glyphs[c] ?: listOf(".....", ".....", ".###.", ".###.", ".###.", ".....", ".....")

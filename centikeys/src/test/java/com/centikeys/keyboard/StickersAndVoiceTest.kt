@@ -18,6 +18,11 @@ class StickersAndVoiceTest {
         }
     }
 
+    @Test fun stickerTextIsCleaned() {
+        assertEquals("CAFE GG!", com.centikeys.keyboard.stickers.DotFont.clean("café  \uD83D\uDE00 gg!"))
+        assertTrue(DotStickers.frames("scroll", "\uD83D\uDE00").isNotEmpty())
+    }
+
     @Test fun voiceCommandsAndPunctuation() {
         assertEquals(VoiceResult.NewLine, VoiceCommands.interpret("New line"))
         assertEquals(VoiceResult.Send, VoiceCommands.interpret("send."))

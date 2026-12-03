@@ -373,7 +373,7 @@ private fun EditButton(
                 role = Role.Button
                 contentDescription = command.label
             }
-            .pointerInput(command) {
+            .pointerInput(command, haptics) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     pressed = true

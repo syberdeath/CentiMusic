@@ -1059,6 +1059,9 @@ internal fun KeyBox(
     var altLeft by remember { mutableFloatStateOf(0f) }
     var altCell by remember { mutableFloatStateOf(1f) }
     val pressStyle = LocalPressStyle.current
+    val currentPressStyle by rememberUpdatedState(pressStyle)
+    val currentHaptics by rememberUpdatedState(haptics)
+    val currentHud by rememberUpdatedState(hud)
     // Read through state so a key always plays the current sound, even mid-gesture after a change.
     val keySound by rememberUpdatedState(LocalKeySound.current)
     // Ripple press style: a ring from the finger.
@@ -1069,6 +1072,7 @@ internal fun KeyBox(
     // Last layout position; only turned into a fraction on press, not on every layout pass.
     val position = remember { PositionHolder() }
     val glyph = LocalGlyphPulse.current
+    val currentGlyph by rememberUpdatedState(glyph)
     val borderStyle = LocalBorderStyle.current
     val keyShape = LocalKeyShape.current
     // HUD themes: a scan line drifts across the space bar.
@@ -1299,6 +1303,12 @@ internal fun KeyBox(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val spec = currentSpec
+                    // This handler is installed once; read settings fresh for every press.
+                    val haptics = currentHaptics
+                    val hud = currentHud
+                    val glyph = currentGlyph
+                    val pressStyle = currentPressStyle
+                    var altMoved = false
                     val repeats = spec.action == KeyAction.Backspace
                     pressed = true
                     if (haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -1410,17 +1420,22 @@ internal fun KeyBox(
                         val cell = maxOf(keyWidth, 30.dp.toPx())
                         repeatJob = scope.launch {
                             delay(LONG_PRESS_MS)
-                            val total = cell * alts.size
-                            val across = position.centerFraction()
-                            altLeft = when {
-                                across < 0.3f -> 0f
-                                across > 0.7f -> keyWidth - total
-                                else -> (keyWidth - total) / 2f
-                            }
-                            altCell = cell
-                            // Start on the choice under the finger.
-                            altIndex = ((down.position.x - altLeft) / cell).toInt().coerceIn(0, alts.size - 1)
-                            alternates = alts
+                            // The first choice (the digit on the top row) sits over the key, and the row runs
+                            // right; near the right edge it runs left instead, mirrored. Then it's nudged
+                            // (and squeezed if needed) to stay on screen.
+                            val edge = 4.dp.toPx()
+                            val (keyX, screenWidth) = position.horizontalSpan() ?: (0f to keyWidth * 10f)
+                            val fit = minOf(cell, (screenWidth - edge * 2) / alts.size)
+                            val rowWidth = fit * alts.size
+                            val runLeft = keyX + rowWidth > screenWidth - edge
+                            val shown = if (runLeft) alts.reversed() else alts
+                            altLeft = (if (runLeft) keyWidth - rowWidth else 0f)
+                                .coerceAtMost(screenWidth - edge - keyX - rowWidth)
+                                .coerceAtLeast(edge - keyX)
+                            altCell = fit
+                            altIndex = if (runLeft) shown.lastIndex else 0
+                            altMoved = false
+                            alternates = shown
                             longPressed = true
                             if (haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         }
@@ -1438,9 +1453,10 @@ internal fun KeyBox(
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                         if (alternates.isNotEmpty()) {
                             change.consume()
+                            // Holding still keeps the first choice; sliding picks the one under the finger.
+                            if (kotlin.math.abs(change.position.x - down.position.x) > viewConfiguration.touchSlop / 2) altMoved = true
                             val i = ((change.position.x - altLeft) / altCell).toInt().coerceIn(0, alternates.size - 1)
-                            if (change.position.x < altLeft) altIndex = 0
-                            if (i != altIndex) {
+                            if (altMoved && i != altIndex) {
                                 altIndex = i
                                 if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                             }
@@ -1763,6 +1779,13 @@ private class PositionHolder {
 
     fun centerInRoot(): Offset? = coords?.takeIf { it.isAttached }?.let {
         it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f)
+    }
+
+    /** The key's left edge and the screen width, in px. */
+    fun horizontalSpan(): Pair<Float, Float>? {
+        val c = coords?.takeIf { it.isAttached } ?: return null
+        val rootWidth = c.findRootCoordinates().size.width.toFloat()
+        return if (rootWidth > 0f) c.positionInRoot().x to rootWidth else null
     }
 
     /** Where the key's centre sits across the keyboard, 0..1 (for the Glyph light). */

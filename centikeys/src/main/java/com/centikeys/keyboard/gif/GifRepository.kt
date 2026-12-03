@@ -69,6 +69,8 @@ class GifRepository(private val context: Context) {
                 height = preview.optString("height").toIntOrNull() ?: 100,
             )
         }
+            // The same GIF can come back twice; the grid needs each one once.
+            .distinctBy { it.id }
     }
 
     /** Downloads [gif] into the cache (kept small) and returns the file to share. */
@@ -76,15 +78,30 @@ class GifRepository(private val context: Context) {
         val dir = File(context.cacheDir, "gifs").apply { mkdirs() }
         val file = File(dir, gif.id.filter { it.isLetterOrDigit() }.ifBlank { "gif" } + ".gif")
         if (!file.exists() || file.length() == 0L) {
-            client.newCall(Request.Builder().url(gif.sendUrl).build()).execute().use { response ->
-                if (!response.isSuccessful) throw IOException("Download ${response.code}")
-                val body = response.body ?: throw IOException("Empty GIF")
-                file.outputStream().use { out -> body.byteStream().copyTo(out) }
+            // Download beside it and rename at the end, so a broken connection never leaves a half
+            // file that would be reused next time.
+            val part = File(dir, file.name + ".part")
+            try {
+                client.newCall(Request.Builder().url(gif.sendUrl).build()).execute().use { response ->
+                    if (!response.isSuccessful) throw IOException("Download ${response.code}")
+                    val body = response.body ?: throw IOException("Empty GIF")
+                    part.outputStream().use { out -> body.byteStream().copyTo(out) }
+                }
+                if (!part.renameTo(file)) throw IOException("Couldn't save GIF")
+            } finally {
+                part.delete()
             }
+        } else {
+            // Mark it as just used so the cleanup below keeps it.
+            file.setLastModified(System.currentTimeMillis())
         }
-        // Keep only the most recent few.
-        dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(MAX_CACHED)?.forEach { it.delete() }
+        trimCache(dir)
         file
+    }
+
+    /** Keeps only the most recent few GIFs and stickers. */
+    fun trimCache(dir: File = File(context.cacheDir, "gifs")) {
+        dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(MAX_CACHED)?.forEach { it.delete() }
     }
 
     private companion object {

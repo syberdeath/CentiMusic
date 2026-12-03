@@ -967,6 +967,11 @@ private fun VoiceCard() {
     val context = LocalContext.current
     fun granted() = context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
     var allowed by remember { mutableStateOf(granted()) }
+    // Re-check when coming back, e.g. after allowing it in system settings.
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        allowed = granted()
+        onPauseOrDispose { }
+    }
     val ask = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
     ) { allowed = it }

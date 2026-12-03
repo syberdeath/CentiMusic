@@ -17,6 +17,7 @@ val Changelog = listOf(
             "Press styles: Sink, Pop, Ripple or Glow",
             "Key fonts: Dot matrix, Clean or Mono",
             "Space no longer jumps back to letters while typing numbers",
+            "Fixes: vibration and press style changes apply at once, voice stays off in password fields and stops when you leave a field, accent row stays on screen, GIF grid and downloads more reliable",
         ),
     ),
     Release(

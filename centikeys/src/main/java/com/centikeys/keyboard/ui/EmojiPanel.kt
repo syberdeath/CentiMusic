@@ -75,7 +75,7 @@ internal fun EmojiPanel(
     val view = LocalView.current
     val categories = remember { drawableCategories }
     var tab by remember { mutableIntStateOf(if (recent.isEmpty()) 1 else 0) }
-    val emojis = if (tab == 0) recent else categories.getOrNull(tab - 1)?.emojis.orEmpty()
+    val emojis = if (tab == 0) recent.distinct() else categories.getOrNull(tab - 1)?.emojis.orEmpty()
     val grid = rememberLazyGridState()
     LaunchedEffect(tab) { grid.scrollToItem(0) }
 
