@@ -66,7 +66,7 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
      */
     fun setColor(slot: ColorSlot, color: Int) {
         val current = state.value
-        val base = if (current.selected == KeyboardThemeId.CUSTOM) current.custom else current.palette.copy(glow = false, dotted = false, multicolor = false)
+        val base = if (current.selected == KeyboardThemeId.CUSTOM) current.custom else current.palette.copy(glow = false, dotted = false, multicolor = false, edgeGlow = false, armorFrame = false, coreColor = 0)
         customDraft.value = base.with(slot, color)
         selection.value = KeyboardThemeId.CUSTOM
     }

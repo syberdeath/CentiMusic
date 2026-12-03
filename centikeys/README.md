@@ -54,7 +54,7 @@ GIF searches go online; this is the only reason CentiKeys has the internet permi
 - **Radial menu**: hold the emoji key, slide to clipboard, GIF, edit, themes, one-handed or settings.
 - **Commands**: type `/` for `/time`, `/date`, `/calc 12*8`, `/upper`, `/lower`, `/title`, `/flip`,
   `/shrug`, `/tableflip`; tap the result to insert it.
-- Themes add Crimson Gold and Hologram; key shapes add Hexagon; Glyph styles add Wave.
+- Themes add Crimson Gold, Hologram, and the Core set (Crimson Core, Gold Core, Titanium: edge-lit armour keys, an angled frame and a coloured reactor core); key shapes add Hexagon; Glyph styles add Wave.
 
 Key height is adjustable in the app (75–130%).
 

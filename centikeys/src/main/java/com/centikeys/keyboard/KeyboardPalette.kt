@@ -20,6 +20,12 @@ data class KeyboardPalette(
     val hud: Boolean = false,
     /** See-through keys with scan lines and an occasional flicker (the Hologram theme). */
     val hologram: Boolean = false,
+    /** Light gathers along each key's lower edge instead of a plain outline (the Core themes). */
+    val edgeGlow: Boolean = false,
+    /** Angled corner panels, side notches and a "///" accent around the keyboard. */
+    val armorFrame: Boolean = false,
+    /** Colour of the reactor core in the space bar; 0 = use the accent. */
+    val coreColor: Int = 0,
 ) {
     val isLight: Boolean get() = luminance(background) > 0.5f
 
@@ -90,6 +96,9 @@ enum class KeyboardThemeId(val label: String, val tagline: String) {
     ARC("ARC", "Navy HUD with cyan glow"),
     CRIMSON_GOLD("Crimson Gold", "Deep red keys, gold glow"),
     HOLOGRAM("Hologram", "See-through cyan, scan lines"),
+    CRIMSON_CORE("Crimson Core", "Black armour, red edge glow"),
+    GOLD_CORE("Gold Core", "Black and gold, gold glow"),
+    TITANIUM("Titanium", "Gunmetal with white light"),
     CUSTOM("Custom", "Your own colours"),
     ;
 
@@ -103,6 +112,9 @@ enum class KeyboardThemeId(val label: String, val tagline: String) {
         ARC -> KeyboardPalettes.Arc
         CRIMSON_GOLD -> KeyboardPalettes.CrimsonGold
         HOLOGRAM -> KeyboardPalettes.Hologram
+        CRIMSON_CORE -> KeyboardPalettes.CrimsonCore
+        GOLD_CORE -> KeyboardPalettes.GoldCore
+        TITANIUM -> KeyboardPalettes.Titanium
         CUSTOM -> custom
     }
 }
@@ -168,6 +180,39 @@ object KeyboardPalettes {
         glow = true,
         hud = true,
         hologram = true,
+    )
+
+    val CrimsonCore = KeyboardPalette(
+        background = 0xFF070606.toInt(),
+        key = 0xFF141215.toInt(),
+        keyText = 0xFFFFFFFF.toInt(),
+        accent = 0xFFE11D2E.toInt(),
+        border = 0xFF3A1A1E.toInt(),
+        edgeGlow = true,
+        armorFrame = true,
+        coreColor = 0xFFBFF4FF.toInt(),
+    )
+
+    val GoldCore = KeyboardPalette(
+        background = 0xFF080705.toInt(),
+        key = 0xFF15120B.toInt(),
+        keyText = 0xFFF3C969.toInt(),
+        accent = 0xFFE8B04A.toInt(),
+        border = 0xFF4A3A1A.toInt(),
+        edgeGlow = true,
+        armorFrame = true,
+        coreColor = 0xFFFFE6A3.toInt(),
+    )
+
+    val Titanium = KeyboardPalette(
+        background = 0xFF0B0C0E.toInt(),
+        key = 0xFF1B1D21.toInt(),
+        keyText = 0xFFF2F4F7.toInt(),
+        accent = 0xFFE9ECF1.toInt(),
+        border = 0xFF4A4E55.toInt(),
+        edgeGlow = true,
+        armorFrame = true,
+        coreColor = 0xFFFFFFFF.toInt(),
     )
 
     val Bauhaus = KeyboardPalette(

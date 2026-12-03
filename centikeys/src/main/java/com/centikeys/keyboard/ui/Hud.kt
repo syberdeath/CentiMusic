@@ -146,6 +146,51 @@ internal fun Modifier.hudFrame(color: Color, enabled: Boolean): Modifier = if (!
     bracket(size.width - inset, size.height - inset, -1f, -1f)
 }
 
+/**
+ * Core themes: an armour-panel frame. Angled corner pieces, short notches half-way down each side and
+ * a "///" mark at the top, all in the accent with a soft glow.
+ */
+internal fun Modifier.armorFrame(color: Color, enabled: Boolean): Modifier = if (!enabled) this else this.drawBehind {
+    val w = 1.8.dp.toPx()
+    val glow = 5.dp.toPx()
+    val inset = 2.dp.toPx()
+    val run = 34.dp.toPx()
+    val cut = 10.dp.toPx()
+    fun stroke(points: List<Offset>) {
+        for (i in 1 until points.size) {
+            drawLine(color.copy(alpha = 0.18f), points[i - 1], points[i], glow, StrokeCap.Round)
+            drawLine(color.copy(alpha = 0.9f), points[i - 1], points[i], w, StrokeCap.Round)
+        }
+    }
+    val r = size.width - inset
+    val b = size.height - inset
+    // Corners: an angled bracket at each.
+    stroke(listOf(Offset(inset, inset + run), Offset(inset, inset + cut), Offset(inset + cut, inset), Offset(inset + run, inset)))
+    stroke(listOf(Offset(r, inset + run), Offset(r, inset + cut), Offset(r - cut, inset), Offset(r - run, inset)))
+    stroke(listOf(Offset(inset, b - run), Offset(inset, b - cut), Offset(inset + cut, b), Offset(inset + run, b)))
+    stroke(listOf(Offset(r, b - run), Offset(r, b - cut), Offset(r - cut, b), Offset(r - run, b)))
+    // Side notches.
+    val midY = size.height * 0.5f
+    val notch = 14.dp.toPx()
+    stroke(listOf(Offset(inset, midY - notch), Offset(inset + 4.dp.toPx(), midY - notch + 4.dp.toPx()), Offset(inset + 4.dp.toPx(), midY + notch - 4.dp.toPx()), Offset(inset, midY + notch)))
+    stroke(listOf(Offset(r, midY - notch), Offset(r - 4.dp.toPx(), midY - notch + 4.dp.toPx()), Offset(r - 4.dp.toPx(), midY + notch - 4.dp.toPx()), Offset(r, midY + notch)))
+    // "///" at the top, slightly left of centre.
+    val barW = 7.dp.toPx()
+    val barH = 3.dp.toPx()
+    val startX = size.width * 0.42f
+    for (i in 0 until 3) {
+        val x = startX + i * (barW + 3.dp.toPx())
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(x + barH, inset)
+            lineTo(x + barW + barH, inset)
+            lineTo(x + barW, inset + barH)
+            lineTo(x, inset + barH)
+            close()
+        }
+        drawPath(path, color.copy(alpha = 0.9f - i * 0.2f))
+    }
+}
+
 /** Hologram theme: fine scan lines over everything and a brighter band sweeping down. */
 internal fun Modifier.hologramOverlay(color: Color, enabled: Boolean, sweep: () -> Float): Modifier = if (!enabled) this else this.drawWithContent {
     drawContent()

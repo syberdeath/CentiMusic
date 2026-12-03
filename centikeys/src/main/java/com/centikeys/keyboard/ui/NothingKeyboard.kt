@@ -150,6 +150,10 @@ data class KeyboardColors(
     val multicolor: Boolean = false,
     val hud: Boolean = false,
     val hologram: Boolean = false,
+    val edgeGlow: Boolean = false,
+    val armorFrame: Boolean = false,
+    /** Reactor core colour in the space bar. */
+    val core: Color = Color.Unspecified,
 ) {
     companion object {
         fun from(p: KeyboardPalette): KeyboardColors {
@@ -173,6 +177,9 @@ data class KeyboardColors(
                 multicolor = p.multicolor,
                 hud = p.hud,
                 hologram = p.hologram,
+                edgeGlow = p.edgeGlow,
+                armorFrame = p.armorFrame,
+                core = if (p.coreColor != 0) Color(p.coreColor) else Color(p.accent),
             )
         }
     }
@@ -364,7 +371,8 @@ fun NothingKeyboard(
             .glitch({ glitch.value }, colors.accent)
             .hologramOverlay(colors.accent, colors.hologram) { holoSweep?.value ?: 0f }
             .keyboardBackdrop(colors, backgroundImage, backgroundDim)
-            .hudFrame(colors.accent, hudEffects.frame)
+            .hudFrame(colors.accent, hudEffects.frame && !colors.armorFrame)
+            .armorFrame(colors.accent, colors.armorFrame)
             .then(if (fillNavigationBar && !floating) Modifier.navigationBarsPadding() else Modifier),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -1080,7 +1088,7 @@ internal fun KeyBox(
                     }
                     if (spin != null && hud != null) {
                         val flare = ((System.nanoTime() - hud.state.flareNs) / 1e9f).let { if (it in 0f..0.5f) 1f - it * 2f else 0f }
-                        drawReactor(center, size.height * 0.3f, colors.accent, spin.value, hud.intensity() + flare)
+                        drawReactor(center, size.height * 0.3f, colors.core, spin.value, hud.intensity() + flare)
                     }
                     if (shock.value < 1f) {
                         val t = shock.value
@@ -1106,6 +1114,20 @@ internal fun KeyBox(
                         drawLine(c, Offset(size.width - i, size.height - i), Offset(size.width - i - l, size.height - i), w)
                         drawLine(c, Offset(size.width - i, size.height - i), Offset(size.width - i, size.height - i - l), w)
                     }
+                    // Core themes: light gathers along the key's lower edge.
+                    val edgeLit = colors.edgeGlow && borderStyle != BorderStyle.NONE && !outlineOnly
+                    if (edgeLit) {
+                        if (spec.kind == KeyKind.ACCENT) {
+                            drawPath(glowPath, colors.accent.copy(alpha = if (pressed) 0.5f else 0.28f), style = Stroke(glowWidth))
+                        } else {
+                            drawPath(body, Brush.verticalGradient(0.55f to Color.Transparent, 1f to colors.accent.copy(alpha = if (pressed) 0.38f else 0.22f)))
+                            drawPath(
+                                linePath,
+                                Brush.verticalGradient(0f to colors.border.copy(alpha = 0.55f), 0.6f to colors.border.copy(alpha = 0.7f), 1f to colors.accent),
+                                style = Stroke(lineWidth * 1.4f),
+                            )
+                        }
+                    }
                     // The outline, per the chosen border style. Enter (accent fill) only shows it when glowing.
                     val accentKey = spec.kind == KeyKind.ACCENT
                     val lineColor = when {
@@ -1117,6 +1139,7 @@ internal fun KeyBox(
                         else -> colors.border.copy(alpha = 0.5f)
                     }
                     val visible = when {
+                        edgeLit -> false
                         outlineOnly -> true
                         borderStyle == BorderStyle.NONE -> pressed
                         accentKey -> glowOn
