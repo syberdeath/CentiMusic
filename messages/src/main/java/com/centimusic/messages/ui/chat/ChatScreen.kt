@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,18 +59,21 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import com.centimusic.messages.data.BubbleStyle
 import com.centimusic.messages.data.Sender
 import com.centimusic.messages.data.Sms
 import com.centimusic.messages.data.Status
 import com.centimusic.messages.sms.copyToClipboard
 import com.centimusic.messages.ui.components.DotAvatar
+import com.centimusic.messages.ui.components.IconCircle
+import com.centimusic.messages.ui.components.PillButton
+import com.centimusic.messages.ui.components.SignalDot
 import com.centimusic.messages.ui.components.clockTime
 import com.centimusic.messages.ui.components.dayLabel
 import com.centimusic.messages.ui.components.sameDay
 import com.centimusic.messages.ui.theme.NmIcons
 import com.centimusic.messages.ui.theme.NmTheme
 import com.centimusic.messages.ui.theme.Spacing
-import com.centimusic.messages.ui.theme.bubbles
 
 /** Gap after which a new message starts a new visual group. */
 private const val GROUP_GAP = 5 * 60_000L
@@ -139,13 +143,19 @@ fun ChatScreen(
         if (canReply) {
             Composer(draft, { draft = it }, onSend = { if (onSend(draft)) draft = "" })
         } else {
-            Text(
-                "THIS SENDER DOESN'T ACCEPT REPLIES",
-                style = NmTheme.type.dotCaption,
-                color = c.textTertiary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.l),
-            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(Spacing.l)
+                    .clip(CircleShape)
+                    .background(c.surface)
+                    .padding(vertical = 14.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("THIS SENDER DOESN'T ACCEPT REPLIES", style = NmTheme.type.mono, color = c.textTertiary)
+            }
         }
     }
 }
@@ -155,35 +165,31 @@ private fun TopBar(name: String, address: String, onBack: () -> Unit) {
     val c = NmTheme.colors
     val t = NmTheme.type
     Row(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Spacing.xs, vertical = Spacing.s),
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Spacing.gutter, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(Spacing.touchTarget).clip(CircleShape).clickable(onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) { Icon(NmIcons.Back, "Back", tint = c.textPrimary) }
-        Spacer(Modifier.width(Spacing.xs))
+        IconCircle(NmIcons.Back, "Back", onBack)
+        Spacer(Modifier.width(Spacing.m))
         DotAvatar(name, size = 40.dp)
         Spacer(Modifier.width(Spacing.m))
         Column(Modifier.weight(1f)) {
-            Text(name.uppercase(), style = t.chatTitle, color = c.textPrimary, maxLines = 1)
-            if (name != address) {
-                Spacer(Modifier.height(2.dp))
-                Text(address, style = t.caption, color = c.textSecondary, maxLines = 1)
-            }
+            Text(name, style = t.headline, color = c.textPrimary, maxLines = 1)
+            if (name != address) Text(address, style = t.mono, color = c.textSecondary, maxLines = 1)
         }
     }
 }
 
 @Composable
 private fun DaySeparator(at: Long) {
-    Text(
-        dayLabel(at),
-        style = NmTheme.type.dotCaption,
-        color = NmTheme.colors.textTertiary,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xl, bottom = Spacing.s),
-    )
+    val c = NmTheme.colors
+    Row(
+        Modifier.fillMaxWidth().padding(top = Spacing.xl, bottom = Spacing.s, start = Spacing.xl, end = Spacing.xl),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f).height(1.dp).background(c.divider))
+        Text(dayLabel(at), style = NmTheme.type.mono, color = c.textTertiary, modifier = Modifier.padding(horizontal = Spacing.m))
+        Box(Modifier.weight(1f).height(1.dp).background(c.divider))
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -202,7 +208,13 @@ private fun Bubble(row: ChatRow.Bubble) {
     } else {
         RoundedCornerShape(if (row.first) big else tail, big, big, tail)
     }
-    val fg = if (mine) c.bubbles.onMine else c.bubbles.onTheirs
+    val outline = NmTheme.bubbleStyle == BubbleStyle.OUTLINE
+    val bg = when {
+        !mine -> c.surface
+        outline -> c.background
+        else -> c.inverse
+    }
+    val fg = if (mine && !outline) c.onInverse else c.textPrimary
     val maxWidth = (LocalConfiguration.current.screenWidthDp * 0.8f).dp
 
     Column(
@@ -213,7 +225,8 @@ private fun Bubble(row: ChatRow.Bubble) {
             Modifier
                 .widthIn(max = maxWidth)
                 .clip(shape)
-                .background(if (mine) c.bubbles.mine else c.bubbles.theirs)
+                .background(bg)
+                .then(if (mine && outline) Modifier.border(1.2.dp, c.textSecondary, shape) else Modifier)
                 .combinedClickable(
                     onClick = {},
                     onLongClick = {
@@ -225,11 +238,15 @@ private fun Bubble(row: ChatRow.Bubble) {
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             m.transaction?.let { tx ->
-                Text(
-                    (if (tx.debit) "− " else "+ ") + tx.amount + if (tx.debit) "  DEBIT" else "  CREDIT",
-                    style = t.label,
-                    color = if (tx.debit) c.accent else fg,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SignalDot(color = if (tx.debit) c.accent else fg)
+                    Spacer(Modifier.width(Spacing.s))
+                    Text(
+                        (if (tx.debit) "DEBIT  − " else "CREDIT  + ") + tx.amount,
+                        style = t.monoStrong,
+                        color = if (tx.debit) c.accent else fg,
+                    )
+                }
                 Spacer(Modifier.height(6.dp))
             }
             Text(m.body, style = t.body, color = fg)
@@ -241,11 +258,11 @@ private fun Bubble(row: ChatRow.Bubble) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
-                Text(clockTime(m.date), style = t.dotCaption, color = c.textTertiary)
+                Text(clockTime(m.date), style = t.mono, color = c.textTertiary)
                 when (m.status) {
                     Status.SENT -> Icon(NmIcons.Check, "Sent", tint = c.textTertiary, modifier = Modifier.size(14.dp))
-                    Status.SENDING -> Text("SENDING", style = t.dotCaption, color = c.textTertiary)
-                    Status.FAILED -> Text("NOT SENT", style = t.dotCaption, color = c.accent)
+                    Status.SENDING -> Text("SENDING", style = t.mono, color = c.textTertiary)
+                    Status.FAILED -> Text("NOT SENT", style = t.mono, color = c.accent)
                     Status.RECEIVED -> Unit
                 }
             }
@@ -259,31 +276,24 @@ private fun OtpCard(code: String) {
     val c = NmTheme.colors
     val context = LocalContext.current
     Spacer(Modifier.height(Spacing.m))
-    Row(
+    Column(
         Modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(c.background)
-            .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
     ) {
-        Text(
-            code,
-            style = NmTheme.type.chatTitle.copy(fontSize = NmTheme.type.chatTitle.fontSize * 1.3f, letterSpacing = 0.14.em),
-            color = c.textPrimary,
-        )
-        Spacer(Modifier.width(Spacing.m))
-        Row(
-            Modifier
-                .clip(CircleShape)
-                .background(c.accent)
-                .clickable { copyToClipboard(context, code, sensitive = true, label = "Code copied") }
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .semantics { contentDescription = "Copy code" },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(NmIcons.Copy, null, tint = c.onAccent, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("COPY", style = NmTheme.type.dotCaption, color = c.onAccent)
+        Text("ONE-TIME CODE", style = NmTheme.type.mono, color = c.textTertiary)
+        Spacer(Modifier.height(Spacing.xs))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(code, style = NmTheme.type.code.copy(fontSize = NmTheme.type.code.fontSize * 0.8f), color = c.textPrimary)
+            Spacer(Modifier.width(Spacing.l))
+            PillButton(
+                "Copy",
+                onClick = { copyToClipboard(context, code, sensitive = true, label = "Code copied") },
+                icon = NmIcons.Copy,
+                background = c.accent,
+                content = c.onAccent,
+            )
         }
     }
 }
@@ -299,13 +309,13 @@ private fun EmptyChat(name: String, address: String) {
     ) {
         DotAvatar(name, size = 112.dp)
         Spacer(Modifier.height(Spacing.xl))
-        Text(name.uppercase(), style = t.chatTitle, color = c.textPrimary, textAlign = TextAlign.Center)
+        Text(name, style = t.headline, color = c.textPrimary, textAlign = TextAlign.Center)
         if (name != address) {
             Spacer(Modifier.height(Spacing.xs))
-            Text(address, style = t.bodySmall, color = c.textSecondary)
+            Text(address, style = t.mono, color = c.textSecondary)
         }
         Spacer(Modifier.height(Spacing.l))
-        Text("NO MESSAGES YET", style = t.dotCaption, color = c.textTertiary)
+        Text("NO MESSAGES YET", style = t.mono, color = c.textTertiary)
     }
 }
 
@@ -320,18 +330,13 @@ private fun Composer(value: String, onChange: (String) -> Unit, onSend: () -> Un
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = Spacing.l, end = Spacing.l, top = Spacing.s, bottom = Spacing.m),
+            .padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.s, bottom = Spacing.m)
+            .clip(RoundedCornerShape(28.dp))
+            .background(c.surface)
+            .padding(start = 20.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
-        Box(
-            Modifier
-                .weight(1f)
-                .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(c.surface)
-                .padding(horizontal = 18.dp, vertical = 13.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
+        Box(Modifier.weight(1f).heightIn(min = 44.dp).padding(vertical = 11.dp), contentAlignment = Alignment.CenterStart) {
             if (value.isEmpty()) Text("Text message", style = NmTheme.type.body, color = c.textTertiary)
             BasicTextField(
                 value = value,
@@ -346,12 +351,12 @@ private fun Composer(value: String, onChange: (String) -> Unit, onSend: () -> Un
         Spacer(Modifier.width(Spacing.s))
         Box(
             Modifier
-                .size(48.dp)
+                .size(44.dp)
                 .clip(CircleShape)
                 .background(sendBg)
                 .clickable(enabled = ready, onClick = onSend)
                 .semantics { contentDescription = "Send" },
             contentAlignment = Alignment.Center,
-        ) { Icon(NmIcons.Send, null, tint = sendFg, modifier = Modifier.size(22.dp)) }
+        ) { Icon(NmIcons.Send, null, tint = sendFg, modifier = Modifier.size(20.dp)) }
     }
 }

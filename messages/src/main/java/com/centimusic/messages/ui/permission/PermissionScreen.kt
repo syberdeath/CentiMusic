@@ -38,6 +38,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
+import com.centimusic.messages.ui.components.NmCard
+import com.centimusic.messages.ui.components.RowDivider
 import com.centimusic.messages.ui.theme.NmTheme
 import com.centimusic.messages.ui.theme.Spacing
 
@@ -68,6 +70,7 @@ fun PermissionScreen(onResult: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
+            .background(c.background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
@@ -76,10 +79,10 @@ fun PermissionScreen(onResult: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(6.dp).background(c.accent, CircleShape))
             Spacer(Modifier.width(6.dp))
-            Text("SETUP", style = t.dotCaption, color = c.textPrimary)
+            Text("SETUP", style = t.monoStrong, color = c.textPrimary)
         }
         Spacer(Modifier.height(Spacing.s))
-        Text("YOUR TEXTS,\nCLEARLY.", style = t.screenTitle, color = c.textPrimary)
+        Text("Your texts,\nclearly.", style = t.display, color = c.textPrimary)
         Spacer(Modifier.height(Spacing.l))
         Text(
             "CentiMessages reads the texts already on your phone and shows new ones as they arrive. " +
@@ -89,10 +92,15 @@ fun PermissionScreen(onResult: () -> Unit) {
         )
 
         Spacer(Modifier.height(Spacing.xxl))
-        Need("SMS", "Read your messages and get new ones — OTPs, bank alerts, people.")
-        Need("SEND", "Reply from CentiMessages using your SIM.")
-        Need("CONTACTS", "Show names instead of numbers. Optional.")
-        Need("ALERTS", "Notify you with a one-tap Copy button for codes.")
+        NmCard {
+            Need("SMS", "Read your messages and get new ones — OTPs, bank alerts, people.")
+            RowDivider()
+            Need("SEND", "Reply from CentiMessages using your SIM.")
+            RowDivider()
+            Need("CONTACTS", "Show names instead of numbers. Optional.")
+            RowDivider()
+            Need("ALERTS", "Notify you with a one-tap Copy button for codes.")
+        }
 
         Spacer(Modifier.height(Spacing.xxl))
 
@@ -117,8 +125,8 @@ fun PermissionScreen(onResult: () -> Unit) {
 
 @Composable
 private fun Need(label: String, text: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.l)) {
-        Text(label, style = NmTheme.type.label, color = NmTheme.colors.textPrimary, modifier = Modifier.width(88.dp))
+    Row(Modifier.fillMaxWidth().padding(Spacing.xl), horizontalArrangement = Arrangement.spacedBy(Spacing.l)) {
+        Text(label, style = NmTheme.type.monoStrong, color = NmTheme.colors.textPrimary, modifier = Modifier.width(80.dp))
         Text(text, style = NmTheme.type.bodySmall, color = NmTheme.colors.textSecondary, modifier = Modifier.weight(1f))
     }
 }
@@ -134,6 +142,6 @@ private fun Button(text: String, onClick: () -> Unit) {
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = NmTheme.type.label, color = NmTheme.colors.onInverse)
+        Text(text, style = NmTheme.type.monoStrong, color = NmTheme.colors.onInverse)
     }
 }

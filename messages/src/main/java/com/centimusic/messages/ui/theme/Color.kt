@@ -3,16 +3,16 @@ package com.centimusic.messages.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-
-val AccentRed = Color(0xFFFF3030)
+import com.centimusic.messages.data.Accent
 
 @Immutable
 data class NmColors(
     val isDark: Boolean,
+    /** Page behind the cards. */
     val background: Color,
-    /** Slightly raised surfaces: sheets, cards, search field. */
+    /** Cards, the search field, the composer, other people's bubbles. */
     val surface: Color,
-    /** Icon circles, placeholders, pressed states. */
+    /** Inside a card: avatars, pressed states, segmented tracks. */
     val surfaceHigh: Color,
     val textPrimary: Color,
     val textSecondary: Color,
@@ -20,46 +20,48 @@ data class NmColors(
     val accent: Color,
     val onAccent: Color,
     val divider: Color,
-    /** Strong contrast fill (the big play button): black on light, white on dark. */
+    /** Strongest fill: white on dark, black on light. Your own bubbles, primary buttons. */
     val inverse: Color,
     val onInverse: Color,
 )
 
-val DarkNmColors = NmColors(
-    isDark = true,
-    background = Color(0xFF080808),
-    surface = Color(0xFF121212),
-    surfaceHigh = Color(0xFF1B1B1B),
-    textPrimary = Color(0xFFFFFFFF),
-    textSecondary = Color(0xFFA0A0A0),
-    textTertiary = Color(0xFF7E7E7E), // ≥4.5:1 on the dark background
-    accent = AccentRed,
-    onAccent = Color.White,
-    divider = Color(0xFF252525),
-    inverse = Color(0xFFFFFFFF),
-    onInverse = Color(0xFF080808),
-)
+fun nmColors(dark: Boolean, pureBlack: Boolean, accent: Accent): NmColors {
+    val base = if (dark) {
+        NmColors(
+            isDark = true,
+            background = if (pureBlack) Color(0xFF000000) else Color(0xFF0E0E0E),
+            surface = if (pureBlack) Color(0xFF131313) else Color(0xFF1A1A1A),
+            surfaceHigh = if (pureBlack) Color(0xFF222222) else Color(0xFF282828),
+            textPrimary = Color(0xFFF5F5F5),
+            textSecondary = Color(0xFFA3A3A3),
+            textTertiary = Color(0xFF7C7C7C),
+            accent = Color.Unspecified,
+            onAccent = Color.Unspecified,
+            divider = Color(0xFF262626),
+            inverse = Color(0xFFF5F5F5),
+            onInverse = Color(0xFF000000),
+        )
+    } else {
+        NmColors(
+            isDark = false,
+            background = Color(0xFFEFEFEF),
+            surface = Color(0xFFFFFFFF),
+            surfaceHigh = Color(0xFFEBEBEB),
+            textPrimary = Color(0xFF0A0A0A),
+            textSecondary = Color(0xFF5C5C5C),
+            textTertiary = Color(0xFF707070),
+            accent = Color.Unspecified,
+            onAccent = Color.Unspecified,
+            divider = Color(0xFFE6E6E6),
+            inverse = Color(0xFF0A0A0A),
+            onInverse = Color(0xFFFFFFFF),
+        )
+    }
+    return if (accent == Accent.MONO) {
+        base.copy(accent = base.inverse, onAccent = base.onInverse)
+    } else {
+        base.copy(accent = Color(accent.argb), onAccent = if (accent.darkText) Color(0xFF0A0A0A) else Color.White)
+    }
+}
 
-val LightNmColors = NmColors(
-    isDark = false,
-    background = Color(0xFFFAFAF8),
-    surface = Color(0xFFF1F1EE),
-    surfaceHigh = Color(0xFFE9E9E5),
-    textPrimary = Color(0xFF111111),
-    textSecondary = Color(0xFF686868),
-    textTertiary = Color(0xFF72726E), // ≥4.5:1 on the light background
-    accent = AccentRed,
-    onAccent = Color.White,
-    divider = Color(0xFFE5E5E2),
-    inverse = Color(0xFF111111),
-    onInverse = Color(0xFFFAFAF8),
-)
-
-val LocalNmColors = staticCompositionLocalOf { DarkNmColors }
-
-/** Chat bubbles: mine are the strong inverse fill, theirs sit on the raised surface. */
-@Immutable
-data class BubbleColors(val mine: Color, val onMine: Color, val theirs: Color, val onTheirs: Color)
-
-val NmColors.bubbles: BubbleColors
-    get() = BubbleColors(mine = inverse, onMine = onInverse, theirs = surface, onTheirs = textPrimary)
+val LocalNmColors = staticCompositionLocalOf { nmColors(dark = true, pureBlack = true, accent = Accent.RED) }

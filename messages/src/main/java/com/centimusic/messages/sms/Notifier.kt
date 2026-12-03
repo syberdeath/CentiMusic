@@ -12,6 +12,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.centimusic.messages.MainActivity
 import com.centimusic.messages.R
+import com.centimusic.messages.data.Accent
 import com.centimusic.messages.data.AppSettings
 import com.centimusic.messages.data.SmsClassifier
 import com.centimusic.messages.data.SmsRepository
@@ -19,7 +20,6 @@ import com.centimusic.messages.data.SmsRepository
 object Notifier {
     private const val CHANNEL_MESSAGES = "messages"
     private const val CHANNEL_CODES = "codes"
-    private const val ACCENT = 0xFFFF3030.toInt()
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
@@ -42,6 +42,7 @@ object Notifier {
         val settings = AppSettings.get(context).current
         if (!settings.notifications) return
         createChannels(context)
+        val accent = if (settings.accent == Accent.MONO) 0xFF8A8A8A.toInt() else settings.accent.argb.toInt()
 
         val name = SmsRepository(context).displayName(address)
         val code = SmsClassifier.otp(body)
@@ -58,7 +59,7 @@ object Notifier {
 
         val builder = NotificationCompat.Builder(context, if (code != null) CHANNEL_CODES else CHANNEL_MESSAGES)
             .setSmallIcon(R.drawable.ic_notification)
-            .setColor(ACCENT)
+            .setColor(accent)
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
@@ -69,7 +70,7 @@ object Notifier {
             .setPublicVersion(
                 NotificationCompat.Builder(context, CHANNEL_MESSAGES)
                     .setSmallIcon(R.drawable.ic_notification)
-                    .setColor(ACCENT)
+                    .setColor(accent)
                     .setContentTitle(if (code != null) "Code from $name" else "Message from $name")
                     .build(),
             )

@@ -32,7 +32,9 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            CentiMessagesTheme(dark = dark, textScale = s.textSize.scale) { MessagesApp(openRequests) }
+            CentiMessagesTheme(dark = dark, accent = s.accent, pureBlack = s.pureBlack, bubbles = s.bubbles, textScale = s.textSize.scale) {
+                MessagesApp(openRequests)
+            }
         }
     }
 
