@@ -319,10 +319,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     ic.commitText(" ", 1)
                     lastSpaceMs = now
                 }
-                // After a space, symbols go back to letters; the number pad stays.
-                if (keyboardState.layer == KeyboardLayer.SYMBOLS || keyboardState.layer == KeyboardLayer.MORE_SYMBOLS) {
-                    keyboardState = keyboardState.toLayer(KeyboardLayer.LETTERS)
-                }
+                // Space keeps the current layer, so numbers can be typed with spaces between them;
+                // ABC goes back to letters.
                 refresh(autoCaps = true)
             }
             KeyAction.Backspace -> {

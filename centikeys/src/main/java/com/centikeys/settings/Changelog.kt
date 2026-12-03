@@ -16,6 +16,7 @@ val Changelog = listOf(
             "Key sounds: Tick, Mechanical or Pop, one per key with no delay, even when typing fast",
             "Press styles: Sink, Pop, Ripple or Glow",
             "Key fonts: Dot matrix, Clean or Mono",
+            "Space no longer jumps back to letters while typing numbers",
         ),
     ),
     Release(
