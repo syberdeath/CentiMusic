@@ -51,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -104,6 +105,10 @@ import com.centikeys.ui.PillButton
 import com.centikeys.ui.SettingsCard
 import com.centikeys.ui.SettingsDivider
 import com.centikeys.ui.ToggleRow
+import com.centikeys.keyboard.DictionaryStore
+import com.centikeys.keyboard.KeyFont
+import com.centikeys.keyboard.KeySound
+import com.centikeys.keyboard.PressStyle
 import com.centikeys.ui.theme.NmIcons
 import com.centikeys.ui.theme.NmTheme
 import com.centikeys.ui.theme.Spacing
@@ -288,6 +293,24 @@ fun KeyboardSettingsScreen() {
                             SettingsDivider()
                             ToggleRow(NmIcons.Play, "Boot animation", "Keys power on when the keyboard opens", state.saved.bootAnimation, vm::setBootAnimation)
                         }
+                    }
+                    item {
+                        SectionTitle("Sound & feel")
+                        SettingsCard {
+                            ChoiceRow("Key sound", KeySound.entries, state.saved.keySound, { it.label }, { it.description }, vm::setKeySound)
+                            SettingsDivider()
+                            ChoiceRow("Press style", PressStyle.entries, state.saved.pressStyle, { it.label }, { it.description }, vm::setPressStyle)
+                            SettingsDivider()
+                            ChoiceRow("Key font", KeyFont.entries, state.saved.keyFont, { it.label }, { null }, vm::setKeyFont)
+                        }
+                    }
+                    item {
+                        SectionTitle("Dictionary")
+                        DictionaryCard(state.saved.learnWords, vm::setLearnWords)
+                    }
+                    item {
+                        SectionTitle("Voice typing")
+                        VoiceCard()
                     }
                     item {
                         SectionTitle("Try it")
@@ -855,6 +878,127 @@ private fun GlyphStyleRow(selected: GlyphStyle, onSelect: (GlyphStyle) -> Unit) 
         }
         Spacer(Modifier.height(Spacing.xs))
         Text(selected.description, style = NmTheme.type.caption, color = colors.textTertiary)
+    }
+}
+
+// ---- Sound & feel ------------------------------------------------------------------------------
+
+/** A titled row of choice chips, with the chosen one's description underneath. */
+@Composable
+private fun <T> ChoiceRow(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    description: (T) -> String?,
+    onSelect: (T) -> Unit,
+) {
+    val colors = NmTheme.colors
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = Spacing.m)) {
+        Text(title, style = NmTheme.type.title, color = colors.textPrimary)
+        Spacer(Modifier.height(Spacing.s))
+        Row(
+            Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            options.forEach { option ->
+                val on = option == selected
+                Text(
+                    label(option).uppercase(),
+                    style = NmTheme.type.dotCaption,
+                    color = if (on) colors.onAccent else colors.textSecondary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (on) colors.accent else colors.surfaceHigh)
+                        .clickable(role = Role.RadioButton) { onSelect(option) }
+                        .semantics { this.selected = on }
+                        .padding(horizontal = Spacing.m, vertical = Spacing.s),
+                )
+            }
+        }
+        description(selected)?.let {
+            Spacer(Modifier.height(Spacing.xs))
+            Text(it, style = NmTheme.type.caption, color = colors.textTertiary)
+        }
+    }
+}
+
+/** Learning new words: on/off, how many are known, and forget them all. */
+@Composable
+private fun DictionaryCard(learn: Boolean, onLearn: (Boolean) -> Unit) {
+    val colors = NmTheme.colors
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { DictionaryStore.get(context) }
+    val count by DictionaryStore.count.collectAsState()
+    val message = LocalMessenger.current
+    SettingsCard {
+        ToggleRow(NmIcons.Note, "Learn new words", "Your words are suggested first. Kept on this phone only, never in password fields", learn, onLearn)
+        SettingsDivider()
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = Spacing.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                if (count == 1) "1 word remembered" else "$count words remembered",
+                style = NmTheme.type.body,
+                color = colors.textSecondary,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                "CLEAR",
+                style = NmTheme.type.dotCaption,
+                color = if (count > 0) colors.accent else colors.textTertiary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable(enabled = count > 0, role = Role.Button) {
+                        DictionaryStore.clear(context)
+                        message("Dictionary cleared")
+                    }
+                    .padding(horizontal = Spacing.m, vertical = Spacing.s),
+            )
+        }
+    }
+}
+
+/** Voice typing: whether the microphone is allowed, with a button to allow it. */
+@Composable
+private fun VoiceCard() {
+    val colors = NmTheme.colors
+    val context = LocalContext.current
+    fun granted() = context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    var allowed by remember { mutableStateOf(granted()) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { allowed = it }
+    SettingsCard {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = Spacing.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Microphone", style = NmTheme.type.title, color = colors.textPrimary)
+                Text(
+                    if (allowed) "Tap the mic on the keyboard. Say “new line”, “delete that” or “send”." else "Needed to hear you. Only used while the voice panel is open.",
+                    style = NmTheme.type.caption,
+                    color = colors.textSecondary,
+                )
+            }
+            Spacer(Modifier.width(Spacing.m))
+            if (allowed) {
+                Icon(NmIcons.Check, contentDescription = "Allowed", tint = colors.accent, modifier = Modifier.size(20.dp))
+            } else {
+                Text(
+                    "ALLOW",
+                    style = NmTheme.type.dotCaption,
+                    color = colors.onAccent,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(colors.accent)
+                        .clickable(role = Role.Button) { ask.launch(android.Manifest.permission.RECORD_AUDIO) }
+                        .padding(horizontal = Spacing.m, vertical = Spacing.s),
+                )
+            }
+        }
     }
 }
 

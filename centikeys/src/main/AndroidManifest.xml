@@ -5,6 +5,15 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- GIF search (GIPHY) only; nothing typed elsewhere is sent. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Voice typing inside the keyboard; asked for only when it's first used. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Find the phone's speech recognizer (Android 11+ package visibility). -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="true"

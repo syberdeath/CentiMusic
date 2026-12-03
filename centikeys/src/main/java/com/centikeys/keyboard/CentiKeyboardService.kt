@@ -54,6 +54,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import com.centikeys.keyboard.stickers.DotStickers
+import com.centikeys.keyboard.stickers.GifEncoder
+import com.centikeys.keyboard.ui.VoiceUi
+import java.io.File
 
 /**
  * CentiKeys: the Nothing-inspired input method. The UI is Compose ([NothingKeyboard]); this service
@@ -104,6 +115,17 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     /** Bumped each time the keyboard opens, to play the boot animation. */
     private var bootKey by mutableIntStateOf(0)
 
+    /** GIF panel showing the dot stickers instead of GIPHY. */
+    private var stickers by mutableStateOf(false)
+
+    /** Voice typing: the panel's state, the recognizer, and how much the last phrase typed. */
+    private var voice by mutableStateOf(VoiceUi())
+    private var recognizer: SpeechRecognizer? = null
+    private var voiceTyped = 0
+
+    private var sounds: KeySounds? = null
+    private fun sounds(): KeySounds = sounds ?: KeySounds(this).also { sounds = it }
+
     /** Floating mode: the keyboard card's bounds in the window, so only it takes touches. */
     private var floatBounds: androidx.compose.ui.geometry.Rect? = null
 
@@ -113,7 +135,12 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
-        lifecycleScope.launch { preferences.settings.collect { lastSettings = it } }
+        lifecycleScope.launch {
+            preferences.settings.collect {
+                lastSettings = it
+                if (it.keySound != KeySound.OFF) sounds().prepare(it.keySound)
+            }
+        }
         // Check which emoji the phone can draw now, off the main thread, so the panel opens instantly.
         lifecycleScope.launch(Dispatchers.Default) { warmUpEmoji() }
         clipboardManager.addPrimaryClipChangedListener(clipListener)
@@ -121,6 +148,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
 
     override fun onDestroy() {
         clipboardManager.removePrimaryClipChangedListener(clipListener)
+        stopVoice(backToKeys = false)
+        sounds?.release()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
         store.clear()
         super.onDestroy()
@@ -147,6 +176,10 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                 val onSuggestionFn: (String) -> Unit = remember { { pickSuggestion(it) } }
                 val onCommandFn: (CommandOption) -> Unit = remember { { runCommand(it) } }
                 val photo = rememberKeyboardBackground(settings)
+                val sound = settings.keySound
+                val onKeySoundFn: ((Boolean) -> Unit)? = remember(sound) {
+                    if (sound == KeySound.OFF) null else { low -> sounds().play(sound, low) }
+                }
                 NothingKeyboard(
                     palette = settings.palette,
                     state = keyboardState,
@@ -199,6 +232,11 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     gifTyping = gifTyping,
                     gifQuery = gifQuery,
                     gifImageLoader = if (keyboardState.layer == KeyboardLayer.GIF) gifs.imageLoader else null,
+                    voice = voice,
+                    stickers = stickers,
+                    pressStyle = settings.pressStyle,
+                    keyFont = settings.keyFont,
+                    onKeySound = onKeySoundFn,
                 )
             }
         }
@@ -209,6 +247,12 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         super.onWindowShown()
         // Drives the boot animation and the terminal boot line (each checks its own switch).
         bootKey++
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        super.onFinishInputView(finishingInput)
+        // Never keep the microphone on once the keyboard is gone.
+        stopVoice(backToKeys = true)
     }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
@@ -253,13 +297,16 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         val ic = currentInputConnection ?: return
         when (action) {
             is KeyAction.Text -> {
+                if (action.text.length == 1 && action.text[0] in ".,!?;:") learnWordBefore(ic.getTextBeforeCursor(MAX_WORD, 0))
                 ic.commitText(action.text, 1)
                 keyboardState = keyboardState.afterCharacter()
                 refresh(autoCaps = true)
             }
             KeyAction.Space -> {
                 val now = SystemClock.uptimeMillis()
-                val before = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
+                val window = ic.getTextBeforeCursor(MAX_WORD, 0)?.toString().orEmpty()
+                learnWordBefore(window)
+                val before = window.takeLast(2)
                 // Double-tap space ends the sentence: "word␣" + space → "word. ".
                 if (now - lastSpaceMs < 400 && before.length == 2 && before[1] == ' ' && before[0].isLetterOrDigit()) {
                     ic.beginBatchEdit()
@@ -317,9 +364,12 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                 keyboardState = keyboardState.onShift(SystemClock.uptimeMillis())
             }
             is KeyAction.Layer -> {
+                if (keyboardState.layer == KeyboardLayer.VOICE && action.target != KeyboardLayer.VOICE) stopVoice(backToKeys = false)
+                // Without a GIPHY key, the GIF button opens the dot stickers.
+                if (action.target == KeyboardLayer.GIF && gifKey().isBlank()) stickers = true
                 if (action.target == KeyboardLayer.CLIPBOARD) rememberCurrentClip()
                 if (action.target != KeyboardLayer.EDIT) selecting = false
-                if (action.target == KeyboardLayer.GIF && (gif.items.isEmpty() || !gif.available)) loadGifs(gif.query)
+                if (action.target == KeyboardLayer.GIF && !stickers && (gif.items.isEmpty() || !gif.available)) loadGifs(gif.query)
                 keyboardState = keyboardState.toLayer(action.target)
                 if (action.target == KeyboardLayer.LETTERS) refresh(autoCaps = true)
             }
@@ -333,6 +383,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         if (current.isNotEmpty()) ic.deleteSurroundingText(current.length, 0)
         ic.commitText("$word ", 1)
         ic.endBatchEdit()
+        learnWordBefore(word)
         keyboardState = keyboardState.afterCharacter()
         refresh(autoCaps = true)
     }
@@ -380,7 +431,141 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             date = android.text.format.DateFormat.getMediumDateFormat(this).format(java.util.Date()),
         )
         val word = Suggestions.currentWord(before)
-        suggestions = if (word.isEmpty() || commandMatch != null) emptyList() else Suggestions.suggest(word)
+        suggestions = if (word.isEmpty() || commandMatch != null) {
+            emptyList()
+        } else {
+            Suggestions.suggest(word, personal = if (lastSettings.learnWords) DictionaryStore.get(this).complete(word) else emptyList())
+        }
+    }
+
+    /** Personal dictionary: remembers the word that ends [textBefore] (never in private fields). */
+    private fun learnWordBefore(textBefore: CharSequence?) {
+        if (privateField || !lastSettings.learnWords) return
+        val word = Suggestions.currentWord(textBefore)
+        if (word.length >= 2) DictionaryStore.learn(this, word)
+    }
+
+    // ---- Voice typing -------------------------------------------------------------------------
+
+    /** Opens the voice panel and starts listening (asks for the microphone first if needed). */
+    private fun startVoice() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, "Allow the microphone for voice typing", Toast.LENGTH_SHORT).show()
+            requestHideSelf(0)
+            startActivity(
+                Intent(this, SettingsActivity::class.java)
+                    .putExtra(SettingsActivity.EXTRA_ASK_MIC, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            )
+            return
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            // No speech service on this phone: hand over to a voice keyboard if there is one.
+            startVoiceInput()
+            return
+        }
+        gifTyping = false
+        keyboardState = keyboardState.toLayer(KeyboardLayer.VOICE)
+        voiceTyped = 0
+        listen()
+    }
+
+    private fun listen() {
+        val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also {
+            it.setRecognitionListener(voiceListener)
+            recognizer = it
+        }
+        voice = VoiceUi(listening = true, status = "STARTING")
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+        runCatching {
+            r.cancel()
+            r.startListening(intent)
+        }.onFailure { voice = VoiceUi(error = "MIC UNAVAILABLE") }
+    }
+
+    private fun stopVoice(backToKeys: Boolean) {
+        recognizer?.let { runCatching { it.cancel(); it.destroy() } }
+        recognizer = null
+        voice = VoiceUi()
+        if (backToKeys && keyboardState.layer == KeyboardLayer.VOICE) {
+            keyboardState = keyboardState.toLayer(KeyboardLayer.LETTERS)
+            refresh(autoCaps = true)
+        }
+    }
+
+    private val voiceListener = object : RecognitionListener {
+        override fun onReadyForSpeech(params: Bundle?) {
+            voice = voice.copy(listening = true, status = "LISTENING", error = null)
+        }
+        override fun onBeginningOfSpeech() {
+            voice = voice.copy(status = "RECEIVING")
+        }
+        override fun onRmsChanged(rmsdB: Float) {
+            // Roughly -2 (quiet) to 10 (loud).
+            voice = voice.copy(level = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
+        }
+        override fun onBufferReceived(buffer: ByteArray?) = Unit
+        override fun onEndOfSpeech() {
+            voice = voice.copy(status = "PROCESSING", level = 0f)
+        }
+        override fun onError(error: Int) {
+            val message = when (error) {
+                SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> null
+                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "MIC NOT ALLOWED"
+                SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "NO CONNECTION"
+                SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "VOICE SERVICE BUSY"
+                else -> "VOICE ERROR $error"
+            }
+            voice = VoiceUi(listening = false, error = message)
+        }
+        override fun onPartialResults(partialResults: Bundle?) {
+            val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+            if (!text.isNullOrBlank()) voice = voice.copy(partial = text)
+        }
+        override fun onResults(results: Bundle?) {
+            val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+            voice = voice.copy(partial = "", level = 0f)
+            // Keep listening for the next phrase until told to stop.
+            if (applyVoice(text) && keyboardState.layer == KeyboardLayer.VOICE) listen()
+        }
+        override fun onEvent(eventType: Int, params: Bundle?) = Unit
+    }
+
+    /** Types a heard phrase or runs a spoken command. Returns false once voice typing should end. */
+    private fun applyVoice(spoken: String): Boolean {
+        val ic = currentInputConnection ?: return false
+        when (val result = VoiceCommands.interpret(spoken)) {
+            is VoiceResult.Type -> {
+                if (result.text.isBlank()) return true
+                val before = ic.getTextBeforeCursor(TEXT_WINDOW, 0)?.toString().orEmpty()
+                val space = before.isNotEmpty() && !before.last().isWhitespace() && result.text.first().isLetterOrDigit()
+                val sentence = TextUtils.getCapsMode(before, before.length, InputType.TYPE_TEXT_FLAG_CAP_SENTENCES) != 0
+                val text = (if (space) " " else "") + if (sentence) result.text.replaceFirstChar { it.uppercase() } else result.text
+                ic.commitText(text, 1)
+                voiceTyped = text.length
+            }
+            VoiceResult.NewLine -> {
+                ic.commitText("\n", 1)
+                voiceTyped = 1
+            }
+            VoiceResult.DeleteThat -> {
+                if (voiceTyped > 0) ic.deleteSurroundingText(voiceTyped, 0)
+                voiceTyped = 0
+            }
+            VoiceResult.Send -> {
+                stopVoice(backToKeys = true)
+                handleKey(KeyAction.Enter)
+                return false
+            }
+            VoiceResult.Stop -> {
+                stopVoice(backToKeys = true)
+                return false
+            }
+        }
+        return true
     }
 
     private fun updateSuggestions() = refresh(autoCaps = false)
@@ -410,7 +595,11 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     private fun handleToolbar(action: ToolbarAction, settings: KeyboardSettings) {
         when (action) {
             ToolbarAction.OpenSettings -> openSettings()
-            ToolbarAction.Voice -> startVoiceInput()
+            ToolbarAction.Voice -> startVoice()
+            ToolbarAction.VoiceStop -> stopVoice(backToKeys = true)
+            ToolbarAction.VoiceRetry -> listen()
+            ToolbarAction.Stickers -> stickers = true
+            is ToolbarAction.Sticker -> sendSticker(action.id, action.text)
             ToolbarAction.Hide -> requestHideSelf(0)
             // Straight to the next keyboard; the system picker only if there's no other one to go to.
             ToolbarAction.SwitchKeyboard -> {
@@ -427,7 +616,10 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) runCatching { clipboardManager.clearPrimaryClip() }
             }
             is ToolbarAction.Theme -> lifecycleScope.launch { preferences.applyTheme(action.theme, settings.custom) }
-            is ToolbarAction.GifQuery -> loadGifs(action.query)
+            is ToolbarAction.GifQuery -> {
+                stickers = false
+                loadGifs(action.query)
+            }
             ToolbarAction.GifSearch -> {
                 gifQuery = ""
                 gifTyping = true
@@ -471,7 +663,12 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             KeyAction.Enter -> {
                 gifTyping = false
                 keyboardState = keyboardState.toLayer(KeyboardLayer.GIF)
-                loadGifs(gifQuery.trim())
+                // In stickers, the typed text becomes a scrolling dot sticker.
+                if (stickers) {
+                    if (gifQuery.isNotBlank()) sendSticker("scroll", gifQuery.trim())
+                } else {
+                    loadGifs(gifQuery.trim())
+                }
             }
             KeyAction.Shift -> return false
             is KeyAction.Layer -> {
@@ -524,16 +721,49 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                 Toast.makeText(this@CentiKeyboardService, "Couldn't download that GIF", Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            val ic = currentInputConnection ?: return@launch
-            val uri = FileProvider.getUriForFile(this@CentiKeyboardService, "$packageName.gifs", file)
-            val content = InputContentInfoCompat(uri, ClipDescription(item.title, arrayOf("image/gif")), Uri.parse(item.pageUrl))
-            val flags = if (Build.VERSION.SDK_INT >= 25) {
-                InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION
-            } else {
-                grantUriPermission(info.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                0
+            if (!commitGif(info, file, item.title, Uri.parse(item.pageUrl))) currentInputConnection?.commitText(item.pageUrl, 1)
+        }
+    }
+
+    /** Hands a GIF file to the app as content. Returns false if it was refused. */
+    private fun commitGif(info: EditorInfo, file: File, title: String, link: Uri?): Boolean {
+        val ic = currentInputConnection ?: return false
+        val uri = FileProvider.getUriForFile(this, "$packageName.gifs", file)
+        val content = InputContentInfoCompat(uri, ClipDescription(title, arrayOf("image/gif")), link)
+        val flags = if (Build.VERSION.SDK_INT >= 25) {
+            InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION
+        } else {
+            grantUriPermission(info.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            0
+        }
+        return InputConnectionCompat.commitContent(ic, info, content, flags, null)
+    }
+
+    /** Makes a dot sticker as an animated GIF (in the theme's accent) and sends it. */
+    private fun sendSticker(id: String, text: String) {
+        lifecycleScope.launch {
+            val info = currentInputEditorInfo ?: return@launch
+            val accepts = EditorInfoCompat.getContentMimeTypes(info).any { ClipDescription.compareMimeTypes("image/gif", it) }
+            if (!accepts) {
+                Toast.makeText(this@CentiKeyboardService, "This app doesn't accept stickers here", Toast.LENGTH_SHORT).show()
+                return@launch
             }
-            if (!InputConnectionCompat.commitContent(ic, info, content, flags, null)) ic.commitText(item.pageUrl, 1)
+            val accent = lastSettings.palette.accent
+            val file = withContext(Dispatchers.Default) {
+                val bytes = GifEncoder.encode(
+                    DotStickers.SIZE,
+                    DotStickers.SIZE,
+                    DotStickers.frames(id, text),
+                    DotStickers.palette(accent),
+                    DotStickers.delay(id),
+                )
+                val dir = File(cacheDir, "gifs").apply { mkdirs() }
+                val name = "dot_${id}_${Integer.toHexString(text.hashCode())}_${Integer.toHexString(accent)}.gif"
+                File(dir, name).apply { writeBytes(bytes) }
+            }
+            if (!commitGif(info, file, "Dot sticker", null)) {
+                Toast.makeText(this@CentiKeyboardService, "Couldn't send that sticker", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

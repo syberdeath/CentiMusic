@@ -86,6 +86,18 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
         }
     }
 
+    fun setKeySound(v: com.centikeys.keyboard.KeySound) {
+        viewModelScope.launch { repo.setKeySound(v) }
+    }
+    fun setPressStyle(v: com.centikeys.keyboard.PressStyle) {
+        viewModelScope.launch { repo.setPressStyle(v) }
+    }
+    fun setKeyFont(v: com.centikeys.keyboard.KeyFont) {
+        viewModelScope.launch { repo.setKeyFont(v) }
+    }
+    fun setLearnWords(v: Boolean) {
+        viewModelScope.launch { repo.setLearnWords(v) }
+    }
     fun setHaptics(v: Boolean) {
         viewModelScope.launch { repo.setHaptics(v) }
     }

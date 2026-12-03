@@ -88,6 +88,10 @@ import com.centikeys.keyboard.LetterLayout
 import com.centikeys.keyboard.BorderStyle
 import com.centikeys.keyboard.GlyphStyle
 import com.centikeys.keyboard.KeyShape
+import com.centikeys.keyboard.PressStyle
+import com.centikeys.keyboard.KeyFont
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalDensity
 import com.centikeys.keyboard.gif.GifUi
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
@@ -297,6 +301,12 @@ fun NothingKeyboard(
     headerTag: String = "CORE",
     headerTagline: String = "",
     spaceLabel: String = "",
+    voice: VoiceUi = VoiceUi(),
+    stickers: Boolean = false,
+    pressStyle: PressStyle = PressStyle.SINK,
+    keyFont: KeyFont = KeyFont.DOT,
+    /** Plays the key sound; the argument is true for space, delete and enter. Null = silent. */
+    onKeySound: ((Boolean) -> Unit)? = null,
 ) {
     val hudState = remember { HudState() }
     // Remembered so keys don't all redraw whenever anything else on the keyboard changes.
@@ -401,6 +411,9 @@ fun NothingKeyboard(
           LocalBorderStyle provides borderStyle,
           LocalKeyShape provides keyShape,
           LocalHud provides hudContext,
+          LocalPressStyle provides pressStyle,
+          LocalKeyFont provides keyFont,
+          LocalKeySound provides onKeySound,
       ) {
         if (oneHanded) {
             OneHandedRail(
@@ -441,7 +454,7 @@ fun NothingKeyboard(
                 )
             }
             if (gifTyping) {
-                GifSearchBar(colors, metrics, gifQuery, onToolbar)
+                GifSearchBar(colors, metrics, gifQuery, onToolbar, placeholder = if (stickers) "Type your sticker text" else "Search GIFs")
             } else if (commandOptions.isNotEmpty() && !state.layer.isPanel) {
                 CommandStrip(colors, metrics, commandOptions, onCommand)
             } else if (suggestions.isNotEmpty() && !state.layer.isPanel) {
@@ -459,7 +472,8 @@ fun NothingKeyboard(
                     KeyboardLayer.EMOJI -> EmojiPanel(colors, metrics, recentEmoji, haptics, onKey, panelModifier)
                     KeyboardLayer.CLIPBOARD -> ClipboardPanel(colors, metrics, clipboard, haptics, onKey, onToolbar, panelModifier)
                     KeyboardLayer.THEMES -> ThemesPanel(colors, metrics, theme, customPalette, haptics, onKey, onToolbar, panelModifier)
-                    KeyboardLayer.GIF -> GifPanel(colors, metrics, gif, gifImageLoader, haptics, onKey, onToolbar, panelModifier)
+                    KeyboardLayer.GIF -> GifPanel(colors, metrics, gif, gifImageLoader, haptics, onKey, onToolbar, panelModifier, stickers)
+                    KeyboardLayer.VOICE -> VoicePanel(colors, metrics, voice, onToolbar, panelModifier)
                     KeyboardLayer.EDIT -> EditPanel(colors, metrics, selecting, haptics, onKey, panelModifier)
                     KeyboardLayer.MORE -> MorePanel(
                         colors, metrics, haptics, onKey, onToolbar, panelModifier,
@@ -777,6 +791,9 @@ private fun Toolbar(
             )
         }
         ToolbarButton(NmIcons.Clipboard, "Clipboard", layer == KeyboardLayer.CLIPBOARD, colors, metrics) { toggle(KeyboardLayer.CLIPBOARD) }
+        ToolbarButton(NmIcons.Mic, "Voice typing", layer == KeyboardLayer.VOICE, colors, metrics) {
+            onToolbar(if (layer == KeyboardLayer.VOICE) ToolbarAction.VoiceStop else ToolbarAction.Voice)
+        }
         // GIF: a dot-matrix word, like the reference toolbar.
         PressableBox(onClick = { toggle(KeyboardLayer.GIF) }, modifier = Modifier.weight(1f).fillMaxHeight(), label = "GIFs") {
             Box(
@@ -1035,6 +1052,16 @@ internal fun KeyBox(
     var pressed by remember { mutableStateOf(false) }
     // Held long enough to type the corner hint (a digit) instead of the letter.
     var longPressed by remember { mutableStateOf(false) }
+    // Long-press accents and symbols: the choices, the one under the finger, and where they're drawn.
+    var alternates by remember { mutableStateOf<List<String>>(emptyList()) }
+    var altIndex by remember { mutableIntStateOf(0) }
+    var altLeft by remember { mutableFloatStateOf(0f) }
+    var altCell by remember { mutableFloatStateOf(1f) }
+    val pressStyle = LocalPressStyle.current
+    val keySound = LocalKeySound.current
+    // Ripple press style: a ring from the finger.
+    val ripple = remember { androidx.compose.animation.core.Animatable(1f) }
+    var rippleAt by remember { mutableStateOf(Offset.Zero) }
     // While swiping left from backspace: how many words will go.
     var swipeWords by remember { mutableIntStateOf(0) }
     // Last layout position; only turned into a fraction on press, not on every layout pass.
@@ -1054,7 +1081,16 @@ internal fun KeyBox(
         null
     }
     val scale by animateFloatAsState(
-        if (pressed) 0.92f else 1f,
+        if (!pressed) {
+            1f
+        } else {
+            when (pressStyle) {
+                PressStyle.SINK -> 0.92f
+                PressStyle.POP -> 1.1f
+                PressStyle.RIPPLE -> 0.97f
+                PressStyle.GLOW -> 1f
+            }
+        },
         spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessHigh),
         label = "keyScale",
     )
@@ -1116,9 +1152,22 @@ internal fun KeyBox(
                         drawPath(body, fill)
                         if (spec.kind != KeyKind.ACCENT) drawPath(body, shine)
                     }
-                    if (pressed) {
+                    if (pressed && pressStyle == PressStyle.GLOW) {
+                        drawPath(body, colors.accent.copy(alpha = 0.32f))
+                        drawPath(glowPath, colors.accent.copy(alpha = 0.75f), style = Stroke(glowWidth * 1.4f))
+                    } else if (pressed) {
                         // HUD themes flash the accent; others darken or lighten slightly.
                         drawPath(body, if (colors.hud) colors.accent.copy(alpha = 0.22f) else content.copy(alpha = 0.14f))
+                    }
+                    if (ripple.value < 1f) {
+                        val t = ripple.value
+                        androidx.compose.ui.graphics.drawscope.clipPath(body) {
+                            drawCircle(
+                                colors.accent.copy(alpha = 0.4f * (1f - t)),
+                                radius = maxOf(size.width, size.height) * 1.1f * t,
+                                center = rippleAt,
+                            )
+                        }
                     }
                     // Space bar scan line on HUD themes.
                     if (scan != null) {
@@ -1251,6 +1300,14 @@ internal fun KeyBox(
                     val repeats = spec.action == KeyAction.Backspace
                     pressed = true
                     if (haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    keySound?.invoke(spec.kind == KeyKind.SPACE || repeats || spec.action == KeyAction.Enter)
+                    if (pressStyle == PressStyle.RIPPLE) {
+                        rippleAt = down.position
+                        scope.launch {
+                            ripple.snapTo(0f)
+                            ripple.animateTo(1f, tween(420))
+                        }
+                    }
                     glyph?.invoke(position.centerFraction())
                     if (hud != null) {
                         position.centerInRoot()?.let { hud.state.press(it) }
@@ -1344,7 +1401,28 @@ internal fun KeyBox(
                             }
                         }
                     }
-                    if (hint != null) {
+                    val alts = spec.alternates
+                    if (alts.isNotEmpty()) {
+                        // Hold: a row of choices above the key; slide to one and lift to type it.
+                        val keyWidth = size.width.toFloat()
+                        val cell = maxOf(keyWidth, 30.dp.toPx())
+                        repeatJob = scope.launch {
+                            delay(LONG_PRESS_MS)
+                            val total = cell * alts.size
+                            val across = position.centerFraction()
+                            altLeft = when {
+                                across < 0.3f -> 0f
+                                across > 0.7f -> keyWidth - total
+                                else -> (keyWidth - total) / 2f
+                            }
+                            altCell = cell
+                            // Start on the choice under the finger.
+                            altIndex = ((down.position.x - altLeft) / cell).toInt().coerceIn(0, alts.size - 1)
+                            alternates = alts
+                            longPressed = true
+                            if (haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        }
+                    } else if (hint != null) {
                         repeatJob = scope.launch {
                             delay(LONG_PRESS_MS)
                             longPressed = true
@@ -1356,6 +1434,15 @@ internal fun KeyBox(
                     var released = false
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (alternates.isNotEmpty()) {
+                            change.consume()
+                            val i = ((change.position.x - altLeft) / altCell).toInt().coerceIn(0, alternates.size - 1)
+                            if (change.position.x < altLeft) altIndex = 0
+                            if (i != altIndex) {
+                                altIndex = i
+                                if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            }
+                        }
                         if (radialOpen) {
                             change.consume()
                             position.originInRoot()?.let { o ->
@@ -1377,8 +1464,16 @@ internal fun KeyBox(
                             hud!!.state.radialCenter = null
                         }
                     } else if (released) {
-                        currentOnKey(if (longPressed && hint != null) KeyAction.Text(hint) else spec.action)
+                        val chosen = alternates.getOrNull(altIndex)
+                        currentOnKey(
+                            when {
+                                chosen != null -> KeyAction.Text(chosen)
+                                longPressed && hint != null -> KeyAction.Text(hint)
+                                else -> spec.action
+                            },
+                        )
                     }
+                    alternates = emptyList()
                     longPressed = false
                 }
             },
@@ -1405,8 +1500,10 @@ internal fun KeyBox(
                     .padding(top = metrics.keyHeight * 0.07f, end = metrics.keyHeight * 0.14f),
             )
         }
-        // The popup shows on long-press even when popups are off, so the digit choice is visible.
-        if (pressed && ((spec.kind == KeyKind.CHARACTER && popup) || (longPressed && spec.hint != null))) {
+        if (alternates.isNotEmpty()) {
+            AlternatesPopup(alternates, altIndex, altLeft, altCell, colors, metrics)
+        } else if (pressed && ((spec.kind == KeyKind.CHARACTER && popup) || (longPressed && spec.hint != null))) {
+            // The popup shows on long-press even when popups are off, so the digit choice is visible.
             KeyPopup(if (longPressed && spec.hint != null) spec.hint else spec.label, colors, metrics)
         }
     }
@@ -1446,10 +1543,69 @@ private fun BoxScope.KeyPopup(label: String, colors: KeyboardColors, metrics: Ke
         ) {
             Text(
                 label,
-                style = labelStyle((metrics.keyHeight.value * 0.66f).sp, sans = false),
+                style = labelStyle((metrics.keyHeight.value * 0.66f).sp, sans = false, font = LocalKeyFont.current),
                 color = colors.text,
                 maxLines = 1,
             )
+        }
+    }
+}
+
+/** Long-press choices in a row above the key; the one under the finger is lit. */
+@Composable
+private fun BoxScope.AlternatesPopup(
+    items: List<String>,
+    selected: Int,
+    leftPx: Float,
+    cellPx: Float,
+    colors: KeyboardColors,
+    metrics: KeyboardMetrics,
+) {
+    val density = LocalDensity.current
+    val cell = with(density) { cellPx.toDp() }
+    val left = with(density) { leftPx.toDp() }
+    val shape = RoundedCornerShape(metrics.corner + 2.dp)
+    val font = LocalKeyFont.current
+    val fill = remember(colors) { if (colors.isLight) Color.White else lerp(colors.key.copy(alpha = 1f), colors.text, 0.08f) }
+    Box(
+        Modifier
+            .matchParentSize()
+            .wrapContentSize(Alignment.BottomStart, unbounded = true)
+            .zIndex(3f),
+    ) {
+        Row(
+            Modifier
+                .offset(x = left, y = -(metrics.keyHeight + 6.dp))
+                .requiredSize(cell * items.size, metrics.keyHeight * 1.05f)
+                .drawBehind {
+                    drawRoundRect(
+                        Color.Black.copy(alpha = if (colors.isLight) 0.14f else 0.5f),
+                        topLeft = Offset(0f, 3.dp.toPx()),
+                        size = size,
+                        cornerRadius = CornerRadius((metrics.corner + 2.dp).toPx()),
+                    )
+                }
+                .background(fill, shape)
+                .border(1.dp, if (colors.glow) colors.accent else colors.border, shape)
+                .padding(3.dp),
+        ) {
+            items.forEachIndexed { i, item ->
+                val on = i == selected
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(if (on) colors.accent else Color.Transparent, RoundedCornerShape(metrics.corner)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        item,
+                        style = labelStyle((metrics.keyHeight.value * 0.44f).sp, sans = false, font = font),
+                        color = if (on) colors.onAccent else colors.text,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
@@ -1494,7 +1650,7 @@ private fun KeyContent(spec: KeySpec, shift: ShiftState, enterKind: EnterKind, c
             val letter = spec.label.length == 1 && spec.label[0].isLetter()
             Text(
                 spec.label,
-                style = labelStyle(if (letter) (metrics.keyHeight.value * 0.48f).sp else (metrics.keyHeight.value * 0.42f).sp, sans = false),
+                style = labelStyle(if (letter) (metrics.keyHeight.value * 0.48f).sp else (metrics.keyHeight.value * 0.42f).sp, sans = false, font = LocalKeyFont.current),
                 color = content,
                 maxLines = 1,
             )
@@ -1502,9 +1658,19 @@ private fun KeyContent(spec: KeySpec, shift: ShiftState, enterKind: EnterKind, c
     }
 }
 
-private fun labelStyle(size: TextUnit, sans: Boolean) = TextStyle(
-    fontFamily = if (sans) SansFamily else DotFamily,
-    fontWeight = if (sans) FontWeight.Normal else FontWeight.Bold,
+private fun labelStyle(size: TextUnit, sans: Boolean, font: KeyFont = KeyFont.DOT) = TextStyle(
+    fontFamily = when {
+        sans -> SansFamily
+        font == KeyFont.CLEAN -> SansFamily
+        font == KeyFont.MONO -> FontFamily.Monospace
+        else -> DotFamily
+    },
+    fontWeight = when {
+        sans -> FontWeight.Normal
+        font == KeyFont.CLEAN -> FontWeight.Medium
+        font == KeyFont.MONO -> FontWeight.SemiBold
+        else -> FontWeight.Bold
+    },
     fontSize = size,
     lineHeight = size,
     textAlign = TextAlign.Center,
@@ -1550,6 +1716,9 @@ internal val LocalBorderStyle = androidx.compose.runtime.staticCompositionLocalO
 
 /** Key shape, for drawing cut (chamfered) corners and outline-only keys. */
 internal val LocalKeyShape = androidx.compose.runtime.staticCompositionLocalOf { KeyShape.ROUNDED }
+internal val LocalPressStyle = androidx.compose.runtime.staticCompositionLocalOf { PressStyle.SINK }
+internal val LocalKeyFont = androidx.compose.runtime.staticCompositionLocalOf { KeyFont.DOT }
+internal val LocalKeySound = androidx.compose.runtime.staticCompositionLocalOf<((Boolean) -> Unit)?> { null }
 
 /** A key's outline: a rounded rectangle, or one with cut corners when [chamfer]. */
 internal fun keyOutline(left: Float, top: Float, right: Float, bottom: Float, radius: Float, shape: KeyShape): androidx.compose.ui.graphics.Path {

@@ -6,6 +6,19 @@ data class Release(val title: String, val date: String, val items: List<String>)
 /** CentiKeys updates, newest first. Add a new entry at the top with each update. */
 val Changelog = listOf(
     Release(
+        "Voice core & dot stickers",
+        "Dec 3, 2026",
+        listOf(
+            "Voice typing inside the keyboard: tap the mic for the HUD voice panel. Say “new line”, “delete that”, “send” or “stop”",
+            "Hold a key for accents and symbols (é, ñ, ü…); hold the period for ! ? , and more",
+            "Personal dictionary: CentiKeys learns your words and suggests them first (on your phone only)",
+            "Dot stickers: animated dot-matrix stickers (LOL, GG, ♥…) or your own scrolling text, made on your phone",
+            "Key sounds: Tick, Mechanical or Pop",
+            "Press styles: Sink, Pop, Ripple or Glow",
+            "Key fonts: Dot matrix, Clean or Mono",
+        ),
+    ),
+    Release(
         "Crimson Plate & faster typing",
         "Dec 3, 2026",
         listOf(

@@ -37,11 +37,27 @@ data class KeySpec(
     val kind: KeyKind = KeyKind.CHARACTER,
     /** Small label in the corner, typed on long-press (the digits on the top letter row). */
     val hint: String? = null,
+    /** Choices shown on long-press (accents, symbols); the first one is preselected. */
+    val alternates: List<String> = emptyList(),
 ) {
     companion object {
         fun char(c: String) = KeySpec(c, KeyAction.Text(c))
         fun gap(weight: Float) = KeySpec("", KeyAction.Text(""), weight, KeyKind.GAP)
     }
+}
+
+/** Long-press choices for letters and the period key. */
+object Accents {
+    private val map = mapOf(
+        'a' to "à á â ä æ ã å ā", 'c' to "ç ć č", 'd' to "ð ď", 'e' to "è é ê ë ē ė ę",
+        'g' to "ğ", 'i' to "ì í î ï ī į", 'l' to "ł", 'n' to "ñ ń ň", 'o' to "ò ó ô ö õ ø œ ō",
+        'r' to "ř", 's' to "ß ś š ş", 't' to "ť þ", 'u' to "ù ú û ü ū ů", 'y' to "ý ÿ", 'z' to "ž ź ż",
+    ).mapValues { it.value.split(" ") }
+
+    /** Period: the punctuation people reach for most. */
+    val punctuation = listOf("!", "?", ",", "'", "\"", ":", ";", "-", "@")
+
+    fun forKey(c: Char): List<String> = map[c.lowercaseChar()].orEmpty()
 }
 
 /** Letter arrangements. Symbols, numbers and the bottom row are the same for all of them. */
@@ -98,6 +114,8 @@ enum class KeyboardLayer {
     NUMPAD,
     /** Panels opened from the toolbar; they replace the key rows. */
     EMOJI, CLIPBOARD, THEMES, MORE, EDIT, GIF,
+    /** Voice typing: listening rings and the words as they're heard. */
+    VOICE,
     ;
 
     val isPanel: Boolean get() = this != LETTERS && this != SYMBOLS && this != MORE_SYMBOLS && this != NUMPAD
@@ -132,6 +150,36 @@ sealed interface ToolbarAction {
     data class FloatMoved(val x: Float, val y: Float) : ToolbarAction
     data class UseClip(val action: ClipAction) : ToolbarAction
     data object DismissClip : ToolbarAction
+    /** Voice panel: stop listening (and go back to the keys), or listen again. */
+    data object VoiceStop : ToolbarAction
+    data object VoiceRetry : ToolbarAction
+    /** GIF panel: show the dot stickers. */
+    data object Stickers : ToolbarAction
+    /** Send a dot sticker (made on the phone); [text] is for the scrolling one. */
+    data class Sticker(val id: String, val text: String = "") : ToolbarAction
+}
+
+/** Sound when a key is pressed (made by the app; no recordings). */
+enum class KeySound(val label: String, val description: String) {
+    OFF("Off", "Silent"),
+    TICK("Tick", "A soft, short tick"),
+    CLICK("Mechanical", "A clicky switch"),
+    POP("Pop", "A round, bubbly pop"),
+}
+
+/** How a key reacts while it's held. */
+enum class PressStyle(val label: String, val description: String) {
+    SINK("Sink", "Key presses in"),
+    POP("Pop", "Key jumps up"),
+    RIPPLE("Ripple", "A ring spreads from your finger"),
+    GLOW("Glow", "Key lights up in the accent"),
+}
+
+/** Lettering on the keys. */
+enum class KeyFont(val label: String) {
+    DOT("Dot matrix"),
+    CLEAN("Clean"),
+    MONO("Mono"),
 }
 
 enum class KeyboardOption(val label: String) {
@@ -186,7 +234,11 @@ object KeyboardLayouts {
     private val numbers = "1234567890".map { KeySpec.char(it.toString()) }
 
     private fun letters(row: String, upper: Boolean) =
-        row.map { KeySpec.char(if (upper) it.uppercase() else it.toString()) }
+        row.map { c ->
+            val label = if (upper) c.uppercase() else c.toString()
+            val accents = Accents.forKey(c).map { if (upper) it.uppercase() else it }
+            KeySpec(label, KeyAction.Text(label), alternates = accents)
+        }
 
     private val backspace = KeySpec("⌫", KeyAction.Backspace, 1.5f, KeyKind.FUNCTION)
     private val enter = KeySpec("⏎", KeyAction.Enter, 1.5f, KeyKind.ACCENT)
@@ -203,7 +255,7 @@ object KeyboardLayouts {
         if (emoji) emojiKey else null,
         KeySpec.char(","),
         if (emoji) narrowSpace else space,
-        KeySpec.char("."),
+        KeySpec(".", KeyAction.Text("."), alternates = Accents.punctuation),
         enter,
     )
 
@@ -232,7 +284,12 @@ object KeyboardLayouts {
             KeyboardLayer.LETTERS -> buildList {
                 if (numberRow) add(numbers)
                 // Without a number row, the top row carries the digits as long-press hints.
-                add(letters(layout.top, upper).mapIndexed { i, k -> if (numberRow || i > 9) k else k.copy(hint = "1234567890"[i].toString()) })
+                // The digit comes first in the long-press choices, so a plain long-press still types it.
+                add(
+                    letters(layout.top, upper).mapIndexed { i, k ->
+                        if (numberRow || i > 9) k else "1234567890"[i].toString().let { d -> k.copy(hint = d, alternates = listOf(d) + k.alternates) }
+                    },
+                )
                 // A shorter middle row is centred with half-key gaps, like on a phone keyboard.
                 val inset = (layout.top.length - layout.middle.length) / 2f
                 val middle = letters(layout.middle, upper)
@@ -256,7 +313,7 @@ object KeyboardLayouts {
             )
             KeyboardLayer.NUMPAD -> numpad
             KeyboardLayer.EMOJI, KeyboardLayer.CLIPBOARD, KeyboardLayer.THEMES, KeyboardLayer.MORE,
-            KeyboardLayer.EDIT, KeyboardLayer.GIF -> emptyList()
+            KeyboardLayer.EDIT, KeyboardLayer.GIF, KeyboardLayer.VOICE -> emptyList()
         }
     }
 }

@@ -66,6 +66,10 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val floatY = androidx.datastore.preferences.core.floatPreferencesKey("float_y")
         val glyphStyle = stringPreferencesKey("glyph_style")
         val recentEmoji = stringPreferencesKey("recent_emoji")
+        val keySound = stringPreferencesKey("key_sound")
+        val pressStyle = stringPreferencesKey("press_style")
+        val keyFont = stringPreferencesKey("key_font")
+        val learnWords = booleanPreferencesKey("learn_words")
     }
 
     val settings: Flow<KeyboardSettings> = context.keyboardDataStore.data.map { p ->
@@ -107,6 +111,10 @@ class KeyboardPreferencesRepository(private val context: Context) {
             ),
             keyboardMode = p[Keys.keyboardMode]?.let { runCatching { KeyboardMode.valueOf(it) }.getOrNull() } ?: KeyboardMode.FULL,
             oneHandedRight = p[Keys.oneHandedRight] ?: true,
+            keySound = p[Keys.keySound]?.let { runCatching { KeySound.valueOf(it) }.getOrNull() } ?: KeySound.OFF,
+            pressStyle = p[Keys.pressStyle]?.let { runCatching { PressStyle.valueOf(it) }.getOrNull() } ?: PressStyle.SINK,
+            keyFont = p[Keys.keyFont]?.let { runCatching { KeyFont.valueOf(it) }.getOrNull() } ?: KeyFont.DOT,
+            learnWords = p[Keys.learnWords] ?: true,
             floatX = (p[Keys.floatX] ?: 0.08f).coerceIn(0f, 1f),
             floatY = (p[Keys.floatY] ?: 0.25f).coerceIn(0f, 1f),
             keyShape = p[Keys.keyShape]?.let { runCatching { KeyShape.valueOf(it) }.getOrNull() } ?: KeyShape.ROUNDED,
@@ -168,6 +176,10 @@ class KeyboardPreferencesRepository(private val context: Context) {
     suspend fun setToolbarText(value: String) = context.keyboardDataStore.edit {
         it[Keys.toolbarText] = value.replace('\n', ' ').take(KeyboardSettings.MAX_TOOLBAR_TEXT)
     }
+    suspend fun setKeySound(value: KeySound) = context.keyboardDataStore.edit { it[Keys.keySound] = value.name }
+    suspend fun setPressStyle(value: PressStyle) = context.keyboardDataStore.edit { it[Keys.pressStyle] = value.name }
+    suspend fun setKeyFont(value: KeyFont) = context.keyboardDataStore.edit { it[Keys.keyFont] = value.name }
+    suspend fun setLearnWords(value: Boolean) = context.keyboardDataStore.edit { it[Keys.learnWords] = value }
     suspend fun setGlyphLight(value: Boolean) = context.keyboardDataStore.edit { it[Keys.glyphLight] = value }
 
     /** Turns the photo background on (after a new photo was saved) or off. */

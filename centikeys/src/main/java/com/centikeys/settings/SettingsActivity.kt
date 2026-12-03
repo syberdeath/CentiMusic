@@ -1,6 +1,10 @@
 package com.centikeys.settings
 
+import android.Manifest
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -27,9 +31,34 @@ import kotlinx.coroutines.launch
 
 /** The CentiKeys app: setup, themes and options for the keyboard. Also opened from the keyboard's logo. */
 class SettingsActivity : ComponentActivity() {
+    /** Asked when voice typing is first used from the keyboard. */
+    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        Toast.makeText(
+            this,
+            if (granted) "Microphone allowed. Tap the mic on the keyboard to talk." else "Voice typing needs the microphone",
+            Toast.LENGTH_LONG,
+        ).show()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        askMicIfRequested(intent)
+    }
+
+    private fun askMicIfRequested(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_ASK_MIC, false) != true) return
+        intent.removeExtra(EXTRA_ASK_MIC)
+        micPermission.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    companion object {
+        const val EXTRA_ASK_MIC = "com.centikeys.ASK_MIC"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) askMicIfRequested(intent)
         setContent {
             CentiKeysTheme {
                 val colors = NmTheme.colors

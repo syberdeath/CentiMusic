@@ -20,7 +20,7 @@ settings, themes, more and hide keyboard. While a word is being typed it turns i
 - **Clipboard**: text copied while the keyboard runs, tap to paste. Kept in memory only, never
   saved, and text marked sensitive by the source app is skipped.
 - **Themes**: switch theme straight from the keyboard.
-- **More**: voice typing (hands over to an installed voice keyboard), switch keyboard, hide keyboard,
+- **More**: voice typing, switch keyboard, hide keyboard,
   settings, and switches for number row, key popup, vibration and suggestions.
 
 - **Space bar cursor**: slide along the space bar to move the cursor.
@@ -57,6 +57,18 @@ GIF searches go online; this is the only reason CentiKeys has the internet permi
 - Themes add Crimson Gold, Hologram, and the Core set (Crimson Core, Gold Core, Titanium: edge-lit armour keys, an angled frame and a coloured reactor core); key shapes add Hexagon; Glyph styles add Wave.
 
 Key height is adjustable in the app (75–130%).
+- **Voice typing**: the mic on the toolbar opens a HUD voice panel (a core with rotating arcs and a
+  dot ring that follows your voice) and types what you say, phrase after phrase. Spoken commands:
+  “new line”, “delete that”, “send”, “stop”; spoken punctuation (“comma”, “question mark”…).
+  Uses the phone's speech recognizer; the microphone is asked for on first use.
+- **Long-press accents**: hold a letter for its accents (é è ê ë…), slide to one and lift; the top
+  row offers its digit first. Hold the period for ! ? , ' " : ; - @.
+- **Personal dictionary**: learns the words you type (on the phone only, never in password fields)
+  and suggests them first. Clear it in Typing → Dictionary.
+- **Dot stickers**: DOT in the GIF panel. Animated dot-matrix stickers made on the phone (no GIPHY
+  needed), or type your own text to send it scrolling.
+- **Key sounds** (Tick, Mechanical, Pop; generated, silent when the phone is), **press styles**
+  (Sink, Pop, Ripple, Glow) and **key fonts** (Dot matrix, Clean, Mono).
 
 ## Themes
 Dark, Red (glowing borders), Light, Nothing (pure black, dotted, red accent), Bauhaus (keys in five bold colours) and Custom (background,

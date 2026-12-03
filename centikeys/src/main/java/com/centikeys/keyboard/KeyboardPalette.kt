@@ -313,6 +313,11 @@ data class KeyboardSettings(
     val headerTagline: String = "BUILT DIFFERENT. TYPED FASTER.",
     val spaceLabel: String = "CENTI SYSTEMS",
     val keyboardMode: KeyboardMode = KeyboardMode.FULL,
+    val keySound: KeySound = KeySound.OFF,
+    val pressStyle: PressStyle = PressStyle.SINK,
+    val keyFont: KeyFont = KeyFont.DOT,
+    /** Remember new words typed (on the phone only) and suggest them. */
+    val learnWords: Boolean = true,
     /** One-handed: true = keys on the right. */
     val oneHandedRight: Boolean = true,
     /** Floating keyboard position: left edge and distance up from the bottom, as screen fractions. */
