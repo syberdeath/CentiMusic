@@ -305,8 +305,8 @@ data class KeyboardSettings(
     /** Short power-on animation when the keyboard opens. */
     val bootAnimation: Boolean = true,
     val hudEffects: HudEffects = HudEffects(),
-    /** Crimson Plate header: "TITLE × TAG" on the left, a tagline on the right; and the space bar label. */
-    val headerTitle: String = "CENTIKEYS",
+    /** Crimson Plate header: TITLE then TAG (in the accent) on the left, a tagline on the right. */
+    val headerTitle: String = "CENTI",
     val headerTag: String = "CORE",
     val headerTagline: String = "BUILT DIFFERENT. TYPED FASTER.",
     val spaceLabel: String = "CENTI SYSTEMS",

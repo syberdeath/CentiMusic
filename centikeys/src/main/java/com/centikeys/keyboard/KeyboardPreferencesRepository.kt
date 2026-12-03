@@ -90,7 +90,7 @@ class KeyboardPreferencesRepository(private val context: Context) {
             toolbarText = p[Keys.toolbarText] ?: KeyboardSettings.DEFAULT_TOOLBAR_TEXT,
             numberPad = p[Keys.numberPad] ?: true,
             bootAnimation = p[Keys.bootAnimation] ?: true,
-            headerTitle = p[Keys.headerTitle] ?: "CENTIKEYS",
+            headerTitle = p[Keys.headerTitle] ?: "CENTI",
             headerTag = p[Keys.headerTag] ?: "CORE",
             headerTagline = p[Keys.headerTagline] ?: "BUILT DIFFERENT. TYPED FASTER.",
             spaceLabel = p[Keys.spaceLabel] ?: "CENTI SYSTEMS",

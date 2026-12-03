@@ -361,7 +361,7 @@ internal fun PlateHeader(colors: KeyboardColors, title: String, tag: String, tag
             maxLines = 1,
         )
         if (tag.isNotBlank()) {
-            Text(" × ", style = TextStyle(fontFamily = DotFamily, fontSize = 10.sp), color = colors.text.copy(alpha = 0.55f))
+            // Title and tag read as one word in two colours: CENTI + CORE.
             Text(tag.uppercase(), style = TextStyle(fontFamily = DotFamily, fontSize = 12.sp, letterSpacing = 1.sp), color = colors.accent, maxLines = 1)
         }
         // "///" and a short angled rule, in a fixed slot so nothing runs into it.

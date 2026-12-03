@@ -290,7 +290,7 @@ fun NothingKeyboard(
     commandOptions: List<CommandOption> = emptyList(),
     onCommand: (CommandOption) -> Unit = {},
     /** Crimson Plate texts: header title and tag, tagline, and the space bar label. */
-    headerTitle: String = "CENTIKEYS",
+    headerTitle: String = "CENTI",
     headerTag: String = "CORE",
     headerTagline: String = "",
     spaceLabel: String = "",
@@ -1451,8 +1451,13 @@ private fun KeyContent(spec: KeySpec, shift: ShiftState, enterKind: EnterKind, c
         KeyAction.Backspace -> Icon(NmIcons.Backspace, null, tint = content, modifier = Modifier.size(iconSize * 1.05f))
         KeyAction.Enter -> Icon(enterIcon(enterKind), null, tint = content, modifier = Modifier.size(iconSize))
         KeyAction.Space -> if (spec.kind == KeyKind.SPACE && colors.plated) {
-            // Crimson Plate: the name with the accent dot, like the Core themes.
-            SpaceLabel(content, colors.accent, metrics, "CENTICORE")
+            // Crimson Plate: just the name.
+            Text(
+                "CENTIKEYS",
+                style = labelStyle((metrics.keyHeight.value * 0.26f).sp, sans = false).copy(letterSpacing = 0.1.sp),
+                color = content.copy(alpha = 0.7f),
+                maxLines = 1,
+            )
         } else if (spec.kind == KeyKind.SPACE) {
             SpaceLabel(content, colors.accent, metrics)
         } else {
