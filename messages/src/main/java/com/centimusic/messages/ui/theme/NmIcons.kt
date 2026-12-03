@@ -103,4 +103,17 @@ object NmIcons {
             { moveTo(4.5f, 14.5f); lineTo(4.5f, 6.5f); curveTo(4.5f, 5.4f, 5.4f, 4.5f, 6.5f, 4.5f); lineTo(14.5f, 4.5f) },
         )
     }
+
+    /** Two sliders. */
+    val Settings by lazy {
+        icon(
+            "Settings", 1.6f,
+            { moveTo(4f, 7.5f); lineTo(7f, 7.5f) },
+            { moveTo(11f, 7.5f); lineTo(20f, 7.5f) },
+            { circle(9f, 7.5f, 2f) },
+            { moveTo(4f, 16.5f); lineTo(13f, 16.5f) },
+            { moveTo(17f, 16.5f); lineTo(20f, 16.5f) },
+            { circle(15f, 16.5f, 2f) },
+        )
+    }
 }

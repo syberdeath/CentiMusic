@@ -26,8 +26,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.centimusic.messages.ui.chat.ChatScreen
 import com.centimusic.messages.ui.inbox.InboxScreen
 import com.centimusic.messages.ui.permission.PermissionScreen
+import com.centimusic.messages.ui.settings.SettingsScreen
 import com.centimusic.messages.ui.theme.NmTheme
 import kotlinx.coroutines.flow.MutableStateFlow
+
+/** Route for the settings screen; every other non-null route is a phone number. */
+private const val SETTINGS = "#settings"
 
 /** Permission gate, then the inbox with one chat slid in over it. Chats are keyed by phone number. */
 @Composable
@@ -35,6 +39,7 @@ fun MessagesApp(openRequests: MutableStateFlow<String?>, vm: MessagesViewModel =
     val hasSms by vm.hasSms.collectAsStateWithLifecycle()
     val threads by vm.threads.collectAsStateWithLifecycle()
     val request by openRequests.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
     var openAddress by rememberSaveable { mutableStateOf<String?>(null) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshPermissions() }
@@ -64,6 +69,17 @@ fun MessagesApp(openRequests: MutableStateFlow<String?>, vm: MessagesViewModel =
                     onTogglePin = vm::togglePin,
                     onMarkRead = vm::markSeen,
                     loadContacts = vm::contacts,
+                    settings = settings,
+                    onMarkAllRead = vm::markAllRead,
+                    onSettings = { openAddress = SETTINGS },
+                )
+            } else if (address == SETTINGS) {
+                SettingsScreen(
+                    settings = settings,
+                    unread = threads.orEmpty().sumOf { it.unread },
+                    onChange = vm::updateSettings,
+                    onMarkAllRead = vm::markAllRead,
+                    onBack = { openAddress = null },
                 )
             } else {
                 val thread = vm.threadFor(address, threads)

@@ -56,7 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.centimusic.messages.data.PhoneContact
 import com.centimusic.messages.data.Sender
-import com.centimusic.messages.data.SmsClassifier.Category
+import com.centimusic.messages.data.Settings
 import com.centimusic.messages.data.Thread
 import com.centimusic.messages.sms.copyToClipboard
 import com.centimusic.messages.ui.components.DotAvatar
@@ -64,14 +64,6 @@ import com.centimusic.messages.ui.components.inboxTime
 import com.centimusic.messages.ui.theme.NmIcons
 import com.centimusic.messages.ui.theme.NmTheme
 import com.centimusic.messages.ui.theme.Spacing
-
-private enum class Tab(val label: String, val category: Category?) {
-    ALL("ALL", null),
-    PERSONAL("PERSONAL", Category.PERSONAL),
-    CODES("CODES", Category.CODE),
-    BANK("BANK", Category.BANK),
-    OTHER("OTHER", Category.OTHER),
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,19 +73,20 @@ fun InboxScreen(
     onTogglePin: (threadId: Long) -> Unit,
     onMarkRead: (Thread) -> Unit,
     loadContacts: suspend () -> List<PhoneContact>,
+    settings: Settings,
+    onMarkAllRead: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val c = NmTheme.colors
     val t = NmTheme.type
     var query by rememberSaveable { mutableStateOf("") }
-    var tab by rememberSaveable { mutableStateOf(Tab.ALL) }
     var composing by rememberSaveable { mutableStateOf(false) }
 
     val all = threads.orEmpty()
     val unread = all.sumOf { it.unread }
     val q = query.trim()
     val shown = all.filter { th ->
-        (tab.category == null || th.category == tab.category) &&
-            (q.isEmpty() || th.name.contains(q, true) || th.address.contains(q, true) || th.last.body.contains(q, true))
+        (q.isEmpty() || th.name.contains(q, true) || th.address.contains(q, true) || th.last.body.contains(q, true))
     }
     val pinned = all.filter { it.pinned }
 
@@ -117,10 +110,33 @@ fun InboxScreen(
                             style = t.dotCaption,
                             color = if (unread > 0) c.textPrimary else c.textTertiary,
                         )
+                        if (unread > 0) {
+                            Spacer(Modifier.width(Spacing.s))
+                            Text(
+                                "READ ALL",
+                                style = t.dotCaption,
+                                color = c.accent,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable(onClick = onMarkAllRead)
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                                    .semantics { contentDescription = "Mark all as read" },
+                            )
+                        }
                     }
                     Spacer(Modifier.height(Spacing.xs))
                     Text("MESSAGES", style = t.screenTitle, color = c.textPrimary)
                 }
+                Box(
+                    Modifier
+                        .size(Spacing.touchTarget)
+                        .clip(CircleShape)
+                        .background(c.surface)
+                        .clickable(onClick = onSettings)
+                        .semantics { contentDescription = "Settings" },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(NmIcons.Settings, null, tint = c.textPrimary, modifier = Modifier.size(22.dp)) }
+                Spacer(Modifier.width(Spacing.s))
                 Box(
                     Modifier
                         .size(Spacing.touchTarget)
@@ -134,37 +150,10 @@ fun InboxScreen(
         }
 
         item(key = "search") {
-            SearchField(query, { query = it }, "Search", Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.xl))
+            SearchField(query, { query = it }, "Search", Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.xl))
         }
 
-        item(key = "tabs") {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = Spacing.gutter),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-                modifier = Modifier.padding(vertical = Spacing.l),
-            ) {
-                items(Tab.entries, key = { it.name }) { item ->
-                    val selected = item == tab
-                    val hasUnread = all.any { (item.category == null || it.category == item.category) && it.unread > 0 }
-                    Row(
-                        Modifier
-                            .clip(CircleShape)
-                            .background(if (selected) c.inverse else c.surface)
-                            .clickable { tab = item }
-                            .padding(horizontal = 14.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(item.label, style = t.dotCaption, color = if (selected) c.onInverse else c.textSecondary)
-                        if (hasUnread && item != Tab.ALL) {
-                            Spacer(Modifier.width(6.dp))
-                            Box(Modifier.size(5.dp).background(c.accent, CircleShape))
-                        }
-                    }
-                }
-            }
-        }
-
-        if (q.isEmpty() && tab == Tab.ALL && pinned.isNotEmpty()) {
+        if (q.isEmpty() && pinned.isNotEmpty()) {
             item(key = "pinned-label") { SectionLabel("PINNED") }
             item(key = "pinned") {
                 LazyRow(
@@ -180,7 +169,7 @@ fun InboxScreen(
         when {
             threads == null -> item(key = "loading") { Hint("LOADING…") }
             shown.isEmpty() -> item(key = "empty") {
-                Hint(if (q.isNotEmpty()) "NO MATCHES" else if (tab == Tab.ALL) "NO MESSAGES YET" else "NOTHING HERE")
+                Hint(if (q.isNotEmpty()) "NO MATCHES" else "NO MESSAGES YET")
             }
         }
 
@@ -190,6 +179,8 @@ fun InboxScreen(
                 onOpen = { onOpen(th.address) },
                 onTogglePin = { onTogglePin(th.id) },
                 onMarkRead = { onMarkRead(th) },
+                showCode = settings.codeChips,
+                showAmount = settings.bankAmounts,
                 modifier = Modifier.animateItem(),
             )
         }
@@ -321,6 +312,8 @@ private fun ThreadRow(
     onOpen: () -> Unit,
     onTogglePin: () -> Unit,
     onMarkRead: () -> Unit,
+    showCode: Boolean,
+    showAmount: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val c = NmTheme.colors
@@ -331,8 +324,8 @@ private fun ThreadRow(
     val last = th.last
     val hasUnread = th.unread > 0
     // Codes go stale fast: only offer the copy chip for recent ones.
-    val code = last.otp?.takeIf { System.currentTimeMillis() - last.date < 30 * 60_000L }
-    val tx = last.transaction
+    val code = last.otp?.takeIf { showCode && System.currentTimeMillis() - last.date < 30 * 60_000L }
+    val tx = last.transaction?.takeIf { showAmount }
 
     Box(modifier) {
         Row(

@@ -5,6 +5,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.centimusic.messages.data.AppSettings
+import com.centimusic.messages.data.ThemeMode
 import com.centimusic.messages.sms.Notifier
 import com.centimusic.messages.ui.MessagesApp
 import com.centimusic.messages.ui.theme.CentiMessagesTheme
@@ -19,7 +24,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Notifier.createChannels(this)
         if (savedInstanceState == null) handle(intent)
-        setContent { CentiMessagesTheme { MessagesApp(openRequests) } }
+        val settings = AppSettings.get(this)
+        setContent {
+            val s by settings.state.collectAsStateWithLifecycle()
+            val dark = when (s.theme) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            CentiMessagesTheme(dark = dark, textScale = s.textSize.scale) { MessagesApp(openRequests) }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

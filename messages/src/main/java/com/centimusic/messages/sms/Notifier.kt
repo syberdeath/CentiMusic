@@ -12,6 +12,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.centimusic.messages.MainActivity
 import com.centimusic.messages.R
+import com.centimusic.messages.data.AppSettings
 import com.centimusic.messages.data.SmsClassifier
 import com.centimusic.messages.data.SmsRepository
 
@@ -30,7 +31,6 @@ object Notifier {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_CODES, "One-time codes", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "OTPs and verification codes, with a Copy button"
-                lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE
             },
         )
     }
@@ -39,6 +39,8 @@ object Notifier {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
             android.os.Build.VERSION.SDK_INT >= 33
         ) return
+        val settings = AppSettings.get(context).current
+        if (!settings.notifications) return
         createChannels(context)
 
         val name = SmsRepository(context).displayName(address)
@@ -63,6 +65,14 @@ object Notifier {
             .setWhen(System.currentTimeMillis())
             .setShowWhen(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(if (settings.hideOnLockScreen) NotificationCompat.VISIBILITY_PRIVATE else NotificationCompat.VISIBILITY_PUBLIC)
+            .setPublicVersion(
+                NotificationCompat.Builder(context, CHANNEL_MESSAGES)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setColor(ACCENT)
+                    .setContentTitle(if (code != null) "Code from $name" else "Message from $name")
+                    .build(),
+            )
 
         if (code != null) {
             val copy = PendingIntent.getBroadcast(
@@ -76,16 +86,9 @@ object Notifier {
                 .setContentTitle("$code · $name")
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                .addAction(0, "Copy $code", copy)
-                // Codes are short-lived; don't leave them lying in the shade.
-                .setTimeoutAfter(10 * 60_000L)
-                .setPublicVersion(
-                    NotificationCompat.Builder(context, CHANNEL_CODES)
-                        .setSmallIcon(R.drawable.ic_notification)
-                        .setColor(ACCENT)
-                        .setContentTitle("Code from $name")
-                        .build(),
-                )
+            if (settings.copyAction) builder.addAction(0, "Copy $code", copy)
+            // Codes are short-lived; don't leave them lying in the shade.
+            if (settings.autoClearCodes) builder.setTimeoutAfter(10 * 60_000L)
         } else {
             val title = if (tx != null) "$name · ${if (tx.debit) "−" else "+"}${tx.amount}" else name
             builder
@@ -99,6 +102,8 @@ object Notifier {
         } catch (_: SecurityException) {
         }
     }
+
+    fun cancelAll(context: Context) = NotificationManagerCompat.from(context).cancelAll()
 
     fun cancelFor(context: Context, address: String) {
         val id = (address.lowercase().hashCode() and 0x7fffffff).coerceAtLeast(1)

@@ -6,7 +6,9 @@ import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.centimusic.messages.data.AppSettings
 import com.centimusic.messages.data.PhoneContact
+import com.centimusic.messages.data.Settings
 import com.centimusic.messages.data.Sms
 import com.centimusic.messages.data.SmsRepository
 import com.centimusic.messages.data.Thread
@@ -67,6 +69,15 @@ class MessagesViewModel(private val app: Application) : AndroidViewModel(app) {
         repo.markSeen(thread.id)
         Notifier.cancelFor(app, thread.address)
     }
+
+    fun markAllRead() {
+        repo.markAllSeen(threads.value.orEmpty().filter { it.unread > 0 }.map { it.id })
+        Notifier.cancelAll(app)
+    }
+
+    private val appSettings = AppSettings.get(app)
+    val settings: StateFlow<Settings> = appSettings.state
+    fun updateSettings(change: (Settings) -> Settings) = appSettings.update(change)
 
     suspend fun contacts(): List<PhoneContact> = repo.contacts()
 }

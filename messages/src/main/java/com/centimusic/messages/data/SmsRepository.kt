@@ -230,6 +230,15 @@ class SmsRepository(private val context: Context) {
         prefsVersion.update { it + 1 }
     }
 
+    fun markAllSeen(threadIds: Collection<Long>) {
+        if (threadIds.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val edit = prefs.edit()
+        threadIds.forEach { edit.putLong("seen_$it", now) }
+        edit.apply()
+        prefsVersion.update { it + 1 }
+    }
+
     companion object {
         val SMS_URI: Uri = Telephony.Sms.CONTENT_URI
         private const val KEY_PINS = "pins"

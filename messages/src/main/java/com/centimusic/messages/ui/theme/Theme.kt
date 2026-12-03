@@ -8,7 +8,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
@@ -32,7 +34,7 @@ object Spacing {
 }
 
 @Composable
-fun CentiMessagesTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun CentiMessagesTheme(dark: Boolean = isSystemInDarkTheme(), textScale: Float = 1f, content: @Composable () -> Unit) {
     val colors = if (dark) DarkNmColors else LightNmColors
 
     val view = LocalView.current
@@ -59,7 +61,13 @@ fun CentiMessagesTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composab
         error = colors.accent,
     )
 
-    CompositionLocalProvider(LocalNmColors provides colors, LocalNmType provides DefaultNmType) {
+    // The in-app text size setting multiplies the system font scale.
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalNmColors provides colors,
+        LocalNmType provides DefaultNmType,
+        LocalDensity provides Density(density.density, density.fontScale * textScale),
+    ) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }
