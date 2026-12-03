@@ -56,6 +56,25 @@ UI state flows one way: repositories expose `Flow`s → ViewModels combine them 
 state → Compose renders it. Every playback command goes through the `MediaController`, so the
 app, notification, lock screen and headset buttons always agree.
 
+## CentiMessages (companion app)
+
+`:messages` is a second, standalone app in this repo: a messenger in the same design language —
+dot-matrix Doto type, monochrome surfaces and one red accent. It has no network permission; the other
+side of each chat is simulated on the phone.
+
+| Area | What it does |
+| --- | --- |
+| **Inbox** | Unread kicker, dot-matrix title, search over names and message text, pinned contacts row, recent conversations with "You:" previews, live "TYPING…" and red unread badges. Long-press a chat to pin, mark as read or delete. |
+| **New message** | The **+** button opens a contact sheet; picking someone opens the existing chat or a fresh one with quick replies. |
+| **Chat** | Inverse (black/white) bubbles for you, raised surface bubbles for them, grouped by sender with tightened corners, day separators, times, sent ✓ → delivered ✓✓ → red READ, an animated dot typing indicator, and a pill composer whose send button turns red when there is something to send. |
+| **Avatars** | Initials in dot-matrix over a fading dot-panel circle, so every person looks distinct without colour. |
+| **Theme** | Follows the system light/dark setting; edge-to-edge with IME-aware layout. |
+
+```bash
+./gradlew :messages:assembleDebug   # → messages/build/outputs/apk/debug/messages-debug.apk
+./gradlew :messages:testDebugUnitTest
+```
+
 ## Building
 
 Requirements: JDK 17+ and the Android SDK (platform 35). Android Studio Ladybug or newer works out of the box.
