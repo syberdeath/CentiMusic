@@ -88,6 +88,7 @@ import com.centikeys.keyboard.LetterLayout
 import com.centikeys.keyboard.BorderStyle
 import com.centikeys.keyboard.GlyphStyle
 import com.centikeys.keyboard.KeyShape
+import androidx.compose.ui.graphics.drawscope.clipPath
 import com.centikeys.keyboard.PressStyle
 import com.centikeys.keyboard.KeyFont
 import androidx.compose.ui.text.font.FontFamily
@@ -1161,7 +1162,7 @@ internal fun KeyBox(
                     }
                     if (ripple.value < 1f) {
                         val t = ripple.value
-                        androidx.compose.ui.graphics.drawscope.clipPath(body) {
+                        clipPath(body) {
                             drawCircle(
                                 colors.accent.copy(alpha = 0.4f * (1f - t)),
                                 radius = maxOf(size.width, size.height) * 1.1f * t,
