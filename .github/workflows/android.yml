@@ -37,32 +37,21 @@ jobs:
           echo "CENTIMUSIC_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
           echo "present=true" >> "$GITHUB_OUTPUT"
 
-      # Release build: R8-optimized and not debuggable, which makes Compose much faster on the phone.
+      # This branch builds CentiMessages only. Release build: R8-optimized and not debuggable, which makes Compose much faster on the phone.
       - name: Build release APK
-        run: ./gradlew --no-daemon --stacktrace assembleRelease
+        run: ./gradlew --no-daemon --stacktrace :messages:assembleRelease
 
-      # Separate run: debug and release Room processing in parallel race on the shared schema file.
       - name: Run unit tests
-        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest
+        run: ./gradlew --no-daemon --stacktrace :messages:testDebugUnitTest
 
       - name: Android lint
-        run: ./gradlew --no-daemon lintDebug
+        run: ./gradlew --no-daemon :messages:lintDebug
         continue-on-error: true
 
       # Uploaded as a plain .apk (not zipped) so it can be installed straight from the download.
       - name: Upload APK
         if: steps.signing.outputs.present == 'true'
-        run: |
-          cp app/build/outputs/apk/release/app-release.apk CentiMusic.apk
-          cp messages/build/outputs/apk/release/messages-release.apk CentiMessages.apk
-
-      - name: Upload APK artifact
-        if: steps.signing.outputs.present == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          path: CentiMusic.apk
-          archive: false
-          if-no-files-found: error
+        run: cp messages/build/outputs/apk/release/messages-release.apk CentiMessages.apk
 
       - name: Upload CentiMessages APK artifact
         if: steps.signing.outputs.present == 'true'
@@ -86,8 +75,6 @@ jobs:
         with:
           name: reports
           path: |
-            app/build/reports/
-            app/build/test-results/
             messages/build/reports/
             messages/build/test-results/
           if-no-files-found: ignore
