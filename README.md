@@ -65,9 +65,10 @@ shows new ones as they arrive and sends replies with the SIM. It has no internet
 | Area | What it does |
 | --- | --- |
 | **Setup** | Asks for SMS (read/receive/send), contacts (optional, for names) and notifications. If Android blocks the SMS permission for a sideloaded app, it explains "Allow restricted settings" and opens App info. |
-| **Inbox** | Live list of real threads from the SMS provider: contact names, tidied business senders (`VM-HDFCBK-S` → `HDFCBK`), unread badges, search, pinned row, and tabs: All, Personal, Codes, Bank, Other. Recent one-time codes get a copy chip right in the row; bank alerts show the amount (−₹2,500 in red, +₹1,000 in white/black). Long-press: pin, mark as read, copy code, copy message. |
+| **Inbox** | Live list of real threads from the SMS provider: contact names, tidied business senders (`VM-HDFCBK-S` → `HDFCBK`), unread badges with a READ ALL action, search and a pinned row. Recent one-time codes get a copy chip right in the row; bank alerts show the amount (−₹2,500 in red, +₹1,000 in white/black). Long-press: pin, mark as read, copy code, copy message. |
 | **Codes & alerts** | Incoming texts post a notification. OTPs go to a "One-time codes" channel with a **Copy 482913** action, are hidden on the lock screen, and expire after 10 minutes. Copied codes are marked sensitive on Android 13+. |
 | **Chat** | Grouped bubbles with day separators, a large dot-matrix code card with COPY in OTP texts, a DEBIT/CREDIT line on bank alerts, sent/sending/not-sent states, long-press to copy. Letter senders show "doesn't accept replies" instead of a composer. |
+| **Settings** | Theme (System/Light/Dark), text size, inbox code chips and bank amounts, notifications on/off, Copy button for codes, clear codes after 10 min, hide text on the lock screen, mark all as read, and a shortcut to Android's sound and vibration settings. |
 | **New message** | Pick a contact or type a number. Also opens from `sms:` links. |
 
 CentiMessages runs **alongside** the default SMS app (Google Messages etc.), so both may notify for the
