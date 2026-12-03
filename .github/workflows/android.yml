@@ -69,15 +69,15 @@ jobs:
           echo "::error title=Signing key missing::Add the CENTIMUSIC_KEYSTORE and CENTIMUSIC_KEY_PASSWORD repository secrets (Settings → Secrets and variables → Actions). See README → Signing."
           exit 1
 
-      # Also printed into the log (small JPEGs, base64) so reviewers without artifact access can see them.
+      # Also printed into the log (base64 PNG) so reviewers without artifact access can see them.
       - name: Print screenshots
         if: always()
+        continue-on-error: true
         run: |
           shopt -s nullglob
           for f in messages/build/screenshots/*.png; do
-            convert "$f" -resize 60% -quality 82 /tmp/shot.jpg
             echo "=====SHOT $(basename "$f" .png)"
-            base64 -w0 /tmp/shot.jpg; echo
+            base64 -w0 "$f"; echo
             echo "=====END"
           done
 
