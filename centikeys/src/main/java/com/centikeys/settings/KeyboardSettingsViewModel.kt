@@ -95,6 +95,9 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
     fun setPlateText(title: String, tag: String, tagline: String, spaceLabel: String) {
         viewModelScope.launch { repo.setPlateText(title, tag, tagline, spaceLabel) }
     }
+    fun markUpdatesSeen(count: Int) {
+        viewModelScope.launch { repo.setSeenUpdates(count) }
+    }
     fun setHudEffects(v: com.centikeys.keyboard.HudEffects) {
         viewModelScope.launch { repo.setHudEffects(v) }
     }

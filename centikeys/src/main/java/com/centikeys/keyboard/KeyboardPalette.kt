@@ -305,6 +305,8 @@ data class KeyboardSettings(
     /** Short power-on animation when the keyboard opens. */
     val bootAnimation: Boolean = true,
     val hudEffects: HudEffects = HudEffects(),
+    /** How many "What's new" entries the user has seen (a dot shows on About until they look). */
+    val seenUpdates: Int = 0,
     /** Crimson Plate header: TITLE then TAG (in the accent) on the left, a tagline on the right. */
     val headerTitle: String = "CENTI",
     val headerTag: String = "CORE",

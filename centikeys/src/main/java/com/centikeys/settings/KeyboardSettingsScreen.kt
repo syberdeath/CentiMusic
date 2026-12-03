@@ -99,6 +99,7 @@ import kotlin.math.roundToInt
 import com.centikeys.keyboard.ui.DotLogo
 import com.centikeys.ui.GroupLabel
 import com.centikeys.ui.LocalMessenger
+import com.centikeys.ui.NmDivider
 import com.centikeys.ui.PillButton
 import com.centikeys.ui.SettingsCard
 import com.centikeys.ui.SettingsDivider
@@ -161,7 +162,12 @@ fun KeyboardSettingsScreen() {
             SetupCard(status)
         }
         Spacer(Modifier.height(Spacing.m))
-        TabRow(tab, onSelect = { tab = it })
+        val unseenUpdates = state.loaded && state.saved.seenUpdates < Changelog.size
+        TabRow(tab, unseenUpdates, onSelect = { tab = it })
+        // Opening About marks the updates as seen.
+        LaunchedEffect(tab, unseenUpdates) {
+            if (tab == SettingsTab.ABOUT && unseenUpdates) vm.markUpdatesSeen(Changelog.size)
+        }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(top = Spacing.xs, bottom = Spacing.xxl),
@@ -288,9 +294,15 @@ fun KeyboardSettingsScreen() {
                         TryField()
                     }
                 }
-                SettingsTab.ABOUT -> item {
-                    Spacer(Modifier.height(Spacing.m))
-                    AboutCard()
+                SettingsTab.ABOUT -> {
+                    item {
+                        SectionTitle("What's new")
+                        UpdatesCard()
+                    }
+                    item {
+                        Spacer(Modifier.height(Spacing.m))
+                        AboutCard()
+                    }
                 }
             }
         }
@@ -369,7 +381,7 @@ private fun Header(setUp: Boolean) {
 
 /** Segmented control for the four sections. */
 @Composable
-private fun TabRow(selected: SettingsTab, onSelect: (SettingsTab) -> Unit) {
+private fun TabRow(selected: SettingsTab, aboutDot: Boolean, onSelect: (SettingsTab) -> Unit) {
     val colors = NmTheme.colors
     Row(
         Modifier
@@ -394,7 +406,13 @@ private fun TabRow(selected: SettingsTab, onSelect: (SettingsTab) -> Unit) {
                     .semantics { this.selected = on },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(tab.label.uppercase(), style = NmTheme.type.dotCaption, color = text)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(tab.label.uppercase(), style = NmTheme.type.dotCaption, color = text)
+                    if (tab == SettingsTab.ABOUT && aboutDot) {
+                        Spacer(Modifier.width(4.dp))
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(colors.accent))
+                    }
+                }
             }
         }
     }
@@ -626,6 +644,68 @@ private fun KeyShapeCard(selected: KeyShape, palette: KeyboardPalette, onSelect:
                 }
             }
         }
+        }
+    }
+}
+
+// ---- What's new ----------------------------------------------------------------------------------
+
+/** The latest update in full, and earlier ones folded under "Earlier updates". */
+@Composable
+private fun UpdatesCard() {
+    val colors = NmTheme.colors
+    var showEarlier by remember { mutableStateOf(false) }
+    SettingsCard {
+        Column(Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.m)) {
+            Changelog.firstOrNull()?.let { ReleaseBlock(it, latest = true) }
+            if (Changelog.size > 1) {
+                Spacer(Modifier.height(Spacing.s))
+                NmDivider()
+                Text(
+                    if (showEarlier) "HIDE EARLIER UPDATES" else "EARLIER UPDATES",
+                    style = NmTheme.type.dotCaption,
+                    color = colors.accent,
+                    modifier = Modifier
+                        .padding(top = Spacing.s)
+                        .clip(RoundedCornerShape(50))
+                        .clickable(role = Role.Button) { showEarlier = !showEarlier }
+                        .padding(vertical = Spacing.s),
+                )
+                if (showEarlier) {
+                    Changelog.drop(1).forEach { release ->
+                        Spacer(Modifier.height(Spacing.m))
+                        ReleaseBlock(release, latest = false)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReleaseBlock(release: Release, latest: Boolean) {
+    val colors = NmTheme.colors
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (latest) {
+            Text(
+                "NEW",
+                style = NmTheme.type.dotCaption,
+                color = colors.onAccent,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(colors.accent)
+                    .padding(horizontal = Spacing.s, vertical = 2.dp),
+            )
+            Spacer(Modifier.width(Spacing.s))
+        }
+        Text(release.title, style = NmTheme.type.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
+        Text(release.date.uppercase(), style = NmTheme.type.dotCaption, color = colors.textTertiary)
+    }
+    Spacer(Modifier.height(Spacing.xs))
+    release.items.forEach { item ->
+        Row(Modifier.padding(top = 3.dp)) {
+            Text("·", style = NmTheme.type.body, color = colors.accent, modifier = Modifier.width(14.dp))
+            Text(item, style = NmTheme.type.bodySmall, color = colors.textSecondary)
         }
     }
 }

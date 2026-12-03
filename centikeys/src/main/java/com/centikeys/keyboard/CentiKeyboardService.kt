@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -141,14 +142,18 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
             setContent {
                 val settings by preferences.settings.collectAsState(initial = lastSettings)
+                // Remembered once, so keys see the same callbacks and skip redrawing when nothing changed.
+                val onKeyFn: (KeyAction) -> Unit = remember { { handleKey(it) } }
+                val onSuggestionFn: (String) -> Unit = remember { { pickSuggestion(it) } }
+                val onCommandFn: (CommandOption) -> Unit = remember { { runCommand(it) } }
                 val photo = rememberKeyboardBackground(settings)
                 NothingKeyboard(
                     palette = settings.palette,
                     state = keyboardState,
-                    onKey = ::handleKey,
+                    onKey = onKeyFn,
                     numberRow = settings.numberRow,
                     suggestions = if (settings.suggestions) suggestions else emptyList(),
-                    onSuggestion = ::pickSuggestion,
+                    onSuggestion = onSuggestionFn,
                     onToolbar = { handleToolbar(it, settings) },
                     enterKind = if (gifTyping) EnterKind.SEARCH else enterKind,
                     haptics = settings.haptics,
@@ -175,7 +180,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     headerTagline = settings.headerTagline,
                     spaceLabel = settings.spaceLabel,
                     commandOptions = commandMatch?.options.orEmpty(),
-                    onCommand = ::runCommand,
+                    onCommand = onCommandFn,
                     mode = settings.keyboardMode,
                     oneHandedRight = settings.oneHandedRight,
                     floatX = settings.floatX,

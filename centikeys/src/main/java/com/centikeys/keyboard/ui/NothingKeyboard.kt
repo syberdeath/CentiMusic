@@ -125,6 +125,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import com.centikeys.keyboard.ClipAction
 import com.centikeys.keyboard.KeyboardMode
 import com.centikeys.keyboard.HudEffects
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.flow.collectLatest
 import com.centikeys.keyboard.CommandOption
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -296,6 +299,10 @@ fun NothingKeyboard(
     spaceLabel: String = "",
 ) {
     val hudState = remember { HudState() }
+    // Remembered so keys don't all redraw whenever anything else on the keyboard changes.
+    val hudContext = remember(hudEffects, hudState) {
+        HudContext(hudEffects, hudState) { hudState.speed.intensity(System.nanoTime() / 1_000_000L) }
+    }
     // Terminal boot line: the toolbar briefly types a status message when the keyboard opens.
     var terminalText by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(bootKey) {
@@ -393,7 +400,7 @@ fun NothingKeyboard(
           LocalGlyphPulse provides if (glyphLight) keyPulse else null,
           LocalBorderStyle provides borderStyle,
           LocalKeyShape provides keyShape,
-          LocalHud provides HudContext(hudEffects, hudState) { hudState.speed.intensity(System.nanoTime() / 1_000_000L) },
+          LocalHud provides hudContext,
       ) {
         if (oneHanded) {
             OneHandedRail(
@@ -999,10 +1006,22 @@ internal fun KeyBox(
 ) {
     val hud = LocalHud.current
     val reactorOn = hud?.effects?.reactor == true && spec.kind == KeyKind.SPACE
-    val spin = if (reactorOn) {
-        rememberInfiniteTransition(label = "reactor").animateFloat(0f, 360f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "spin")
-    } else {
-        null
+    // The reactor spins for a moment after each key press, faster when typing fast, and rests
+    // otherwise, so it doesn't keep the phone drawing frames while idle.
+    val spin = if (reactorOn) remember { mutableFloatStateOf(0f) } else null
+    if (spin != null && hud != null) {
+        LaunchedEffect(hud.state) {
+            snapshotFlow { hud.state.lastPressNs }.collectLatest { pressNs ->
+                if (pressNs == 0L) return@collectLatest
+                var last = 0L
+                while (System.nanoTime() - hud.state.lastPressNs < REACTOR_SPIN_NS) {
+                    withFrameNanos { t ->
+                        if (last != 0L) spin.floatValue = (spin.floatValue + (t - last) / 1e9f * 220f * (1f + 2f * hud.intensity())) % 360f
+                        last = t
+                    }
+                }
+            }
+        }
     }
     // Shockwave: a ring from the touch point after each press.
     val shock = remember { androidx.compose.animation.core.Animatable(1f) }
@@ -1116,7 +1135,7 @@ internal fun KeyBox(
                     }
                     if (spin != null && hud != null) {
                         val flare = ((System.nanoTime() - hud.state.flareNs) / 1e9f).let { if (it in 0f..0.5f) 1f - it * 2f else 0f }
-                        drawReactor(center, size.height * 0.3f, colors.core, spin.value, hud.intensity() + flare, hexagon = colors.plated)
+                        drawReactor(center, size.height * 0.3f, colors.core, spin.floatValue, hud.intensity() + flare, hexagon = colors.plated)
                     }
                     if (shock.value < 1f) {
                         val t = shock.value
@@ -1522,6 +1541,7 @@ private fun keyDescription(spec: KeySpec, shift: ShiftState): String = when (val
 }
 
 private const val LONG_PRESS_MS = 380L
+private const val REACTOR_SPIN_NS = 1_400_000_000L
 private const val BOOT_DELAY_MS = 160L
 private const val BOOT_MS = 620
 

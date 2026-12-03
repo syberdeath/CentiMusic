@@ -49,6 +49,7 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val keyShape = stringPreferencesKey("key_shape")
         val bootAnimation = booleanPreferencesKey("boot_animation")
         val hudFrame = booleanPreferencesKey("hud_frame")
+        val seenUpdates = intPreferencesKey("seen_updates")
         val headerTitle = stringPreferencesKey("header_title")
         val headerTag = stringPreferencesKey("header_tag")
         val headerTagline = stringPreferencesKey("header_tagline")
@@ -94,6 +95,7 @@ class KeyboardPreferencesRepository(private val context: Context) {
             headerTag = p[Keys.headerTag] ?: "CORE",
             headerTagline = p[Keys.headerTagline] ?: "BUILT DIFFERENT. TYPED FASTER.",
             spaceLabel = p[Keys.spaceLabel] ?: "CENTI SYSTEMS",
+            seenUpdates = p[Keys.seenUpdates] ?: 0,
             hudEffects = HudEffects(
                 frame = p[Keys.hudFrame] ?: true,
                 reactor = p[Keys.hudReactor] ?: true,
@@ -141,6 +143,7 @@ class KeyboardPreferencesRepository(private val context: Context) {
         it[Keys.headerTagline] = tagline.take(40)
         it[Keys.spaceLabel] = spaceLabel.take(18)
     }
+    suspend fun setSeenUpdates(count: Int) = context.keyboardDataStore.edit { it[Keys.seenUpdates] = count }
     suspend fun setHudEffects(value: HudEffects) = context.keyboardDataStore.edit {
         it[Keys.hudFrame] = value.frame
         it[Keys.hudReactor] = value.reactor

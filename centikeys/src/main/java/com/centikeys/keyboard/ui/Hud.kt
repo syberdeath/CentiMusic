@@ -59,6 +59,8 @@ internal class HudState {
 
     val trail = mutableStateListOf<TrailPoint>()
     var flareNs by mutableLongStateOf(0L)
+    /** Last key press, so animations run only while typing. */
+    var lastPressNs by mutableLongStateOf(0L)
     val speed = com.centikeys.keyboard.TypingSpeed(windowMs = 3_000L)
 
     /** Radial menu: where it's centred (root coordinates), and which item the finger is over. */
@@ -68,6 +70,7 @@ internal class HudState {
     var onRadialSelect: (Int) -> Unit = {}
 
     fun press(at: Offset) {
+        lastPressNs = System.nanoTime()
         speed.press(System.nanoTime() / 1_000_000L)
         trail.add(TrailPoint(at, System.nanoTime()))
         if (trail.size > TRAIL_MAX) trail.removeAt(0)
@@ -405,9 +408,8 @@ internal fun PlateHeader(colors: KeyboardColors, title: String, tag: String, tag
  */
 @Composable
 internal fun PlateEmblem(colors: KeyboardColors, modifier: Modifier) {
-    val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "emblem").animateFloat(
-        0.6f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800), androidx.compose.animation.core.RepeatMode.Reverse), label = "pulse",
-    )
+    // A steady glow: an endless pulse here would keep the keyboard redrawing while idle.
+    val pulse = 0.9f
     Canvas(modifier) {
         val c = Offset(size.width / 2, size.height / 2)
         val r = size.minDimension / 2 * 0.86f
