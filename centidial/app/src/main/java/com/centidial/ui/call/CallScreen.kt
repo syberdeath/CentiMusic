@@ -342,8 +342,8 @@ private fun ControlCard(content: @Composable () -> Unit) {
 private fun ControlTile(
     icon: ImageVector,
     label: String,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onClick: () -> Unit,
     active: Boolean = false,
     enabled: Boolean = true,
 ) {
