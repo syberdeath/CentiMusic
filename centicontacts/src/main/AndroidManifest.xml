@@ -4,13 +4,19 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Only used to star / unstar a contact as a favourite. -->
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+    <!-- "Call now": the call itself is placed by the phone app (CentiDial when it's the default). -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
 
-    <!-- Package visibility (Android 11+): find the dialer, messaging and mail apps we hand off to. -->
+    <!-- Package visibility (Android 11+): the apps we hand off to. -->
     <queries>
+        <!-- CentiDial, the companion phone app. -->
+        <package android:name="com.centidial" />
         <intent><action android:name="android.intent.action.DIAL" /></intent>
         <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="smsto" /></intent>
         <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="mailto" /></intent>
         <intent><action android:name="android.intent.action.INSERT" /><data android:mimeType="vnd.android.cursor.dir/contact" /></intent>
+        <intent><action android:name="android.intent.action.EDIT" /><data android:mimeType="vnd.android.cursor.item/contact" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="vnd.android.cursor.dir/contact" /></intent>
     </queries>
 
     <application
@@ -30,6 +36,33 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- A contacts app, so CentiDial (and the system) can find it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.APP_CONTACTS" />
+            </intent-filter>
+            <!-- CentiDial "Contact": open one contact. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="vnd.android.cursor.item/contact" />
+            </intent-filter>
+            <!-- CentiDial: show the contact with this number, or offer to save it. -->
+            <intent-filter>
+                <action android:name="com.android.contacts.action.SHOW_OR_CREATE_CONTACT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="tel" />
+                <data android:scheme="mailto" />
+            </intent-filter>
+            <!-- CentiDial "Save": add a number to a new or existing contact. -->
+            <intent-filter>
+                <action android:name="android.intent.action.INSERT_OR_EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="vnd.android.cursor.item/contact" />
+                <data android:mimeType="vnd.android.cursor.item/person" />
+                <data android:mimeType="vnd.android.cursor.item/raw_contact" />
             </intent-filter>
         </activity>
     </application>

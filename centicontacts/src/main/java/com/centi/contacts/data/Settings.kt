@@ -6,14 +6,29 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+/** The same three themes as CentiDial, so the two apps look like one family. */
+enum class ThemeMode(val label: String, val description: String) {
+    NOTHING_DARK("Nothing Dark", "Black, white and grey"),
+    IRON_MAN("Iron Man", "Black, red and metallic gold"),
+    NOTHING_LIGHT("Nothing Light", "White, grey and red"),
+}
 
-enum class StartPage { PEOPLE, STARRED, KEYPAD }
+enum class AvatarStyle(val label: String) { PHOTO("Photo"), INITIALS("Initials") }
+
+enum class StartPage(val label: String) { CONTACTS("Contacts"), FAVOURITES("Favourites") }
+
+/** What the call buttons do. */
+enum class CallAction(val label: String, val description: String) {
+    CALL("Call now", "Calls straight away through your phone app"),
+    DIAL("Open in dialer", "Puts the number on the dialer's keypad first"),
+}
 
 @Immutable
 data class Settings(
-    val theme: ThemeMode = ThemeMode.SYSTEM,
-    val startPage: StartPage = StartPage.PEOPLE,
+    val theme: ThemeMode = ThemeMode.IRON_MAN,
+    val avatarStyle: AvatarStyle = AvatarStyle.PHOTO,
+    val startPage: StartPage = StartPage.CONTACTS,
+    val callAction: CallAction = CallAction.CALL,
     val sortByLastName: Boolean = false,
     val showNumbers: Boolean = true,
     val haptics: Boolean = true,
@@ -26,8 +41,10 @@ class SettingsStore private constructor(context: Context) {
     val settings: StateFlow<Settings> = _settings.asStateFlow()
 
     private fun read() = Settings(
-        theme = enumOr(prefs.getString("theme", null), ThemeMode.SYSTEM),
-        startPage = enumOr(prefs.getString("start", null), StartPage.PEOPLE),
+        theme = enumOr(prefs.getString("theme2", null), ThemeMode.IRON_MAN),
+        avatarStyle = enumOr(prefs.getString("avatar", null), AvatarStyle.PHOTO),
+        startPage = enumOr(prefs.getString("start2", null), StartPage.CONTACTS),
+        callAction = enumOr(prefs.getString("call", null), CallAction.CALL),
         sortByLastName = prefs.getBoolean("sort_last", false),
         showNumbers = prefs.getBoolean("numbers", true),
         haptics = prefs.getBoolean("haptics", true),
@@ -36,8 +53,10 @@ class SettingsStore private constructor(context: Context) {
     fun update(change: (Settings) -> Settings) {
         val next = change(_settings.value)
         prefs.edit()
-            .putString("theme", next.theme.name)
-            .putString("start", next.startPage.name)
+            .putString("theme2", next.theme.name)
+            .putString("avatar", next.avatarStyle.name)
+            .putString("start2", next.startPage.name)
+            .putString("call", next.callAction.name)
             .putBoolean("sort_last", next.sortByLastName)
             .putBoolean("numbers", next.showNumbers)
             .putBoolean("haptics", next.haptics)

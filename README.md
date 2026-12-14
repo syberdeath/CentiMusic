@@ -91,27 +91,42 @@ is attached to each run as **CentiMusic.apk**, uploaded un-zipped so it installs
 
 ## CentiContacts
 
-`centicontacts/` is a separate app, **CentiContacts** (`com.centi.contacts`), with its own
-Nothing-style design: pure black or paper-grey backgrounds, white cards with 28dp corners, Doto
-dot-matrix type for names and numbers, monospaced spec-sheet labels, and one signal red for calling.
+`centicontacts/` is a separate app, **CentiContacts** (`com.centi.contacts`), built on CentiDial's
+design system so the two feel like one phone app: the same three themes (Nothing Dark, Iron Man and
+Nothing Light), Doto dot-matrix type, dotted dividers, gold kickers, halftone dot portraits, cards
+with a machined border and the floating dock.
 
-- **Switch**: no header, just a sliding People / Starred / Keypad / Settings switch at the top;
-  swipe between the pages too.
-- **People**: search capsule, a dot-type letter header over one rounded card per letter, and a large
-  A–Z scroller that appears while scrolling (or drag the right edge).
-- **Starred**: favourites as square widgets, two across, each with a red call button.
-- **Keypad**: the number at the top, full-width keys; dial, or spell a name on the keys (T9) to find
-  someone; save a dialled number.
-- **Settings**: theme (system / light / dark), which page to open on, sort by last name, show
-  numbers in the list, haptics, shortcuts to the system's accounts / import & export and permissions.
-- **Contact page**: the portrait rendered on a round dot-matrix display (a halftone of the photo, or
-  the lit initials), the name in dot type, a red Call capsule with Message and Email, and cards for
-  numbers, emails, addresses and notes. Star, edit and share (vCard).
+- **Contacts**: a favourites strip at the top, then everyone under dot-type A–Z headers. Each row
+  has a round call button. A large A–Z scroller appears while scrolling, or when you drag the right edge.
+- **Favourites**: starred people as tiles, three across, each with a call button.
+- **Dock**: Contacts, Favourites and **Dialer**, which opens CentiDial.
+- **Search**: names, initials and numbers. A typed number that nobody has can be saved.
+- **Contact page**: a halftone portrait, the name in dot type, and Call / Message / Email / Edit.
+  Below that are cards for numbers, emails, addresses and about (work, birthday, note). You can
+  also star, edit or share the contact (vCard).
+- **Settings**: CentiDial link status, theme, photo or initials, which tab to open on, sort by last
+  name, show numbers, call straight away or open in the dialer, haptics, and shortcuts to accounts,
+  import & export and permissions.
 
-It reads the phone's own contacts (`READ_CONTACTS`; `WRITE_CONTACTS` is only used to star someone).
-Calls open the dialer, so no phone permission is needed; adding and editing open the system editor.
-CI attaches it to each run as **CentiContacts.apk**. Build locally with
-`./gradlew :centicontacts:assembleRelease`.
+### Working with CentiDial
+
+- **CentiDial → CentiContacts.** CentiContacts accepts the intents CentiDial sends to
+  `com.centi.contacts`:
+  - *Contact* (`VIEW` a contact URI) opens that person's page.
+  - *Save* (`INSERT_OR_EDIT` with a phone extra) opens "Save number": make a new contact or add
+    the number to someone.
+  - *Show number* (`SHOW_OR_CREATE_CONTACT tel:`) opens the person, or "Save number" when nobody has it.
+  - Back returns to CentiDial.
+- **CentiContacts → CentiDial.** Call buttons go to CentiDial: either a direct call (with
+  `CALL_PHONE`) or the number on CentiDial's keypad, as set in Settings. The Dialer tab opens
+  CentiDial. If CentiDial isn't installed, the default phone app is used.
+
+Permissions:
+- `READ_CONTACTS` / `WRITE_CONTACTS` read the phone's contacts and star them.
+- `CALL_PHONE` is optional. It is asked for the first time you call; without it, the number opens in the dialer.
+
+The full editor is the system's. CI attaches the app to each run as **CentiContacts.apk**. Build
+locally with `./gradlew :centicontacts:assembleRelease`.
 
 ## Visualizer and the lock screen
 

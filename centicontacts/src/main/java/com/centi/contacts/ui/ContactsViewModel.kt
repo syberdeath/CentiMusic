@@ -67,6 +67,10 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
             .map { if (it == null) DetailState.Missing else DetailState.Loaded(it) }
             .catch { emit(DetailState.Missing) }
 
+    suspend fun contactIdFor(uri: android.net.Uri): Long? = repo.contactIdFor(uri)
+    suspend fun contactIdForNumber(number: String): Long? = repo.contactIdForNumber(number)
+    suspend fun contactIdForEmail(email: String): Long? = repo.contactIdForEmail(email)
+
     fun setStarred(id: Long, starred: Boolean, onResult: (Boolean) -> Unit = {}) {
         viewModelScope.launch { onResult(repo.setStarred(id, starred)) }
     }

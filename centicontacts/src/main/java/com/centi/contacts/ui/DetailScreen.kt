@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,14 +14,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,199 +30,235 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.unit.sp
 import com.centi.contacts.data.ContactDetail
 import com.centi.contacts.data.LabeledValue
-import com.centi.contacts.ui.components.CallPill
-import com.centi.contacts.ui.components.DotLine
-import com.centi.contacts.ui.components.DotLoader
-import com.centi.contacts.ui.components.DotPortrait
-import com.centi.contacts.ui.components.Label
-import com.centi.contacts.ui.components.Notice
-import com.centi.contacts.ui.components.OutlinePill
-import com.centi.contacts.ui.components.RoundButton
-import com.centi.contacts.ui.components.rememberContactPhoto
-import com.centi.contacts.ui.components.rememberHaptics
-import com.centi.contacts.ui.theme.C
-import com.centi.contacts.ui.theme.CIcons
+import com.centi.contacts.ui.components.CardDivider
+import com.centi.contacts.ui.components.CircleIcon
+import com.centi.contacts.ui.components.EmptyState
+import com.centi.contacts.ui.components.GroupLabel
+import com.centi.contacts.ui.components.Kicker
+import com.centi.contacts.ui.components.NmIconButton
+import com.centi.contacts.ui.components.PersonPicture
+import com.centi.contacts.ui.components.SettingsCard
+import com.centi.contacts.ui.components.TopBar
+import com.centi.contacts.ui.components.mechanicalBorder
+import com.centi.contacts.ui.theme.DialIcons
+import com.centi.contacts.ui.theme.NmTheme
+import com.centi.contacts.ui.theme.Spacing
 
+/** One person: big halftone portrait, the quick actions, then every number, email and address. */
 @Composable
-fun DetailScreen(id: Long, vm: ContactsViewModel, onBack: () -> Unit) {
+fun DetailScreen(id: Long, vm: ContactsViewModel, nav: Nav) {
     val flow = remember(id) { vm.detail(id) }
-    val state by flow.collectAsStateWithLifecycle(initialValue = DetailState.Loading)
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(C.colors.bg),
-    ) {
+    val state by flow.collectAsState(DetailState.Loading)
+    Column(Modifier.fillMaxSize()) {
         when (val s = state) {
-            DetailState.Loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Bar(onBack)
-                Spacer(Modifier.height(120.dp))
-                DotLoader()
+            DetailState.Loading -> {
+                TopBar(nav.back)
+                LoadingState("Opening")
             }
-            DetailState.Missing -> Column(Modifier.fillMaxSize()) {
-                Bar(onBack)
-                Notice("?", "Not found", "This contact may have been deleted or merged.")
+            DetailState.Missing -> {
+                TopBar(nav.back)
+                EmptyState("Contact not found", "It may have been deleted or merged.")
             }
-            is DetailState.Loaded -> Content(s.detail, vm, onBack)
+            is DetailState.Loaded -> DetailBody(s.detail, vm, nav)
         }
     }
 }
 
 @Composable
-private fun Bar(onBack: () -> Unit, actions: @Composable () -> Unit = {}) {
+private fun DetailBody(detail: ContactDetail, vm: ContactsViewModel, nav: Nav) {
+    val context = LocalContext.current
+    val colors = NmTheme.colors
+    val call = LocalCall.current
+    val tick = rememberTick()
+    val contact = detail.contact
+    val primary = detail.phones.firstOrNull()?.value
+    val email = detail.emails.firstOrNull()?.value
+
+    TopBar(nav.back) {
+        NmIconButton(
+            if (contact.starred) DialIcons.StarFilled else DialIcons.Star,
+            if (contact.starred) "Remove from favourites" else "Add to favourites",
+            {
+                tick()
+                vm.setStarred(contact.id, !contact.starred) { ok ->
+                    if (!ok) Toast.makeText(context, "Couldn't update favourites", Toast.LENGTH_SHORT).show()
+                }
+            },
+            tint = if (contact.starred) colors.accent else colors.textPrimary,
+        )
+        NmIconButton(DialIcons.Edit, "Edit", { ContactActions.edit(context, contact) })
+        NmIconButton(DialIcons.Share, "Share", { ContactActions.share(context, contact) })
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(bottom = Spacing.xxxl),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(Spacing.s))
+            PersonPicture(detail.photoUri ?: contact.photoThumbUri, 168.dp, accentDot = true)
+            Spacer(Modifier.height(Spacing.xl))
+            val kicker = listOfNotNull(detail.title, detail.organization).joinToString("  ·  ").ifBlank { "Contact" }
+            Kicker(kicker, color = colors.gold)
+            Spacer(Modifier.height(Spacing.xs))
+            Text(
+                contact.name,
+                style = NmTheme.type.callerName,
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (primary != null) {
+                Spacer(Modifier.height(Spacing.xs))
+                Text(primary, style = NmTheme.type.body, color = colors.textSecondary)
+            }
+            Spacer(Modifier.height(Spacing.xl))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                QuickAction(DialIcons.PhoneOutline, "Call", Modifier.weight(1f), primary = true, enabled = primary != null) {
+                    primary?.let(call)
+                }
+                QuickAction(DialIcons.Message, "Message", Modifier.weight(1f), enabled = primary != null) {
+                    primary?.let { ContactActions.message(context, it) }
+                }
+                QuickAction(DialIcons.Mail, "Email", Modifier.weight(1f), enabled = email != null) {
+                    email?.let { ContactActions.email(context, it) }
+                }
+                QuickAction(DialIcons.Edit, "Edit", Modifier.weight(1f)) { ContactActions.edit(context, contact) }
+            }
+        }
+
+        if (detail.phones.isNotEmpty()) {
+            GroupLabel("Phone")
+            Section(detail.phones, DialIcons.PhoneOutline, onClick = { call(it.value) }) { v ->
+                NmIconButton(DialIcons.Message, "Message ${v.value}", { ContactActions.message(context, v.value) }, iconSize = 20.dp)
+            }
+        }
+        if (detail.emails.isNotEmpty()) {
+            GroupLabel("Email")
+            Section(detail.emails, DialIcons.Mail, onClick = { ContactActions.email(context, it.value) })
+        }
+        if (detail.addresses.isNotEmpty()) {
+            GroupLabel("Address")
+            Section(detail.addresses, DialIcons.Pin, onClick = { ContactActions.map(context, it.value) })
+        }
+        val about = buildList {
+            detail.organization?.let { add(Triple(DialIcons.Work, "Work", listOfNotNull(detail.title, it).joinToString(", "))) }
+            detail.birthday?.let { add(Triple(DialIcons.Cake, "Birthday", it)) }
+            detail.note?.takeIf { it.isNotBlank() }?.let { add(Triple(DialIcons.Note, "Note", it)) }
+        }
+        if (about.isNotEmpty()) {
+            GroupLabel("About")
+            SettingsCard {
+                about.forEachIndexed { i, (icon, label, value) ->
+                    if (i > 0) CardDivider()
+                    InfoRow(icon, value, label, onClick = null)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Section(
+    values: List<LabeledValue>,
+    icon: ImageVector,
+    onClick: (LabeledValue) -> Unit,
+    trailing: (@Composable (LabeledValue) -> Unit)? = null,
+) {
+    SettingsCard {
+        values.forEachIndexed { i, v ->
+            if (i > 0) CardDivider()
+            val row: (@Composable () -> Unit)? = if (trailing != null) {
+                { trailing(v) }
+            } else {
+                null
+            }
+            InfoRow(icon, v.value, v.label, onClick = { onClick(v) }, trailing = row)
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(
+    icon: ImageVector,
+    value: String,
+    label: String,
+    onClick: (() -> Unit)?,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val colors = NmTheme.colors
     Row(
         Modifier
             .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = C.gutter, vertical = 8.dp),
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(start = Spacing.l, end = Spacing.s, top = Spacing.m, bottom = Spacing.m),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        RoundButton(CIcons.Back, "Back", onBack)
-        Spacer(Modifier.weight(1f))
-        actions()
+        CircleIcon(icon, size = 40.dp)
+        Spacer(Modifier.width(Spacing.l))
+        Column(Modifier.weight(1f)) {
+            Text(value, style = NmTheme.type.title, color = colors.textPrimary)
+            Spacer(Modifier.height(Spacing.xxs))
+            Kicker(label)
+        }
+        trailing?.invoke()
     }
 }
 
+/** A round icon with a small dot-font label under it, for a row of actions (from CentiDial). */
 @Composable
-private fun Content(detail: ContactDetail, vm: ContactsViewModel, onBack: () -> Unit) {
-    val context = LocalContext.current
-    val colors = C.colors
-    val haptics = rememberHaptics()
-    val contact = detail.contact
-    val phone = detail.phones.firstOrNull()?.value
-    val email = detail.emails.firstOrNull()?.value
-    val photo = rememberContactPhoto(detail.photoUri ?: contact.photoThumbUri, 320.dp)
-
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item(key = "bar") {
-            Bar(onBack) {
-                RoundButton(
-                    if (contact.starred) CIcons.StarFilled else CIcons.Star,
-                    if (contact.starred) "Unstar" else "Star",
-                    onClick = {
-                        haptics.confirm()
-                        vm.setStarred(contact.id, !contact.starred) { ok ->
-                            if (!ok) Toast.makeText(context, "Couldn't update", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                )
-                RoundButton(CIcons.Edit, "Edit", { ContactActions.edit(context, contact) })
-            }
-        }
-
-        // Identity card: portrait on the matrix, name in dot type, spec line in mono.
-        item(key = "identity") {
-            Column(
-                Modifier
-                    .padding(horizontal = C.gutter)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(C.cardRadius))
-                    .background(colors.card)
-                    .padding(20.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Label(if (contact.starred) "Starred" else "Contact", color = if (contact.starred) colors.red else colors.textFaint)
-                    Spacer(Modifier.weight(1f))
-                    Label("No. ${contact.id.toString().padStart(4, '0')}")
-                }
-                Box(Modifier.fillMaxWidth().padding(vertical = 20.dp), contentAlignment = Alignment.Center) {
-                    DotPortrait(contact.initials, photo, size = 220.dp)
-                }
-                Text(contact.name, style = C.type.display, color = colors.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                val spec = listOfNotNull(detail.title, detail.organization).joinToString(" / ")
-                if (spec.isNotEmpty()) {
-                    Spacer(Modifier.height(6.dp))
-                    Label(spec, color = colors.textDim)
-                }
-                Spacer(Modifier.height(20.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CallPill("Call", { phone?.let { ContactActions.call(context, it) } }, Modifier.weight(1f), enabled = phone != null)
-                    RoundButton(CIcons.Message, "Message", { phone?.let { ContactActions.message(context, it) } }, size = 56.dp, background = colors.cardHigh, enabled = phone != null)
-                    RoundButton(CIcons.Mail, "Email", { email?.let { ContactActions.email(context, it) } }, size = 56.dp, background = colors.cardHigh, enabled = email != null)
-                }
-            }
-        }
-
-        if (detail.phones.isNotEmpty()) item(key = "phones") {
-            InfoCard("Phone", detail.phones, CIcons.Call, onClick = { ContactActions.call(context, it.value) }, trailing = CIcons.Message to { v: LabeledValue -> ContactActions.message(context, v.value) })
-        }
-        if (detail.emails.isNotEmpty()) item(key = "emails") {
-            InfoCard("Email", detail.emails, CIcons.Mail, onClick = { ContactActions.email(context, it.value) })
-        }
-        if (detail.addresses.isNotEmpty()) item(key = "addresses") {
-            InfoCard("Address", detail.addresses, CIcons.Pin, onClick = { ContactActions.map(context, it.value) })
-        }
-        val about = buildList {
-            detail.birthday?.let { add(LabeledValue("Birthday", it)) }
-            detail.note?.let { add(LabeledValue("Note", it)) }
-        }
-        if (about.isNotEmpty()) item(key = "about") { InfoCard("About", about, null, onClick = null) }
-
-        item(key = "foot") {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(top = 20.dp, start = C.gutter, end = C.gutter),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            ) {
-                OutlinePill("Share", { ContactActions.share(context, contact) }, icon = CIcons.Share)
-                OutlinePill("Edit", { ContactActions.edit(context, contact) }, icon = CIcons.Edit)
-            }
-        }
-    }
-}
-
-/** A titled card of values: mono label above each value, dotted rules between. */
-@Composable
-private fun InfoCard(
-    title: String,
-    values: List<LabeledValue>,
-    icon: ImageVector?,
-    onClick: ((LabeledValue) -> Unit)?,
-    trailing: Pair<ImageVector, (LabeledValue) -> Unit>? = null,
+fun QuickAction(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
 ) {
-    val colors = C.colors
+    val colors = NmTheme.colors
     Column(
-        Modifier
-            .padding(start = C.gutter, end = C.gutter, top = 10.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(C.cardRadius))
-            .background(colors.card)
-            .padding(vertical = 8.dp),
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
+            .padding(vertical = Spacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(6.dp).clip(CircleShape).background(colors.text))
-            Spacer(Modifier.width(8.dp))
-            Label(title, color = colors.text)
+        val strong = primary && enabled
+        Box(
+            Modifier
+                .size(52.dp)
+                .then(if (strong) Modifier else Modifier.mechanicalBorder(CircleShape))
+                .clip(CircleShape)
+                .background(if (strong) colors.inverse else colors.surfaceHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon, null,
+                tint = when {
+                    strong -> colors.onInverse
+                    enabled -> colors.textPrimary
+                    else -> colors.textTertiary
+                },
+                modifier = Modifier.size(22.dp),
+            )
         }
-        values.forEachIndexed { i, v ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .then(if (onClick != null) Modifier.clickable { onClick(v) } else Modifier)
-                    .padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Label(v.label)
-                    Spacer(Modifier.height(4.dp))
-                    Text(v.value, style = C.type.body, color = colors.text)
-                }
-                if (trailing != null) {
-                    RoundButton(trailing.first, "Message ${v.value}", { trailing.second(v) }, size = 40.dp, background = colors.cardHigh)
-                } else if (icon != null) {
-                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                        Icon(icon, contentDescription = null, tint = colors.textFaint, modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
-            if (i < values.lastIndex) DotLine(Modifier.padding(horizontal = 20.dp))
-        }
+        Spacer(Modifier.height(Spacing.xs))
+        Text(
+            label.uppercase(),
+            style = NmTheme.type.dotCaption.copy(fontSize = 10.sp, lineHeight = 12.sp),
+            color = if (enabled) colors.textSecondary else colors.textTertiary,
+            maxLines = 1,
+        )
     }
 }

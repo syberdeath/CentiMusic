@@ -207,6 +207,41 @@ class ContactsRepository(context: Context) {
         }.getOrNull()
     }
 
+    /** The contact a lookup / contact URI points at (as sent by CentiDial or another app). */
+    suspend fun contactIdFor(uri: Uri): Long? = withContext(Dispatchers.IO) {
+        runCatching {
+            ContactsContract.Contacts.lookupContact(resolver, uri)?.let { ContentUris.parseId(it) }
+        }.getOrNull()
+            ?: runCatching {
+                resolver.query(uri, arrayOf(ContactsContract.Data.CONTACT_ID), null, null, null)?.use { c ->
+                    if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
+                }
+            }.getOrNull()
+            ?: uri.lastPathSegment?.toLongOrNull()
+    }
+
+    /** The contact who has this phone number, if any. */
+    suspend fun contactIdForNumber(number: String): Long? = withContext(Dispatchers.IO) {
+        if (number.isBlank()) return@withContext null
+        runCatching {
+            val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+            resolver.query(uri, arrayOf(ContactsContract.PhoneLookup._ID), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getLong(0) else null
+            }
+        }.getOrNull()
+    }
+
+    /** The contact who has this email address, if any. */
+    suspend fun contactIdForEmail(email: String): Long? = withContext(Dispatchers.IO) {
+        if (email.isBlank()) return@withContext null
+        runCatching {
+            val uri = Uri.withAppendedPath(CommonDataKinds.Email.CONTENT_LOOKUP_URI, Uri.encode(email))
+            resolver.query(uri, arrayOf(CommonDataKinds.Email.CONTACT_ID), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getLong(0) else null
+            }
+        }.getOrNull()
+    }
+
     private fun Cursor.intOrZero(index: Int): Int = if (isNull(index)) 0 else getInt(index)
 
     private fun sameNumber(a: String, b: String): Boolean =
