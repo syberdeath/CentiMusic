@@ -1,0 +1,61 @@
+package com.centidial
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.centidial.data.DialSettings
+import com.centidial.ui.components.LocalPrefs
+import com.centidial.ui.home.DialRequest
+import com.centidial.ui.home.DialerApp
+import com.centidial.ui.theme.CentiDialTheme
+
+class MainActivity : ComponentActivity() {
+    private val request = mutableStateOf<DialRequest?>(null)
+    private val resumes = mutableIntStateOf(0)
+    private var requestSeq = 0
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) handle(intent)
+        setContent {
+            val prefs by DialSettings.state(this).collectAsStateWithLifecycle()
+            CentiDialTheme(prefs.theme) {
+                CompositionLocalProvider(LocalPrefs provides prefs) {
+                    DialerApp(request = request.value, resumeTick = resumes.intValue)
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Reload recents and contacts whenever the app comes back (e.g. after a call).
+        resumes.intValue++
+    }
+
+    /** DIAL / VIEW tel: links open the keypad with the number typed in. */
+    private fun handle(intent: Intent?) {
+        intent ?: return
+        val number = intent.data?.takeIf { it.scheme == "tel" }?.schemeSpecificPart
+        val wantsKeypad = intent.action == Intent.ACTION_DIAL || intent.getBooleanExtra(EXTRA_OPEN_KEYPAD, false) ||
+            number != null
+        if (wantsKeypad) request.value = DialRequest(number.orEmpty(), ++requestSeq)
+    }
+
+    companion object {
+        const val EXTRA_OPEN_KEYPAD = "com.centidial.extra.OPEN_KEYPAD"
+    }
+}

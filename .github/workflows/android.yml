@@ -3,7 +3,10 @@ name: Android build
 on:
   push:
     branches: [main, "claude/**"]
+    # CentiDial is a separate app with its own workflow (centidial.yml).
+    paths-ignore: ["centidial/**", ".github/workflows/centidial.yml"]
   pull_request:
+    paths-ignore: ["centidial/**", ".github/workflows/centidial.yml"]
   workflow_dispatch:
 
 jobs:
