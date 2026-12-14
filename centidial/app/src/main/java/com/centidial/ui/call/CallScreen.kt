@@ -45,6 +45,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -321,31 +323,29 @@ private fun HeldCallChip(call: CallInfo) {
 }
 
 /** The rounded control surface the buttons sit on. */
+/** Holds the controls (or the in-call keypad) with even side margins. */
 @Composable
 private fun ControlCard(content: @Composable () -> Unit) {
     Box(
         Modifier
             .padding(horizontal = Spacing.l)
-            .fillMaxWidth()
-            .hudBrackets(NmTheme.colors.gold, arm = 22.dp, alpha = 0.7f)
-            .padding(5.dp)
-            .mechanicalBorder(RoundedCornerShape(22.dp))
-            .clip(RoundedCornerShape(22.dp))
-            .background(NmTheme.colors.surface.copy(alpha = 0.55f))
-            .padding(vertical = Spacing.xl, horizontal = Spacing.s),
+            .fillMaxWidth(),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
 
-/** Round control: surface circle, icon, small label; inverts when [active]. */
+/**
+ * A call control as a rounded tile: clean line icon above a small dot-font label. Selected tiles
+ * fill with the theme's strong colour (gold in Iron Man, white / black in the Nothing themes).
+ */
 @Composable
-private fun RoundControl(
-    icon: DotGlyph,
+private fun ControlTile(
+    icon: ImageVector,
     label: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     active: Boolean = false,
     enabled: Boolean = true,
-    size: Dp = 62.dp,
 ) {
     val colors = NmTheme.colors
     val interaction = remember { MutableInteractionSource() }
@@ -353,45 +353,39 @@ private fun RoundControl(
     val bg by animateColorAsState(
         when {
             active -> colors.inverse
-            pressed -> colors.surfaceHigh
-            else -> Color.Transparent
+            pressed -> colors.divider
+            else -> colors.surfaceHigh
         },
         label = "bg",
     )
     val tint by animateColorAsState(if (active) colors.onInverse else colors.textPrimary, label = "tint")
+    val shape = RoundedCornerShape(24.dp)
     Column(
-        Modifier
-            .width(92.dp)
-            .alpha(if (enabled) 1f else 0.35f),
+        modifier
+            .height(84.dp)
+            .alpha(if (enabled) 1f else 0.32f)
+            .then(if (active) Modifier else Modifier.mechanicalBorder(shape))
+            .clip(shape)
+            .background(bg)
+            .clickable(
+                interactionSource = interaction,
+                indication = ripple(),
+                enabled = enabled,
+                role = Role.Button,
+                onClickLabel = label,
+                onClick = onClick,
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Box(Modifier.size(size + 8.dp), contentAlignment = Alignment.Center) {
-            HudRing(
-                size = size + 8.dp,
-                color = if (active) colors.accent else colors.gold,
-                alpha = if (active) 0.9f else 0.5f,
-                spin = active,
-            )
-            Box(
-                Modifier
-                    .size(size - 4.dp)
-                    .clip(CircleShape)
-                    .background(bg)
-                    .clickable(
-                        interactionSource = interaction,
-                        indication = ripple(),
-                        enabled = enabled,
-                        role = Role.Button,
-                        onClickLabel = label,
-                        onClick = onClick,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                DotIcon(icon, tint, size = 26.dp, showGrid = false)
-            }
-        }
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(24.dp))
         Spacer(Modifier.height(Spacing.s))
-        Text(label.uppercase(), style = NmTheme.type.dotCaption, color = colors.textSecondary, maxLines = 1)
+        Text(
+            label.uppercase(),
+            style = NmTheme.type.dotCaption.copy(fontSize = 11.sp, lineHeight = 13.sp),
+            color = if (active) colors.onInverse else colors.textSecondary,
+            maxLines = 1,
+        )
     }
 }
 
@@ -404,16 +398,18 @@ private fun CallButtons(
     onAddCall: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            RoundControl(DotGlyphs.Mute, if (audio.muted) "Muted" else "Mute", active = audio.muted, onClick = {
+    val gap = Spacing.s + Spacing.xxs
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            ControlTile(DialIcons.MicOff, if (audio.muted) "Muted" else "Mute", Modifier.weight(1f), active = audio.muted, onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 CallManager.setMuted(!audio.muted)
             })
-            RoundControl(DotGlyphs.Keypad, "Keypad", onClick = onKeypad)
-            RoundControl(
-                icon = if (audio.bluetoothOn) DotGlyphs.Bluetooth else DotGlyphs.Speaker,
+            ControlTile(DialIcons.Dialpad, "Keypad", Modifier.weight(1f), onClick = onKeypad)
+            ControlTile(
+                icon = if (audio.bluetoothOn) DialIcons.Bluetooth else DialIcons.Speaker,
                 label = if (audio.bluetoothOn) "Bluetooth" else "Speaker",
+                modifier = Modifier.weight(1f),
                 active = audio.speakerOn || audio.bluetoothOn,
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -421,60 +417,27 @@ private fun CallButtons(
                 },
             )
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
             when {
                 // With two calls the first slot merges them (when the network allows) or swaps.
-                hasSecondary && call.canMerge -> RoundControl(DotGlyphs.Merge, "Merge", onClick = { CallManager.merge() })
-                hasSecondary -> RoundControl(DotGlyphs.Swap, "Swap", onClick = { CallManager.swap() })
-                else -> RoundControl(
-                    DotGlyphs.AddCall, "Add call",
+                hasSecondary && call.canMerge -> ControlTile(DialIcons.Merge, "Merge", Modifier.weight(1f), onClick = { CallManager.merge() })
+                hasSecondary -> ControlTile(DialIcons.Swap, "Swap", Modifier.weight(1f), onClick = { CallManager.swap() })
+                else -> ControlTile(
+                    DialIcons.PersonAdd, "Add call", Modifier.weight(1f),
                     enabled = call.phase == CallPhase.Active,
                     onClick = onAddCall,
                 )
             }
             // Video calling needs carrier video (IMS) and camera surfaces CentiDial doesn't provide
-            // yet, so the button is shown but disabled.
-            RoundControl(DotGlyphs.Video, "Video", enabled = false, onClick = {})
-            RoundControl(
-                DotGlyphs.Hold,
+            // yet, so the tile is shown but disabled.
+            ControlTile(DialIcons.Video, "Video", Modifier.weight(1f), enabled = false, onClick = {})
+            ControlTile(
+                DialIcons.Pause,
                 if (call.phase == CallPhase.Holding) "Resume" else "Hold",
+                Modifier.weight(1f),
                 active = call.phase == CallPhase.Holding,
                 enabled = call.canHold || call.phase == CallPhase.Holding,
                 onClick = { CallManager.toggleHold() },
-            )
-        }
-    }
-}
-
-@Composable
-private fun MoreControl(call: CallInfo, hasSecondary: Boolean) {
-    var open by remember { mutableStateOf(false) }
-    val colors = NmTheme.colors
-    Box {
-        RoundControl(DotGlyphs.More, "More", onClick = { open = true })
-        DropdownMenu(
-            expanded = open,
-            onDismissRequest = { open = false },
-            containerColor = colors.surface,
-            shape = RoundedCornerShape(20.dp),
-        ) {
-            DropdownMenuItem(
-                text = { Text("SWAP CALLS", style = NmTheme.type.label) },
-                leadingIcon = { DotIcon(DotGlyphs.Swap, NmTheme.colors.textPrimary, size = 18.dp, showGrid = false) },
-                enabled = hasSecondary,
-                onClick = { open = false; CallManager.swap() },
-            )
-            DropdownMenuItem(
-                text = { Text("MERGE CALLS", style = NmTheme.type.label) },
-                leadingIcon = { DotIcon(DotGlyphs.Merge, NmTheme.colors.textPrimary, size = 18.dp, showGrid = false) },
-                enabled = call.canMerge,
-                onClick = { open = false; CallManager.merge() },
-            )
-            DropdownMenuItem(
-                text = { Text("VIDEO CALL", style = NmTheme.type.label) },
-                leadingIcon = { DotIcon(DotGlyphs.Video, NmTheme.colors.textTertiary, size = 18.dp, showGrid = false) },
-                enabled = false,
-                onClick = { open = false },
             )
         }
     }

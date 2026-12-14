@@ -22,6 +22,12 @@ import com.centidial.data.DialSettings
  */
 object ExternalContacts {
 
+    /**
+     * Centi Contacts, the companion Contacts app. Preferred whenever it's installed. It opens on its
+     * main screen only: it doesn't accept "open this contact" or "add this number" intents.
+     */
+    const val CENTI_CONTACTS = "com.centi.contacts"
+
     data class ContactsApp(val packageName: String, val label: String, val isSystem: Boolean)
 
     /** What happened when we tried to open the Contacts app, for the caller to message. */
@@ -56,7 +62,12 @@ object ExternalContacts {
                 seen[pkg] = ContactsApp(pkg, app.loadLabel(pm).toString(), system)
             }
         }
-        return seen.values.sortedWith(compareBy<ContactsApp> { it.isSystem }.thenBy { it.label.lowercase() })
+        if (CENTI_CONTACTS !in seen && launchIntent(context, CENTI_CONTACTS) != null) {
+            seen[CENTI_CONTACTS] = ContactsApp(CENTI_CONTACTS, labelOf(context, CENTI_CONTACTS) ?: "Centi Contacts", false)
+        }
+        return seen.values.sortedWith(
+            compareBy<ContactsApp> { it.packageName != CENTI_CONTACTS }.thenBy { it.isSystem }.thenBy { it.label.lowercase() },
+        )
     }
 
     /** Other launchable apps, for a Contacts app that doesn't declare contacts intents. */
@@ -83,6 +94,10 @@ object ExternalContacts {
             all.firstOrNull { it.packageName == saved }?.let { return it }
             // Chosen app may not declare contacts intents; accept it while it's installed.
             launchIntent(context, saved)?.let { return ContactsApp(saved, labelOf(context, saved) ?: saved, false) }
+        }
+        // Centi Contacts declares no contacts intents, so look for it by package.
+        launchIntent(context, CENTI_CONTACTS)?.let {
+            return ContactsApp(CENTI_CONTACTS, labelOf(context, CENTI_CONTACTS) ?: "Centi Contacts", false)
         }
         return all.firstOrNull()
     }
@@ -138,13 +153,19 @@ object ExternalContacts {
         return addNumber(context, number)
     }
 
-    /** Adds this number to a new or existing contact in the Contacts app. */
-    fun addNumber(context: Context, number: String): Result = openWith(
-        context,
-        Intent(Intent.ACTION_INSERT_OR_EDIT)
+    /**
+     * Adds this number to a new or existing contact: in the Contacts app if it accepts that, otherwise
+     * in the phone's own contact editor (Centi Contacts can't receive a number to save).
+     */
+    fun addNumber(context: Context, number: String): Result {
+        val insert = Intent(Intent.ACTION_INSERT_OR_EDIT)
             .setType(ContactsContract.Contacts.CONTENT_ITEM_TYPE)
-            .putExtra(ContactsContract.Intents.Insert.PHONE, number),
-    )
+            .putExtra(ContactsContract.Intents.Insert.PHONE, number)
+        val app = resolve(context)
+        if (app != null && start(context, Intent(insert).setPackage(app.packageName))) return Result.Opened
+        if (start(context, insert)) return Result.Opened
+        return openWith(context, null)
+    }
 
     const val NOT_INSTALLED_MESSAGE = "No Contacts app found. Install your Contacts app or pick one in Settings."
 }
