@@ -43,7 +43,8 @@ jobs:
           echo "CENTIDIAL_KEY_ALIAS=centimusic" >> "$GITHUB_ENV"
 
       - name: Build release APK
-        run: ./gradlew --no-daemon --stacktrace assembleRelease
+        # Maven Central downloads fail now and then; retry before giving up.
+        run: for i in 1 2 3; do ./gradlew --no-daemon --stacktrace assembleRelease && exit 0; echo "Retrying ($i)"; sleep 15; done; exit 1
 
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk CentiDial.apk
@@ -57,7 +58,7 @@ jobs:
 
       # Unit tests, including the screenshot tests that render every screen to PNG.
       - name: Run unit tests
-        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest
+        run: for i in 1 2 3; do ./gradlew --no-daemon --stacktrace testDebugUnitTest && exit 0; echo "Retrying ($i)"; sleep 15; done; exit 1
 
       # Also print the screenshots into the log (base64), for viewers who can't download artifacts.
       - name: Print screenshots
