@@ -58,22 +58,27 @@ app, notification, lock screen and headset buttons always agree.
 
 ## CentiMessages (companion app)
 
-`:messages` is a second, standalone app in this repo: an SMS app in the same design language —
-dot-matrix Doto type, monochrome surfaces and one red accent. It reads the texts already on the phone,
-shows new ones as they arrive and sends replies with the SIM. It has no internet permission.
+`:messages` is a second, standalone app in this repo: an SMS app laid out like Google Messages, dressed
+in Nothing's language (dot-matrix display type, monospace labels, monochrome surfaces, one accent) with
+heads-up-display details (dial avatars with tick marks, corner brackets, a soft accent glow, a live
+status line). It reads the texts already on the phone, shows new ones as they arrive and sends replies
+with the SIM. It has no internet permission.
 
 | Area | What it does |
 | --- | --- |
 | **Setup** | Asks for SMS (read/receive/send), contacts (optional, for names) and notifications. If Android blocks the SMS permission for a sideloaded app, it explains "Allow restricted settings" and opens App info. |
-| **Inbox** | Live list of real threads from the SMS provider: contact names, tidied business senders (`VM-HDFCBK-S` → `HDFCBK`), unread badges with a READ ALL action, search and a pinned row. Recent one-time codes get a copy chip right in the row; bank alerts show the amount (−₹2,500 in red, +₹1,000 in white/black). Long-press: pin, mark as read, copy code, copy message. |
-| **Codes & alerts** | Incoming texts post a notification. OTPs go to a "One-time codes" channel with a **Copy 482913** action, are hidden on the lock screen, and expire after 10 minutes. Copied codes are marked sensitive on Android 13+. |
-| **Chat** | Grouped bubbles with day separators, a large dot-matrix code card with COPY in OTP texts, a DEBIT/CREDIT line on bank alerts, sent/sending/not-sent states, long-press to copy. Letter senders show "doesn't accept replies" instead of a composer. |
-| **Settings** | Theme (System/Light/Dark), text size, inbox code chips and bank amounts, notifications on/off, Copy button for codes, clear codes after 10 min, hide text on the lock screen, mark all as read, and a shortcut to Android's sound and vibration settings. |
+| **Inbox** | Search bar, one row per conversation (pinned first, unread in bold with an accent dot and a lit ring on the avatar), tidied business senders (`VM-HDFCBK-S` → `HDFCBK`), a **Copy 482913** chip under recent one-time codes, MARK ALL READ, and a Start chat button that shrinks while you scroll. Long-press: pin, mark as read, copy code, copy message. |
+| **Codes** | Incoming texts post a notification. OTPs go to a "One-time codes" channel with a **Copy 482913** action, can be hidden on the lock screen and cleared after 10 minutes. Copied codes are marked sensitive on Android 13+. |
+| **Chat** | Their bubbles on the left with the avatar beside the last of each group, yours on the right, bracketed day chips, a Copy chip under code messages, sent/sending/not-sent states, long-press to copy. Letter senders show "Can't reply to this sender" instead of the composer. |
+| **Settings** | Mode (System/Light/Dark), accent (Arc cyan, Red, Orange, Yellow, Green, Blue, Mono), pure black, Holo or Solid bubbles, text size, copy chips, notifications, copy button, auto-clear codes, lock-screen privacy, mark all as read. A live preview shows the theme. |
 | **New message** | Pick a contact or type a number. Also opens from `sms:` links. |
 
 CentiMessages runs **alongside** the default SMS app (Google Messages etc.), so both may notify for the
 same text; turn off the other app's notifications if you prefer. Only the default SMS app can change the
 SMS database, so "read" and "pinned" are kept inside CentiMessages, and MMS (picture messages) are not shown.
+
+`ScreenshotTest` renders every screen with Robolectric + Roborazzi into `messages/build/screenshots/`;
+CI uploads them as the `screenshots` artifact.
 
 ```bash
 ./gradlew :messages:assembleDebug   # → messages/build/outputs/apk/debug/messages-debug.apk
