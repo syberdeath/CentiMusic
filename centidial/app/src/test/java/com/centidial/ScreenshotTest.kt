@@ -1,6 +1,8 @@
 package com.centidial
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
 import android.telecom.CallAudioState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -8,10 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.centidial.call.AudioInfo
 import com.centidial.call.CallInfo
 import com.centidial.call.CallPhase
@@ -55,7 +54,7 @@ import java.io.FileOutputStream
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-night-xhdpi")
 class ScreenshotTest {
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val now = System.currentTimeMillis()
     private val min = 60_000L
@@ -94,9 +93,17 @@ class ScreenshotTest {
             }
         }
         rule.mainClock.advanceTimeBy(settleMs)
-        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+        // Draw the window straight into a bitmap (captureToImage waits for a frame that a paused
+        // clock never delivers).
+        var bitmap: Bitmap? = null
+        rule.runOnUiThread {
+            val view = rule.activity.window.decorView
+            val b = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(b))
+            bitmap = b
+        }
         val dir = File("build/screenshots").apply { mkdirs() }
-        FileOutputStream(File(dir, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        FileOutputStream(File(dir, "$name.png")).use { bitmap!!.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private fun call(phase: CallPhase, name: String? = "Aki", connectedAgoMs: Long = 0) = CallInfo(
