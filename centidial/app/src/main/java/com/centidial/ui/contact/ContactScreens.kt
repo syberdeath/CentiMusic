@@ -111,17 +111,18 @@ private fun rememberWriteGuard(): (() -> Unit) -> Unit {
 // ---- Contact page ----
 
 @Composable
-fun ContactScreen(contactId: Long, recents: List<RecentCall>, actions: DialerActions) {
+fun ContactScreen(contactId: Long, recents: List<RecentCall>, actions: DialerActions, preview: ContactDetail? = null) {
     val context = LocalContext.current
     val colors = NmTheme.colors
     val scope = rememberCoroutineScope()
     val editor = remember { ContactEditor(context.applicationContext) }
     val guard = rememberWriteGuard()
     var version by remember { mutableIntStateOf(0) }
-    var detail by remember { mutableStateOf<ContactDetail?>(null) }
+    var detail by remember { mutableStateOf(preview) }
     var missing by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     LaunchedEffect(contactId, version) {
+        if (preview != null && version == 0) return@LaunchedEffect
         val loaded = editor.load(contactId)
         detail = loaded
         missing = loaded == null

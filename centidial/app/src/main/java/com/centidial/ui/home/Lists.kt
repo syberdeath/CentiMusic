@@ -112,6 +112,7 @@ fun RecentsList(
     actions: DialerActions,
     permitted: Boolean,
     loaded: Boolean,
+    initiallyExpanded: Long? = null,
 ) {
     if (recents.isEmpty()) {
         when {
@@ -124,7 +125,7 @@ fun RecentsList(
         return
     }
     val index = remember(contacts) { contactIndex(contacts) }
-    var expanded by rememberSaveable { mutableStateOf<Long?>(null) }
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     val today = remember(recents) { LocalDate.now() }
     val now = remember(recents) { System.currentTimeMillis() }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = DockClearance)) {
@@ -221,7 +222,7 @@ private fun RecentRow(
             }
         }
         AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            Column(Modifier.padding(start = 62.dp, top = Spacing.m, bottom = Spacing.xs)) {
+            Column(Modifier.padding(start = 54.dp, top = Spacing.s, bottom = Spacing.xs)) {
                 val details = listOfNotNull(
                     actions.formatter.format(call.number).takeIf { name != null && call.number.isNotBlank() },
                     call.durationSeconds.takeIf { it > 0 }?.let(PhoneText::shortDuration),
@@ -230,25 +231,72 @@ private fun RecentRow(
                     Text(details, style = NmTheme.type.bodySmall, color = colors.textSecondary)
                     Spacer(Modifier.height(Spacing.m))
                 }
-                if (call.number.isNotBlank()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                        PillButton("Call", { actions.call(call.number) }, icon = DialIcons.PhoneOutline, filled = true)
-                        PillButton("Message", { Telephony.message(context, call.number) }, icon = DialIcons.Message)
+                // Equal-width quick actions: always one tidy row, whatever the labels.
+                Row(Modifier.fillMaxWidth()) {
+                    if (call.number.isNotBlank()) {
+                        QuickAction(DialIcons.PhoneOutline, "Call", Modifier.weight(1f), primary = true) { actions.call(call.number) }
+                        QuickAction(DialIcons.Message, "Message", Modifier.weight(1f)) { Telephony.message(context, call.number) }
                         if (contact != null) {
-                            PillButton("Contact", { actions.open(Screen.ContactPage(contact.id)) }, icon = DialIcons.Person)
+                            QuickAction(DialIcons.Person, "Contact", Modifier.weight(1f)) { actions.open(Screen.ContactPage(contact.id)) }
                         } else {
-                            PillButton("Save", { actions.open(Screen.Edit(null, call.number)) }, icon = DialIcons.PersonAdd)
+                            QuickAction(DialIcons.PersonAdd, "Save", Modifier.weight(1f)) { actions.open(Screen.Edit(null, call.number)) }
                         }
                     }
+                    QuickAction(
+                        DialIcons.Trash,
+                        if (call.count > 1) "Delete ${call.count}" else "Delete",
+                        Modifier.weight(1f),
+                        danger = true,
+                    ) { actions.deleteCalls(call.ids) }
                 }
-                Spacer(Modifier.height(Spacing.s))
-                PillButton(
-                    if (call.count > 1) "Delete ${call.count} calls" else "Delete",
-                    { actions.deleteCalls(call.ids) },
-                    icon = DialIcons.Trash,
-                )
             }
         }
+    }
+}
+
+/** A round icon with a small dot-font label under it, for a row of actions. */
+@Composable
+fun QuickAction(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    danger: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val colors = NmTheme.colors
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label, onClick = onClick)
+            .padding(vertical = Spacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(if (primary) colors.inverse else colors.surfaceHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon, null,
+                tint = when {
+                    primary -> colors.onInverse
+                    danger -> colors.accent
+                    else -> colors.textPrimary
+                },
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(Modifier.height(Spacing.xs))
+        Text(
+            label.uppercase(),
+            style = NmTheme.type.dotCaption.copy(fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            color = if (danger) colors.accent else colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

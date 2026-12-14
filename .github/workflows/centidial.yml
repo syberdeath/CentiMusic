@@ -45,9 +45,6 @@ jobs:
       - name: Build release APK
         run: ./gradlew --no-daemon --stacktrace assembleRelease
 
-      - name: Run unit tests
-        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest
-
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk CentiDial.apk
 
@@ -57,6 +54,18 @@ jobs:
           path: centidial/CentiDial.apk
           archive: false
           if-no-files-found: error
+
+      # Unit tests, including the screenshot tests that render every screen to PNG.
+      - name: Run unit tests
+        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: centidial/app/build/screenshots/
+          if-no-files-found: ignore
 
       - name: Upload reports
         if: always()

@@ -106,7 +106,7 @@ fun CallScreen(onFinished: () -> Unit) {
 }
 
 @Composable
-private fun CallContent(call: CallInfo, secondary: CallInfo?, audio: AudioInfo) {
+internal fun CallContent(call: CallInfo, secondary: CallInfo?, audio: AudioInfo) {
     val context = LocalContext.current
     val colors = NmTheme.colors
     val formatter = remember { NumberFormatter(context) }

@@ -99,6 +99,14 @@ enum class Tab(val title: String, val icon: ImageVector) {
     Contacts("Contacts", DialIcons.Person),
 }
 
+/** Fixed data for screenshot tests: skips permissions and loading. */
+data class DialerPreview(
+    val contacts: List<Contact>,
+    val recents: List<RecentCall>,
+    val tab: Tab = Tab.Recents,
+    val expandedRecent: Long? = null,
+)
+
 /** Screens stacked over the tabs. */
 sealed interface Screen {
     data class ContactPage(val id: Long) : Screen
@@ -131,7 +139,7 @@ private val startupPermissions: Array<String> = buildList {
 }.toTypedArray()
 
 @Composable
-fun DialerApp(request: DialRequest?, resumeTick: Int) {
+fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = null) {
     val context = LocalContext.current
     val prefs = LocalPrefs.current
     val formatter = remember { NumberFormatter(context) }
@@ -142,15 +150,17 @@ fun DialerApp(request: DialRequest?, resumeTick: Int) {
         permissionsVersion++
     }
     LaunchedEffect(Unit) {
+        if (preview != null) return@LaunchedEffect
         val missing = startupPermissions.filter { !context.hasPermission(it) }
         if (missing.isNotEmpty()) permissionLauncher.launch(missing.toTypedArray())
     }
 
     var reloadVersion by remember { mutableIntStateOf(0) }
-    var contacts by remember { mutableStateOf<List<Contact>>(emptyList()) }
-    var recents by remember { mutableStateOf<List<RecentCall>>(emptyList()) }
-    var loaded by remember { mutableStateOf(false) }
+    var contacts by remember { mutableStateOf(preview?.contacts ?: emptyList()) }
+    var recents by remember { mutableStateOf(preview?.recents ?: emptyList()) }
+    var loaded by remember { mutableStateOf(preview != null) }
     LaunchedEffect(resumeTick, permissionsVersion, reloadVersion, prefs.groupRecents) {
+        if (preview != null) return@LaunchedEffect
         contacts = ContactsRepository(context.applicationContext).loadContacts()
         recents = CallLogRepository(context.applicationContext).loadRecents(group = prefs.groupRecents)
         loaded = true
@@ -158,7 +168,7 @@ fun DialerApp(request: DialRequest?, resumeTick: Int) {
 
     var tab by rememberSaveable {
         mutableStateOf(
-            when (prefs.startTab) {
+            preview?.tab ?: when (prefs.startTab) {
                 StartTab.FAVOURITES -> Tab.Favourites
                 StartTab.CONTACTS -> Tab.Contacts
                 else -> Tab.Recents
@@ -267,8 +277,9 @@ fun DialerApp(request: DialRequest?, resumeTick: Int) {
                         recents = recents,
                         contacts = contacts,
                         actions = actions,
-                        permitted = context.hasPermission(Manifest.permission.READ_CALL_LOG),
+                        permitted = preview != null || context.hasPermission(Manifest.permission.READ_CALL_LOG),
                         loaded = loaded,
+                        initiallyExpanded = preview?.expandedRecent,
                     )
                     tab == Tab.Contacts -> ContactsList(
                         contacts = contacts,
