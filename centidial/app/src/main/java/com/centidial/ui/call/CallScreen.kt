@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
@@ -133,8 +134,8 @@ private fun CallContent(call: CallInfo, secondary: CallInfo?, audio: AudioInfo) 
         ) {
             val textBlock = when {
                 keypadOpen -> 84.dp
-                call.name != null && call.number.isNotBlank() -> 158.dp
-                else -> 132.dp
+                call.name != null && call.number.isNotBlank() -> 182.dp
+                else -> 156.dp
             } + if (secondary != null && !keypadOpen) 52.dp else 0.dp
             val orbSize = minOf(maxWidth * 0.8f, maxHeight - textBlock, 300.dp)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -257,19 +258,22 @@ private fun StateBar(call: CallInfo) {
         Spacer(Modifier.width(Spacing.s))
         Kicker(word, color = colors.textPrimary)
         Spacer(Modifier.weight(1f))
-        Kicker(if (call.isConference) "Conference" else "Voice", color = colors.textTertiary)
+        if (call.isConference) {
+            Kicker("Conference", color = colors.textTertiary)
+            Spacer(Modifier.width(Spacing.m))
+        }
+        HudClock(colors.textTertiary)
     }
 }
 
 @Composable
 private fun StatusPill(call: CallInfo) {
-    val colors = NmTheme.colors
-    val text = when (call.phase) {
-        CallPhase.Connecting, CallPhase.Dialing -> ""
-        CallPhase.Ringing -> "MOBILE"
-        CallPhase.Holding -> "ON HOLD"
-        CallPhase.SelectAccount -> "PICK A SIM"
-        CallPhase.Ended -> (call.endedReason ?: "Call ended").uppercase()
+    when (call.phase) {
+        CallPhase.Connecting, CallPhase.Dialing -> HudLoader("Establishing link")
+        CallPhase.Ringing -> HudLoader("Incoming call")
+        CallPhase.Holding -> HudReadout("ON HOLD", live = false)
+        CallPhase.SelectAccount -> HudReadout("PICK A SIM", live = false)
+        CallPhase.Ended -> HudReadout((call.endedReason ?: "Call ended").uppercase(), live = false, alert = true)
         CallPhase.Active -> {
             var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
             LaunchedEffect(call.connectedAt) {
@@ -278,46 +282,9 @@ private fun StatusPill(call: CallInfo) {
                     delay(1000 - now % 1000)
                 }
             }
-            if (call.connectedAt > 0) PhoneText.duration((now - call.connectedAt) / 1000) else "CONNECTED"
-        }
-    }
-    val ended = call.phase == CallPhase.Ended
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (ended) colors.accent else colors.surface)
-            .padding(horizontal = Spacing.l, vertical = Spacing.s),
-    ) {
-        if (text.isEmpty()) {
-            DotWave(colors.textPrimary)
-        } else {
-            Text(
-                text,
-                style = NmTheme.type.label.copy(fontSize = 15.sp, lineHeight = 18.sp),
-                color = if (ended) colors.onAccent else colors.textPrimary,
-            )
-        }
-    }
-}
-
-/** Five dots rising and falling in turn: "connecting". */
-@Composable
-private fun DotWave(color: androidx.compose.ui.graphics.Color) {
-    val phase by rememberInfiniteTransition(label = "wave").animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1100, easing = androidx.compose.animation.core.LinearEasing)),
-        label = "phase",
-    )
-    androidx.compose.foundation.Canvas(Modifier.size(width = 58.dp, height = 18.dp)) {
-        val n = 5
-        val step = size.width / n
-        for (i in 0 until n) {
-            val w = kotlin.math.sin(2f * kotlin.math.PI.toFloat() * (phase - i * 0.14f)).coerceAtLeast(0f)
-            drawCircle(
-                color,
-                radius = 2.4.dp.toPx(),
-                center = androidx.compose.ui.geometry.Offset(step * (i + 0.5f), size.height / 2f - w * 4.dp.toPx()),
-                alpha = 0.3f + 0.7f * w,
+            HudReadout(
+                if (call.connectedAt > 0) PhoneText.duration((now - call.connectedAt) / 1000) else "CONNECTED",
+                live = true,
             )
         }
     }
@@ -359,8 +326,10 @@ private fun ControlCard(content: @Composable () -> Unit) {
         Modifier
             .padding(horizontal = Spacing.l)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(32.dp))
-            .background(NmTheme.colors.surface)
+            .hudBrackets(NmTheme.colors.textPrimary, arm = 22.dp, alpha = 0.55f)
+            .padding(5.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(NmTheme.colors.surface.copy(alpha = 0.55f))
             .padding(vertical = Spacing.xl, horizontal = Spacing.s),
         contentAlignment = Alignment.Center,
     ) { content() }
@@ -382,8 +351,8 @@ private fun RoundControl(
     val bg by animateColorAsState(
         when {
             active -> colors.inverse
-            pressed -> colors.divider
-            else -> colors.surfaceHigh
+            pressed -> colors.surfaceHigh
+            else -> Color.Transparent
         },
         label = "bg",
     )
@@ -394,22 +363,30 @@ private fun RoundControl(
             .alpha(if (enabled) 1f else 0.35f),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            Modifier
-                .size(size)
-                .clip(CircleShape)
-                .background(bg)
-                .clickable(
-                    interactionSource = interaction,
-                    indication = ripple(),
-                    enabled = enabled,
-                    role = Role.Button,
-                    onClickLabel = label,
-                    onClick = onClick,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            DotIcon(icon, tint, size = 26.dp, showGrid = false)
+        Box(Modifier.size(size + 8.dp), contentAlignment = Alignment.Center) {
+            HudRing(
+                size = size + 8.dp,
+                color = if (active) colors.accent else colors.textPrimary,
+                alpha = if (active) 0.9f else 0.35f,
+                spin = active,
+            )
+            Box(
+                Modifier
+                    .size(size - 4.dp)
+                    .clip(CircleShape)
+                    .background(bg)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = ripple(),
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClickLabel = label,
+                        onClick = onClick,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                DotIcon(icon, tint, size = 26.dp, showGrid = false)
+            }
         }
         Spacer(Modifier.height(Spacing.s))
         Text(label.uppercase(), style = NmTheme.type.dotCaption, color = colors.textSecondary, maxLines = 1)
@@ -498,15 +475,18 @@ private fun MoreControl(call: CallInfo, hasSecondary: Boolean) {
 private fun HangUpButton(onClick: () -> Unit, size: Dp = 76.dp, label: String? = null) {
     val colors = NmTheme.colors
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier
-                .size(size)
-                .clip(CircleShape)
-                .background(colors.accent)
-                .clickable(role = Role.Button, onClickLabel = label ?: "Hang up", onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            DotIcon(DotGlyphs.HangUp, colors.onAccent, size = size * 0.4f, showGrid = false)
+        Box(Modifier.size(size + 20.dp), contentAlignment = Alignment.Center) {
+            HudHangRing(size + 20.dp, colors.accent)
+            Box(
+                Modifier
+                    .size(size)
+                    .clip(CircleShape)
+                    .background(colors.accent)
+                    .clickable(role = Role.Button, onClickLabel = label ?: "Hang up", onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                DotIcon(DotGlyphs.HangUp, colors.onAccent, size = size * 0.4f, showGrid = false)
+            }
         }
         if (label != null) {
             Spacer(Modifier.height(Spacing.s))
