@@ -115,7 +115,7 @@ fun PillButton(
             Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(Spacing.s))
         }
-        Text(text, style = NmTheme.type.label, color = content)
+        Text(text.uppercase(), style = NmTheme.type.label, color = content, maxLines = 1)
     }
 }
 
