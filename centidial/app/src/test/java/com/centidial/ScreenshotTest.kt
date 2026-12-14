@@ -52,7 +52,7 @@ import java.io.FileOutputStream
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi-night")
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi-night")
 class ScreenshotTest {
     @get:Rule
     val rule = createComposeRule()
