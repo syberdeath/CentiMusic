@@ -23,6 +23,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -99,14 +108,25 @@ private fun Key(key: Char, size: Dp, onClick: () -> Unit, onLongClick: (() -> Bo
     val haptics = LocalHapticFeedback.current
     val hapticsOn = LocalPrefs.current.keypadHaptics
     val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Box(
         Modifier
             .size(size)
             .clip(CircleShape)
-            .background(colors.surface)
+            .background(if (pressed) colors.surfaceHigh else Color.Transparent)
+            .drawBehind {
+                // A ring of faint dots around each key, like a dot display.
+                val r = this.size.minDimension / 2f - 1.5.dp.toPx()
+                val c = Offset(this.size.width / 2f, this.size.height / 2f)
+                val count = 40
+                for (k in 0 until count) {
+                    val a = 2f * PI.toFloat() * k / count
+                    drawCircle(colors.textPrimary, radius = 0.9.dp.toPx(), center = Offset(c.x + r * cos(a), c.y + r * sin(a)), alpha = 0.22f)
+                }
+            }
             .combinedClickable(
                 interactionSource = interaction,
-                indication = ripple(color = colors.textPrimary),
+                indication = null,
                 role = Role.Button,
                 onClickLabel = key.toString(),
                 onLongClick = onLongClick?.let { lc ->
@@ -130,7 +150,7 @@ private fun Key(key: Char, size: Dp, onClick: () -> Unit, onLongClick: (() -> Bo
             )
             val letters = PhoneText.keyLetters(key)
             if (letters.isNotEmpty()) {
-                Text(letters, style = NmTheme.type.caption.copy(fontSize = NmTheme.type.caption.fontSize * 0.9f), color = colors.textTertiary)
+                Text(letters, style = NmTheme.type.dotCaption.copy(fontSize = 10.sp, lineHeight = 12.sp), color = colors.textTertiary)
             } else {
                 Spacer(Modifier.height(12.dp))
             }

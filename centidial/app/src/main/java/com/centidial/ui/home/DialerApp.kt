@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -47,6 +48,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +66,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.centidial.call.Telephony
+import com.centidial.data.CallLogEditor
 import com.centidial.data.CallLogRepository
 import com.centidial.data.Contact
 import com.centidial.data.ContactsRepository
@@ -72,6 +75,7 @@ import com.centidial.data.PhoneText
 import com.centidial.data.RecentCall
 import com.centidial.data.StartTab
 import com.centidial.data.hasPermission
+import com.centidial.ui.components.ConfirmDialog
 import com.centidial.ui.components.LocalPrefs
 import com.centidial.ui.components.NmIconButton
 import com.centidial.ui.components.ScreenTitle
@@ -83,6 +87,7 @@ import com.centidial.ui.theme.DotGlyphs
 import com.centidial.ui.theme.DotIcon
 import com.centidial.ui.theme.NmTheme
 import com.centidial.ui.theme.Spacing
+import kotlinx.coroutines.launch
 
 /** A request to open the keypad, optionally with a number (from a tel: link). */
 @Immutable
@@ -109,6 +114,10 @@ class DialerActions(
     val back: () -> Unit,
     val reload: () -> Unit,
     val openAppSettings: () -> Unit,
+    /** Deletes these call log rows (asks for the permission first if needed). */
+    val deleteCalls: (List<Long>) -> Unit,
+    /** Asks to confirm, then clears the whole call history. */
+    val clearHistory: () -> Unit,
 )
 
 private val startupPermissions: Array<String> = buildList {
@@ -116,6 +125,7 @@ private val startupPermissions: Array<String> = buildList {
     add(Manifest.permission.READ_CONTACTS)
     add(Manifest.permission.WRITE_CONTACTS)
     add(Manifest.permission.READ_CALL_LOG)
+    add(Manifest.permission.WRITE_CALL_LOG)
     add(Manifest.permission.READ_PHONE_STATE)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
 }.toTypedArray()
@@ -167,6 +177,29 @@ fun DialerApp(request: DialRequest?, resumeTick: Int) {
         }
     }
 
+    // Call log writes: run now if allowed, else after the permission prompt.
+    val scope = rememberCoroutineScope()
+    val callLogEditor = remember { CallLogEditor(context.applicationContext) }
+    var pendingLogWrite by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val logPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val action = pendingLogWrite
+        pendingLogWrite = null
+        if (granted) {
+            action?.invoke()
+        } else {
+            Toast.makeText(context, "Allow call log access to delete calls", Toast.LENGTH_SHORT).show()
+        }
+    }
+    val withLogWrite: (() -> Unit) -> Unit = { action ->
+        if (callLogEditor.canWrite()) {
+            action()
+        } else {
+            pendingLogWrite = action
+            logPermission.launch(Manifest.permission.WRITE_CALL_LOG)
+        }
+    }
+    var confirmClear by remember { mutableStateOf(false) }
+
     var pendingCall by remember { mutableStateOf<String?>(null) }
     val callPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val number = pendingCall
@@ -190,6 +223,18 @@ fun DialerApp(request: DialRequest?, resumeTick: Int) {
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
                 )
             },
+            deleteCalls = { ids ->
+                withLogWrite {
+                    scope.launch {
+                        val removed = callLogEditor.delete(ids)
+                        if (removed > 0) {
+                            reloadVersion++
+                            Toast.makeText(context, if (removed == 1) "Call deleted" else "$removed calls deleted", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            },
+            clearHistory = { withLogWrite { confirmClear = true } },
         )
     }
 
@@ -202,6 +247,9 @@ fun DialerApp(request: DialRequest?, resumeTick: Int) {
         Column(Modifier.fillMaxSize()) {
             ScreenTitle(if (query.isNotBlank()) "Search" else tab.title) {
                 if (tab == Tab.Contacts) NmIconButton(DialIcons.Plus, "New contact", { actions.open(Screen.Edit(null)) })
+                if (tab == Tab.Recents && recents.isNotEmpty() && query.isBlank()) {
+                    NmIconButton(DialIcons.Trash, "Clear call history", actions.clearHistory)
+                }
                 NmIconButton(DialIcons.Settings, "Settings", { actions.open(Screen.SettingsPage) })
             }
             SearchField(query, onChange = { query = it }, modifier = Modifier.padding(horizontal = Spacing.l))
@@ -291,6 +339,23 @@ fun DialerApp(request: DialRequest?, resumeTick: Int) {
             }
         }
         BackHandler(enabled = stack.isNotEmpty()) { actions.back() }
+
+        if (confirmClear) {
+            ConfirmDialog(
+                title = "Clear call history?",
+                message = "Every call in Recents will be deleted from this phone. This can't be undone.",
+                confirm = "Clear all",
+                onConfirm = {
+                    confirmClear = false
+                    scope.launch {
+                        val removed = callLogEditor.clearAll()
+                        reloadVersion++
+                        Toast.makeText(context, if (removed > 0) "Call history cleared" else "Nothing to clear", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onDismiss = { confirmClear = false },
+            )
+        }
         BackHandler(enabled = stack.isEmpty() && query.isNotEmpty() && !keypadOpen) { query = "" }
     }
 }
@@ -397,11 +462,20 @@ private fun BottomDock(selected: Tab, onSelect: (Tab) -> Unit, onKeypad: () -> U
             Modifier
                 .size(60.dp)
                 .clip(CircleShape)
-                .background(colors.inverse)
+                .background(colors.surface)
                 .clickable(role = Role.Button, onClickLabel = "Keypad", onClick = onKeypad),
             contentAlignment = Alignment.Center,
         ) {
-            DotIcon(DotGlyphs.Keypad, colors.onInverse, size = 24.dp, showGrid = false)
+            DotIcon(DotGlyphs.Keypad, colors.textPrimary, size = 24.dp, showGrid = false)
+            // The signature red dot.
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 14.dp, end = 14.dp)
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(colors.accent),
+            )
         }
     }
 }

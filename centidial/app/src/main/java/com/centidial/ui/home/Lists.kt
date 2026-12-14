@@ -241,6 +241,12 @@ private fun RecentRow(
                         }
                     }
                 }
+                Spacer(Modifier.height(Spacing.s))
+                PillButton(
+                    if (call.count > 1) "Delete ${call.count} calls" else "Delete",
+                    { actions.deleteCalls(call.ids) },
+                    icon = DialIcons.Trash,
+                )
             }
         }
     }

@@ -5,11 +5,13 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,6 +48,7 @@ import com.centidial.ui.components.ContactAvatar
 import com.centidial.ui.components.Keypad
 import com.centidial.ui.components.Kicker
 import com.centidial.ui.components.LocalPrefs
+import com.centidial.ui.components.NmDivider
 import com.centidial.ui.components.NmIconButton
 import com.centidial.ui.components.PillButton
 import com.centidial.ui.components.rememberKeyTones
@@ -137,53 +140,85 @@ fun KeypadScreen(
             }
         }
 
-        // The number, in dots. Long-press to paste.
+        // The number, in dots, with delete beside it. Long-press the number to paste.
         val display = if (typed.length >= 6) actions.formatter.format(typed) else typed
         val size = when {
-            display.length <= 11 -> 38.sp
-            display.length <= 15 -> 30.sp
-            else -> 24.sp
+            display.length <= 11 -> 36.sp
+            display.length <= 15 -> 28.sp
+            else -> 22.sp
         }
-        Box(
+        Row(
             Modifier
                 .fillMaxWidth()
                 .height(64.dp)
-                .combinedClickable(
-                    onClick = {},
-                    onLongClick = {
-                        val pasted = clipboard.getText()?.text?.filter { it.isDigit() || it in "+*#" }
-                        if (!pasted.isNullOrEmpty()) {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onTypedChange(pasted)
-                        }
-                    },
-                )
-                .padding(horizontal = Spacing.gutter),
-            contentAlignment = Alignment.Center,
+                .padding(horizontal = Spacing.s),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (typed.isEmpty()) {
-                Text("Enter a number", style = NmTheme.type.title, color = colors.textTertiary)
-            } else {
-                Text(
-                    display,
-                    style = NmTheme.type.number.copy(fontSize = size, lineHeight = size * 1.15f),
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                )
+            Spacer(Modifier.size(Spacing.touchTarget))
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                        onLongClick = {
+                            val pasted = clipboard.getText()?.text?.filter { it.isDigit() || it in "+*#" }
+                            if (!pasted.isNullOrEmpty()) {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onTypedChange(pasted)
+                            }
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (typed.isEmpty()) {
+                    Text("ENTER A NUMBER", style = NmTheme.type.label, color = colors.textTertiary)
+                } else {
+                    Text(
+                        display,
+                        style = NmTheme.type.number.copy(fontSize = size, lineHeight = size * 1.15f),
+                        color = colors.textPrimary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                    )
+                }
+            }
+            Box(
+                Modifier
+                    .size(Spacing.touchTarget)
+                    .clip(CircleShape)
+                    .combinedClickable(
+                        enabled = typed.isNotEmpty(),
+                        onClickLabel = "Delete",
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onTypedChange(typed.dropLast(1))
+                        },
+                        onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onTypedChange("")
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (typed.isNotEmpty()) DotIcon(DotGlyphs.Backspace, colors.textSecondary, size = 24.dp, showGrid = false)
             }
         }
+        NmDivider(Modifier.padding(horizontal = Spacing.gutter))
         val known = typed.isNotEmpty() && matches.any { (_, n) -> PhoneText.normalize(n.number).endsWith(PhoneText.normalize(typed)) }
-        Box(Modifier.height(44.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.height(52.dp), contentAlignment = Alignment.Center) {
             if (typed.length >= 3 && !known) {
                 PillButton("Save number", { actions.open(Screen.Edit(null, typed)) }, icon = DialIcons.PersonAdd)
             }
         }
-        Spacer(Modifier.height(Spacing.s))
 
         Keypad(
             onDigit = { onTypedChange(typed + it) },
             tones = tones,
+            keySize = 72.dp,
+            rowGap = 14.dp,
             onLongPress = { key ->
                 when {
                     key == '0' -> {
@@ -196,48 +231,29 @@ fun KeypadScreen(
             },
         )
 
-        Spacer(Modifier.height(Spacing.l))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-            Spacer(Modifier.size(74.dp))
-            Box(
-                Modifier
-                    .size(74.dp)
-                    .clip(CircleShape)
-                    .background(colors.inverse)
-                    .clickable(role = Role.Button, onClickLabel = "Call") {
-                        if (typed.isNotBlank()) {
-                            actions.call(typed)
-                        } else {
-                            // Empty keypad: bring back the last number dialled.
-                            recents.firstOrNull { it.kind == CallKind.Outgoing && it.number.isNotBlank() }
-                                ?.let { onTypedChange(it.number) }
-                        }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                DotIcon(DotGlyphs.Phone, colors.onInverse, size = 28.dp, showGrid = false)
-            }
-            Box(
-                Modifier
-                    .size(74.dp)
-                    .clip(RoundedCornerShape(50))
-                    .combinedClickable(
-                        enabled = typed.isNotEmpty(),
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onTypedChange(typed.dropLast(1))
-                        },
-                        onLongClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onTypedChange("")
-                        },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (typed.isNotEmpty()) {
-                    Icon(DialIcons.Backspace, "Delete", tint = colors.textSecondary, modifier = Modifier.size(26.dp))
-                }
-            }
+        Spacer(Modifier.height(Spacing.xl))
+        // Call: a red capsule with the dot handset and a dot-matrix label.
+        Row(
+            Modifier
+                .height(64.dp)
+                .width(176.dp)
+                .clip(RoundedCornerShape(50))
+                .background(colors.accent)
+                .clickable(role = Role.Button, onClickLabel = "Call") {
+                    if (typed.isNotBlank()) {
+                        actions.call(typed)
+                    } else {
+                        // Empty keypad: bring back the last number dialled.
+                        recents.firstOrNull { it.kind == CallKind.Outgoing && it.number.isNotBlank() }
+                            ?.let { onTypedChange(it.number) }
+                    }
+                },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DotIcon(DotGlyphs.Phone, colors.onAccent, size = 22.dp, showGrid = false)
+            Spacer(Modifier.width(Spacing.m))
+            Text("CALL", style = NmTheme.type.label.copy(fontSize = 16.sp, lineHeight = 18.sp), color = colors.onAccent)
         }
         Spacer(Modifier.height(Spacing.xl))
     }

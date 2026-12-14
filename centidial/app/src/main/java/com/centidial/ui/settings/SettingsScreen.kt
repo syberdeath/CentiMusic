@@ -197,6 +197,11 @@ fun SettingsScreen(actions: DialerActions) {
                 ToggleRow(DialIcons.PhoneOutline, "Tap to call back", "Off: tapping a call shows its actions", prefs.tapRecentToCall) { v ->
                     update { it.copy(tapRecentToCall = v) }
                 }
+                CardDivider()
+                NavigationRow(
+                    DialIcons.Trash, "Clear call history", actions.clearHistory,
+                    subtitle = "Delete every call in Recents", showChevron = false, iconTint = colors.accent,
+                )
             }
         }
         item {

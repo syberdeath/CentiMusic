@@ -41,6 +41,8 @@ data class RecentCall(
     val photoUri: String?,
     /** Consecutive calls with the same number and kind folded into this row. */
     val count: Int,
+    /** Every call log row folded into this one, for deleting them together. */
+    val ids: List<Long> = listOf(id),
 )
 
 fun Context.hasPermission(permission: String): Boolean =
@@ -159,7 +161,7 @@ class CallLogRepository(private val context: Context) {
                     if (group && last != null && last.kind == call.kind &&
                         PhoneText.normalize(last.number) == PhoneText.normalize(call.number)
                     ) {
-                        rows[rows.lastIndex] = last.copy(count = last.count + 1)
+                        rows[rows.lastIndex] = last.copy(count = last.count + 1, ids = last.ids + call.id)
                     } else {
                         rows += call
                     }
@@ -167,6 +169,31 @@ class CallLogRepository(private val context: Context) {
             }
         }
         rows
+    }
+}
+
+/** Deleting from the call log. Needs WRITE_CALL_LOG. */
+class CallLogEditor(private val context: Context) {
+    fun canWrite() = context.hasPermission(Manifest.permission.WRITE_CALL_LOG)
+
+    /** Deletes these call log rows; returns how many went. */
+    suspend fun delete(ids: List<Long>): Int = withContext(Dispatchers.IO) {
+        if (!canWrite() || ids.isEmpty()) return@withContext 0
+        runCatching {
+            ids.chunked(200).sumOf { chunk ->
+                context.contentResolver.delete(
+                    CallLog.Calls.CONTENT_URI,
+                    "${CallLog.Calls._ID} IN (${chunk.joinToString(",") { "?" }})",
+                    chunk.map { it.toString() }.toTypedArray(),
+                )
+            }
+        }.getOrDefault(0)
+    }
+
+    /** Clears the whole call history. */
+    suspend fun clearAll(): Int = withContext(Dispatchers.IO) {
+        if (!canWrite()) return@withContext 0
+        runCatching { context.contentResolver.delete(CallLog.Calls.CONTENT_URI, null, null) }.getOrDefault(0)
     }
 }
 

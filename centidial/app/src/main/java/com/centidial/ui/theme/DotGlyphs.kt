@@ -17,6 +17,22 @@ class DotGlyph(rows: String) {
 
 /** Hand-drawn dot glyphs for the call screen and call buttons. */
 object DotGlyphs {
+    val Backspace = DotGlyph(
+        """
+        ...........
+        ...#######.
+        ..#.......#
+        .#..#...#.#
+        #....#.#..#
+        #.....#...#
+        #....#.#..#
+        .#..#...#.#
+        ..#.......#
+        ...#######.
+        ...........
+        """,
+    )
+
     val Mute = DotGlyph(
         """
         #...###....
