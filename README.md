@@ -58,24 +58,26 @@ app, notification, lock screen and headset buttons always agree.
 
 ## CentiMessages (companion app)
 
-`:messages` is a second, standalone app in this repo: an SMS app laid out like Google Messages, dressed
-in Nothing's language (dot-matrix display type, monospace labels, monochrome surfaces, one accent) with
-heads-up-display details (dial avatars with tick marks, corner brackets, a soft accent glow, a live
-status line). It reads the texts already on the phone, shows new ones as they arrive and sends replies
-with the SIM. It has no internet permission.
+`:messages` is a second, standalone app in this repo: an SMS app in a Nothing OS × Iron Man style
+(dot-matrix headings, near-black surfaces, red for anything active or unread, thin gold accent lines, a
+reactor-style emblem). It reads the texts already on the phone, shows new ones as they arrive and sends
+replies with the SIM. It has no internet permission.
 
 | Area | What it does |
 | --- | --- |
 | **Setup** | Asks for SMS (read/receive/send), contacts (optional, for names) and notifications. If Android blocks the SMS permission for a sideloaded app, it explains "Allow restricted settings" and opens App info. |
-| **Inbox** | Search bar, one row per conversation (pinned first, unread in bold with an accent dot and a lit ring on the avatar), tidied business senders (`VM-HDFCBK-S` → `HDFCBK`), a **Copy 482913** chip under recent one-time codes, MARK ALL READ, and a Start chat button that shrinks while you scroll. Long-press: pin, mark as read, copy code, copy message. |
-| **Codes** | Incoming texts post a notification. OTPs go to a "One-time codes" channel with a **Copy 482913** action, can be hidden on the lock screen and cleared after 10 minutes. Copied codes are marked sensitive on Android 13+. |
-| **Chat** | Their bubbles on the left with the avatar beside the last of each group, yours on the right, bracketed day chips, a Copy chip under code messages, sent/sending/not-sent states, long-press to copy. Letter senders show "Can't reply to this sender" instead of the composer. |
-| **Settings** | Mode (System/Light/Dark), accent (Arc cyan, Red, Orange, Yellow, Green, Blue, Mono), pure black, Holo or Solid bubbles, text size, copy chips, notifications, copy button, auto-clear codes, lock-screen privacy, mark all as read. A live preview shows the theme. |
-| **New message** | Pick a contact or type a number. Also opens from `sms:` links. |
+| **Chats** | Dotted "Messages" heading with search and a ⋮ menu (mark all read, settings), filter pills (All with unread count, Personal, Business, Unread), avatars with contact photos, pulsing red unread badges, a **Copy 482913** chip under recent codes and a red compose button. Long-press: pin, mark as read, profile, copy code, copy message. |
+| **Conversation** | Avatar and name (tap for the profile), call button and menu (profile, search, copy number). Rounded bubbles with the time inside: theirs grey, yours outlined in red (or filled) with a red tick once sent, on a faint dot grid. Long-press to copy or star. Letter senders can't be replied to. |
+| **Profile** | Large photo, Call / Contact / Mute / Search shortcuts, Wallpaper & Theme, Chat Settings, links, one-time codes and starred messages from the conversation, notifications on/off, and Block. |
+| **Calls / Contacts** | Dial pad shortcut and a call button for everyone you text; a searchable list of the phone's contacts. |
+| **Codes** | OTPs go to a "One-time codes" notification channel with a **Copy** action, can be hidden on the lock screen and cleared after 10 minutes. Muted and blocked senders don't notify. |
+| **Settings** | Themes: Iron Man (#080808 / #FF2028 / #D6A343), Nothing Dark, Nothing Light, or follow system, cross-fading when switched. Accent, pure black, outline or filled bubbles, text size, copy chips, notification options, blocked senders. |
 
 CentiMessages runs **alongside** the default SMS app (Google Messages etc.), so both may notify for the
 same text; turn off the other app's notifications if you prefer. Only the default SMS app can change the
-SMS database, so "read" and "pinned" are kept inside CentiMessages, and MMS (picture messages) are not shown.
+SMS database, so read, pinned, starred, muted and blocked states are kept inside CentiMessages, and MMS
+(picture messages) are not shown. SMS has no online status, read receipts, video calls or groups, so
+the app doesn't show them.
 
 `ScreenshotTest` renders every screen with Robolectric + Roborazzi into `messages/build/screenshots/`;
 CI uploads them as the `screenshots` artifact.
