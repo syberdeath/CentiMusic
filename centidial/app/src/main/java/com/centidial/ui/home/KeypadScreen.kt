@@ -207,7 +207,8 @@ fun KeypadScreen(
             }
         }
         NmDivider(Modifier.padding(horizontal = Spacing.gutter))
-        val known = typed.isNotEmpty() && matches.any { (_, n) -> PhoneText.normalize(n.number).endsWith(PhoneText.normalize(typed)) }
+        // Only offer to save digits that don't already belong to a contact.
+        val known = matches.isNotEmpty()
         Box(Modifier.height(52.dp), contentAlignment = Alignment.Center) {
             if (typed.length >= 3 && !known) {
                 PillButton("Save number", { actions.open(Screen.Edit(null, typed)) }, icon = DialIcons.PersonAdd)

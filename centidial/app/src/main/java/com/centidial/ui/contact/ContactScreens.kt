@@ -341,7 +341,7 @@ private fun ActionCircle(
             )
         }
         Spacer(Modifier.height(Spacing.s))
-        Text(label, style = NmTheme.type.caption.copy(fontSize = NmTheme.type.caption.fontSize * 1.1f), color = colors.textSecondary)
+        Text(label.uppercase(), style = NmTheme.type.dotCaption, color = colors.textSecondary)
     }
 }
 

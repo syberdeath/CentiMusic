@@ -513,16 +513,20 @@ private fun IncomingControls(call: CallInfo) {
         ) {
             HangUpButton(onClick = { CallManager.decline() }, size = 80.dp, label = "Decline")
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    Modifier
-                        .scale(pulse)
-                        .size(80.dp)
-                        .clip(CircleShape)
-                        .background(colors.inverse)
-                        .clickable(role = Role.Button, onClickLabel = "Answer") { CallManager.answer() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    DotIcon(DotGlyphs.Phone, colors.onInverse, size = 32.dp, showGrid = false)
+                // Same footprint as Decline (button + ring) so the two line up.
+                Box(Modifier.size(100.dp), contentAlignment = Alignment.Center) {
+                    HudHangRing(100.dp, colors.textPrimary)
+                    Box(
+                        Modifier
+                            .scale(pulse)
+                            .size(80.dp)
+                            .clip(CircleShape)
+                            .background(colors.inverse)
+                            .clickable(role = Role.Button, onClickLabel = "Answer") { CallManager.answer() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        DotIcon(DotGlyphs.Phone, colors.onInverse, size = 32.dp, showGrid = false)
+                    }
                 }
                 Spacer(Modifier.height(Spacing.s))
                 Text("ANSWER", style = NmTheme.type.dotCaption, color = colors.textSecondary)
