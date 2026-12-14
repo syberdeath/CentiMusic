@@ -47,7 +47,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 /**
- * Renders every main screen with sample data to build/screenshots/*.png, so layouts can be checked
+ * Renders every main screen with sample data to PNG files in build/screenshots, so layouts can be checked
  * without a phone. CI uploads the folder as the "screenshots" artifact.
  */
 @RunWith(RobolectricTestRunner::class)
