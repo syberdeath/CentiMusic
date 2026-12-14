@@ -52,6 +52,7 @@ import com.centimusic.messages.ui.components.NmCard
 import com.centimusic.messages.ui.components.RowDivider
 import com.centimusic.messages.ui.components.SectionLabel
 import com.centimusic.messages.ui.components.SignalDot
+import com.centimusic.messages.ui.components.StatusLine
 import com.centimusic.messages.ui.components.dotGrid
 import com.centimusic.messages.ui.theme.NmIcons
 import com.centimusic.messages.ui.theme.NmTheme
@@ -119,12 +120,8 @@ fun SettingsScreen(
 
             SectionLabel("Inbox")
             NmCard {
-                Toggle("Code card & chips", "Show recent one-time codes with a copy button", settings.codeChips) { v ->
+                Toggle("Copy code chips", "Show “Copy 482913” under recent one-time codes", settings.codeChips) { v ->
                     onChange { it.copy(codeChips = v) }
-                }
-                RowDivider()
-                Toggle("Bank amounts", "Show − ₹2,500 / + ₹1,000 on bank alerts", settings.bankAmounts) { v ->
-                    onChange { it.copy(bankAmounts = v) }
                 }
                 RowDivider()
                 Action(
@@ -187,8 +184,8 @@ fun SettingsScreen(
 private fun Preview() {
     val c = NmTheme.colors
     val t = NmTheme.type
-    val outline = NmTheme.bubbleStyle == BubbleStyle.OUTLINE
-    val mineShape = RoundedCornerShape(18.dp, 18.dp, 6.dp, 18.dp)
+    val holo = NmTheme.bubbleStyle == BubbleStyle.HOLO
+    val mineShape = RoundedCornerShape(18.dp)
     Column(
         Modifier
             .fillMaxWidth()
@@ -199,7 +196,7 @@ private fun Preview() {
         Box(
             Modifier
                 .widthIn(max = 230.dp)
-                .clip(RoundedCornerShape(18.dp, 18.dp, 18.dp, 6.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .background(c.surfaceHigh)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
@@ -212,16 +209,12 @@ private fun Preview() {
             Box(
                 Modifier
                     .clip(mineShape)
-                    .background(if (outline) Color.Transparent else c.inverse)
-                    .then(if (outline) Modifier.border(1.2.dp, c.textSecondary, mineShape) else Modifier)
+                    .background(if (holo) c.accent.copy(alpha = if (c.isDark) 0.16f else 0.12f) else c.accent)
+                    .then(if (holo) Modifier.border(1.dp, c.accent.copy(alpha = 0.6f), mineShape) else Modifier)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
-            ) { Text("Got it, thanks", style = t.bodySmall, color = if (outline) c.textPrimary else c.onInverse) }
+            ) { Text("Got it, thanks", style = t.bodySmall, color = if (holo) c.textPrimary else c.onAccent) }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SignalDot()
-            Spacer(Modifier.width(Spacing.s))
-            Text("ACCENT", style = t.mono, color = c.accent)
-        }
+        StatusLine("PREVIEW · LIVE")
     }
 }
 
@@ -240,10 +233,10 @@ private fun AccentPicker(selected: Accent, onSelect: (Accent) -> Unit) {
                 val on = a == selected
                 Box(
                     Modifier
-                        .size(44.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .border(2.dp, if (on) c.textPrimary else Color.Transparent, CircleShape)
-                        .padding(5.dp)
+                        .padding(4.dp)
                         .clip(CircleShape)
                         .background(swatch)
                         .selectable(on, role = Role.RadioButton) { onSelect(a) }
@@ -252,7 +245,7 @@ private fun AccentPicker(selected: Accent, onSelect: (Accent) -> Unit) {
                 ) {
                     if (a == Accent.MONO) {
                         // Half black, half white: the "no colour" option.
-                        Box(Modifier.fillMaxSize().padding(start = 17.dp).background(c.onInverse))
+                        Box(Modifier.fillMaxSize().padding(start = 16.dp).background(c.onInverse))
                     }
                 }
             }

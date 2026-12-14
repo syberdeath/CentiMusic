@@ -8,30 +8,31 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /** Accent colours, as ARGB. MONO uses the text colour, so the app is pure black and white. */
-enum class Accent(val label: String, val argb: Long, val darkText: Boolean = false) {
+enum class Accent(val label: String, val argb: Long, val darkText: Boolean = false, val lightArgb: Long = argb) {
+    /** Holographic cyan, the HUD default. Darker on light backgrounds so text stays readable. */
+    ARC("Arc", 0xFF2BD9FF, darkText = true, lightArgb = 0xFF0089A8),
     RED("Red", 0xFFE5242B),
     ORANGE("Orange", 0xFFFF6A1F),
-    YELLOW("Yellow", 0xFFFFC414, darkText = true),
-    GREEN("Green", 0xFF2BD46F, darkText = true),
+    YELLOW("Yellow", 0xFFFFC414, darkText = true, lightArgb = 0xFFB07F00),
+    GREEN("Green", 0xFF2BD46F, darkText = true, lightArgb = 0xFF128A43),
     BLUE("Blue", 0xFF3B7BFF),
     MONO("Mono", 0),
 }
 
-enum class BubbleStyle(val label: String) { SOLID("Solid"), OUTLINE("Outline") }
+/** HOLO: tinted glass with an accent edge. SOLID: filled with the accent. */
+enum class BubbleStyle(val label: String) { HOLO("Holo"), SOLID("Solid") }
 
 enum class TextSize(val scale: Float, val label: String) { SMALL(0.9f, "Small"), DEFAULT(1f, "Default"), LARGE(1.15f, "Large") }
 
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val textSize: TextSize = TextSize.DEFAULT,
-    val accent: Accent = Accent.RED,
+    val accent: Accent = Accent.ARC,
     /** True black in dark mode, for OLED screens. */
     val pureBlack: Boolean = true,
-    val bubbles: BubbleStyle = BubbleStyle.SOLID,
+    val bubbles: BubbleStyle = BubbleStyle.HOLO,
     /** Copy chips for recent codes in the inbox. */
     val codeChips: Boolean = true,
-    /** −₹2,500 / +₹1,000 next to bank senders. */
-    val bankAmounts: Boolean = true,
     val notifications: Boolean = true,
     /** "Copy 482913" button on code notifications. */
     val copyAction: Boolean = true,
@@ -51,11 +52,10 @@ class AppSettings private constructor(context: Context) {
     private fun read() = Settings(
         theme = enumOr(prefs.getString("theme", null), ThemeMode.SYSTEM),
         textSize = enumOr(prefs.getString("text_size", null), TextSize.DEFAULT),
-        accent = enumOr(prefs.getString("accent", null), Accent.RED),
+        accent = enumOr(prefs.getString("accent", null), Accent.ARC),
         pureBlack = prefs.getBoolean("pure_black", true),
-        bubbles = enumOr(prefs.getString("bubbles", null), BubbleStyle.SOLID),
+        bubbles = enumOr(prefs.getString("bubbles", null), BubbleStyle.HOLO),
         codeChips = prefs.getBoolean("code_chips", true),
-        bankAmounts = prefs.getBoolean("bank_amounts", true),
         notifications = prefs.getBoolean("notifications", true),
         copyAction = prefs.getBoolean("copy_action", true),
         autoClearCodes = prefs.getBoolean("auto_clear_codes", true),
@@ -71,7 +71,6 @@ class AppSettings private constructor(context: Context) {
             .putBoolean("pure_black", s.pureBlack)
             .putString("bubbles", s.bubbles.name)
             .putBoolean("code_chips", s.codeChips)
-            .putBoolean("bank_amounts", s.bankAmounts)
             .putBoolean("notifications", s.notifications)
             .putBoolean("copy_action", s.copyAction)
             .putBoolean("auto_clear_codes", s.autoClearCodes)

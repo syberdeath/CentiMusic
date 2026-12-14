@@ -34,7 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
@@ -58,19 +58,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import com.centimusic.messages.data.BubbleStyle
 import com.centimusic.messages.data.Sender
 import com.centimusic.messages.data.Sms
 import com.centimusic.messages.data.Status
 import com.centimusic.messages.sms.copyToClipboard
-import com.centimusic.messages.ui.components.DotAvatar
 import com.centimusic.messages.ui.components.IconCircle
-import com.centimusic.messages.ui.components.PillButton
-import com.centimusic.messages.ui.components.SignalDot
+import com.centimusic.messages.ui.components.RingAvatar
+import com.centimusic.messages.ui.components.StatusLine
 import com.centimusic.messages.ui.components.clockTime
 import com.centimusic.messages.ui.components.dayLabel
+import com.centimusic.messages.ui.components.hudBrackets
+import com.centimusic.messages.ui.components.hudGlow
 import com.centimusic.messages.ui.components.sameDay
+import com.centimusic.messages.ui.inbox.CopyChip
 import com.centimusic.messages.ui.theme.NmIcons
 import com.centimusic.messages.ui.theme.NmTheme
 import com.centimusic.messages.ui.theme.Spacing
@@ -96,6 +97,10 @@ private fun rows(messages: List<Sms>): List<ChatRow> = buildList {
     }
 }
 
+/**
+ * One conversation, laid out like Google Messages: their bubbles on the left with the avatar beside
+ * the last of each group, yours on the right, centred day chips, and a rounded composer.
+ */
 @Composable
 fun ChatScreen(
     address: String,
@@ -108,7 +113,6 @@ fun ChatScreen(
     val c = NmTheme.colors
     var draft by rememberSaveable(address) { mutableStateOf("") }
     val list = rememberLazyListState()
-    // Newest first, because the list is laid out bottom-up.
     val items = remember(messages) { rows(messages).asReversed() }
     val scrolled by remember { derivedStateOf { list.canScrollForward } }
 
@@ -116,9 +120,11 @@ fun ChatScreen(
         if (list.firstVisibleItemIndex <= 2) list.animateScrollToItem(0)
     }
 
-    Column(Modifier.fillMaxSize().background(c.background).imePadding()) {
+    Column(Modifier.fillMaxSize().background(c.background).hudGlow(c.accent, 0.10f).imePadding()) {
         TopBar(name, address, onBack)
-        AnimatedVisibility(scrolled, enter = fadeIn(), exit = fadeOut()) { HorizontalDivider(color = c.divider) }
+        AnimatedVisibility(scrolled, enter = fadeIn(), exit = fadeOut()) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+        }
 
         Box(Modifier.weight(1f)) {
             if (messages.isEmpty()) {
@@ -128,12 +134,12 @@ fun ChatScreen(
                     state = list,
                     reverseLayout = true,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = Spacing.l, vertical = Spacing.l),
+                    contentPadding = PaddingValues(horizontal = Spacing.m, vertical = Spacing.l),
                 ) {
                     items(items, key = { it.key }) { row ->
                         when (row) {
-                            is ChatRow.Day -> DaySeparator(row.at)
-                            is ChatRow.Bubble -> Bubble(row)
+                            is ChatRow.Day -> DayChip(row.at)
+                            is ChatRow.Bubble -> Bubble(row, name)
                         }
                     }
                 }
@@ -148,13 +154,13 @@ fun ChatScreen(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(Spacing.l)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(16.dp))
                     .background(c.surface)
-                    .padding(vertical = 14.dp),
+                    .padding(vertical = 16.dp, horizontal = Spacing.l),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("THIS SENDER DOESN'T ACCEPT REPLIES", style = NmTheme.type.mono, color = c.textTertiary)
+                Text("CAN'T REPLY TO THIS SENDER", style = NmTheme.type.mono, color = c.textTertiary)
             }
         }
     }
@@ -165,36 +171,38 @@ private fun TopBar(name: String, address: String, onBack: () -> Unit) {
     val c = NmTheme.colors
     val t = NmTheme.type
     Row(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Spacing.gutter, vertical = Spacing.s),
+        Modifier.fillMaxWidth().statusBarsPadding().padding(start = Spacing.s, end = Spacing.gutter, top = Spacing.s, bottom = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconCircle(NmIcons.Back, "Back", onBack)
-        Spacer(Modifier.width(Spacing.m))
-        DotAvatar(name, size = 40.dp)
+        IconCircle(NmIcons.Back, "Back", onBack, size = 44.dp)
+        Spacer(Modifier.width(Spacing.s))
+        RingAvatar(name, size = 42.dp, active = true)
         Spacer(Modifier.width(Spacing.m))
         Column(Modifier.weight(1f)) {
-            Text(name, style = t.headline, color = c.textPrimary, maxLines = 1)
-            if (name != address) Text(address, style = t.mono, color = c.textSecondary, maxLines = 1)
+            Text(name, style = t.title.copy(fontSize = t.title.fontSize * 1.1f), color = c.textPrimary, maxLines = 1)
+            StatusLine(if (name != address) "SMS · $address" else "SMS", live = false)
         }
     }
 }
 
 @Composable
-private fun DaySeparator(at: Long) {
+private fun DayChip(at: Long) {
     val c = NmTheme.colors
-    Row(
-        Modifier.fillMaxWidth().padding(top = Spacing.xl, bottom = Spacing.s, start = Spacing.xl, end = Spacing.xl),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.weight(1f).height(1.dp).background(c.divider))
-        Text(dayLabel(at), style = NmTheme.type.mono, color = c.textTertiary, modifier = Modifier.padding(horizontal = Spacing.m))
-        Box(Modifier.weight(1f).height(1.dp).background(c.divider))
+    Box(Modifier.fillMaxWidth().padding(top = Spacing.xl, bottom = Spacing.m), contentAlignment = Alignment.Center) {
+        Text(
+            dayLabel(at),
+            style = NmTheme.type.mono,
+            color = c.textSecondary,
+            modifier = Modifier
+                .hudBrackets(c.textTertiary, length = 6.dp, stroke = 1.dp)
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+        )
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Bubble(row: ChatRow.Bubble) {
+private fun Bubble(row: ChatRow.Bubble, name: String) {
     val c = NmTheme.colors
     val t = NmTheme.type
     val context = LocalContext.current
@@ -202,98 +210,71 @@ private fun Bubble(row: ChatRow.Bubble) {
     val m = row.sms
     val mine = m.sender == Sender.ME
     val big = 20.dp
-    val tail = 6.dp
+    val tail = 4.dp
     val shape = if (mine) {
-        RoundedCornerShape(big, if (row.first) big else tail, tail, big)
+        RoundedCornerShape(big, if (row.first) big else tail, if (row.last) big else tail, big)
     } else {
-        RoundedCornerShape(if (row.first) big else tail, big, big, tail)
+        RoundedCornerShape(if (row.first) big else tail, big, big, if (row.last) big else tail)
     }
-    val outline = NmTheme.bubbleStyle == BubbleStyle.OUTLINE
+    val holo = NmTheme.bubbleStyle == BubbleStyle.HOLO
     val bg = when {
-        !mine -> c.surface
-        outline -> c.background
-        else -> c.inverse
+        !mine -> c.surfaceHigh
+        holo -> c.accent.copy(alpha = if (c.isDark) 0.16f else 0.12f)
+        else -> c.accent
     }
-    val fg = if (mine && !outline) c.onInverse else c.textPrimary
-    val maxWidth = (LocalConfiguration.current.screenWidthDp * 0.8f).dp
+    val fg = if (mine && !holo) c.onAccent else c.textPrimary
+    val maxWidth = (LocalConfiguration.current.screenWidthDp * 0.74f).dp
+    val avatar = 30.dp
 
     Column(
         Modifier.fillMaxWidth().padding(top = if (row.first) Spacing.s else 2.dp),
         horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
     ) {
-        Column(
-            Modifier
-                .widthIn(max = maxWidth)
-                .clip(shape)
-                .background(bg)
-                .then(if (mine && outline) Modifier.border(1.2.dp, c.textSecondary, shape) else Modifier)
-                .combinedClickable(
-                    onClick = {},
-                    onLongClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        copyToClipboard(context, m.body, sensitive = m.otp != null, label = "Message copied")
-                    },
-                    onLongClickLabel = "Copy message",
-                )
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-        ) {
-            m.transaction?.let { tx ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SignalDot(color = if (tx.debit) c.accent else fg)
-                    Spacer(Modifier.width(Spacing.s))
-                    Text(
-                        (if (tx.debit) "DEBIT  − " else "CREDIT  + ") + tx.amount,
-                        style = t.monoStrong,
-                        color = if (tx.debit) c.accent else fg,
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            // Their avatar sits beside the last bubble of a group, like Google Messages.
+            if (!mine) {
+                if (row.last) RingAvatar(name, size = avatar) else Spacer(Modifier.width(avatar))
+                Spacer(Modifier.width(Spacing.s))
             }
-            Text(m.body, style = t.body, color = fg)
-            m.otp?.let { code -> OtpCard(code) }
+            Box(
+                Modifier
+                    .widthIn(max = maxWidth)
+                    .clip(shape)
+                    .background(bg)
+                    .then(if (mine && holo) Modifier.border(1.dp, c.accent.copy(alpha = 0.6f), shape) else Modifier)
+                    .combinedClickable(
+                        onClick = {},
+                        onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            copyToClipboard(context, m.body, sensitive = m.otp != null, label = "Message copied")
+                        },
+                        onLongClickLabel = "Copy message",
+                    )
+                    .padding(horizontal = 16.dp, vertical = 11.dp),
+            ) {
+                Text(m.body, style = t.body, color = fg)
+            }
+        }
+        // Google-style suggestion under a code message.
+        m.otp?.let { code ->
+            Row(Modifier.padding(start = avatar + Spacing.s, top = 6.dp)) {
+                CopyChip(code) { copyToClipboard(context, code, sensitive = true, label = "Code copied") }
+            }
         }
         if (row.last || m.status == Status.FAILED || m.status == Status.SENDING) {
             Row(
-                Modifier.padding(top = Spacing.xs, start = Spacing.xs, end = Spacing.xs),
+                Modifier.padding(top = Spacing.xs, start = if (mine) 0.dp else avatar + Spacing.s + 4.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
                 Text(clockTime(m.date), style = t.mono, color = c.textTertiary)
                 when (m.status) {
-                    Status.SENT -> Icon(NmIcons.Check, "Sent", tint = c.textTertiary, modifier = Modifier.size(14.dp))
-                    Status.SENDING -> Text("SENDING", style = t.mono, color = c.textTertiary)
-                    Status.FAILED -> Text("NOT SENT", style = t.mono, color = c.accent)
+                    Status.SENT -> Icon(NmIcons.Check, "Sent", tint = c.textTertiary, modifier = Modifier.size(13.dp))
+                    Status.SENDING -> Text("· SENDING", style = t.mono, color = c.textTertiary)
+                    Status.FAILED -> Text("· NOT SENT", style = t.monoStrong, color = c.accent)
                     Status.RECEIVED -> Unit
                 }
             }
-        }
-    }
-}
-
-/** The code, large in dot-matrix, with a copy button: the point of most bank and login texts. */
-@Composable
-private fun OtpCard(code: String) {
-    val c = NmTheme.colors
-    val context = LocalContext.current
-    Spacer(Modifier.height(Spacing.m))
-    Column(
-        Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(c.background)
-            .padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
-    ) {
-        Text("ONE-TIME CODE", style = NmTheme.type.mono, color = c.textTertiary)
-        Spacer(Modifier.height(Spacing.xs))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(code, style = NmTheme.type.code.copy(fontSize = NmTheme.type.code.fontSize * 0.8f), color = c.textPrimary)
-            Spacer(Modifier.width(Spacing.l))
-            PillButton(
-                "Copy",
-                onClick = { copyToClipboard(context, code, sensitive = true, label = "Code copied") },
-                icon = NmIcons.Copy,
-                background = c.accent,
-                content = c.onAccent,
-            )
         }
     }
 }
@@ -307,7 +288,7 @@ private fun EmptyChat(name: String, address: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        DotAvatar(name, size = 112.dp)
+        RingAvatar(name, size = 120.dp, active = true)
         Spacer(Modifier.height(Spacing.xl))
         Text(name, style = t.headline, color = c.textPrimary, textAlign = TextAlign.Center)
         if (name != address) {
@@ -315,7 +296,7 @@ private fun EmptyChat(name: String, address: String) {
             Text(address, style = t.mono, color = c.textSecondary)
         }
         Spacer(Modifier.height(Spacing.l))
-        Text("NO MESSAGES YET", style = t.mono, color = c.textTertiary)
+        Text("CHANNEL OPEN · SAY HELLO", style = t.mono, color = c.textTertiary)
     }
 }
 
@@ -325,18 +306,24 @@ private fun Composer(value: String, onChange: (String) -> Unit, onSend: () -> Un
     val ready = value.isNotBlank()
     val sendBg by animateColorAsState(if (ready) c.accent else c.surfaceHigh, tween(180), label = "sendBg")
     val sendFg by animateColorAsState(if (ready) c.onAccent else c.textTertiary, tween(180), label = "sendFg")
+    val glow = c.accent
 
     Row(
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.s, bottom = Spacing.m)
-            .clip(RoundedCornerShape(28.dp))
-            .background(c.surface)
-            .padding(start = 20.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = Spacing.m, end = Spacing.m, top = Spacing.s, bottom = Spacing.m),
         verticalAlignment = Alignment.Bottom,
     ) {
-        Box(Modifier.weight(1f).heightIn(min = 44.dp).padding(vertical = 11.dp), contentAlignment = Alignment.CenterStart) {
+        Box(
+            Modifier
+                .weight(1f)
+                .heightIn(min = 52.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .background(c.surface)
+                .padding(horizontal = 20.dp, vertical = 15.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
             if (value.isEmpty()) Text("Text message", style = NmTheme.type.body, color = c.textTertiary)
             BasicTextField(
                 value = value,
@@ -351,7 +338,10 @@ private fun Composer(value: String, onChange: (String) -> Unit, onSend: () -> Un
         Spacer(Modifier.width(Spacing.s))
         Box(
             Modifier
-                .size(44.dp)
+                .size(52.dp)
+                // A soft halo around the send button once there's something to send.
+                .drawBehind { if (ready) drawCircle(glow.copy(alpha = 0.22f), radius = size.minDimension / 2) }
+                .padding(3.dp)
                 .clip(CircleShape)
                 .background(sendBg)
                 .clickable(enabled = ready, onClick = onSend)

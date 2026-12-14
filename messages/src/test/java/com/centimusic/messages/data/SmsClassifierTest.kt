@@ -1,6 +1,5 @@
 package com.centimusic.messages.data
 
-import com.centimusic.messages.data.SmsClassifier.Category
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -32,27 +31,6 @@ class SmsClassifierTest {
         assertNull(SmsClassifier.otp("See you at 1930 near the station"))
         assertNull(SmsClassifier.otp("Rs 2500.00 debited from A/c XX1234 on 12-03-2026. Avl bal Rs 10500.50"))
         assertNull(SmsClassifier.otp("Call me on 9876543210 about the code review"))
-    }
-
-    @Test
-    fun readsTransactions() {
-        val debit = SmsClassifier.transaction("INR 2,500.00 debited from A/c XX1234 on 03-Dec. Avl Bal INR 10,500.50")!!
-        assertEquals("₹2,500.00", debit.amount)
-        assertTrue(debit.debit)
-
-        val credit = SmsClassifier.transaction("Your account has been credited with PHP 1,000.00 from JUAN")!!
-        assertEquals("₱1,000.00", credit.amount)
-        assertFalse(credit.debit)
-
-        assertNull(SmsClassifier.transaction("Meeting moved to 3pm"))
-    }
-
-    @Test
-    fun categories() {
-        assertEquals(Category.CODE, SmsClassifier.category("VM-HDFCBK", "123456 is your OTP. Do not share."))
-        assertEquals(Category.BANK, SmsClassifier.category("VM-HDFCBK-S", "Rs 500 debited from a/c XX1234"))
-        assertEquals(Category.OTHER, SmsClassifier.category("AD-SWIGGY", "50% off tonight only!"))
-        assertEquals(Category.PERSONAL, SmsClassifier.category("+639171234567", "On my way"))
     }
 
     @Test

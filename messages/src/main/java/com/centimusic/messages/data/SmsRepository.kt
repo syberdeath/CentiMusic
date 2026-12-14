@@ -87,7 +87,6 @@ class SmsRepository(private val context: Context) {
                 last = last,
                 unread = unread[last.threadId] ?: 0,
                 pinned = last.threadId in pins,
-                category = SmsClassifier.category(last.address, last.body),
             )
         }.sortedWith(compareByDescending<Thread> { it.pinned }.thenByDescending { it.last.date })
     }

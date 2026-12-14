@@ -6,7 +6,6 @@ import com.centimusic.messages.data.BubbleStyle
 import com.centimusic.messages.data.Sender
 import com.centimusic.messages.data.Settings
 import com.centimusic.messages.data.Sms
-import com.centimusic.messages.data.SmsClassifier
 import com.centimusic.messages.data.Status
 import com.centimusic.messages.data.Thread
 import com.centimusic.messages.ui.chat.ChatScreen
@@ -33,7 +32,7 @@ class ScreenshotTest {
         Sms(id, thread, address, body, now - ago, if (mine) Sender.ME else Sender.THEM, if (mine) Status.SENT else Status.RECEIVED, read)
 
     private fun thread(id: Long, name: String, last: Sms, unread: Int = 0, pinned: Boolean = false) =
-        Thread(id, last.address, name, last, unread, pinned, SmsClassifier.category(last.address, last.body))
+        Thread(id, last.address, name, last, unread, pinned)
 
     private val threads = listOf(
         thread(1, "Ava Lindqvist", sms(1, 1, "+46701234567", "Testing a new glyph pattern tonight, sending a video in a bit", 8 * min, read = false), unread = 2, pinned = true),
@@ -60,7 +59,7 @@ class ScreenshotTest {
         sms(25, 1, "+46701234567", "Can't wait. Send it over when it's ready", 1 * min, mine = true),
     )
 
-    private fun shot(name: String, dark: Boolean, accent: Accent = Accent.RED, bubbles: BubbleStyle = BubbleStyle.SOLID, content: @Composable () -> Unit) {
+    private fun shot(name: String, dark: Boolean, accent: Accent = Accent.ARC, bubbles: BubbleStyle = BubbleStyle.HOLO, content: @Composable () -> Unit) {
         captureRoboImage("build/screenshots/$name.png") {
             CentiMessagesTheme(dark = dark, accent = accent, bubbles = bubbles, content = content)
         }
@@ -72,7 +71,7 @@ class ScreenshotTest {
 
     @Test fun inboxDark() = shot("1_inbox_dark", dark = true, content = inbox())
     @Test fun inboxLight() = shot("2_inbox_light", dark = false, content = inbox())
-    @Test fun inboxYellow() = shot("3_inbox_dark_yellow", dark = true, accent = Accent.YELLOW, content = inbox())
+    @Test fun inboxRed() = shot("3_inbox_dark_red", dark = true, accent = Accent.RED, content = inbox())
 
     @Test fun bankChatDark() = shot("4_chat_bank_dark", dark = true) {
         ChatScreen("VM-HDFCBK-S", "HDFCBK", chat, canReply = false, onBack = {}, onSend = { true })
@@ -82,7 +81,7 @@ class ScreenshotTest {
         ChatScreen("+46701234567", "Ava Lindqvist", personal, canReply = true, onBack = {}, onSend = { true })
     }
 
-    @Test fun personalChatLightOutline() = shot("6_chat_personal_light_outline_blue", dark = false, accent = Accent.BLUE, bubbles = BubbleStyle.OUTLINE) {
+    @Test fun personalChatLightSolid() = shot("6_chat_personal_light_solid", dark = false, bubbles = BubbleStyle.SOLID) {
         ChatScreen("+46701234567", "Ava Lindqvist", personal, canReply = true, onBack = {}, onSend = { true })
     }
 
@@ -90,8 +89,8 @@ class ScreenshotTest {
         SettingsScreen(Settings(), unread = 3, onChange = {}, onMarkAllRead = {}, onBack = {})
     }
 
-    @Test fun settingsLight() = shot("8_settings_light_green", dark = false, accent = Accent.GREEN) {
-        SettingsScreen(Settings(accent = Accent.GREEN, theme = com.centimusic.messages.data.ThemeMode.LIGHT), unread = 0, onChange = {}, onMarkAllRead = {}, onBack = {})
+    @Test fun settingsLight() = shot("8_settings_light", dark = false) {
+        SettingsScreen(Settings(theme = com.centimusic.messages.data.ThemeMode.LIGHT), unread = 0, onChange = {}, onMarkAllRead = {}, onBack = {})
     }
 
     @Test fun permission() = shot("9_permission_dark", dark = true) { PermissionScreen(onResult = {}) }

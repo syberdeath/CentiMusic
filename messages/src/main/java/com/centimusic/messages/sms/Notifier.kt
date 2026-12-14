@@ -46,7 +46,6 @@ object Notifier {
 
         val name = SmsRepository(context).displayName(address)
         val code = SmsClassifier.otp(body)
-        val tx = SmsClassifier.transaction(body)
         val id = (address.lowercase().hashCode() and 0x7fffffff).coerceAtLeast(1)
 
         val open = PendingIntent.getActivity(
@@ -91,9 +90,8 @@ object Notifier {
             // Codes are short-lived; don't leave them lying in the shade.
             if (settings.autoClearCodes) builder.setTimeoutAfter(10 * 60_000L)
         } else {
-            val title = if (tx != null) "$name · ${if (tx.debit) "−" else "+"}${tx.amount}" else name
             builder
-                .setContentTitle(title)
+                .setContentTitle(name)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
         }

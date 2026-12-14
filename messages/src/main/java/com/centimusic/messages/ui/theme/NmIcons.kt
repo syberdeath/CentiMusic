@@ -116,4 +116,20 @@ object NmIcons {
             { circle(15f, 16.5f, 2f) },
         )
     }
+
+    /** Speech bubble: start a chat. */
+    val Chat by lazy {
+        icon(
+            "Chat", 1.7f,
+            {
+                moveTo(7f, 5f); lineTo(17f, 5f)
+                curveTo(18.7f, 5f, 20f, 6.3f, 20f, 8f); lineTo(20f, 14f)
+                curveTo(20f, 15.7f, 18.7f, 17f, 17f, 17f); lineTo(10f, 17f)
+                lineTo(6f, 20f); lineTo(6f, 17f)
+                curveTo(4.9f, 16.8f, 4f, 15.6f, 4f, 14f); lineTo(4f, 8f)
+                curveTo(4f, 6.3f, 5.3f, 5f, 7f, 5f); close()
+            },
+            { moveTo(8.5f, 11f); lineTo(15.5f, 11f) },
+        )
+    }
 }

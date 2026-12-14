@@ -19,9 +19,6 @@ data class Sms(
     val read: Boolean,
 ) {
     val otp: String? by lazy { if (sender == Sender.THEM) SmsClassifier.otp(body) else null }
-    val transaction: SmsClassifier.Transaction? by lazy {
-        if (sender == Sender.THEM) SmsClassifier.transaction(body) else null
-    }
 }
 
 /** One row of the inbox: a thread and its latest message. */
@@ -33,7 +30,6 @@ data class Thread(
     val last: Sms,
     val unread: Int,
     val pinned: Boolean,
-    val category: SmsClassifier.Category,
 ) {
     /** Letter senders ("HDFCBK") don't accept replies. */
     val replyable: Boolean get() = !SmsClassifier.isBusiness(address)

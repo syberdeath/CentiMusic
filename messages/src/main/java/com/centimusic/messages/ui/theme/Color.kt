@@ -60,8 +60,11 @@ fun nmColors(dark: Boolean, pureBlack: Boolean, accent: Accent): NmColors {
     return if (accent == Accent.MONO) {
         base.copy(accent = base.inverse, onAccent = base.onInverse)
     } else {
-        base.copy(accent = Color(accent.argb), onAccent = if (accent.darkText) Color(0xFF0A0A0A) else Color.White)
+        val tone = Color(if (dark) accent.argb else accent.lightArgb)
+        // On light backgrounds the darker tone carries white text; on dark the bright tone may need black.
+        val onTone = if (dark && accent.darkText) Color(0xFF041014) else Color.White
+        base.copy(accent = tone, onAccent = onTone)
     }
 }
 
-val LocalNmColors = staticCompositionLocalOf { nmColors(dark = true, pureBlack = true, accent = Accent.RED) }
+val LocalNmColors = staticCompositionLocalOf { nmColors(dark = true, pureBlack = true, accent = Accent.ARC) }

@@ -27,7 +27,7 @@ object NmTheme {
         @Composable get() = LocalBubbleStyle.current
 }
 
-val LocalBubbleStyle = staticCompositionLocalOf { BubbleStyle.SOLID }
+val LocalBubbleStyle = staticCompositionLocalOf { BubbleStyle.HOLO }
 
 /** 4dp spacing scale. */
 object Spacing {
@@ -45,9 +45,9 @@ object Spacing {
 @Composable
 fun CentiMessagesTheme(
     dark: Boolean = isSystemInDarkTheme(),
-    accent: Accent = Accent.RED,
+    accent: Accent = Accent.ARC,
     pureBlack: Boolean = true,
-    bubbles: BubbleStyle = BubbleStyle.SOLID,
+    bubbles: BubbleStyle = BubbleStyle.HOLO,
     textScale: Float = 1f,
     content: @Composable () -> Unit,
 ) {
