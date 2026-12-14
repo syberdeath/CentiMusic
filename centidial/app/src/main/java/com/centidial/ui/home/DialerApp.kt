@@ -12,12 +12,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,8 +31,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,9 +56,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -65,22 +68,24 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.centidial.call.Telephony
+import com.centidial.contacts.ExternalContacts
+import com.centidial.data.CallKind
 import com.centidial.data.CallLogEditor
 import com.centidial.data.CallLogRepository
 import com.centidial.data.Contact
 import com.centidial.data.ContactsRepository
 import com.centidial.data.NumberFormatter
-import com.centidial.data.PhoneText
 import com.centidial.data.RecentCall
 import com.centidial.data.StartTab
 import com.centidial.data.hasPermission
 import com.centidial.ui.components.ConfirmDialog
+import com.centidial.ui.components.Kicker
 import com.centidial.ui.components.LocalPrefs
 import com.centidial.ui.components.NmIconButton
-import com.centidial.ui.components.ScreenTitle
-import com.centidial.ui.contact.ContactScreen
-import com.centidial.ui.contact.EditContactScreen
+import com.centidial.ui.components.dotField
+import com.centidial.ui.components.mechanicalBorder
 import com.centidial.ui.settings.SettingsScreen
 import com.centidial.ui.theme.DialIcons
 import com.centidial.ui.theme.DotGlyphs
@@ -89,15 +94,12 @@ import com.centidial.ui.theme.NmTheme
 import com.centidial.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
-/** A request to open the keypad, optionally with a number (from a tel: link). */
+/** A request to open the dialer, optionally with a number (from a tel: link). */
 @Immutable
 data class DialRequest(val number: String, val seq: Int)
 
-enum class Tab(val title: String, val icon: ImageVector) {
-    Favourites("Favourites", DialIcons.Star),
-    Recents("Recents", DialIcons.Clock),
-    Contacts("Contacts", DialIcons.Person),
-}
+/** The two screens inside the app. Contacts is a third bottom-bar button that opens the separate Contacts app. */
+enum class Tab(val title: String) { Dialer("Dialer"), Recents("Recents") }
 
 /** Fixed data for screenshot tests: skips permissions and loading. */
 data class DialerPreview(
@@ -105,12 +107,12 @@ data class DialerPreview(
     val recents: List<RecentCall>,
     val tab: Tab = Tab.Recents,
     val expandedRecent: Long? = null,
+    val typed: String = "",
+    val query: String = "",
 )
 
 /** Screens stacked over the tabs. */
 sealed interface Screen {
-    data class ContactPage(val id: Long) : Screen
-    data class Edit(val id: Long?, val number: String = "") : Screen
     data object SettingsPage : Screen
 }
 
@@ -126,17 +128,25 @@ class DialerActions(
     val deleteCalls: (List<Long>) -> Unit,
     /** Asks to confirm, then clears the whole call history. */
     val clearHistory: () -> Unit,
+    /** Opens a contact in the separate Contacts app. */
+    val openContact: (Contact) -> Unit = {},
+    /** Shows the contact for a number (or offers to create one) in the separate Contacts app. */
+    val openNumberInContacts: (String) -> Unit = {},
+    /** Saves a number through the separate Contacts app. */
+    val saveNumber: (String) -> Unit = {},
 )
 
 private val startupPermissions: Array<String> = buildList {
     add(Manifest.permission.CALL_PHONE)
     add(Manifest.permission.READ_CONTACTS)
-    add(Manifest.permission.WRITE_CONTACTS)
     add(Manifest.permission.READ_CALL_LOG)
     add(Manifest.permission.WRITE_CALL_LOG)
     add(Manifest.permission.READ_PHONE_STATE)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
 }.toTypedArray()
+
+/** Room under scrolling content for the floating bottom bar. */
+val DockClearance = 100.dp
 
 @Composable
 fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = null) {
@@ -167,23 +177,19 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
     }
 
     var tab by rememberSaveable {
-        mutableStateOf(
-            preview?.tab ?: when (prefs.startTab) {
-                StartTab.FAVOURITES -> Tab.Favourites
-                StartTab.CONTACTS -> Tab.Contacts
-                else -> Tab.Recents
-            },
-        )
+        mutableStateOf(preview?.tab ?: if (prefs.startTab == StartTab.RECENTS) Tab.Recents else Tab.Dialer)
     }
-    var keypadOpen by rememberSaveable { mutableStateOf(prefs.startTab == StartTab.KEYPAD) }
-    var typed by rememberSaveable { mutableStateOf("") }
-    var query by rememberSaveable { mutableStateOf("") }
+    var typed by rememberSaveable { mutableStateOf(preview?.typed ?: "") }
+    var query by rememberSaveable { mutableStateOf(preview?.query ?: "") }
+    var searchOpen by rememberSaveable { mutableStateOf(preview?.query?.isNotEmpty() == true) }
     val stack = remember { mutableStateListOf<Screen>() }
     LaunchedEffect(request) {
         if (request != null) {
             stack.clear()
+            searchOpen = false
+            query = ""
             typed = request.number
-            keypadOpen = true
+            tab = Tab.Dialer
         }
     }
 
@@ -209,6 +215,20 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
         }
     }
     var confirmClear by remember { mutableStateOf(false) }
+
+    // Opening Recents marks missed calls as seen, which clears the red LED.
+    LaunchedEffect(tab, recents) {
+        if (preview != null || tab != Tab.Recents) return@LaunchedEffect
+        if (recents.any { it.kind == CallKind.Missed && it.isNew } && callLogEditor.markMissedSeen() > 0) {
+            reloadVersion++
+        }
+    }
+
+    val contactsResult: (ExternalContacts.Result) -> Unit = { result ->
+        if (result == ExternalContacts.Result.NotInstalled) {
+            Toast.makeText(context, ExternalContacts.NOT_INSTALLED_MESSAGE, Toast.LENGTH_LONG).show()
+        }
+    }
 
     var pendingCall by remember { mutableStateOf<String?>(null) }
     val callPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -245,35 +265,48 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
                 }
             },
             clearHistory = { withLogWrite { confirmClear = true } },
+            openContact = { c -> contactsResult(ExternalContacts.openContact(context, c.id, c.lookupKey)) },
+            openNumberInContacts = { n -> contactsResult(ExternalContacts.openNumber(context, n)) },
+            saveNumber = { n -> contactsResult(ExternalContacts.addNumber(context, n)) },
         )
     }
+    val unseenMissed = recents.count { it.kind == CallKind.Missed && it.isNew }
 
     Box(
         Modifier
             .fillMaxSize()
-            .background(colors.background),
+            .background(colors.background)
+            .dotField(),
     ) {
-        // ---- Tabs ----
         Column(Modifier.fillMaxSize()) {
-            ScreenTitle(if (query.isNotBlank()) "Search" else tab.title) {
-                if (tab == Tab.Contacts) NmIconButton(DialIcons.Plus, "New contact", { actions.open(Screen.Edit(null)) })
-                if (tab == Tab.Recents && recents.isNotEmpty() && query.isBlank()) {
-                    NmIconButton(DialIcons.Trash, "Clear call history", actions.clearHistory)
-                }
-                NmIconButton(DialIcons.Settings, "Settings", { actions.open(Screen.SettingsPage) })
+            Header(
+                section = when {
+                    query.isNotBlank() -> "Search"
+                    else -> tab.title
+                },
+                searchOpen = searchOpen,
+                onSearch = {
+                    searchOpen = !searchOpen
+                    if (!searchOpen) query = ""
+                },
+                showClear = tab == Tab.Recents && recents.isNotEmpty() && query.isBlank(),
+                onClear = actions.clearHistory,
+                onSettings = { actions.open(Screen.SettingsPage) },
+            )
+            AnimatedVisibility(searchOpen, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                SearchField(query, onChange = { query = it }, modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s))
             }
-            SearchField(query, onChange = { query = it }, modifier = Modifier.padding(horizontal = Spacing.l))
-            Spacer(Modifier.height(Spacing.s))
             Box(Modifier.weight(1f)) {
-                val contactsAllowed = context.hasPermission(Manifest.permission.READ_CONTACTS)
                 when {
-                    query.isNotBlank() -> ContactsList(
-                        contacts = contacts.filter { c -> c.numbers.any { PhoneText.matchesText(c.name, it.number, query) } },
+                    query.isNotBlank() -> SearchResults(query, contacts, recents, actions)
+                    tab == Tab.Dialer -> DialerPad(
+                        typed = typed,
+                        onTypedChange = { typed = it },
+                        contacts = contacts,
+                        recents = recents,
                         actions = actions,
-                        emptyTitle = "No matches",
-                        emptyMessage = "Nothing in your contacts matches “${query.trim()}”.",
                     )
-                    tab == Tab.Recents -> RecentsList(
+                    else -> RecentsScreen(
                         recents = recents,
                         contacts = contacts,
                         actions = actions,
@@ -281,51 +314,27 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
                         loaded = loaded,
                         initiallyExpanded = preview?.expandedRecent,
                     )
-                    tab == Tab.Contacts -> ContactsList(
-                        contacts = contacts,
-                        actions = actions,
-                        emptyTitle = if (contactsAllowed) "No contacts yet" else "Contacts are off",
-                        emptyMessage = if (contactsAllowed) "Tap + to add someone." else "Allow contacts to see names and photos.",
-                        showEmpty = loaded || !contactsAllowed,
-                        onAllow = if (contactsAllowed) null else actions.openAppSettings,
-                    )
-                    else -> FavouritesGrid(
-                        favourites = contacts.filter { it.starred },
-                        actions = actions,
-                        permitted = contactsAllowed,
-                    )
                 }
             }
         }
 
-        BottomDock(
+        BottomNav(
             selected = tab,
-            onSelect = { tab = it; query = "" },
-            onKeypad = { keypadOpen = true },
+            unseenMissed = unseenMissed,
+            onSelect = {
+                tab = it
+                searchOpen = false
+                query = ""
+            },
+            onContacts = { contactsResult(ExternalContacts.openApp(context)) },
             modifier = Modifier.align(Alignment.BottomCenter),
         )
-
-        // ---- Keypad ----
-        AnimatedVisibility(
-            visible = keypadOpen,
-            enter = slideInVertically { it / 4 } + fadeIn(),
-            exit = slideOutVertically { it / 4 } + fadeOut(),
-        ) {
-            KeypadScreen(
-                typed = typed,
-                onTypedChange = { typed = it },
-                contacts = contacts,
-                recents = recents,
-                actions = actions,
-                onClose = { keypadOpen = false },
-            )
-        }
 
         // ---- Pages over the tabs ----
         AnimatedContent(
             targetState = stack.lastOrNull(),
             transitionSpec = {
-                if (targetState != null && (initialState == null || stack.size > 1)) {
+                if (targetState != null) {
                     (slideInHorizontally { it / 3 } + fadeIn(tween(200))) togetherWith fadeOut(tween(150))
                 } else {
                     fadeIn(tween(200)) togetherWith (slideOutHorizontally { it / 3 } + fadeOut(tween(150)))
@@ -342,14 +351,16 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
                 ) {
                     when (screen) {
-                        is Screen.ContactPage -> ContactScreen(screen.id, recents, actions)
-                        is Screen.Edit -> EditContactScreen(screen.id, screen.number, actions)
                         Screen.SettingsPage -> SettingsScreen(actions)
                     }
                 }
             }
         }
         BackHandler(enabled = stack.isNotEmpty()) { actions.back() }
+        BackHandler(enabled = stack.isEmpty() && searchOpen) {
+            searchOpen = false
+            query = ""
+        }
 
         if (confirmClear) {
             ConfirmDialog(
@@ -367,25 +378,61 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
                 onDismiss = { confirmClear = false },
             )
         }
-        BackHandler(enabled = stack.isEmpty() && query.isNotEmpty() && !keypadOpen) { query = "" }
+    }
+}
+
+/** "Phone" in dot-matrix type, the current section under it, and the actions. */
+@Composable
+private fun Header(
+    section: String,
+    searchOpen: Boolean,
+    onSearch: () -> Unit,
+    showClear: Boolean,
+    onClear: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    val colors = NmTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(start = Spacing.gutter, end = Spacing.s, top = Spacing.l, bottom = Spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Phone", style = NmTheme.type.screenTitle, color = colors.textPrimary, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(5.dp).clip(CircleShape).background(colors.accent))
+                Spacer(Modifier.width(Spacing.s))
+                Kicker(section, color = colors.gold)
+            }
+        }
+        NmIconButton(if (searchOpen) DialIcons.Close else DialIcons.Search, if (searchOpen) "Close search" else "Search", onSearch)
+        if (showClear) NmIconButton(DialIcons.Trash, "Clear call history", onClear)
+        NmIconButton(DialIcons.Settings, "Settings", onSettings)
     }
 }
 
 @Composable
 private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
     val colors = NmTheme.colors
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     BasicTextField(
         value = value,
         onValueChange = onChange,
         singleLine = true,
         textStyle = NmTheme.type.title.copy(color = colors.textPrimary),
         cursorBrush = SolidColor(colors.accent),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .focusRequester(focus),
         decorationBox = { inner ->
             Row(
                 Modifier
                     .fillMaxWidth()
                     .height(48.dp)
+                    .mechanicalBorder(RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50))
                     .background(colors.surface)
                     .padding(horizontal = Spacing.l),
@@ -394,7 +441,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mod
                 Icon(DialIcons.Search, null, tint = colors.textTertiary, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(Spacing.m))
                 Box(Modifier.weight(1f)) {
-                    if (value.isEmpty()) Text("Search contacts & numbers", style = NmTheme.type.title, color = colors.textTertiary)
+                    if (value.isEmpty()) Text("Search names & numbers", style = NmTheme.type.title, color = colors.textTertiary)
                     inner()
                 }
                 if (value.isNotEmpty()) {
@@ -411,82 +458,103 @@ private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mod
 }
 
 /**
- * The floating dock: a rounded capsule of tab icons with a dot under the active one, and
- * the keypad as a round button beside it.
+ * The floating bottom bar: Dialer and Recents switch screens; Contacts opens the separate Contacts
+ * app. A red LED with a count marks unseen missed calls.
  */
 @Composable
-private fun BottomDock(selected: Tab, onSelect: (Tab) -> Unit, onKeypad: () -> Unit, modifier: Modifier = Modifier) {
+private fun BottomNav(
+    selected: Tab,
+    unseenMissed: Int,
+    onSelect: (Tab) -> Unit,
+    onContacts: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = NmTheme.colors
     val haptics = LocalHapticFeedback.current
-    Row(
+    Box(
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(top = 6.dp, bottom = 10.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
         Row(
             Modifier
-                .width(220.dp)
-                .height(60.dp)
-                .clip(RoundedCornerShape(30.dp))
+                .width(280.dp)
+                .height(64.dp)
+                .mechanicalBorder(RoundedCornerShape(32.dp))
+                .clip(RoundedCornerShape(32.dp))
                 .background(colors.surface),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Tab.entries.forEach { tab ->
-                val isSelected = tab == selected
-                Column(
+            NavItem("Dialer", selected == Tab.Dialer, Modifier.weight(1f), onClick = {
+                if (selected != Tab.Dialer) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onSelect(Tab.Dialer)
+            }) { tint -> DotIcon(DotGlyphs.ArcReactor, tint, size = 22.dp, showGrid = false) }
+            NavItem("Recents", selected == Tab.Recents, Modifier.weight(1f), badge = unseenMissed, onClick = {
+                if (selected != Tab.Recents) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onSelect(Tab.Recents)
+            }) { tint -> Icon(DialIcons.Clock, null, tint = tint, modifier = Modifier.size(22.dp)) }
+            NavItem("Contacts", false, Modifier.weight(1f), onClick = onContacts) { tint ->
+                Icon(DialIcons.Person, null, tint = tint, modifier = Modifier.size(22.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavItem(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier,
+    badge: Int = 0,
+    onClick: () -> Unit,
+    icon: @Composable (Color) -> Unit,
+) {
+    val colors = NmTheme.colors
+    Column(
+        modifier
+            .height(64.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = false, radius = 32.dp),
+                role = Role.Tab,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = label; this.selected = selected },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box {
+            icon(if (selected) colors.textPrimary else colors.textTertiary)
+            if (badge > 0) {
+                // Red LED with the number of unseen missed calls.
+                Box(
                     Modifier
-                        .weight(1f)
-                        .height(60.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(bounded = false, radius = 30.dp),
-                            role = Role.Tab,
-                        ) {
-                            if (!isSelected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelect(tab)
-                        }
-                        .semantics { contentDescription = tab.title; this.selected = isSelected },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+                        .align(Alignment.TopEnd)
+                        .offset(x = 9.dp, y = (-5).dp)
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .background(colors.accent),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        tab.icon, null,
-                        tint = if (isSelected) colors.textPrimary else colors.textTertiary,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Box(
-                        Modifier
-                            .size(5.dp)
-                            .clip(CircleShape)
-                            .background(if (isSelected) colors.accent else Color.Transparent),
+                    Text(
+                        if (badge > 9) "9+" else badge.toString(),
+                        style = NmTheme.type.dotCaption.copy(fontSize = 9.sp, lineHeight = 10.sp),
+                        color = colors.onAccent,
                     )
                 }
             }
         }
-        Spacer(Modifier.width(Spacing.m))
+        Spacer(Modifier.height(4.dp))
+        Text(label.uppercase(), style = NmTheme.type.dotCaption.copy(fontSize = 10.sp, lineHeight = 12.sp), color = if (selected) colors.textPrimary else colors.textTertiary)
+        Spacer(Modifier.height(3.dp))
         Box(
             Modifier
-                .size(60.dp)
+                .size(4.dp)
                 .clip(CircleShape)
-                .background(colors.surface)
-                .clickable(role = Role.Button, onClickLabel = "Keypad", onClick = onKeypad),
-            contentAlignment = Alignment.Center,
-        ) {
-            DotIcon(DotGlyphs.Keypad, colors.textPrimary, size = 24.dp, showGrid = false)
-            // The signature red dot.
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 14.dp, end = 14.dp)
-                    .size(5.dp)
-                    .clip(CircleShape)
-                    .background(colors.accent),
-            )
-        }
+                .background(if (selected) colors.accent else Color.Transparent),
+        )
     }
 }

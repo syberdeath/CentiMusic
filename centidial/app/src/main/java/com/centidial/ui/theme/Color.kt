@@ -20,11 +20,18 @@ data class NmColors(
     val accent: Color,
     val onAccent: Color,
     val divider: Color,
-    /** Strong contrast fill (the big play button): black on light, white on dark. */
+    /** Strong contrast fill (selected controls): black on light, white on dark, gold in Iron Man. */
     val inverse: Color,
     val onInverse: Color,
+    /** Metallic detail: card borders, HUD ticks, brackets. Neutral in the Nothing themes. */
+    val gold: Color,
+    /** Thin mechanical border around cards; transparent where the theme has none. */
+    val cardBorder: Color,
+    /** The ink of the call HUD rings around the avatar. */
+    val hud: Color,
 )
 
+/** Nothing Dark: black, white and grey, one red accent. */
 val DarkNmColors = NmColors(
     isDark = true,
     background = Color(0xFF080808),
@@ -38,8 +45,31 @@ val DarkNmColors = NmColors(
     divider = Color(0xFF252525),
     inverse = Color(0xFFFFFFFF),
     onInverse = Color(0xFF080808),
+    gold = Color(0xFF8A8A8A),
+    cardBorder = Color.Transparent,
+    hud = Color(0xFFFFFFFF),
 )
 
+/** Iron Man: black, red and metallic gold. */
+val IronManNmColors = NmColors(
+    isDark = true,
+    background = Color(0xFF080808),
+    surface = Color(0xFF151515),
+    surfaceHigh = Color(0xFF202020),
+    textPrimary = Color(0xFFFFFFFF),
+    textSecondary = Color(0xFF929292),
+    textTertiary = Color(0xFF7A7A7A),
+    accent = Color(0xFFFF2028),
+    onAccent = Color.White,
+    divider = Color(0xFF2A2622),
+    inverse = Color(0xFFD6A343),
+    onInverse = Color(0xFF080808),
+    gold = Color(0xFFD6A343),
+    cardBorder = Color(0x55D6A343),
+    hud = Color(0xFFFF2028),
+)
+
+/** Nothing Light: white, grey and red. */
 val LightNmColors = NmColors(
     isDark = false,
     background = Color(0xFFFAFAF8),
@@ -53,6 +83,9 @@ val LightNmColors = NmColors(
     divider = Color(0xFFE5E5E2),
     inverse = Color(0xFF111111),
     onInverse = Color(0xFFFAFAF8),
+    gold = Color(0xFF8A8A86),
+    cardBorder = Color.Transparent,
+    hud = Color(0xFF111111),
 )
 
 val LocalNmColors = staticCompositionLocalOf { DarkNmColors }

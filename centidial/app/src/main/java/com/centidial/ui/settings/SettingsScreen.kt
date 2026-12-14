@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.centidial.call.Telephony
+import com.centidial.contacts.ExternalContacts
 import com.centidial.data.AvatarStyle
 import com.centidial.data.DialPrefs
 import com.centidial.data.DialSettings
@@ -76,7 +77,7 @@ import com.centidial.ui.theme.Spacing
 import kotlin.math.PI
 import kotlin.math.sin
 
-private enum class SettingsDialog { Theme, Avatar, Orbit, StartTab, Privacy, About }
+private enum class SettingsDialog { Theme, Avatar, Orbit, StartTab, ContactsApp, Privacy, About }
 
 @Composable
 fun SettingsScreen(actions: DialerActions) {
@@ -101,6 +102,7 @@ fun SettingsScreen(actions: DialerActions) {
         runCatching { context.startActivity(intent) }
     }
     val telecom = remember { context.getSystemService(TelecomManager::class.java) }
+    val contactsApp = remember(prefs.contactsPackage) { ExternalContacts.resolve(context) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.xxxl)) {
         item {
@@ -149,6 +151,19 @@ fun SettingsScreen(actions: DialerActions) {
                 NavigationRow(DialIcons.Clock, "Caller animation", { dialog = SettingsDialog.Orbit }, value = prefs.orbitStyle.label)
                 CardDivider()
                 NavigationRow(DialIcons.Star, "Open on", { dialog = SettingsDialog.StartTab }, value = prefs.startTab.label)
+            }
+        }
+        item {
+            GroupLabel("Contacts")
+            SettingsCard {
+                // Contact management lives in the separate Contacts app; this picks which one.
+                NavigationRow(
+                    DialIcons.Person,
+                    "Contacts app",
+                    { dialog = SettingsDialog.ContactsApp },
+                    subtitle = "Opened by the Contacts button, Contact and Save",
+                    value = contactsApp?.label ?: "Not found",
+                )
             }
         }
         item {
@@ -246,7 +261,7 @@ fun SettingsScreen(actions: DialerActions) {
             title = "Theme",
             options = ThemeMode.entries,
             selected = prefs.theme,
-            label = { it.label },
+            label = { "${it.label} · ${it.description}" },
             onSelect = { mode -> update { it.copy(theme = mode) }; dialog = null },
             onDismiss = { dialog = null },
         )
@@ -269,6 +284,11 @@ fun SettingsScreen(actions: DialerActions) {
             selected = prefs.startTab,
             label = { it.label },
             onSelect = { tab -> update { it.copy(startTab = tab) }; dialog = null },
+            onDismiss = { dialog = null },
+        )
+        SettingsDialog.ContactsApp -> ContactsAppPicker(
+            selected = prefs.contactsPackage,
+            onSelect = { pkg -> update { it.copy(contactsPackage = pkg) }; dialog = null },
             onDismiss = { dialog = null },
         )
         SettingsDialog.Privacy -> InfoDialog(
@@ -335,6 +355,78 @@ private fun OrbitPicker(selected: OrbitStyle, onSelect: (OrbitStyle) -> Unit, on
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close", color = colors.textSecondary) } },
     )
+}
+
+/**
+ * Picks the separate Contacts app: apps that declare themselves contacts apps first, then (on
+ * request) any other app, for a Contacts app that declares no contacts intents.
+ */
+@Composable
+private fun ContactsAppPicker(selected: String?, onSelect: (String?) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val colors = NmTheme.colors
+    val detected = remember { ExternalContacts.candidates(context) }
+    var showAll by remember { mutableStateOf(false) }
+    val others = remember(showAll) { if (showAll) ExternalContacts.otherApps(context) else emptyList() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        shape = RoundedCornerShape(24.dp),
+        title = { Text("Contacts app", style = NmTheme.type.sectionTitle, color = colors.textPrimary) },
+        text = {
+            Column(
+                Modifier
+                    .heightIn(max = 460.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                AppChoice("Automatic", "Your installed Contacts app, else the phone's", selected == null) { onSelect(null) }
+                detected.forEach { app ->
+                    AppChoice(app.label, if (app.isSystem) "Built in" else app.packageName, selected == app.packageName) {
+                        onSelect(app.packageName)
+                    }
+                }
+                if (detected.isEmpty()) {
+                    Text("No contacts app found on this phone.", style = NmTheme.type.body, color = colors.textSecondary, modifier = Modifier.padding(Spacing.s))
+                }
+                if (!showAll) {
+                    TextButton(onClick = { showAll = true }) { Text("SHOW OTHER APPS", style = NmTheme.type.label, color = colors.gold) }
+                } else {
+                    others.forEach { app ->
+                        AppChoice(app.label, app.packageName, selected == app.packageName) { onSelect(app.packageName) }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = colors.textSecondary) } },
+    )
+}
+
+@Composable
+private fun AppChoice(title: String, subtitle: String, isSelected: Boolean, onClick: () -> Unit) {
+    val colors = NmTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = Spacing.s, vertical = Spacing.m),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(18.dp)
+                .clip(CircleShape)
+                .background(if (isSelected) colors.accent else colors.surfaceHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isSelected) Box(Modifier.size(6.dp).clip(CircleShape).background(colors.onAccent))
+        }
+        Spacer(Modifier.width(Spacing.m))
+        Column {
+            Text(title, style = NmTheme.type.title, color = colors.textPrimary, maxLines = 1)
+            Text(subtitle, style = NmTheme.type.caption, color = colors.textSecondary, maxLines = 1)
+        }
+    }
 }
 
 @Composable

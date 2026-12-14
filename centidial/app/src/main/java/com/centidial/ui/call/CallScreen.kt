@@ -72,6 +72,7 @@ import com.centidial.ui.components.Keypad
 import com.centidial.ui.components.Kicker
 import com.centidial.ui.components.NmDivider
 import com.centidial.ui.components.PillButton
+import com.centidial.ui.components.mechanicalBorder
 import com.centidial.ui.components.rememberContactPhoto
 import com.centidial.ui.theme.DialIcons
 import com.centidial.ui.theme.DotGlyph
@@ -326,8 +327,9 @@ private fun ControlCard(content: @Composable () -> Unit) {
         Modifier
             .padding(horizontal = Spacing.l)
             .fillMaxWidth()
-            .hudBrackets(NmTheme.colors.textPrimary, arm = 22.dp, alpha = 0.55f)
+            .hudBrackets(NmTheme.colors.gold, arm = 22.dp, alpha = 0.7f)
             .padding(5.dp)
+            .mechanicalBorder(RoundedCornerShape(22.dp))
             .clip(RoundedCornerShape(22.dp))
             .background(NmTheme.colors.surface.copy(alpha = 0.55f))
             .padding(vertical = Spacing.xl, horizontal = Spacing.s),
@@ -366,8 +368,8 @@ private fun RoundControl(
         Box(Modifier.size(size + 8.dp), contentAlignment = Alignment.Center) {
             HudRing(
                 size = size + 8.dp,
-                color = if (active) colors.accent else colors.textPrimary,
-                alpha = if (active) 0.9f else 0.35f,
+                color = if (active) colors.accent else colors.gold,
+                alpha = if (active) 0.9f else 0.5f,
                 spin = active,
             )
             Box(
@@ -420,11 +422,19 @@ private fun CallButtons(
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            RoundControl(
-                DotGlyphs.AddCall, "Add call",
-                enabled = call.phase == CallPhase.Active && !hasSecondary,
-                onClick = onAddCall,
-            )
+            when {
+                // With two calls the first slot merges them (when the network allows) or swaps.
+                hasSecondary && call.canMerge -> RoundControl(DotGlyphs.Merge, "Merge", onClick = { CallManager.merge() })
+                hasSecondary -> RoundControl(DotGlyphs.Swap, "Swap", onClick = { CallManager.swap() })
+                else -> RoundControl(
+                    DotGlyphs.AddCall, "Add call",
+                    enabled = call.phase == CallPhase.Active,
+                    onClick = onAddCall,
+                )
+            }
+            // Video calling needs carrier video (IMS) and camera surfaces CentiDial doesn't provide
+            // yet, so the button is shown but disabled.
+            RoundControl(DotGlyphs.Video, "Video", enabled = false, onClick = {})
             RoundControl(
                 DotGlyphs.Hold,
                 if (call.phase == CallPhase.Holding) "Resume" else "Hold",
@@ -432,7 +442,6 @@ private fun CallButtons(
                 enabled = call.canHold || call.phase == CallPhase.Holding,
                 onClick = { CallManager.toggleHold() },
             )
-            MoreControl(call, hasSecondary)
         }
     }
 }

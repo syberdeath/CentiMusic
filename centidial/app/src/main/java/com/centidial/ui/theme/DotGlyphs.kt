@@ -17,6 +17,23 @@ class DotGlyph(rows: String) {
 
 /** Hand-drawn dot glyphs for the call screen and call buttons. */
 object DotGlyphs {
+    /** Arc reactor: a ring of coils around a bright core. */
+    val ArcReactor = DotGlyph(
+        """
+        ...#####...
+        ..#.....#..
+        .#.#.#.#.#.
+        #.#.....#.#
+        #...###...#
+        #.#.###.#.#
+        #...###...#
+        #.#.....#.#
+        .#.#.#.#.#.
+        ..#.....#..
+        ...#####...
+        """,
+    )
+
     val Backspace = DotGlyph(
         """
         ...........

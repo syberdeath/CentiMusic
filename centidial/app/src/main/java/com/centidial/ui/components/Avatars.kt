@@ -235,11 +235,14 @@ fun CallerOrb(
                 val t = time
                 val unit = this.size.minDimension / 2f
                 val c = Offset(this.size.width / 2f, this.size.height / 2f)
-                val ink = colors.textPrimary
-                val accent = colors.accent
+                // HUD ink follows the theme: red in Iron Man, white/black in the Nothing themes. The
+                // marker stays visible against it (gold on red).
+                val ink = colors.hud
+                val accent = if (colors.hud == colors.accent) colors.gold else colors.accent
                 val dot = (unit / 100f).coerceIn(0.9.dp.toPx(), 1.7.dp.toPx())
                 when (style) {
                     OrbitStyle.HUD -> drawHud(c, unit, dot, t, energy, ink, accent)
+                    OrbitStyle.ARC -> drawArcReactor(c, unit, dot, t, energy, ink, colors.gold)
                     OrbitStyle.GLYPH -> drawGlyph(c, unit, dot, t, energy, ink, accent)
                     OrbitStyle.PULSE -> drawPulse(c, unit, dot, t, energy, ink, accent)
                     OrbitStyle.SONAR -> drawSonar(c, unit, dot, t, energy, ink, accent)
@@ -264,6 +267,38 @@ fun CallerOrb(
 }
 
 private fun breathe(t: Float) = 0.5f + 0.5f * sin(t * 4f)
+
+/**
+ * Arc reactor: ten coils of dots around the picture with a charge running round them, a turning
+ * inner ring, gold bolts between the coils and soft pulses off the core while the call rings.
+ */
+private fun DrawScope.drawArcReactor(c: Offset, unit: Float, dot: Float, t: Float, energy: Float, ink: Color, metal: Color) {
+    val calm = 1f - energy
+    // Pulses off the core (kept from the other styles).
+    if (energy > 0.01f) {
+        for (k in 0 until 2) {
+            val p = (t * 0.6f + k * 0.5f) % 1f
+            dotArc(c, unit * (0.64f + 0.3f * p), k * 5f, 354f, 6f, dot * 0.8f, ink, (1f - p) * 0.4f * energy)
+        }
+    }
+    // Inner ring turning.
+    dotArc(c, unit * 0.67f, t * 18f, 356f, 4f, dot * 0.75f, ink, 0.4f + 0.2f * breathe(t))
+    // Ten coils, three dots deep; the charge lights them one after another.
+    val charge = (t * 2.2f) % 10f
+    for (s in 0 until 10) {
+        val start = -90f + s * 36f + 5f
+        val behind = ((charge - s) % 10f + 10f) % 10f
+        val lit = if (behind < 3f) 1f - behind / 3f else 0f
+        val alpha = 0.28f + 0.6f * lit * energy + 0.2f * calm * breathe(t + s * 0.3f)
+        for (row in 0 until 3) {
+            dotArc(c, unit * (0.76f + row * 0.06f), start, 26f, 3.2f, dot * (0.85f + 0.1f * row), ink, alpha)
+        }
+        // Gold bolt between coils.
+        dotAt(c, unit * 0.82f, start - 5f, dot * 1.2f, metal, 0.85f)
+    }
+    // Outer casing.
+    dotArc(c, unit * 0.97f, 0f, 357f, 3f, dot * 0.6f, metal, 0.45f)
+}
 
 /** Nothing Phone-style light strips: four arcs lit one after another, and a filling progress arc. */
 private fun DrawScope.drawGlyph(c: Offset, unit: Float, dot: Float, t: Float, energy: Float, ink: Color, accent: Color) {

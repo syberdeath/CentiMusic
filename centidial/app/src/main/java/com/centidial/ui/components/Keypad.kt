@@ -121,7 +121,7 @@ private fun Key(key: Char, size: Dp, onClick: () -> Unit, onLongClick: (() -> Bo
                 val count = 40
                 for (k in 0 until count) {
                     val a = 2f * PI.toFloat() * k / count
-                    drawCircle(colors.textPrimary, radius = 0.9.dp.toPx(), center = Offset(c.x + r * cos(a), c.y + r * sin(a)), alpha = 0.22f)
+                    drawCircle(colors.gold, radius = 0.9.dp.toPx(), center = Offset(c.x + r * cos(a), c.y + r * sin(a)), alpha = 0.4f)
                 }
             }
             .combinedClickable(

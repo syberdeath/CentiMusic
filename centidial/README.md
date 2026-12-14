@@ -11,21 +11,28 @@ permission, no accounts.
 
 | Area | What it does |
 | --- | --- |
-| **Call screen** | Dot-matrix caller avatar (the contact photo re-drawn in dots, or a silhouette) with dotted arcs that orbit while calling or ringing. Caller name in Doto, live call timer, Mute, Keypad (DTMF), Speaker / Bluetooth, Add call, More (hold, swap, merge) and a red hang-up button. Shows over the lock screen; the screen turns off near your ear. |
-| **Incoming calls** | Full-screen ringing screen with Answer / Decline, and a heads-up notification with the same actions. Android plays your ringtone. |
-| **Keypad** | Dot-matrix keypad with DTMF tones (follows the system setting) and haptics, T9 contact search as you type, long-press 0 for `+`, long-press 1 for voicemail, long-press the number to paste, long-press ⌫ to clear, call with an empty keypad to recall the last number. |
-| **Recents** | Call log grouped by day, consecutive calls folded, missed calls in red; tap to expand for Call, Message, Save / Contact and **Delete**. Clear the whole call history from the trash button or Settings. |
-| **Contacts** | A–Z list; tap for the contact page: dot-matrix photo, every number with Call and Message, recent calls with them, Favourite, Share, Delete. **Edit** name and numbers (with labels) in the app, or create a new contact, including straight from the keypad or a recent call. |
-| **Favourites** | Starred contacts as dot-avatar tiles: tap to call, hold for details. |
-| **Settings** | Theme (System / Light / Dark), contact picture style, orbit animation, start tab, flip to silence, screen off near ear, vibrate on answer / end, dial pad tones, keypad vibration, smart (T9) search, grouped recents, tap to call back, plus shortcuts to blocked numbers, calling accounts and carrier call settings. |
-| **Dual SIM** | When Android asks which SIM to use, the call screen lists them. |
+| **Themes** | **Iron Man** (black, red, metallic gold; default), **Nothing Dark** (black, white, grey) and **Nothing Light** (white, grey, red). Saved in preferences. |
+| **Dialer** | "Phone" heading in dot-matrix type with search and settings; large number display with backspace beside it; matching contacts as you dial (T9); dotted-ring keypad with DTMF tones and haptics; red round call button in a turning ring of metal dots. Long-press 0 for `+`, 1 for voicemail, the number to paste. |
+| **Recents** | All / Missed / Incoming / Outgoing filters, favourites as one-tap shortcuts, calls grouped by day with avatar, name, number, time, call-type icon and a callback button. Missed calls in red with a red LED; unseen missed calls show a red count on the bottom bar. Tap a call for Call, Message, Contact / Save and Delete; clear all from the trash button. |
+| **Search** | Names and numbers from your contacts and call history. |
+| **Contacts** | Handled by your **separate Contacts app** (see below). The bottom bar's Contacts button opens it; Contact / Save / hold-a-favourite open the contact or number in it. |
+| **Call screen** | Large avatar inside an animated HUD (red in Iron Man): HUD, Arc reactor, Glyph, Pulse, Sonar, Sound bars, Atom, Vortex or Ring. Connecting scanner, live timer with equalizer, Mute, Keypad, Speaker / Bluetooth, Add call (Merge / Swap with two calls), Video (shown, not yet supported), Hold, large red end button. Over the lock screen; screen off near your ear. |
+| **Settings** | Theme, Contacts app, contact pictures, caller animation, start tab, flip to silence, proximity, vibrations, keypad tones / vibration, T9 search, grouped recents, tap to call back, clear call history, blocked numbers, calling accounts, carrier call settings. |
 
-To answer calls with it, open CentiDial and tap **Make CentiDial your phone app** (Android's
-default-phone-app role). Without the role it can still place calls; Android's own call screen then
-handles them. Permissions: phone, contacts (read and edit), call log (read and delete), notifications.
+## Separate Contacts app
 
-The design follows CentiMusic: the same colours, Doto dot-matrix type, rounded cards, dotted
-dividers, floating dock and single red accent.
+CentiDial does not manage contacts. It only **reads** them (caller ID, names and photos in Recents,
+search), and hands everything else to your Contacts app through standard Android intents:
+
+- **Finding it**: at runtime, never hard-coded. It uses the app chosen in **Settings → Contacts app**
+  if it's still installed, otherwise the apps that answer the Contacts intents (`CATEGORY_APP_CONTACTS`,
+  viewing / inserting contacts), preferring one you installed over the built-in one. If your app
+  declares none of those, pick it under **Show other apps**.
+- **Opening**: the Contacts button opens the app; a contact opens with `ACTION_VIEW` on its lookup URI;
+  a number opens with `SHOW_OR_CREATE_CONTACT`, falling back to `ACTION_INSERT_OR_EDIT` and then to
+  the app's main screen, each targeted at the chosen package.
+- **Not installed**: you get a message instead of a crash.
+- Package visibility on Android 11+ is declared with `<queries>` in the manifest.
 
 ## Tech stack
 

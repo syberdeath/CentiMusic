@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -268,6 +270,32 @@ fun DotSwitch(checked: Boolean) {
     }
 }
 
+/** A thin metallic border in the Iron Man theme; nothing in the Nothing themes. */
+@Composable
+fun Modifier.mechanicalBorder(shape: androidx.compose.ui.graphics.Shape): Modifier {
+    val border = NmTheme.colors.cardBorder
+    return if (border == Color.Transparent) this else this.border(1.dp, border, shape)
+}
+
+/** A faint lattice of dots behind content, like a dot display at rest. */
+@Composable
+fun Modifier.dotField(spacing: Dp = 22.dp, alpha: Float = 0.05f): Modifier {
+    val color = NmTheme.colors.textPrimary
+    return this.drawBehind {
+        val step = spacing.toPx()
+        val r = 0.9.dp.toPx()
+        var y = step / 2
+        while (y < size.height) {
+            var x = step / 2
+            while (x < size.width) {
+                drawCircle(color, radius = r, center = Offset(x, y), alpha = alpha)
+                x += step
+            }
+            y += step
+        }
+    }
+}
+
 /** Nothing OS-style grouped card. */
 @Composable
 fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -275,6 +303,7 @@ fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope
         modifier
             .padding(horizontal = Spacing.l)
             .fillMaxWidth()
+            .mechanicalBorder(RoundedCornerShape(24.dp))
             .clip(RoundedCornerShape(24.dp))
             .background(NmTheme.colors.surface)
             .padding(vertical = Spacing.xs),

@@ -16,21 +16,17 @@ import com.centidial.call.CallInfo
 import com.centidial.call.CallPhase
 import com.centidial.data.CallKind
 import com.centidial.data.Contact
-import com.centidial.data.ContactDetail
 import com.centidial.data.DialPrefs
 import com.centidial.data.NumberFormatter
-import com.centidial.data.PhoneEntry
+import com.centidial.data.OrbitStyle
 import com.centidial.data.PhoneNumber
 import com.centidial.data.RecentCall
 import com.centidial.data.ThemeMode
 import com.centidial.ui.call.CallContent
 import com.centidial.ui.components.LocalPrefs
-import com.centidial.ui.contact.ContactScreen
-import com.centidial.ui.contact.EditContactScreen
 import com.centidial.ui.home.DialerActions
 import com.centidial.ui.home.DialerApp
 import com.centidial.ui.home.DialerPreview
-import com.centidial.ui.home.KeypadScreen
 import com.centidial.ui.home.Tab
 import com.centidial.ui.settings.SettingsScreen
 import com.centidial.ui.theme.CentiDialTheme
@@ -70,7 +66,7 @@ class ScreenshotTest {
 
     private val recents = listOf(
         RecentCall(11, "+971543534538", "Aki", CallKind.Outgoing, now - 2 * min, 134, null, 1),
-        RecentCall(12, "+15550199999", null, CallKind.Missed, now - 40 * min, 0, null, 3, listOf(12, 13, 14)),
+        RecentCall(12, "+15550199999", null, CallKind.Missed, now - 40 * min, 0, null, 3, listOf(12, 13, 14), isNew = true),
         RecentCall(15, "+442079460958", "Claire Dunn", CallKind.Incoming, now - 5 * 60 * min, 620, null, 1),
         RecentCall(16, "+393471234567", "Marco Rossi", CallKind.Rejected, now - 26 * 60 * min, 0, null, 1),
         RecentCall(17, "+15550102030", "Benjamin Alexander Featherstonehaugh", CallKind.Outgoing, now - 3 * 24 * 60 * min, 3840, null, 2, listOf(17, 18)),
@@ -83,11 +79,11 @@ class ScreenshotTest {
         call = {}, open = {}, back = {}, reload = {}, openAppSettings = {}, deleteCalls = {}, clearHistory = {},
     )
 
-    private fun shot(name: String, theme: ThemeMode = ThemeMode.DARK, settleMs: Long = 1500, content: @Composable () -> Unit) {
+    private fun shot(name: String, theme: ThemeMode = ThemeMode.IRON_MAN, prefs: DialPrefs = DialPrefs(), settleMs: Long = 1500, content: @Composable () -> Unit) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             CentiDialTheme(theme) {
-                CompositionLocalProvider(LocalPrefs provides DialPrefs()) {
+                CompositionLocalProvider(LocalPrefs provides prefs) {
                     Box(Modifier.fillMaxSize().background(NmTheme.colors.background)) { content() }
                 }
             }
@@ -121,31 +117,31 @@ class ScreenshotTest {
 
     private val earpiece = AudioInfo(false, CallAudioState.ROUTE_EARPIECE, CallAudioState.ROUTE_EARPIECE or CallAudioState.ROUTE_SPEAKER)
 
-    @Test fun homeRecents() = shot("01_home_recents") {
+    @Test fun dialer() = shot("01_dialer") {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer, typed = "97154"))
+    }
+
+    @Test fun dialerEmpty() = shot("02_dialer_empty") {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun recents() = shot("03_recents") {
         DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Recents, expandedRecent = 11))
     }
 
-    @Test fun homeRecentsUnknownExpanded() = shot("02_home_recents_unknown") {
+    @Test fun recentsUnknownExpanded() = shot("04_recents_unknown") {
         DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Recents, expandedRecent = 12))
     }
 
-    @Test fun homeContacts() = shot("03_home_contacts") {
-        DialerApp(null, 0, DialerPreview(contacts.sortedBy { it.name }, recents, Tab.Contacts))
+    @Test fun search() = shot("05_search") {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Recents, query = "cla"))
     }
 
-    @Test fun homeFavourites() = shot("04_home_favourites") {
-        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Favourites))
+    @Test fun callDialing() = shot("06_call_dialing") {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
     }
 
-    @Test fun keypad() = shot("05_keypad") {
-        KeypadScreen("97154", {}, contacts, recents, actions(), {})
-    }
-
-    @Test fun keypadEmpty() = shot("06_keypad_empty") {
-        KeypadScreen("", {}, contacts, recents, actions(), {})
-    }
-
-    @Test fun callDialing() = shot("07_call_dialing") {
+    @Test fun callDialingArc() = shot("07_call_dialing_arc_reactor", prefs = DialPrefs(orbitStyle = OrbitStyle.ARC)) {
         CallContent(call(CallPhase.Dialing), null, earpiece)
     }
 
@@ -157,7 +153,7 @@ class ScreenshotTest {
         CallContent(call(CallPhase.Ringing), null, earpiece)
     }
 
-    @Test fun callUnknownLongName() = shot("10_call_long_name_held") {
+    @Test fun callLongNameHeld() = shot("10_call_long_name_held") {
         CallContent(
             call(CallPhase.Active, name = "Benjamin Alexander Featherstonehaugh", connectedAgoMs = 3_725_000),
             call(CallPhase.Holding, name = "Claire Dunn"),
@@ -170,33 +166,28 @@ class ScreenshotTest {
         CallContent(call(CallPhase.Dialing), null, earpiece)
     }
 
-    @Test fun callLight() = shot("12_call_active_light", theme = ThemeMode.LIGHT) {
-        CallContent(call(CallPhase.Active, connectedAgoMs = 9_000), null, earpiece)
+    @Config(qualifiers = "w360dp-h720dp-night-xhdpi")
+    @Test fun dialerSmallScreen() = shot("12_dialer_small_screen") {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer, typed = "5550"))
     }
 
-    @Test fun contactPage() = shot("13_contact_page") {
-        ContactScreen(
-            1, recents, actions(),
-            preview = ContactDetail(
-                id = 1, lookupKey = null, rawContactId = 1, name = "Aki",
-                phones = listOf(
-                    PhoneEntry(1, "+971543534538", 2, "Mobile"),
-                    PhoneEntry(2, "+97142345678", 1, "Home"),
-                ),
-                photoUri = null, starred = true,
-            ),
-        )
-    }
-
-    @Test fun editContact() = shot("14_edit_contact") {
-        EditContactScreen(null, "+971543534538", actions())
-    }
-
-    @Test fun settings() = shot("15_settings") {
+    @Test fun settings() = shot("13_settings") {
         SettingsScreen(actions())
     }
 
-    @Test fun homeLight() = shot("16_home_recents_light", theme = ThemeMode.LIGHT) {
+    @Test fun nothingDarkDialer() = shot("14_nothing_dark_dialer", theme = ThemeMode.NOTHING_DARK) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer, typed = "97154"))
+    }
+
+    @Test fun nothingDarkCall() = shot("15_nothing_dark_call", theme = ThemeMode.NOTHING_DARK) {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    @Test fun nothingLightRecents() = shot("16_nothing_light_recents", theme = ThemeMode.NOTHING_LIGHT) {
         DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Recents))
+    }
+
+    @Test fun nothingLightCall() = shot("17_nothing_light_call", theme = ThemeMode.NOTHING_LIGHT) {
+        CallContent(call(CallPhase.Active, connectedAgoMs = 9_000), null, earpiece)
     }
 }

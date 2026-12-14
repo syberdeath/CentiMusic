@@ -1,7 +1,6 @@
 package com.centidial.ui.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -21,12 +20,12 @@ object NmTheme {
 
 @Composable
 fun CentiDialTheme(mode: ThemeMode, content: @Composable () -> Unit) {
-    val dark = when (mode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
+    val colors = when (mode) {
+        ThemeMode.NOTHING_DARK -> DarkNmColors
+        ThemeMode.IRON_MAN -> IronManNmColors
+        ThemeMode.NOTHING_LIGHT -> LightNmColors
     }
-    val colors = if (dark) DarkNmColors else LightNmColors
+    val dark = colors.isDark
 
     val view = LocalView.current
     if (!view.isInEditMode) {

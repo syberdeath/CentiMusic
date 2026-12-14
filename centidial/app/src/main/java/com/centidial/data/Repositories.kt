@@ -25,6 +25,7 @@ data class Contact(
     val numbers: List<PhoneNumber>,
     val photoUri: String?,
     val starred: Boolean,
+    val lookupKey: String? = null,
 )
 
 data class CallerInfo(val name: String?, val photoUri: String?)
@@ -43,6 +44,8 @@ data class RecentCall(
     val count: Int,
     /** Every call log row folded into this one, for deleting them together. */
     val ids: List<Long> = listOf(id),
+    /** Not yet seen in the call log (drives the red LED on Recents). */
+    val isNew: Boolean = false,
 )
 
 fun Context.hasPermission(permission: String): Boolean =
@@ -74,6 +77,7 @@ class ContactsRepository(private val context: Context) {
             Phone.LABEL,
             Phone.PHOTO_THUMBNAIL_URI,
             Phone.STARRED,
+            Phone.LOOKUP_KEY,
         )
         val byId = LinkedHashMap<Long, Contact>()
         runCatching {
@@ -88,7 +92,7 @@ class ContactsRepository(private val context: Context) {
                     val label = Phone.getTypeLabel(context.resources, c.getInt(3), c.getString(4)).toString()
                     val existing = byId[id]
                     if (existing == null) {
-                        byId[id] = Contact(id, name, listOf(PhoneNumber(number, label)), c.getString(5), c.getInt(6) == 1)
+                        byId[id] = Contact(id, name, listOf(PhoneNumber(number, label)), c.getString(5), c.getInt(6) == 1, c.getString(7))
                     } else if (existing.numbers.none { PhoneText.normalize(it.number) == PhoneText.normalize(number) }) {
                         byId[id] = existing.copy(numbers = existing.numbers + PhoneNumber(number, label))
                     }
@@ -129,6 +133,7 @@ class CallLogRepository(private val context: Context) {
             CallLog.Calls.DATE,
             CallLog.Calls.DURATION,
             CallLog.Calls.CACHED_PHOTO_URI,
+            CallLog.Calls.NEW,
         )
         val rows = ArrayList<RecentCall>()
         runCatching {
@@ -156,12 +161,13 @@ class CallLogRepository(private val context: Context) {
                         durationSeconds = c.getLong(5),
                         photoUri = c.getString(6),
                         count = 1,
+                        isNew = c.getInt(7) == 1,
                     )
                     val last = rows.lastOrNull()
                     if (group && last != null && last.kind == call.kind &&
                         PhoneText.normalize(last.number) == PhoneText.normalize(call.number)
                     ) {
-                        rows[rows.lastIndex] = last.copy(count = last.count + 1, ids = last.ids + call.id)
+                        rows[rows.lastIndex] = last.copy(count = last.count + 1, ids = last.ids + call.id, isNew = last.isNew || call.isNew)
                     } else {
                         rows += call
                     }
@@ -190,223 +196,21 @@ class CallLogEditor(private val context: Context) {
         }.getOrDefault(0)
     }
 
+    /** Marks missed calls as seen, which clears the red LED on Recents. */
+    suspend fun markMissedSeen(): Int = withContext(Dispatchers.IO) {
+        if (!canWrite()) return@withContext 0
+        runCatching {
+            val values = android.content.ContentValues().apply { put(CallLog.Calls.NEW, 0) }
+            context.contentResolver.update(
+                CallLog.Calls.CONTENT_URI, values,
+                "${CallLog.Calls.NEW} = 1 AND ${CallLog.Calls.TYPE} = ${CallLog.Calls.MISSED_TYPE}", null,
+            )
+        }.getOrDefault(0)
+    }
+
     /** Clears the whole call history. */
     suspend fun clearAll(): Int = withContext(Dispatchers.IO) {
         if (!canWrite()) return@withContext 0
         runCatching { context.contentResolver.delete(CallLog.Calls.CONTENT_URI, null, null) }.getOrDefault(0)
     }
 }
-
-/** Opens the phone's contact editor with [number] filled in. */
-fun addContactIntent(number: String) =
-    android.content.Intent(android.content.Intent.ACTION_INSERT_OR_EDIT).apply {
-        type = ContactsContract.Contacts.CONTENT_ITEM_TYPE
-        putExtra(ContactsContract.Intents.Insert.PHONE, number)
-    }
-
-// ---- Contact details and editing ----
-
-data class PhoneEntry(
-    /** Data row id; null for a number that hasn't been saved yet. */
-    val dataId: Long?,
-    val number: String,
-    val type: Int,
-    val label: String,
-)
-
-data class ContactDetail(
-    val id: Long,
-    val lookupKey: String?,
-    val rawContactId: Long?,
-    val name: String,
-    val phones: List<PhoneEntry>,
-    val photoUri: String?,
-    val starred: Boolean,
-)
-
-/** The phone types offered when editing a number. */
-val EditablePhoneTypes: List<Pair<Int, String>> = listOf(
-    Phone.TYPE_MOBILE to "Mobile",
-    Phone.TYPE_HOME to "Home",
-    Phone.TYPE_WORK to "Work",
-    Phone.TYPE_MAIN to "Main",
-    Phone.TYPE_OTHER to "Other",
-)
-
-fun phoneTypeLabel(type: Int): String = EditablePhoneTypes.firstOrNull { it.first == type }?.second ?: "Other"
-
-class ContactEditor(private val context: Context) {
-    private val resolver get() = context.contentResolver
-
-    fun canWrite() = context.hasPermission(Manifest.permission.WRITE_CONTACTS)
-
-    suspend fun load(contactId: Long): ContactDetail? = withContext(Dispatchers.IO) {
-        if (!context.hasPermission(Manifest.permission.READ_CONTACTS)) return@withContext null
-        runCatching {
-            val contactUri = android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId)
-            val head = resolver.query(
-                contactUri,
-                arrayOf(
-                    ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
-                    ContactsContract.Contacts.LOOKUP_KEY,
-                    ContactsContract.Contacts.PHOTO_URI,
-                    ContactsContract.Contacts.STARRED,
-                ),
-                null, null, null,
-            )?.use { c -> if (c.moveToFirst()) arrayOf(c.getString(0), c.getString(1), c.getString(2), c.getInt(3).toString()) else null }
-                ?: return@runCatching null
-            val phones = ArrayList<PhoneEntry>()
-            resolver.query(
-                Phone.CONTENT_URI,
-                arrayOf(Phone._ID, Phone.NUMBER, Phone.TYPE, Phone.LABEL),
-                "${Phone.CONTACT_ID} = ?", arrayOf(contactId.toString()), "${Phone.IS_PRIMARY} DESC",
-            )?.use { c ->
-                while (c.moveToNext()) {
-                    val number = c.getString(1)?.takeIf { it.isNotBlank() } ?: continue
-                    val type = c.getInt(2)
-                    val label = Phone.getTypeLabel(context.resources, type, c.getString(3)).toString()
-                    if (phones.none { PhoneText.normalize(it.number) == PhoneText.normalize(number) }) {
-                        phones += PhoneEntry(c.getLong(0), number, type, label)
-                    }
-                }
-            }
-            ContactDetail(
-                id = contactId,
-                lookupKey = head[1],
-                rawContactId = rawContactIdFor(contactId),
-                name = head[0].orEmpty(),
-                phones = phones,
-                photoUri = head[2],
-                starred = head[3] == "1",
-            )
-        }.getOrNull()
-    }
-
-    private fun rawContactIdFor(contactId: Long): Long? =
-        resolver.query(
-            ContactsContract.RawContacts.CONTENT_URI,
-            arrayOf(ContactsContract.RawContacts._ID),
-            "${ContactsContract.RawContacts.CONTACT_ID} = ? AND ${ContactsContract.RawContacts.DELETED} = 0",
-            arrayOf(contactId.toString()), null,
-        )?.use { c -> if (c.moveToFirst()) c.getLong(0) else null }
-
-    suspend fun setStarred(contactId: Long, starred: Boolean): Boolean = withContext(Dispatchers.IO) {
-        if (!canWrite()) return@withContext false
-        runCatching {
-            val values = android.content.ContentValues().apply { put(ContactsContract.Contacts.STARRED, if (starred) 1 else 0) }
-            resolver.update(
-                android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId), values, null, null,
-            ) > 0
-        }.getOrDefault(false)
-    }
-
-    suspend fun delete(contactId: Long): Boolean = withContext(Dispatchers.IO) {
-        if (!canWrite()) return@withContext false
-        runCatching {
-            resolver.delete(android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId), null, null) > 0
-        }.getOrDefault(false)
-    }
-
-    /**
-     * Saves [name] and [phones]. With [original] it updates that contact (removing numbers that are
-     * gone); without, it creates a new contact on the device. Returns the contact id, or null.
-     */
-    suspend fun save(original: ContactDetail?, name: String, phones: List<PhoneEntry>): Long? = withContext(Dispatchers.IO) {
-        if (!canWrite()) return@withContext null
-        val ops = ArrayList<android.content.ContentProviderOperation>()
-        val data = ContactsContract.Data.CONTENT_URI
-        val nameMime = ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE
-        val cleanPhones = phones.filter { it.number.isNotBlank() }
-        val existing = original
-        val existingRaw = original?.rawContactId
-        runCatching {
-            if (existing == null || existingRaw == null) {
-                ops += android.content.ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
-                    .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
-                    .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null)
-                    .build()
-                ops += android.content.ContentProviderOperation.newInsert(data)
-                    .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
-                    .withValue(ContactsContract.Data.MIMETYPE, nameMime)
-                    .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, name)
-                    .build()
-                cleanPhones.forEach { p ->
-                    ops += android.content.ContentProviderOperation.newInsert(data)
-                        .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
-                        .withValue(ContactsContract.Data.MIMETYPE, Phone.CONTENT_ITEM_TYPE)
-                        .withValue(Phone.NUMBER, p.number)
-                        .withValue(Phone.TYPE, p.type)
-                        .build()
-                }
-                val results = resolver.applyBatch(ContactsContract.AUTHORITY, ops)
-                val rawId = results.firstOrNull()?.uri?.lastPathSegment?.toLongOrNull() ?: return@runCatching null
-                resolver.query(
-                    ContactsContract.RawContacts.CONTENT_URI,
-                    arrayOf(ContactsContract.RawContacts.CONTACT_ID),
-                    "${ContactsContract.RawContacts._ID} = ?", arrayOf(rawId.toString()), null,
-                )?.use { c -> if (c.moveToFirst()) c.getLong(0) else null }
-            } else {
-                val rawId: Long = existingRaw
-                // Name: rewrite the display name and clear the parts so Android re-splits it.
-                val nameRow = resolver.query(
-                    data, arrayOf(ContactsContract.Data._ID),
-                    "${ContactsContract.Data.RAW_CONTACT_ID} = ? AND ${ContactsContract.Data.MIMETYPE} = ?",
-                    arrayOf(rawId.toString(), nameMime), null,
-                )?.use { c -> if (c.moveToFirst()) c.getLong(0) else null }
-                if (name != existing.name) {
-                    if (nameRow != null) {
-                        ops += android.content.ContentProviderOperation.newUpdate(data)
-                            .withSelection("${ContactsContract.Data._ID} = ?", arrayOf(nameRow.toString()))
-                            .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, name)
-                            .withValue(ContactsContract.CommonDataKinds.StructuredName.GIVEN_NAME, null)
-                            .withValue(ContactsContract.CommonDataKinds.StructuredName.FAMILY_NAME, null)
-                            .withValue(ContactsContract.CommonDataKinds.StructuredName.MIDDLE_NAME, null)
-                            .withValue(ContactsContract.CommonDataKinds.StructuredName.PREFIX, null)
-                            .withValue(ContactsContract.CommonDataKinds.StructuredName.SUFFIX, null)
-                            .build()
-                    } else {
-                        ops += android.content.ContentProviderOperation.newInsert(data)
-                            .withValue(ContactsContract.Data.RAW_CONTACT_ID, rawId)
-                            .withValue(ContactsContract.Data.MIMETYPE, nameMime)
-                            .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, name)
-                            .build()
-                    }
-                }
-                val keptIds = cleanPhones.mapNotNull { it.dataId }.toSet()
-                existing.phones.filter { it.dataId != null && it.dataId !in keptIds }.forEach { gone ->
-                    ops += android.content.ContentProviderOperation.newDelete(data)
-                        .withSelection("${ContactsContract.Data._ID} = ?", arrayOf(gone.dataId.toString()))
-                        .build()
-                }
-                cleanPhones.forEach { p ->
-                    val before = existing.phones.firstOrNull { it.dataId != null && it.dataId == p.dataId }
-                    when {
-                        p.dataId == null -> ops += android.content.ContentProviderOperation.newInsert(data)
-                            .withValue(ContactsContract.Data.RAW_CONTACT_ID, rawId)
-                            .withValue(ContactsContract.Data.MIMETYPE, Phone.CONTENT_ITEM_TYPE)
-                            .withValue(Phone.NUMBER, p.number)
-                            .withValue(Phone.TYPE, p.type)
-                            .build()
-                        before == null || before.number != p.number || before.type != p.type ->
-                            ops += android.content.ContentProviderOperation.newUpdate(data)
-                                .withSelection("${ContactsContract.Data._ID} = ?", arrayOf(p.dataId.toString()))
-                                .withValue(Phone.NUMBER, p.number)
-                                .withValue(Phone.TYPE, p.type)
-                                .withValue(Phone.LABEL, null)
-                                .build()
-                    }
-                }
-                if (ops.isNotEmpty()) resolver.applyBatch(ContactsContract.AUTHORITY, ops)
-                existing.id
-            }
-        }.getOrNull()
-    }
-}
-
-/** Opens the contact in the phone's contacts app (for fields CentiDial doesn't edit). */
-fun viewContactIntent(contactId: Long, lookupKey: String?) =
-    android.content.Intent(
-        android.content.Intent.ACTION_VIEW,
-        if (lookupKey != null) ContactsContract.Contacts.getLookupUri(contactId, lookupKey)
-        else android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId),
-    )

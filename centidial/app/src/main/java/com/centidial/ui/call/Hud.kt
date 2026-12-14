@@ -92,7 +92,7 @@ fun HudLoader(label: String) {
             Modifier
                 .width(228.dp)
                 .height(24.dp)
-                .hudBrackets(colors.textTertiary, arm = 7.dp, alpha = 0.8f),
+                .hudBrackets(colors.gold, arm = 7.dp, alpha = 0.8f),
         ) {
             val n = 22
             val pad = 12.dp.toPx()
@@ -144,7 +144,7 @@ fun HudReadout(text: String, live: Boolean, alert: Boolean = false) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             Modifier
-                .hudBrackets(if (alert) colors.accent else colors.textTertiary, arm = 7.dp, alpha = 0.85f)
+                .hudBrackets(if (alert) colors.accent else colors.gold, arm = 7.dp, alpha = 0.85f)
                 .padding(horizontal = 18.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
