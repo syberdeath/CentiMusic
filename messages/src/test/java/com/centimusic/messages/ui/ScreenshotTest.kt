@@ -1,6 +1,8 @@
 package com.centimusic.messages.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.centimusic.messages.ui.components.LocalHudMotion
 import com.centimusic.messages.data.Accent
 import com.centimusic.messages.data.BubbleStyle
 import com.centimusic.messages.data.Sender
@@ -61,7 +63,9 @@ class ScreenshotTest {
 
     private fun shot(name: String, dark: Boolean, accent: Accent = Accent.ARC, bubbles: BubbleStyle = BubbleStyle.HOLO, content: @Composable () -> Unit) {
         captureRoboImage("build/screenshots/$name.png") {
-            CentiMessagesTheme(dark = dark, accent = accent, bubbles = bubbles, content = content)
+            CentiMessagesTheme(dark = dark, accent = accent, bubbles = bubbles) {
+                CompositionLocalProvider(LocalHudMotion provides false, content = content)
+            }
         }
     }
 

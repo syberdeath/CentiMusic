@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -110,9 +111,19 @@ fun RingAvatar(name: String, modifier: Modifier = Modifier, size: Dp = 52.dp, ac
     }
 }
 
+/** False in screenshot tests: a looping animation never lets the UI settle for a capture. */
+val LocalHudMotion = staticCompositionLocalOf { true }
+
 /** A dot that slowly breathes: "live". */
 @Composable
 fun PulseDot(modifier: Modifier = Modifier, size: Dp = 7.dp, color: Color = NmTheme.colors.accent) {
+    if (!LocalHudMotion.current) {
+        Canvas(modifier.size(size * 2)) {
+            drawCircle(color.copy(alpha = 0.22f), this.size.minDimension / 2)
+            drawCircle(color, size.toPx() / 2)
+        }
+        return
+    }
     val a by rememberInfiniteTransition(label = "pulse").animateFloat(
         initialValue = 1f, targetValue = 0.25f,
         animationSpec = infiniteRepeatable(tween(1_400, easing = LinearEasing), RepeatMode.Reverse),
