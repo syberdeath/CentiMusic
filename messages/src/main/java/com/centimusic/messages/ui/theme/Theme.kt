@@ -1,7 +1,8 @@
 package com.centimusic.messages.ui.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -9,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -39,19 +41,43 @@ object Spacing {
     val xxl = 24.dp
     val gutter = 16.dp
     val touchTarget = 48.dp
-    val card = 24.dp
+    val card = 22.dp
+}
+
+/** Every colour slides to its new value, so switching themes is a smooth cross-fade. */
+@Composable
+private fun animated(target: NmColors): NmColors {
+    val spec = tween<Color>(450)
+    @Composable fun a(c: Color) = animateColorAsState(c, spec, label = "theme").value
+    return NmColors(
+        isDark = target.isDark,
+        background = a(target.background),
+        surface = a(target.surface),
+        surfaceHigh = a(target.surfaceHigh),
+        textPrimary = a(target.textPrimary),
+        textSecondary = a(target.textSecondary),
+        textTertiary = a(target.textTertiary),
+        accent = a(target.accent),
+        onAccent = a(target.onAccent),
+        divider = a(target.divider),
+        gold = a(target.gold),
+        inverse = a(target.inverse),
+        onInverse = a(target.onInverse),
+        positive = a(target.positive),
+    )
 }
 
 @Composable
 fun CentiMessagesTheme(
-    dark: Boolean = isSystemInDarkTheme(),
-    accent: Accent = Accent.ARC,
-    pureBlack: Boolean = true,
+    palette: Palette = Palette.IRON_MAN,
+    accent: Accent = Accent.RED,
+    pureBlack: Boolean = false,
     bubbles: BubbleStyle = BubbleStyle.HOLO,
     textScale: Float = 1f,
     content: @Composable () -> Unit,
 ) {
-    val colors = nmColors(dark, pureBlack, accent)
+    val colors = animated(nmColors(palette, pureBlack, accent))
+    val dark = colors.isDark
 
     val view = LocalView.current
     if (!view.isInEditMode) {

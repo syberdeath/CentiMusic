@@ -38,13 +38,13 @@ data class NmType(
 )
 
 val DefaultNmType = NmType(
-    display = TextStyle(fontFamily = DotFamily, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 44.sp, letterSpacing = 0.01.em),
-    headline = TextStyle(fontFamily = DotFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 26.sp, letterSpacing = 0.02.em),
+    display = TextStyle(fontFamily = DotFamily, fontWeight = FontWeight.SemiBold, fontSize = 36.sp, lineHeight = 42.sp, letterSpacing = 0.02.em),
+    headline = TextStyle(fontFamily = DotFamily, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 34.sp, letterSpacing = 0.02.em),
     avatar = TextStyle(fontFamily = DotFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 18.sp, letterSpacing = 0.04.em),
     code = TextStyle(fontFamily = DotFamily, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 44.sp, letterSpacing = 0.16.em),
     mono = TextStyle(fontFamily = MonoFamily, fontWeight = FontWeight.Normal, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.06.em),
     monoStrong = TextStyle(fontFamily = MonoFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.06.em),
-    title = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 21.sp),
+    title = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 22.sp),
     body = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 21.sp),
     bodySmall = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.sp),
 )

@@ -7,6 +7,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.centimusic.messages.data.AppSettings
+import com.centimusic.messages.data.ContactInfo
 import com.centimusic.messages.data.PhoneContact
 import com.centimusic.messages.data.Settings
 import com.centimusic.messages.data.Sms
@@ -61,6 +62,8 @@ class MessagesViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun displayName(address: String) = repo.displayName(address)
 
+    fun contactInfo(address: String): ContactInfo = repo.contactInfo(address)
+
     fun send(address: String, text: String): Boolean = repo.send(address, text)
 
     fun togglePin(threadId: Long) = repo.togglePin(threadId)
@@ -80,4 +83,17 @@ class MessagesViewModel(private val app: Application) : AndroidViewModel(app) {
     fun updateSettings(change: (Settings) -> Settings) = appSettings.update(change)
 
     suspend fun contacts(): List<PhoneContact> = repo.contacts()
+
+    val starred: StateFlow<Set<Long>> = repo.starred
+    fun toggleStar(smsId: Long) = repo.toggleStar(smsId)
+
+    fun setMuted(address: String, muted: Boolean) {
+        repo.setMuted(address, muted)
+        if (muted) Notifier.cancelFor(app, address)
+    }
+
+    fun setBlocked(address: String, blocked: Boolean) {
+        repo.setBlocked(address, blocked)
+        if (blocked) Notifier.cancelFor(app, address)
+    }
 }

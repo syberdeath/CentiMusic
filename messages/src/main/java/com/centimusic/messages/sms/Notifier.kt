@@ -41,6 +41,7 @@ object Notifier {
         ) return
         val settings = AppSettings.get(context).current
         if (!settings.notifications) return
+        if (SmsRepository.silenced(context, address)) return
         createChannels(context)
         val accent = if (settings.accent == Accent.MONO) 0xFF8A8A8A.toInt() else settings.accent.argb.toInt()
 

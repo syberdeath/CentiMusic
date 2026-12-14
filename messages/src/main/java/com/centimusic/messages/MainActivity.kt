@@ -13,6 +13,7 @@ import com.centimusic.messages.data.ThemeMode
 import com.centimusic.messages.sms.Notifier
 import com.centimusic.messages.ui.MessagesApp
 import com.centimusic.messages.ui.theme.CentiMessagesTheme
+import com.centimusic.messages.ui.theme.Palette
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
@@ -27,12 +28,14 @@ class MainActivity : ComponentActivity() {
         val settings = AppSettings.get(this)
         setContent {
             val s by settings.state.collectAsStateWithLifecycle()
-            val dark = when (s.theme) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
+            val systemDark = isSystemInDarkTheme()
+            val palette = when (s.theme) {
+                ThemeMode.IRON_MAN -> Palette.IRON_MAN
+                ThemeMode.NOTHING_DARK -> Palette.NOTHING_DARK
+                ThemeMode.NOTHING_LIGHT -> Palette.NOTHING_LIGHT
+                ThemeMode.SYSTEM -> if (systemDark) Palette.NOTHING_DARK else Palette.NOTHING_LIGHT
             }
-            CentiMessagesTheme(dark = dark, accent = s.accent, pureBlack = s.pureBlack, bubbles = s.bubbles, textScale = s.textSize.scale) {
+            CentiMessagesTheme(palette = palette, accent = s.accent, pureBlack = s.pureBlack, bubbles = s.bubbles, textScale = s.textSize.scale) {
                 MessagesApp(openRequests)
             }
         }

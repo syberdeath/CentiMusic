@@ -30,6 +30,12 @@ data class Thread(
     val last: Sms,
     val unread: Int,
     val pinned: Boolean,
+    /** Contact photo thumbnail, when the sender is a saved contact with a photo. */
+    val photoUri: String? = null,
+    /** No notifications from this conversation. */
+    val muted: Boolean = false,
+    /** Hidden from the chat list and silenced, until unblocked. */
+    val blocked: Boolean = false,
 ) {
     /** Letter senders ("HDFCBK") don't accept replies. */
     val replyable: Boolean get() = !SmsClassifier.isBusiness(address)
@@ -37,3 +43,12 @@ data class Thread(
 
 @Immutable
 data class PhoneContact(val name: String, val number: String)
+
+/** What the phone's contacts know about a sender. Everything is null for unknown numbers. */
+@Immutable
+data class ContactInfo(
+    val name: String? = null,
+    val photoUri: String? = null,
+    /** content://com.android.contacts/contacts/lookup/… for opening the saved contact. */
+    val lookupUri: String? = null,
+)

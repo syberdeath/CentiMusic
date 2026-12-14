@@ -41,6 +41,9 @@ import androidx.core.app.ActivityCompat
 import com.centimusic.messages.ui.components.NmCard
 import com.centimusic.messages.ui.components.RowDivider
 import com.centimusic.messages.ui.theme.NmTheme
+import com.centimusic.messages.ui.components.GoldTick
+import com.centimusic.messages.ui.components.Reactor
+import com.centimusic.messages.ui.components.pressable
 import com.centimusic.messages.ui.theme.Spacing
 
 private val permissions = buildList {
@@ -76,9 +79,11 @@ fun PermissionScreen(onResult: () -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.gutter, vertical = Spacing.xxl),
     ) {
+        Reactor(size = 88.dp)
+        Spacer(Modifier.height(Spacing.xl))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(6.dp).background(c.accent, CircleShape))
-            Spacer(Modifier.width(6.dp))
+            GoldTick()
+            Spacer(Modifier.width(Spacing.s))
             Text("SETUP", style = t.monoStrong, color = c.textPrimary)
         }
         Spacer(Modifier.height(Spacing.s))
@@ -138,10 +143,10 @@ private fun Button(text: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .height(54.dp)
             .clip(CircleShape)
-            .background(NmTheme.colors.inverse)
-            .clickable(onClick = onClick),
+            .background(NmTheme.colors.accent)
+            .pressable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = NmTheme.type.monoStrong, color = NmTheme.colors.onInverse)
+        Text(text, style = NmTheme.type.monoStrong, color = NmTheme.colors.onAccent)
     }
 }

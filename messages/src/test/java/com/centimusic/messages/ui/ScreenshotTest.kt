@@ -1,8 +1,20 @@
 package com.centimusic.messages.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
-import com.centimusic.messages.ui.components.LocalHudMotion
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.centimusic.messages.data.ContactInfo
+import com.centimusic.messages.data.PhoneContact
+import com.centimusic.messages.data.ThemeMode
+import com.centimusic.messages.ui.components.LocalMotion
+import com.centimusic.messages.ui.people.CallsScreen
+import com.centimusic.messages.ui.people.ContactsScreen
+import com.centimusic.messages.ui.profile.ProfileScreen
+import com.centimusic.messages.ui.theme.Palette
 import com.centimusic.messages.data.Accent
 import com.centimusic.messages.data.BubbleStyle
 import com.centimusic.messages.data.Sender
@@ -38,7 +50,7 @@ class ScreenshotTest {
 
     private val threads = listOf(
         thread(1, "Ava Lindqvist", sms(1, 1, "+46701234567", "Testing a new glyph pattern tonight, sending a video in a bit", 8 * min, read = false), unread = 2, pinned = true),
-        thread(2, "Kofi Mensah", sms(2, 2, "+233201234567", "Always.", 3 * 60 * min, mine = true), pinned = true),
+        thread(2, "Kofi Mensah", sms(2, 2, "+233201234567", "Always.", 3 * 60 * min, mine = true), pinned = true).copy(muted = true),
         thread(3, "HDFCBK", sms(3, 3, "VM-HDFCBK-S", "482913 is your OTP for login to NetBanking. Valid for 10 mins. Do not share it with anyone.", 2 * min, read = false), unread = 1),
         thread(4, "GCash", sms(4, 4, "GCash", "You have received PHP 1,500.00 from JUAN D. Your new balance is PHP 3,210.55.", 40 * min)),
         thread(5, "SBIUPI", sms(5, 5, "AD-SBIUPI", "Rs 2,500.00 debited from A/c XX1234 on 03-Dec for UPI to SWIGGY. Avl Bal Rs 10,500.50", 26 * 60 * min)),
@@ -61,41 +73,83 @@ class ScreenshotTest {
         sms(25, 1, "+46701234567", "Can't wait. Send it over when it's ready", 1 * min, mine = true),
     )
 
-    private fun shot(name: String, dark: Boolean, accent: Accent = Accent.ARC, bubbles: BubbleStyle = BubbleStyle.HOLO, content: @Composable () -> Unit) {
+    private fun shot(
+        name: String,
+        palette: Palette = Palette.IRON_MAN,
+        bubbles: BubbleStyle = BubbleStyle.HOLO,
+        content: @Composable () -> Unit,
+    ) {
         captureRoboImage("build/screenshots/$name.png") {
-            CentiMessagesTheme(dark = dark, accent = accent, bubbles = bubbles) {
-                CompositionLocalProvider(LocalHudMotion provides false, content = content)
+            CompositionLocalProvider(LocalMotion provides false) {
+                CentiMessagesTheme(palette = palette, accent = Accent.RED, bubbles = bubbles, content = content)
             }
         }
     }
 
-    private fun inbox() = @Composable {
-        InboxScreen(threads, {}, {}, {}, { emptyList() }, Settings(), {}, {}, now = now)
+    /** The chats tab as the app shows it, with the bottom bar. */
+    private fun inbox(list: List<Thread>? = threads) = @Composable {
+        Box(Modifier.fillMaxSize()) {
+            InboxScreen(
+                list, onOpen = {}, onProfile = {}, onTogglePin = {}, onMarkRead = {}, loadContacts = { emptyList() },
+                settings = Settings(), onMarkAllRead = {}, onSettings = {}, now = now, bottomInset = 68.dp,
+            )
+            BottomBar(Tab.CHATS, unread = 3, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
+        }
     }
 
-    @Test fun inboxDark() = shot("1_inbox_dark", dark = true, content = inbox())
-    @Test fun inboxLight() = shot("2_inbox_light", dark = false, content = inbox())
-    @Test fun inboxRed() = shot("3_inbox_dark_red", dark = true, accent = Accent.RED, content = inbox())
+    @Test fun inboxIronMan() = shot("01_inbox_ironman", content = inbox())
+    @Test fun inboxNothingDark() = shot("02_inbox_nothing_dark", Palette.NOTHING_DARK, content = inbox())
+    @Test fun inboxNothingLight() = shot("03_inbox_nothing_light", Palette.NOTHING_LIGHT, content = inbox())
+    @Test fun inboxLoading() = shot("04_inbox_loading", content = inbox(null))
 
-    @Test fun bankChatDark() = shot("4_chat_bank_dark", dark = true) {
+    @Test fun personalChat() = shot("05_chat_personal_ironman") {
+        ChatScreen("+46701234567", "Ava Lindqvist", personal, canReply = true, onBack = {}, onSend = { true }, starred = setOf(21L))
+    }
+
+    @Test fun bankChat() = shot("06_chat_bank_ironman") {
         ChatScreen("VM-HDFCBK-S", "HDFCBK", chat, canReply = false, onBack = {}, onSend = { true })
     }
 
-    @Test fun personalChatDark() = shot("5_chat_personal_dark", dark = true) {
+    @Test fun personalChatLightSolid() = shot("07_chat_light_solid", Palette.NOTHING_LIGHT, BubbleStyle.SOLID) {
         ChatScreen("+46701234567", "Ava Lindqvist", personal, canReply = true, onBack = {}, onSend = { true })
     }
 
-    @Test fun personalChatLightSolid() = shot("6_chat_personal_light_solid", dark = false, bubbles = BubbleStyle.SOLID) {
-        ChatScreen("+46701234567", "Ava Lindqvist", personal, canReply = true, onBack = {}, onSend = { true })
+    @Test fun profile() = shot("08_profile_ironman") {
+        ProfileScreen(
+            address = "+46701234567", name = "Ava Lindqvist", info = ContactInfo("Ava Lindqvist", null, "content://x"),
+            messages = personal, starred = setOf(21L), muted = false, blocked = false,
+            onBack = {}, onSearch = {}, onMute = {}, onBlock = {}, onTheme = {}, onChatSettings = {},
+        )
     }
 
-    @Test fun settingsDark() = shot("7_settings_dark", dark = true) {
-        SettingsScreen(Settings(), unread = 3, onChange = {}, onMarkAllRead = {}, onBack = {})
+    @Test fun settingsTab() = shot("09_settings_ironman") {
+        Box(Modifier.fillMaxSize()) {
+            SettingsScreen(Settings(), unread = 3, onChange = {}, onMarkAllRead = {}, bottomInset = 68.dp)
+            BottomBar(Tab.SETTINGS, unread = 3, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
+        }
     }
 
-    @Test fun settingsLight() = shot("8_settings_light", dark = false) {
-        SettingsScreen(Settings(theme = com.centimusic.messages.data.ThemeMode.LIGHT), unread = 0, onChange = {}, onMarkAllRead = {}, onBack = {})
+    @Test fun settingsLight() = shot("10_settings_nothing_light", Palette.NOTHING_LIGHT) {
+        SettingsScreen(Settings(theme = ThemeMode.NOTHING_LIGHT), unread = 0, onChange = {}, onMarkAllRead = {}, onBack = {})
     }
 
-    @Test fun permission() = shot("9_permission_dark", dark = true) { PermissionScreen(onResult = {}) }
+    @Test fun calls() = shot("11_calls_ironman") {
+        Box(Modifier.fillMaxSize()) {
+            CallsScreen(threads, onOpen = {}, onProfile = {}, bottomInset = 68.dp)
+            BottomBar(Tab.CALLS, unread = 3, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
+        }
+    }
+
+    @Test fun contacts() = shot("12_contacts_ironman") {
+        Box(Modifier.fillMaxSize()) {
+            ContactsScreen(
+                loadContacts = { listOf(PhoneContact("Ava Lindqvist", "+46 70 123 45 67"), PhoneContact("Kofi Mensah", "+233 20 123 4567"), PhoneContact("Mira Okada", "+81 90 1234 5678")) },
+                onOpen = {},
+                bottomInset = 68.dp,
+            )
+            BottomBar(Tab.CONTACTS, unread = 3, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
+        }
+    }
+
+    @Test fun permission() = shot("13_permission_ironman") { PermissionScreen(onResult = {}) }
 }

@@ -1,6 +1,7 @@
 package com.centimusic.messages.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +39,8 @@ fun NmCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() ->
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Spacing.card))
-            .background(NmTheme.colors.surface),
+            .background(NmTheme.colors.surface)
+            .border(1.dp, NmTheme.colors.divider.copy(alpha = 0.6f), RoundedCornerShape(Spacing.card)),
         content = content,
     )
 }

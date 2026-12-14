@@ -42,7 +42,7 @@ class SmsRepository(private val context: Context) {
     private val resolver = context.contentResolver
     private val prefs = context.getSharedPreferences("centimessages", Context.MODE_PRIVATE)
     private val prefsVersion = MutableStateFlow(0)
-    private val names = ConcurrentHashMap<String, String>()
+    private val contactsCache = ConcurrentHashMap<String, ContactInfo>()
 
     private fun granted(permission: String) =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
@@ -80,13 +80,17 @@ class SmsRepository(private val context: Context) {
             }
         }
         return latest.values.map { last ->
+            val info = contactInfo(last.address)
             Thread(
                 id = last.threadId,
                 address = last.address,
-                name = displayName(last.address),
+                name = info.name ?: displayName(last.address),
+                photoUri = info.photoUri,
                 last = last,
                 unread = unread[last.threadId] ?: 0,
                 pinned = last.threadId in pins,
+                muted = isMuted(last.address),
+                blocked = isBlocked(last.address),
             )
         }.sortedWith(compareByDescending<Thread> { it.pinned }.thenByDescending { it.last.date })
     }
@@ -134,27 +138,44 @@ class SmsRepository(private val context: Context) {
     /** Contact name for a number, else the tidied sender ("HDFCBK"), else the number itself. */
     fun displayName(address: String): String {
         if (address.isBlank()) return "Unknown"
-        names[address]?.let { return it }
-        val name = contactName(address) ?: SmsClassifier.prettySender(address)
-        names[address] = name
-        return name
+        return contactInfo(address).name ?: SmsClassifier.prettySender(address)
     }
 
-    private fun contactName(address: String): String? {
-        if (SmsClassifier.isBusiness(address) || !canReadContacts) return null
+    /** Name, photo and contact link for [address], looked up once and cached. */
+    fun contactInfo(address: String): ContactInfo {
+        contactsCache[address]?.let { return it }
+        val info = lookup(address)
+        contactsCache[address] = info
+        return info
+    }
+
+    private fun lookup(address: String): ContactInfo {
+        if (address.isBlank() || SmsClassifier.isBusiness(address) || !canReadContacts) return ContactInfo()
         val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(address))
+        val projection = arrayOf(
+            ContactsContract.PhoneLookup.DISPLAY_NAME,
+            ContactsContract.PhoneLookup.PHOTO_THUMBNAIL_URI,
+            ContactsContract.PhoneLookup._ID,
+            ContactsContract.PhoneLookup.LOOKUP_KEY,
+        )
         return try {
-            resolver.query(uri, arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)?.use {
-                if (it.moveToFirst()) it.getString(0) else null
-            }
+            resolver.query(uri, projection, null, null, null)?.use { c ->
+                if (!c.moveToFirst()) return@use ContactInfo()
+                val lookupKey = c.getString(3)
+                ContactInfo(
+                    name = c.getString(0),
+                    photoUri = c.getString(1),
+                    lookupUri = lookupKey?.let { ContactsContract.Contacts.getLookupUri(c.getLong(2), it)?.toString() },
+                )
+            } ?: ContactInfo()
         } catch (_: Exception) {
-            null
+            ContactInfo()
         }
     }
 
-    /** Forget cached names, e.g. after the contacts permission is granted. */
+    /** Forget cached contacts, e.g. after the contacts permission is granted. */
     fun refreshNames() {
-        names.clear()
+        contactsCache.clear()
         prefsVersion.update { it + 1 }
     }
 
@@ -238,8 +259,50 @@ class SmsRepository(private val context: Context) {
         prefsVersion.update { it + 1 }
     }
 
+    // Mute and block are local to this app: only the default SMS app may use Android's block list.
+
+    private fun keys(name: String): Set<String> = prefs.getStringSet(name, emptySet())!!
+
+    private fun toggleKey(name: String, address: String, on: Boolean) {
+        val set = keys(name).toMutableSet()
+        if (on) set.add(senderKey(address)) else set.remove(senderKey(address))
+        prefs.edit().putStringSet(name, set).apply()
+        prefsVersion.update { it + 1 }
+    }
+
+    fun isMuted(address: String) = senderKey(address) in keys(KEY_MUTED)
+    fun isBlocked(address: String) = senderKey(address) in keys(KEY_BLOCKED)
+    fun setMuted(address: String, muted: Boolean) = toggleKey(KEY_MUTED, address, muted)
+    fun setBlocked(address: String, blocked: Boolean) = toggleKey(KEY_BLOCKED, address, blocked)
+
+    /** Starred message ids. */
+    private val _starred = MutableStateFlow(keys(KEY_STARRED).mapNotNull { it.toLongOrNull() }.toSet())
+    val starred: kotlinx.coroutines.flow.StateFlow<Set<Long>> = _starred
+
+    fun toggleStar(smsId: Long) {
+        val set = _starred.value.toMutableSet()
+        if (!set.add(smsId)) set.remove(smsId)
+        prefs.edit().putStringSet(KEY_STARRED, set.map { it.toString() }.toSet()).apply()
+        _starred.value = set
+    }
+
     companion object {
         val SMS_URI: Uri = Telephony.Sms.CONTENT_URI
         private const val KEY_PINS = "pins"
+        private const val KEY_MUTED = "muted"
+        private const val KEY_BLOCKED = "blocked"
+        private const val KEY_STARRED = "starred"
+
+        /** One key per sender however the number is written: "+91 98765 43210" and "09876543210" match. */
+        fun senderKey(address: String): String =
+            if (SmsClassifier.isBusiness(address)) address.lowercase().substringAfter('-')
+            else address.filter { it.isDigit() }.takeLast(10)
+
+        /** For the receiver, which has no repository instance at hand. */
+        fun silenced(context: Context, address: String): Boolean {
+            val p = context.getSharedPreferences("centimessages", Context.MODE_PRIVATE)
+            val key = senderKey(address)
+            return key in p.getStringSet(KEY_MUTED, emptySet())!! || key in p.getStringSet(KEY_BLOCKED, emptySet())!!
+        }
     }
 }
