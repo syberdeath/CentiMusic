@@ -67,8 +67,19 @@ android {
     }
 }
 
+// Robolectric's Android runtime jar, resolved by Gradle (cached, with retries) instead of fetched by
+// Robolectric at test time; tests then run offline against it.
+val robolectricJars by configurations.creating { isTransitive = false }
+val syncRobolectricJars = tasks.register<Sync>("syncRobolectricJars") {
+    from(robolectricJars)
+    into(layout.buildDirectory.dir("robolectric-jars"))
+}
+
 // Print full failures in the CI log.
 tasks.withType<Test>().configureEach {
+    dependsOn(syncRobolectricJars)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.absolutePath)
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
@@ -94,6 +105,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    robolectricJars("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
