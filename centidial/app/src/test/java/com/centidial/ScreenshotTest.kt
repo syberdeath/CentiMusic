@@ -52,7 +52,7 @@ import java.io.FileOutputStream
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi-night")
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-night-xhdpi")
 class ScreenshotTest {
     @get:Rule
     val rule = createComposeRule()
@@ -158,7 +158,7 @@ class ScreenshotTest {
         )
     }
 
-    @Config(qualifiers = "w360dp-h720dp-xhdpi-night")
+    @Config(qualifiers = "w360dp-h720dp-night-xhdpi")
     @Test fun callSmallScreen() = shot("11_call_small_screen") {
         CallContent(call(CallPhase.Dialing), null, earpiece)
     }
