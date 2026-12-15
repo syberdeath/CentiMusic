@@ -166,16 +166,14 @@ private fun DrawScope.reactor(g: Geometry, dotColor: Color, accent: Color) {
     val band = g.bandEnd - g.bandStart
     val px = density
     val t = g.time
-    ring(g, accent)
-
     // Coils, turning slowly; each glows red as it charges.
     val rc = g.bandStart + band * 0.2f
     val coilSpin = t * 14f
     for (i in 0 until 10) {
         val v = g.value(i, 10)
         val start = coilSpin + i * 36f + 4f
-        arcAt(dotColor, rc, start, 28f, band * 0.13f, a * 0.18f)
-        arcAt(accent, rc, start, 28f, band * 0.13f * (0.35f + 0.65f * v), a * (0.35f + 0.65f * v))
+        arcAt(dotColor, rc, start, 24f, band * 0.08f, a * 0.12f)
+        if (v > 0.2f) arcAt(accent, rc, start, 24f * (0.4f + 0.6f * v), band * 0.08f, a * (0.25f + 0.75f * v))
     }
 
     // Three dotted rings with a charge wave running around them, offset per ring.
