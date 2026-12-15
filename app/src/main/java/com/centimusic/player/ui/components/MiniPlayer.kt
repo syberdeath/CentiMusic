@@ -38,6 +38,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.centimusic.player.playback.PlaybackState
 import com.centimusic.player.playback.PlayerConnection
@@ -67,7 +69,9 @@ fun MiniPlayer(
             .padding(horizontal = Spacing.m)
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
-            .background(colors.surface),
+            // CentiSuite glass card: a soft charcoal gradient with a fine edge.
+            .background(Brush.verticalGradient(listOf(colors.surfaceHigh, colors.surface)))
+            .border(1.dp, colors.divider, RoundedCornerShape(22.dp)),
     ) {
         Row(
             Modifier
