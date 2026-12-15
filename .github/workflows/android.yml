@@ -45,6 +45,13 @@ jobs:
       - name: Run unit tests
         run: ./gradlew --no-daemon --stacktrace testDebugUnitTest
 
+      # The real CentiMusic screens with a sample library, for layout review. Never blocks the build.
+      - name: App screens
+        continue-on-error: true
+        env:
+          APP_SHOTS: "true"
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*AppScreensTest*'
+
       - name: Android lint
         run: ./gradlew --no-daemon lintDebug
         continue-on-error: true

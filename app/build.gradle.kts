@@ -77,6 +77,14 @@ tasks.withType<Test>().configureEach {
     // Robolectric downloads its Android runtime from Google's Maven Central mirror.
     systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
     systemProperty("robolectric.dependency.repo.id", "google-maven-central")
+    // The full-app screen captures run only when CI asks for them (APP_SHOTS=true).
+    systemProperty("centimusic.appShots", System.getenv("APP_SHOTS") ?: "false")
+    testLogging {
+        events("failed", "standard_error")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showCauses = true
+        showStackTraces = true
+    }
 }
 
 ksp {

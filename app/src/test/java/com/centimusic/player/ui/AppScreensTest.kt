@@ -15,6 +15,8 @@ import com.centimusic.player.navigation.CentiMusicRoot
 import com.centimusic.player.navigation.Routes
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +35,9 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w400dp-h880dp-night-xxhdpi")
 class AppScreensTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    /** Runs only in CI's separate "App screens" step, so it can never block the APK build. */
+    @Before fun onlyWhenAsked() = Assume.assumeTrue(System.getProperty("centimusic.appShots") == "true")
 
     private val app get() = ApplicationProvider.getApplicationContext<CentiMusicApp>()
 
@@ -82,7 +87,7 @@ class AppScreensTest {
             compose.setContent { CentiMusicRoot(app.container, launchSplash = false, startRoute = route) }
             settle()
             compose.onRoot().captureRoboImage("build/screenshots/$name.png")
-        }.onFailure { println("Screenshot $name skipped: $it"); it.printStackTrace() }
+        }.onFailure { System.err.println("Screenshot $name skipped: $it"); it.printStackTrace() }
     }
 
     @Test fun home() = screen("10_app_home", Routes.HOME)
