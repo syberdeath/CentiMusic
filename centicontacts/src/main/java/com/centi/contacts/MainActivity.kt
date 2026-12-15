@@ -13,11 +13,7 @@ import com.centi.contacts.data.SettingsStore
 import com.centi.contacts.ui.ContactRequest
 import com.centi.contacts.ui.ContactsApp
 import com.centi.contacts.ui.components.LocalSettings
-import com.centi.kit.look.Look
-import com.centi.kit.look.LookStore
-import com.centi.kit.look.ThemeMode
-import com.centi.kit.look.rememberSharedLook
-import com.centi.kit.theme.CentiTheme
+import com.centi.contacts.ui.theme.CentiTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
@@ -29,14 +25,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handle(intent)
         val store = SettingsStore.get(this)
-        // Carry over the theme chosen before the look was shared between the apps.
-        store.legacyTheme?.let { old ->
-            ThemeMode.entries.firstOrNull { it.name == old }?.let { LookStore.get(this).seedIfUnset(Look(theme = it)) }
-        }
         setContent {
             val settings by store.settings.collectAsStateWithLifecycle()
             val request by requests.collectAsStateWithLifecycle()
-            CentiTheme(rememberSharedLook()) {
+            CentiTheme(settings.theme) {
                 CompositionLocalProvider(LocalSettings provides settings) {
                     ContactsApp(request)
                 }

@@ -37,19 +37,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.centi.contacts.data.ContactDetail
 import com.centi.contacts.data.LabeledValue
-import com.centi.kit.components.CardDivider
-import com.centi.kit.components.CircleIcon
-import com.centi.kit.components.EmptyState
-import com.centi.kit.components.GroupLabel
-import com.centi.kit.components.Kicker
-import com.centi.kit.components.NmIconButton
+import com.centi.contacts.ui.components.CardDivider
+import com.centi.contacts.ui.components.CircleIcon
+import com.centi.contacts.ui.components.EmptyState
+import com.centi.contacts.ui.components.GroupLabel
+import com.centi.contacts.ui.components.Kicker
+import com.centi.contacts.ui.components.NmIconButton
+import com.centi.contacts.ui.components.HudPortrait
 import com.centi.contacts.ui.components.PersonPicture
-import com.centi.kit.components.SettingsCard
-import com.centi.kit.components.TopBar
-import com.centi.kit.components.mechanicalBorder
-import com.centi.kit.theme.DialIcons
-import com.centi.kit.theme.NmTheme
-import com.centi.kit.theme.Spacing
+import com.centi.contacts.ui.components.SettingsCard
+import com.centi.contacts.ui.components.TopBar
+import com.centi.contacts.ui.components.mechanicalBorder
+import com.centi.contacts.ui.theme.DialIcons
+import com.centi.contacts.ui.theme.NmTheme
+import com.centi.contacts.ui.theme.Spacing
 
 /** One person: big halftone portrait, the quick actions, then every number, email and address. */
 @Composable
@@ -106,7 +107,7 @@ private fun DetailBody(detail: ContactDetail, vm: ContactsViewModel, nav: Nav) {
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(Spacing.s))
-            PersonPicture(detail.photoUri ?: contact.photoThumbUri, 168.dp, accentDot = true)
+            HudPortrait(detail.photoUri ?: contact.photoThumbUri, 260.dp)
             Spacer(Modifier.height(Spacing.xl))
             val kicker = listOfNotNull(detail.title, detail.organization).joinToString("  ·  ").ifBlank { "Contact" }
             Kicker(kicker, color = colors.gold)

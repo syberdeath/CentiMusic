@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -15,18 +13,10 @@ import com.centi.contacts.data.Contact
 import com.centi.contacts.data.Settings
 import com.centi.contacts.data.sortedForList
 import com.centi.contacts.ui.components.LocalSettings
-import com.centi.kit.components.AppHeader
-import com.centi.kit.components.Dock
-import com.centi.kit.components.DockItem
-import com.centi.kit.components.NmIconButton
-import com.centi.kit.components.dotField
-import com.centi.kit.look.Look
-import com.centi.kit.look.ThemeMode
-import com.centi.kit.theme.CentiTheme
-import com.centi.kit.theme.DialIcons
-import com.centi.kit.theme.DotGlyphs
-import com.centi.kit.theme.DotIcon
-import com.centi.kit.theme.NmTheme
+import com.centi.contacts.data.ThemeMode
+import com.centi.contacts.ui.components.dotField
+import com.centi.contacts.ui.theme.CentiTheme
+import com.centi.contacts.ui.theme.NmTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,7 +52,7 @@ class ScreenshotTest {
 
     private fun shot(name: String, theme: ThemeMode = ThemeMode.IRON_MAN, content: @Composable () -> Unit) {
         captureRoboImage("build/screenshots/$name.png") {
-            CentiTheme(Look(theme = theme)) {
+            CentiTheme(theme) {
                 CompositionLocalProvider(LocalSettings provides Settings()) {
                     Box(Modifier.fillMaxSize().background(NmTheme.colors.background).dotField()) { content() }
                 }
@@ -75,20 +65,15 @@ class ScreenshotTest {
     private fun Home(tab: Tab) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
-                AppHeader("Contacts", if (tab == Tab.Contacts) "All  ·  ${people.size}" else "Favourites  ·  ${state.favourites.size}") {
-                    NmIconButton(DialIcons.Search, "Search", {})
-                    NmIconButton(DialIcons.PersonAdd, "New contact", {})
-                    NmIconButton(DialIcons.Settings, "Settings", {})
-                }
+                Header(
+                    if (tab == Tab.Contacts) "All  ·  ${people.size}" else "Favourites  ·  ${state.favourites.size}",
+                    searchOpen = false, onSearch = {}, onAdd = {}, onSettings = {},
+                )
                 Box(Modifier.weight(1f)) {
                     if (tab == Tab.Contacts) ContactsScreen(state, nav) else FavouritesScreen(state, nav)
                 }
             }
-            Dock(Modifier.align(Alignment.BottomCenter)) {
-                DockItem("Contacts", tab == Tab.Contacts, {}) { Icon(DialIcons.Person, null, tint = it, modifier = Modifier.size(22.dp)) }
-                DockItem("Favourites", tab == Tab.Favourites, {}) { Icon(DialIcons.Star, null, tint = it, modifier = Modifier.size(22.dp)) }
-                DockItem("Dialer", false, {}) { DotIcon(DotGlyphs.ArcReactor, it, size = 22.dp, showGrid = false) }
-            }
+            BottomNav(tab, onSelect = {}, onDialer = {}, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
 

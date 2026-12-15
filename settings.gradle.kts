@@ -22,6 +22,3 @@ dependencyResolutionManagement {
 rootProject.name = "CentiMusic"
 include(":app")
 include(":centicontacts")
-include(":centidial")
-include(":messages")
-include(":centikit")

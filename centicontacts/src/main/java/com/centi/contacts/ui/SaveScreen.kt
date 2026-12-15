@@ -26,13 +26,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.centi.contacts.data.matches
-import com.centi.kit.components.Kicker
-import com.centi.kit.components.PillButton
-import com.centi.kit.components.SearchField
-import com.centi.kit.components.TopBar
-import com.centi.kit.theme.DialIcons
-import com.centi.kit.theme.NmTheme
-import com.centi.kit.theme.Spacing
+import com.centi.contacts.ui.components.Kicker
+import com.centi.contacts.ui.components.PillButton
+import com.centi.contacts.ui.components.TopBar
+import com.centi.contacts.ui.theme.DialIcons
+import com.centi.contacts.ui.theme.NmTheme
+import com.centi.contacts.ui.theme.Spacing
 
 /**
  * "Save this number" — what CentiDial opens for an unknown caller. Make a new contact,

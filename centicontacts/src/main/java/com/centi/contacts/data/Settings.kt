@@ -6,6 +6,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** The same three themes as CentiDial, so the two apps look like one family. */
+enum class ThemeMode(val label: String, val description: String) {
+    NOTHING_DARK("Nothing Dark", "Black, white and grey"),
+    IRON_MAN("Iron Man", "Black, red and metallic gold"),
+    NOTHING_LIGHT("Nothing Light", "White, grey and red"),
+}
+
 enum class AvatarStyle(val label: String) { PHOTO("Photo"), INITIALS("Initials") }
 
 enum class StartPage(val label: String) { CONTACTS("Contacts"), FAVOURITES("Favourites") }
@@ -18,6 +25,7 @@ enum class CallAction(val label: String, val description: String) {
 
 @Immutable
 data class Settings(
+    val theme: ThemeMode = ThemeMode.IRON_MAN,
     val avatarStyle: AvatarStyle = AvatarStyle.PHOTO,
     val startPage: StartPage = StartPage.CONTACTS,
     val callAction: CallAction = CallAction.CALL,
@@ -33,6 +41,7 @@ class SettingsStore private constructor(context: Context) {
     val settings: StateFlow<Settings> = _settings.asStateFlow()
 
     private fun read() = Settings(
+        theme = enumOr(prefs.getString("theme2", null), ThemeMode.IRON_MAN),
         avatarStyle = enumOr(prefs.getString("avatar", null), AvatarStyle.PHOTO),
         startPage = enumOr(prefs.getString("start2", null), StartPage.CONTACTS),
         callAction = enumOr(prefs.getString("call", null), CallAction.CALL),
@@ -41,12 +50,10 @@ class SettingsStore private constructor(context: Context) {
         haptics = prefs.getBoolean("haptics", true),
     )
 
-    /** The theme older builds kept here; now the look is shared by all Centi apps (centikit). */
-    val legacyTheme: String? get() = prefs.getString("theme2", null)
-
     fun update(change: (Settings) -> Settings) {
         val next = change(_settings.value)
         prefs.edit()
+            .putString("theme2", next.theme.name)
             .putString("avatar", next.avatarStyle.name)
             .putString("start2", next.startPage.name)
             .putString("call", next.callAction.name)
