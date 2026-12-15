@@ -88,7 +88,7 @@ class PreferencesRepository(private val context: Context) {
             fadeSeconds = p[Keys.fadeSeconds] ?: 0,
             ignoreShortTracks = p[Keys.ignoreShort] ?: true,
             hideDuplicates = p[Keys.hideDuplicates] ?: true,
-            pulseStyle = p[Keys.pulseStyle]?.let { runCatching { PulseStyle.valueOf(it) }.getOrNull() } ?: PulseStyle.HALO,
+            pulseStyle = PulseStyle.fromSaved(p[Keys.pulseStyle]) ?: PulseStyle.HALO,
             hiddenFolders = p[Keys.hiddenFolders] ?: emptySet(),
             splashChoice = p[Keys.splashChoice]?.let { runCatching { SplashChoice.valueOf(it) }.getOrNull() } ?: SplashChoice.SURPRISE,
             greetingName = p[Keys.greetingName] ?: "Vincent",

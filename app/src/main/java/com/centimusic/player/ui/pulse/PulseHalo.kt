@@ -31,25 +31,40 @@ fun PulseHalo(
     restColor: Color = Color.White,
 ) {
     Canvas(modifier) {
-        val g = Geometry(
-            activity = pulse.activity,
-            level = pulse.level,
-            history = pulse.history,
-            half = size.minDimension / 2f,
-            artHalf = size.minDimension / 2f * artworkFraction,
-            time = timeSec(),
-        )
-        // Faint outline at rest so the shape is still there while paused.
-        drawCircle(restColor, radius = g.artHalf * 1.04f, center = center, alpha = 0.12f * (1f - g.activity), style = Stroke(width = 1f * density))
-        if (g.activity <= 0.001f) return@Canvas
-        when (style) {
-            PulseStyle.HALO -> halo(g, dotColor, accent)
-            PulseStyle.HUD -> hud(g, dotColor, accent)
-            PulseStyle.ORBIT -> orbit(g, dotColor, accent)
-            PulseStyle.SONAR -> sonar(g, dotColor, accent)
-            PulseStyle.GALAXY -> galaxy(g, dotColor, accent)
-            PulseStyle.WAVE -> wave(g, dotColor, accent)
-        }
+        drawPulse(style, pulse.activity, pulse.level, pulse.history, artworkFraction, timeSec(), dotColor, accent, restColor)
+    }
+}
+
+/** Draws one frame of [style] from raw values (also used by the screenshot tests). */
+internal fun DrawScope.drawPulse(
+    style: PulseStyle,
+    activity: Float,
+    level: Float,
+    history: FloatArray,
+    artworkFraction: Float,
+    time: Float,
+    dotColor: Color,
+    accent: Color,
+    restColor: Color,
+) {
+    val g = Geometry(
+        activity = activity,
+        level = level,
+        history = history,
+        half = size.minDimension / 2f,
+        artHalf = size.minDimension / 2f * artworkFraction,
+        time = time,
+    )
+    // Faint outline at rest so the shape is still there while paused.
+    drawCircle(restColor, radius = g.artHalf * 1.04f, center = center, alpha = 0.12f * (1f - g.activity), style = Stroke(width = 1f * density))
+    if (g.activity <= 0.001f) return
+    when (style) {
+        PulseStyle.HALO -> halo(g, dotColor, accent)
+        PulseStyle.HUD -> hud(g, dotColor, accent)
+        PulseStyle.REACTOR -> reactor(g, dotColor, accent)
+        PulseStyle.RADAR -> radar(g, dotColor, accent)
+        PulseStyle.SPECTRUM -> spectrum(g, dotColor, accent)
+        PulseStyle.LOCK_ON -> lockOn(g, dotColor, accent)
     }
 }
 
@@ -123,103 +138,244 @@ private fun DrawScope.ripples(g: Geometry, color: Color, count: Int, period: Flo
     }
 }
 
-/** Three orbits of dots turning at different speeds and directions; the orbits swell with the music. */
-private fun DrawScope.orbit(g: Geometry, dotColor: Color, accent: Color) {
-    val orbits = 3
-    for (o in 0 until orbits) {
-        val frac = (o + 0.5f) / orbits
-        val baseR = g.bandStart + (g.bandEnd - g.bandStart) * frac * 0.92f
-        val r = baseR + (g.bandEnd - g.bandStart) * 0.06f * g.level
-        val n = 10 + o * 6
-        val speed = (if (o % 2 == 0) 1f else -1f) * (0.55f - o * 0.12f) * (0.7f + 0.6f * g.drive)
-        val rot = g.time * speed
-        // Faint track
-        drawCircle(dotColor, radius = r, center = center, alpha = g.activity * 0.06f, style = Stroke(width = 1f))
-        for (i in 0 until n) {
-            val a = angle(i, n, rot)
-            val v = g.value(i, n)
-            // Each orbit leads with a bright "comet" dot followed by a fading tail.
-            val tail = (i.toFloat() / n)
-            val size = (1.2f + 1.8f * v + 1.4f * (1f - tail)) * density * (1f - o * 0.12f)
-            dotAt(if (o == 0 && i == 0) accent else dotColor, a, r, size, g.activity * (0.25f + 0.75f * (1f - tail) * (0.5f + 0.5f * v)))
-        }
-    }
-}
+// ---- JARVIS-style HUD pulses, in Nothing's dots and thin lines (original artwork) ----
 
-/** Sonar: rings of dots keep spreading outward; they leave faster and brighter on loud parts. */
-private fun DrawScope.sonar(g: Geometry, dotColor: Color, accent: Color) {
-    val rings = 4
-    val period = 2.2f - 0.8f * g.level
-    val n = 48
-    for (k in 0 until rings) {
-        val p = ((g.time / period) + k.toFloat() / rings) % 1f
-        val r = g.bandStart + (g.bandEnd - g.bandStart) * p
-        val fade = (1f - p) * (0.35f + 0.65f * g.drive)
-        val leading = k == 0
-        val spin = g.time * 0.15f * (if (k % 2 == 0) 1f else -1f)
-        for (i in 0 until n) {
-            val a = angle(i, n, spin)
-            val v = g.value(i, n)
-            dotAt(
-                if (leading) accent else dotColor,
-                a,
-                r + (g.bandEnd - g.bandStart) * 0.05f * v,
-                (1.1f + 1.6f * v) * density * (1f - 0.4f * p),
-                g.activity * fade,
-            )
-        }
-    }
+private const val TAU = 2f * PI.toFloat()
+
+/** 0..1 fractional part, also for negative values. */
+private fun frac(x: Float) = ((x % 1f) + 1f) % 1f
+
+/** Angle from [from] forward to [to], 0..2π. */
+private fun ahead(from: Float, to: Float) = ((to - from) % TAU + TAU) % TAU
+
+private fun DrawScope.ray(color: Color, ang: Float, r1: Float, r2: Float, width: Float, alpha: Float) =
+    drawLine(
+        color,
+        start = Offset(center.x + cos(ang) * r1, center.y + sin(ang) * r1),
+        end = Offset(center.x + cos(ang) * r2, center.y + sin(ang) * r2),
+        strokeWidth = width,
+        alpha = alpha.coerceIn(0f, 1f),
+    )
+
+/**
+ * Reactor: ten coil blocks charge with the loudness at their angle, a charge wave races around
+ * three dotted rings, sparks fly off the coils and six brackets turn the other way.
+ */
+private fun DrawScope.reactor(g: Geometry, dotColor: Color, accent: Color) {
+    val a = g.activity
+    val band = g.bandEnd - g.bandStart
+    val px = density
+    val t = g.time
     ring(g, accent)
-}
 
-/** Galaxy: spiral arms of dots spin around the artwork and stretch outward with loudness. */
-private fun DrawScope.galaxy(g: Geometry, dotColor: Color, accent: Color) {
-    val arms = 4
-    val perArm = 16
-    val rot = g.time * (0.35f + 0.4f * g.drive)
-    val reach = 0.55f + 0.45f * g.drive
-    for (arm in 0 until arms) {
-        val armOffset = 2f * PI.toFloat() * arm / arms
-        for (j in 0 until perArm) {
-            val t = j.toFloat() / (perArm - 1)
-            val r = g.bandStart + (g.bandEnd - g.bandStart) * t * reach
-            val a = rot + armOffset + t * 2.2f
-            val v = g.value(arm * perArm + j, arms * perArm)
-            val twinkle = 0.75f + 0.25f * sin(g.time * 3f + j * 0.8f + arm)
-            dotAt(
-                if (j == 0 && arm == 0) accent else dotColor,
-                a,
-                r,
-                (2.4f - 1.4f * t + 1.2f * v) * density,
-                g.activity * (1f - t * 0.75f) * twinkle,
-            )
-        }
+    // Coils, turning slowly; each glows red as it charges.
+    val rc = g.bandStart + band * 0.2f
+    val coilSpin = t * 14f
+    for (i in 0 until 10) {
+        val v = g.value(i, 10)
+        val start = coilSpin + i * 36f + 4f
+        arcAt(dotColor, rc, start, 28f, band * 0.13f, a * 0.18f)
+        arcAt(accent, rc, start, 28f, band * 0.13f * (0.35f + 0.65f * v), a * (0.35f + 0.65f * v))
     }
-    ring(g, accent)
-}
 
-/** Wave: two dotted waves roll around the cover in opposite directions; loud parts make them taller. */
-private fun DrawScope.wave(g: Geometry, dotColor: Color, accent: Color) {
-    val n = 96
-    val mid = (g.bandStart + g.bandEnd) / 2f
-    val amp = (g.bandEnd - g.bandStart) * 0.42f
-    for (layer in 0 until 2) {
-        val dir = if (layer == 0) 1f else -1f
-        val lobes = if (layer == 0) 6f else 4f
-        val phase = g.time * 1.4f * dir
+    // Three dotted rings with a charge wave running around them, offset per ring.
+    for (k in 0 until 3) {
+        val r = g.bandStart + band * (0.42f + 0.14f * k)
+        val n = 48 + k * 12
+        val head = t * (2.2f + 1.2f * g.drive) * (if (k == 1) -1f else 1f) + k * 1.3f
         for (i in 0 until n) {
-            val th = 2f * PI.toFloat() * i / n
-            val v = g.value(i, n)
-            val h = sin(th * lobes + phase) * amp * (0.35f + 0.65f * g.drive) * (0.6f + 0.4f * v)
+            val ang = angle(i, n)
+            val near = cos(ang - head).coerceAtLeast(0f)
+            val glow = near * near * near * near
             dotAt(
-                if (layer == 0) accent else dotColor,
-                th - PI.toFloat() / 2f,
-                mid + h,
-                (if (layer == 0) 1.6f else 1.3f) * density * (0.8f + 0.6f * v),
-                g.activity * (if (layer == 0) 0.9f else 0.55f),
+                if (glow > 0.85f) accent else dotColor,
+                ang, r,
+                (1f + 1.4f * glow + 0.8f * g.value(i, n)) * px,
+                a * (0.12f + 0.88f * glow * g.drive),
             )
         }
     }
+
+    // Sparks: dots thrown outward from the coils, faster when loud.
+    for (k in 0 until 8) {
+        val p = frac(t * (0.45f + 0.5f * g.drive) + k / 8f)
+        val ang = angle(k, 8, k * 0.37f + t * 0.2f)
+        val r = rc + (g.bandEnd - rc) * p
+        dotAt(if (k % 3 == 0) accent else dotColor, ang, r, (2.2f * (1f - p) + 0.6f) * px, a * (1f - p) * (0.4f + 0.6f * g.level))
+    }
+
+    // Six brackets turning against the coils, pushed out by the beat.
+    val rb = g.bandStart + band * (0.84f + 0.08f * g.level)
+    for (k in 0 until 6) {
+        val mid = -t * 22f + k * 60f
+        arcAt(dotColor, rb, mid - 10f, 20f, 1.6f * px, a * 0.8f)
+        val ma = mid * PI.toFloat() / 180f
+        ray(dotColor, ma, rb, rb - band * 0.07f, 1.6f * px, a * 0.8f)
+    }
+}
+
+/**
+ * Radar: a sweep with a fading dot trail circles the cover; blips set by the loudness at their
+ * bearing flare as the sweep passes and fade until it comes round again.
+ */
+private fun DrawScope.radar(g: Geometry, dotColor: Color, accent: Color) {
+    val a = g.activity
+    val band = g.bandEnd - g.bandStart
+    val px = density
+    val t = g.time
+    ring(g, accent)
+
+    // Dotted range rings and a crosshair.
+    for (k in 0 until 3) {
+        val r = g.bandStart + band * (0.25f + 0.3f * k)
+        val n = 56 + 16 * k
+        for (i in 0 until n) dotAt(dotColor, angle(i, n), r, 0.9f * px, a * 0.18f)
+    }
+    for (q in 0 until 4) {
+        val ang = angle(q, 4)
+        var r = g.bandStart + band * 0.08f
+        while (r < g.bandEnd) { dotAt(dotColor, ang, r, 0.9f * px, a * 0.22f); r += band * 0.07f }
+    }
+
+    // The sweep: leading spoke in red, then a fading trail of dotted spokes.
+    val sweep = t * (1.3f + 0.9f * g.drive) - PI.toFloat() / 2f
+    for (k in 0 until 16) {
+        val ang = sweep - k * 0.05f
+        val fade = 1f - k / 16f
+        var r = g.bandStart + band * 0.06f
+        while (r < g.bandEnd - band * 0.04f) {
+            dotAt(if (k == 0) accent else dotColor, ang, r, (if (k == 0) 1.6f else 1.1f) * px, a * fade * fade * (if (k == 0) 1f else 0.5f))
+            r += band * 0.055f
+        }
+    }
+
+    // Blips: one per bearing, placed by loudness, flaring when the sweep passes.
+    val n = 18
+    for (i in 0 until n) {
+        val ang = angle(i, n, 0.17f)
+        val v = g.value(i, n)
+        val since = ahead(ang, sweep)
+        val flare = kotlin.math.exp(-since * 1.1f)
+        val r = g.bandStart + band * (0.15f + 0.75f * v)
+        val loud = v > 0.6f
+        dotAt(if (loud) accent else dotColor, ang, r, (1.6f + 2.6f * flare * (0.4f + 0.6f * v)) * px, a * (0.15f + 0.85f * flare))
+        if (loud && flare > 0.5f) {
+            drawCircle(accent, radius = (5f + 6f * (1f - flare)) * px, center = Offset(center.x + cos(ang) * r, center.y + sin(ang) * r), alpha = a * flare * 0.6f, style = Stroke(width = 1f * px))
+        }
+    }
+
+    // Bearing ring: dashes drifting, with a red marker opposite the sweep.
+    val r6 = g.bandEnd - 2f * px
+    for (i in 0 until 60) {
+        val major = i % 5 == 0
+        ray(dotColor, angle(i, 60, t * 0.05f), r6, r6 - band * (if (major) 0.06f else 0.03f), 1f * px, a * (if (major) 0.6f else 0.3f))
+    }
+    dotAt(accent, sweep + PI.toFloat(), r6, 2.6f * px, a)
+}
+
+/**
+ * Spectrum: a ring of dot columns rises with the loudness at each angle, with a red peak dot on
+ * top, a scanner that brightens the columns it passes, and two counter-rotating readout arcs.
+ */
+private fun DrawScope.spectrum(g: Geometry, dotColor: Color, accent: Color) {
+    val a = g.activity
+    val band = g.bandEnd - g.bandStart
+    val px = density
+    val t = g.time
+    ring(g, accent)
+
+    val cols = 56
+    val rows = 5
+    val baseR = g.bandStart + band * 0.12f
+    val step = band * 0.1f
+    val scan = t * 0.9f - PI.toFloat() / 2f
+    for (i in 0 until cols) {
+        val ang = angle(i, cols, t * 0.04f)
+        val v = g.value(i, cols)
+        val lit = v * rows
+        val near = cos(ang - scan).coerceAtLeast(0f).let { it * it * it * it * it * it }
+        for (k in 0 until rows) {
+            val on = (lit - k).coerceIn(0f, 1f)
+            val top = on > 0f && lit - k <= 1f
+            dotAt(
+                if (top && v > 0.35f) accent else dotColor,
+                ang, baseR + step * k,
+                (1.1f + 0.5f * on + 0.6f * near) * px,
+                a * (0.1f + 0.8f * on + 0.35f * near),
+            )
+        }
+    }
+
+    // Readout arcs outside the columns, turning in opposite directions with dot end-caps.
+    val ro = baseR + step * rows + band * 0.06f
+    for (k in 0 until 2) {
+        val dir = if (k == 0) 1f else -1f
+        val start = t * 50f * dir + k * 90f
+        val sweep = 70f + 40f * g.level
+        val r = ro + k * band * 0.07f
+        arcAt(dotColor, r, start, sweep, 1.3f * px, a * 0.7f)
+        arcAt(dotColor, r, start + 180f, sweep * 0.6f, 1.3f * px, a * 0.45f)
+        val e = (start + sweep) * PI.toFloat() / 180f
+        dotAt(if (k == 0) accent else dotColor, e, r, 2.2f * px, a)
+    }
+
+    // The scanner itself: a short red arc on the inner ring.
+    arcAt(accent, g.artHalf * 1.05f, scan * 180f / PI.toFloat() - 8f, 16f, 3f * px, a, StrokeCap.Round)
+}
+
+/**
+ * Lock-on: a targeting reticle. Corner brackets close in on the beat, a segmented ring spins fast,
+ * a dotted ring turns the other way, readouts blink and a red lock ring fires on loud hits.
+ */
+private fun DrawScope.lockOn(g: Geometry, dotColor: Color, accent: Color) {
+    val a = g.activity
+    val band = g.bandEnd - g.bandStart
+    val px = density
+    val t = g.time
+    val deg = 180f / PI.toFloat()
+
+    // Inner segmented ring, spinning fast.
+    val r1 = g.artHalf * 1.07f
+    for (k in 0 until 6) arcAt(dotColor, r1, t * 70f + k * 60f, 42f, 2.2f * px, a * 0.75f)
+    arcAt(accent, r1, -90f, 360f * (0.06f + 0.94f * g.level), 1.2f * px, a * 0.9f)
+
+    // Dotted ring turning the other way; every eighth dot red.
+    val r2 = g.bandStart + band * 0.4f
+    val n2 = 64
+    for (i in 0 until n2) {
+        val v = g.value(i, n2)
+        dotAt(if (i % 8 == 0) accent else dotColor, angle(i, n2, -t * 0.5f), r2, (1f + 1.2f * v) * px, a * (0.3f + 0.6f * v))
+    }
+
+    // Corner brackets closing in on the beat, turning slowly.
+    val rb = g.bandStart + band * (0.82f - 0.22f * g.level)
+    for (k in 0 until 4) {
+        val mid = t * 12f + 45f + k * 90f
+        arcAt(dotColor, rb, mid - 14f, 28f, 2.4f * px, a)
+        ray(dotColor, (mid - 14f) / deg, rb, rb - band * 0.08f, 2.4f * px, a)
+        ray(dotColor, (mid + 14f) / deg, rb, rb - band * 0.08f, 2.4f * px, a)
+    }
+
+    // Lock ring: a red ring that fires from the brackets and spreads out on loud parts.
+    val p = frac(t * (0.7f + 0.8f * g.level))
+    drawCircle(accent, radius = rb + (g.bandEnd - rb) * p, center = center, alpha = a * (1f - p) * g.level, style = Stroke(width = 1.4f * px))
+
+    // Blinking readouts at the four cardinal points: three short bars each.
+    for (q in 0 until 4) {
+        val ang = angle(q, 4, t * 0.03f)
+        for (b in 0 until 3) {
+            val blink = 0.5f + 0.5f * sin(t * 5f + q * 1.7f + b * 1.1f)
+            val off = (b - 1) * 0.045f
+            ray(dotColor, ang + off, g.bandEnd - band * 0.12f, g.bandEnd - band * (0.12f - 0.08f * blink), 1.4f * px, a * (0.3f + 0.7f * blink))
+        }
+    }
+
+    // A chevron of three dots orbiting the outside, with a red tip.
+    val ca = t * 0.8f
+    val rc = g.bandEnd - band * 0.03f
+    dotAt(accent, ca, rc, 2.6f * px, a)
+    dotAt(dotColor, ca - 0.06f, rc - band * 0.03f, 1.8f * px, a * 0.8f)
+    dotAt(dotColor, ca - 0.06f, rc + band * 0.03f, 1.8f * px, a * 0.8f)
 }
 
 /** One arc on a circle of radius [r] around the centre, angles in degrees (0 = 3 o'clock). */
@@ -336,4 +492,10 @@ private fun DrawScope.hud(g: Geometry, dotColor: Color, accent: Color) {
     // 8 · A red marker riding the outer ring.
     val ma = (-t * 25f - 90f) / deg
     drawCircle(accent, radius = 3f * px, center = Offset(center.x + cos(ma) * r6, center.y + sin(ma) * r6), alpha = a)
+}
+
+/** Lets screenshot tests draw one pulse frame without a live player. */
+internal object PulseTestHook {
+    fun DrawScope.draw(style: PulseStyle, level: Float, history: FloatArray, time: Float, dot: Color, accent: Color) =
+        drawPulse(style, 1f, level, history, 0.76f, time, dot, accent, dot)
 }

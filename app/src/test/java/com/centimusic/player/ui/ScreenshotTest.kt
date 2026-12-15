@@ -69,6 +69,36 @@ class ScreenshotTest {
         }
     }
 
+    /** All pulse styles side by side, mid-song: loudness varies around the ring. */
+    private fun pulses(name: String, time: Float, level: Float) {
+        captureRoboImage("build/screenshots/$name.png") {
+            CentiMusicTheme(ThemeMode.DARK) {
+                val colors = NmTheme.colors
+                val history = FloatArray(72) { i -> (0.5f + 0.5f * kotlin.math.sin(i * 0.37f) * kotlin.math.cos(i * 0.11f)).coerceIn(0.05f, 1f) * (0.4f + 0.6f * level) }
+                androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(colors.background).padding(8.dp)) {
+                    com.centimusic.player.data.preferences.PulseStyle.entries.chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth().weight(1f)) {
+                            pair.forEach { style ->
+                                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                                        with(com.centimusic.player.ui.pulse.PulseTestHook) {
+                                            draw(style, level, history, time, colors.textPrimary, colors.accent)
+                                        }
+                                        drawCircle(androidx.compose.ui.graphics.Color(0xFF2A2A2A), radius = size.minDimension / 2f * 0.76f)
+                                    }
+                                    Text(style.label, color = colors.textSecondary, modifier = Modifier.align(Alignment.BottomCenter))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun pulsesLoud() = pulses("04_pulses_loud", time = 7.3f, level = 0.85f)
+    @Test fun pulsesSoft() = pulses("05_pulses_soft", time = 3.1f, level = 0.35f)
+
     @Test fun idle() = home("01_home_hud_idle", ThemeMode.DARK, phase = 0.15f, level = 0f)
     @Test fun playing() = home("02_home_hud_playing", ThemeMode.DARK, phase = 0.6f, level = 0.8f)
     @Test fun light() = home("03_home_hud_light", ThemeMode.LIGHT, phase = 0.3f, level = 0.3f)
