@@ -81,7 +81,7 @@ fun SuiteMark(app: SuiteApp, modifier: Modifier = Modifier, tint: Color = NmThem
         SuiteApp.DIAL -> DialIcons.Dialpad
         SuiteApp.CONTACT -> DialIcons.Person
         SuiteApp.MESSAGE -> DialIcons.Message
-        SuiteApp.MUSIC -> DialIcons.Note
+        SuiteApp.MUSIC -> DialIcons.Music
     }
     Icon(icon, null, tint = tint, modifier = modifier)
 }
@@ -92,7 +92,7 @@ enum class SuiteTab(val label: String, val icon: ImageVector) {
     RECENTS("Recents", DialIcons.Clock),
     CONTACTS("Contacts", DialIcons.Person),
     MESSAGES("Messages", DialIcons.Message),
-    MUSIC("Music", DialIcons.Note),
+    MUSIC("Music", DialIcons.Music),
 }
 
 /** Moving between the CentiSuite apps, falling back to the phone's own apps. */

@@ -287,6 +287,15 @@ object DialIcons {
         }
     }
 
+    /** Two beamed notes: CentiMusic's mark and the suite bar's Music tab. */
+    val Music by lazy {
+        icon("Music") {
+            stroke("M9,17.5V6.5l10,-2.5v11")
+            fill("M9,17.5a2.6,2.3 0 1,1 -5.2,0a2.6,2.3 0 1,1 5.2,0z")
+            fill("M19,15a2.6,2.3 0 1,1 -5.2,0a2.6,2.3 0 1,1 5.2,0z")
+        }
+    }
+
     val Cake by lazy {
         icon("Cake") {
             stroke("M5,20v-8h14v8z")
