@@ -81,7 +81,6 @@ enum class Tab(val label: String, val icon: ImageVector) {
     CHATS("Chats", NmIcons.Chat),
     CALLS("Calls", NmIcons.Phone),
     CONTACTS("Contacts", NmIcons.Users),
-    SETTINGS("Settings", NmIcons.Settings),
 }
 
 /** Pages pushed over the tabs, written as "kind:address". */
@@ -95,7 +94,7 @@ private object Route {
 /** Height of the floating dock with its margins, not counting the system navigation bar under it. */
 private val BAR = 80.dp
 
-/** Permission gate, then four tabs with chats, profiles and settings pushed over them. */
+/** Permission gate, then three tabs with chats, profiles and settings pushed over them. */
 @Composable
 fun MessagesApp(openRequests: MutableStateFlow<String?>, vm: MessagesViewModel = viewModel()) {
     val hasSms by vm.hasSms.collectAsStateWithLifecycle()
@@ -157,21 +156,22 @@ fun MessagesApp(openRequests: MutableStateFlow<String?>, vm: MessagesViewModel =
                                 loadContacts = vm::contacts,
                                 settings = settings,
                                 onMarkAllRead = vm::markAllRead,
-                                onSettings = { tab = Tab.SETTINGS },
+                                onSettings = { push(Route.SETTINGS) },
                                 bottomInset = bottomInset,
                             )
                             Tab.CALLS -> CallsScreen(
                                 threads = threads,
                                 onOpen = { push(Route.chat(it)) },
                                 onProfile = { push(Route.profile(it)) },
+                                onSettings = { push(Route.SETTINGS) },
                                 bottomInset = bottomInset,
                             )
                             Tab.CONTACTS -> ContactsScreen(
                                 loadContacts = vm::contacts,
                                 onOpen = { push(Route.chat(it)) },
+                                onSettings = { push(Route.SETTINGS) },
                                 bottomInset = bottomInset,
                             )
-                            Tab.SETTINGS -> SettingsPage(vm, settings, threads, onBack = null, bottomInset = bottomInset)
                         }
                     }
                     BottomBar(tab, unread, { tab = it }, Modifier.align(Alignment.BottomCenter))
@@ -256,11 +256,11 @@ private fun SettingsPage(
     )
 }
 
-/** Chats · Calls · Contacts · Settings, on the same floating dock as CentiDial and CentiContacts. */
+/** Chats · Calls · Contacts, on the same floating dock as CentiDial and CentiContacts. Settings opens from the header gear. */
 @Composable
 internal fun BottomBar(tab: Tab, unread: Int, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
-    Dock(modifier, maxWidth = 360.dp) {
+    Dock(modifier) {
         Tab.entries.forEach { t ->
             DockItem(
                 t.label,

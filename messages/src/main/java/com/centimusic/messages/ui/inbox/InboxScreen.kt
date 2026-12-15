@@ -85,6 +85,8 @@ import com.centimusic.messages.ui.components.pressable
 import com.centimusic.messages.ui.theme.NmIcons
 import com.centi.kit.components.AppHeader
 import com.centi.kit.components.FilterPills
+import com.centi.kit.components.SectionRule
+import com.centi.kit.components.dayGroup
 import com.centi.kit.components.NmIconButton
 import com.centi.kit.components.mechanicalBorder
 import com.centi.kit.theme.DialIcons
@@ -106,7 +108,7 @@ private fun Filter.keeps(th: Thread) = when (this) {
 }
 
 /**
- * The chat list: dot-matrix "Messages" heading with search and menu, filter pills, one row per
+ * The chat list: dot-matrix "Messages" heading with search, mark all read and settings, as in CentiDial, filter pills, one row per
  * conversation (pinned first) and a red compose button.
  */
 @Composable
@@ -129,7 +131,6 @@ fun InboxScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
     var composing by rememberSaveable { mutableStateOf(false) }
-    var menu by remember { mutableStateOf(false) }
 
     val all = threads.orEmpty().filter { !it.blocked }
     val unread = all.sumOf { it.unread }
@@ -152,27 +153,15 @@ fun InboxScreen(
                 searching = !searching
                 if (!searching) query = ""
             })
-            Box {
-                NmIconButton(DialIcons.More, "More options", { menu = true })
-                DropdownMenu(
-                    expanded = menu,
-                    onDismissRequest = { menu = false },
-                    containerColor = c.surfaceHigh,
-                    shape = RoundedCornerShape(16.dp),
-                ) {
-                    MenuItem(if (unread > 0) "Mark all as read ($unread)" else "Mark all as read", enabled = unread > 0) {
-                        menu = false; onMarkAllRead()
-                    }
-                    MenuItem("Settings") { menu = false; onSettings() }
-                }
-            }
+            if (unread > 0) NmIconButton(DialIcons.Check, "Mark all as read ($unread)", onMarkAllRead)
+            NmIconButton(DialIcons.Settings, "Settings", onSettings)
         }
         AnimatedVisibility(searching, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            val focus = remember { FocusRequester() }
-            LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-            SearchField(
-                query, { query = it }, "Search conversations",
-                Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s).focusRequester(focus),
+            com.centi.kit.components.SearchField(
+                query,
+                onChange = { query = it },
+                modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s),
+                placeholder = "Search conversations",
             )
         }
         LazyColumn(
@@ -204,7 +193,15 @@ fun InboxScreen(
                 }
             }
 
-            itemsIndexed(shown, key = { _, it -> it.id }) { index, th ->
+            // Pinned first, then CentiDial's day groups: Today, Yesterday, This week, Earlier.
+            var lastGroup: String? = null
+            shown.forEachIndexed { index, th ->
+                val group = if (th.pinned) "Pinned" else dayGroup(th.last.date, now)
+                if (group != lastGroup) {
+                    lastGroup = group
+                    item(key = "h-$group-${th.id}") { SectionRule(group, Modifier.animateItem()) }
+                }
+                item(key = th.id) {
                 ThreadRow(
                     th,
                     showCode = settings.codeChips,
@@ -215,6 +212,7 @@ fun InboxScreen(
                     onMarkRead = { onMarkRead(th) },
                     modifier = Modifier.animateItem().entrance(index),
                 )
+                }
             }
         }
       }
@@ -351,7 +349,7 @@ private fun ThreadRow(
                     onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); menu = true },
                     onLongClickLabel = "More options",
                 )
-                .padding(horizontal = Spacing.xl, vertical = 11.dp),
+                .padding(horizontal = Spacing.gutter, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Avatar(

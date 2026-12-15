@@ -45,7 +45,17 @@ import com.centimusic.messages.data.PhoneContact
 import com.centimusic.messages.data.Thread
 import com.centimusic.messages.ui.chat.CENTI_DIAL
 import com.centimusic.messages.ui.chat.dial
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import com.centi.kit.components.AppHeader
+import com.centi.kit.components.NmIconButton
+import com.centi.kit.components.SearchField
+import com.centi.kit.components.SectionRule
+import com.centi.kit.components.dayGroup
+import com.centi.kit.theme.DialIcons
 import com.centi.kit.components.CallButton
 import com.centi.kit.components.Kicker
 import com.centi.kit.components.mechanicalBorder
@@ -55,7 +65,6 @@ import com.centimusic.messages.ui.components.Reactor
 import com.centimusic.messages.ui.components.entrance
 import com.centimusic.messages.ui.components.inboxTime
 import com.centimusic.messages.ui.components.pressable
-import com.centimusic.messages.ui.inbox.SearchField
 import com.centimusic.messages.ui.theme.NmIcons
 import com.centi.kit.theme.NmTheme
 import com.centi.kit.theme.Spacing
@@ -72,12 +81,12 @@ private fun PersonRow(
 ) {
     val c = NmTheme.colors
     Row(
-        modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Spacing.xl, vertical = 10.dp),
+        modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Spacing.gutter, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(
             name,
-            size = 52.dp,
+            size = 46.dp,
             photoUri = photoUri,
             modifier = if (onAvatar != null) Modifier.clip(CircleShape).clickable(onClick = onAvatar) else Modifier,
         )
@@ -94,125 +103,129 @@ private fun PersonRow(
 }
 
 /**
- * Calls tab. CentiMessages has no call-log access, so it offers the dial pad and a quick way to call
- * the people you text.
+ * Calls tab, laid out like CentiDial's Recents. CentiMessages has no call-log access, so it lists the
+ * people you text by when you last texted, each with a call button. The header's dial pad opens CentiDial.
  */
 @Composable
 fun CallsScreen(
     threads: List<Thread>?,
     onOpen: (address: String) -> Unit,
     onProfile: (address: String) -> Unit,
+    onSettings: () -> Unit,
     bottomInset: Dp = 0.dp,
 ) {
     val c = NmTheme.colors
     val context = LocalContext.current
-    val people = threads.orEmpty().filter { it.replyable && !it.blocked }
-    val centiDial = remember { context.packageManager.getLaunchIntentForPackage(CENTI_DIAL) != null }
-    LazyColumn(
-        Modifier.fillMaxSize().background(c.background),
-        contentPadding = PaddingValues(bottom = bottomInset + Spacing.xl),
-    ) {
-        item { AppHeader("Messages", "Calls  ·  ${people.size}") }
-        item {
-            val shape = RoundedCornerShape(Spacing.card)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.l, vertical = Spacing.s)
-                    .mechanicalBorder(shape)
-                    .clip(shape)
-                    .background(c.surface)
-                    .pressable(label = "Open dial pad") { dial(context, null) }
-                    .padding(Spacing.l),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(52.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) {
-                    Icon(NmIcons.Dialpad, null, tint = c.onAccent, modifier = Modifier.size(24.dp))
+    val people = threads.orEmpty().filter { it.replyable && !it.blocked }.sortedByDescending { it.last.date }
+    val now = remember { System.currentTimeMillis() }
+    Column(Modifier.fillMaxSize().background(c.background)) {
+        AppHeader("Messages", "Calls  ·  ${people.size}") {
+            NmIconButton(DialIcons.Dialpad, "Open dial pad", { dial(context, null) })
+            NmIconButton(DialIcons.Settings, "Settings", onSettings)
+        }
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(bottom = bottomInset + Spacing.xl),
+        ) {
+            if (people.isEmpty()) item {
+                EmptyState(if (threads == null) "Loading…" else "No one to call yet")
+            }
+            var last: String? = null
+            people.forEachIndexed { i, th ->
+                val group = dayGroup(th.last.date, now)
+                if (group != last) {
+                    last = group
+                    item(key = "h-$group") { SectionRule(group) }
                 }
-                Spacer(Modifier.width(Spacing.l))
-                Column(Modifier.weight(1f)) {
-                    Text("Dial pad", style = NmTheme.type.title, color = c.textPrimary)
-                    Text(
-                        if (centiDial) "Opens CentiDial" else "Opens your phone app",
-                        style = NmTheme.type.bodySmall,
-                        color = c.textSecondary,
+                item(key = th.id) {
+                    PersonRow(
+                        th.name,
+                        if (th.name != th.address) "${th.address} · ${inboxTime(th.last.date)}" else inboxTime(th.last.date),
+                        th.photoUri,
+                        onClick = { onOpen(th.address) },
+                        onAvatar = { onProfile(th.address) },
+                        onCall = { dial(context, th.address) },
+                        modifier = Modifier.entrance(i),
                     )
                 }
-                Icon(NmIcons.ChevronRight, null, tint = c.textSecondary, modifier = Modifier.size(20.dp))
             }
-        }
-        item {
-            Kicker("People you text", Modifier.padding(start = Spacing.gutter, top = Spacing.xl, bottom = Spacing.s), color = c.gold)
-        }
-        if (people.isEmpty()) item {
-            Text(
-                if (threads == null) "Loading…" else "No one yet",
-                style = NmTheme.type.body,
-                color = c.textSecondary,
-                modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.l),
-            )
-        }
-        itemsIndexed(people, key = { _, it -> it.id }) { i, th ->
-            PersonRow(
-                th.name,
-                if (th.name != th.address) "${th.address} · ${inboxTime(th.last.date)}" else inboxTime(th.last.date),
-                th.photoUri,
-                onClick = { onOpen(th.address) },
-                onAvatar = { onProfile(th.address) },
-                onCall = { dial(context, th.address) },
-                modifier = Modifier.entrance(i),
-            )
         }
     }
 }
 
-/** Contacts tab: the phone's contacts, searchable; tap to text, or call. */
+/** Contacts tab, laid out like CentiContacts: A–Z sections, a call button on each, search in the header. */
 @Composable
 fun ContactsScreen(
     loadContacts: suspend () -> List<PhoneContact>,
     onOpen: (address: String) -> Unit,
+    onSettings: () -> Unit,
     bottomInset: Dp = 0.dp,
 ) {
     val c = NmTheme.colors
     val context = LocalContext.current
     var contacts by remember { mutableStateOf<List<PhoneContact>?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
+    var searching by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { contacts = loadContacts() }
     val q = query.trim()
     val digits = q.filter(Char::isDigit)
     val shown = contacts.orEmpty().filter {
         q.isEmpty() || it.name.contains(q, true) || (digits.isNotEmpty() && it.number.filter(Char::isDigit).contains(digits))
-    }
+    }.sortedBy { it.name.lowercase() }
+    val groups = shown.groupBy { p -> p.name.firstOrNull()?.uppercaseChar()?.takeIf { it.isLetter() }?.toString() ?: "#" }
 
-    LazyColumn(
-        Modifier.fillMaxSize().background(c.background),
-        contentPadding = PaddingValues(bottom = bottomInset + Spacing.xl),
-    ) {
-        item { AppHeader("Messages", contacts?.let { "Contacts  ·  ${it.size}" } ?: "Contacts") }
-        item { SearchField(query, { query = it }, "Search contacts", Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s)) }
-        if (contacts != null && shown.isEmpty()) item {
-            Column(
-                Modifier.fillMaxWidth().padding(vertical = 48.dp, horizontal = Spacing.xl),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.l),
-            ) {
-                Reactor(size = 88.dp)
-                Text(
+    Column(Modifier.fillMaxSize().background(c.background)) {
+        AppHeader("Messages", when {
+            q.isNotEmpty() -> "Search"
+            contacts != null -> "Contacts  ·  ${contacts!!.size}"
+            else -> "Contacts"
+        }) {
+            NmIconButton(if (searching) DialIcons.Close else DialIcons.Search, if (searching) "Close search" else "Search", {
+                searching = !searching
+                if (!searching) query = ""
+            })
+            NmIconButton(DialIcons.Settings, "Settings", onSettings)
+        }
+        AnimatedVisibility(searching, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            SearchField(query, onChange = { query = it }, modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s))
+        }
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(bottom = bottomInset + Spacing.xl),
+        ) {
+            if (contacts != null && shown.isEmpty()) item {
+                EmptyState(
                     if (q.isNotEmpty()) "No contacts match \"$q\"" else "No contacts found.\nAllow Contacts access in App info to see them here.",
-                    style = NmTheme.type.body,
-                    color = c.textSecondary,
-                    textAlign = TextAlign.Center,
                 )
             }
+            var i = 0
+            groups.forEach { (letter, people) ->
+                item(key = "h-$letter") { SectionRule(letter, count = people.size, letter = true) }
+                people.forEach { p ->
+                    val n = i++
+                    item(key = p.name + "|" + p.number) {
+                        PersonRow(
+                            p.name, p.number, null,
+                            onClick = { onOpen(p.number) },
+                            onAvatar = null,
+                            onCall = { dial(context, p.number) },
+                            modifier = Modifier.entrance(n),
+                        )
+                    }
+                }
+            }
         }
-        itemsIndexed(shown, key = { _, it -> it.name + "|" + it.number }) { i, p ->
-            PersonRow(
-                p.name, p.number, null,
-                onClick = { onOpen(p.number) },
-                onAvatar = null,
-                onCall = { dial(context, p.number) },
-                modifier = Modifier.entrance(i),
-            )
-        }
+    }
+}
+
+@Composable
+private fun EmptyState(text: String) {
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 48.dp, horizontal = Spacing.xl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.l),
+    ) {
+        Reactor(size = 88.dp)
+        Text(text, style = NmTheme.type.body, color = NmTheme.colors.textSecondary, textAlign = TextAlign.Center)
     }
 }

@@ -127,8 +127,7 @@ class ScreenshotTest {
 
     @Test fun settingsTab() = shot("09_settings_ironman") {
         Box(Modifier.fillMaxSize()) {
-            SettingsScreen(Settings(), unread = 3, onChange = {}, onMarkAllRead = {}, bottomInset = 80.dp)
-            BottomBar(Tab.SETTINGS, unread = 3, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
+            SettingsScreen(Settings(), unread = 3, onChange = {}, onMarkAllRead = {}, onBack = {})
         }
     }
 
@@ -138,7 +137,7 @@ class ScreenshotTest {
 
     @Test fun calls() = shot("11_calls_ironman") {
         Box(Modifier.fillMaxSize()) {
-            CallsScreen(threads, onOpen = {}, onProfile = {}, bottomInset = 80.dp)
+            CallsScreen(threads, onOpen = {}, onProfile = {}, onSettings = {}, bottomInset = 80.dp)
             BottomBar(Tab.CALLS, unread = 3, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
@@ -148,6 +147,7 @@ class ScreenshotTest {
             ContactsScreen(
                 loadContacts = { listOf(PhoneContact("Ava Lindqvist", "+46 70 123 45 67"), PhoneContact("Kofi Mensah", "+233 20 123 4567"), PhoneContact("Mira Okada", "+81 90 1234 5678")) },
                 onOpen = {},
+                onSettings = {},
                 bottomInset = 80.dp,
             )
             BottomBar(Tab.CONTACTS, unread = 3, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))

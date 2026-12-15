@@ -32,6 +32,7 @@ import com.centi.kit.components.ChoiceDialog
 import com.centi.kit.components.CircleIcon
 import com.centi.kit.components.GroupLabel
 import com.centi.kit.components.Kicker
+import com.centi.kit.components.NmDivider
 import com.centi.kit.components.LookSection
 import com.centi.kit.look.LookStore
 import com.centi.kit.look.rememberSharedLook
@@ -74,34 +75,36 @@ fun SettingsScreen(state: ContactsUiState, vm: ContactsViewModel, nav: Nav) {
                 .navigationBarsPadding()
                 .padding(bottom = Spacing.xxxl),
         ) {
-            Column(Modifier.padding(horizontal = Spacing.gutter)) {
-                Kicker("Contacts  ·  ${state.contacts.size}", color = colors.gold)
-                Spacer(Modifier.height(Spacing.xs))
-                Text("Settings", style = NmTheme.type.screenTitle, color = colors.textPrimary)
-            }
+            Text(
+                "Settings",
+                style = NmTheme.type.screenTitle,
+                color = colors.textPrimary,
+                modifier = Modifier.padding(horizontal = Spacing.gutter),
+            )
+            Spacer(Modifier.height(Spacing.xl))
 
-            GroupLabel("Phone app")
-            SettingsCard {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Spacing.l, vertical = Spacing.m),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    DotIcon(DotGlyphs.ArcReactor, if (dialInstalled) colors.accent else colors.textTertiary, size = 40.dp, showGrid = false)
-                    Spacer(Modifier.width(Spacing.l))
-                    Column(Modifier.weight(1f)) {
-                        Text("CentiDial", style = NmTheme.type.title, color = colors.textPrimary)
-                        Text(
-                            if (dialInstalled) "Linked — calls and the Dialer tab open CentiDial" else "Not installed — calls use your default phone app",
-                            style = NmTheme.type.bodySmall,
-                            color = colors.textSecondary,
-                        )
-                    }
-                    if (dialInstalled) {
-                        Spacer(Modifier.width(Spacing.s))
-                        PillButton("Open", { ContactActions.openDialer(context) }, filled = true)
-                    }
+            // The same status row as CentiDial's "Phone app", here for the link to CentiDial.
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = Spacing.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircleIcon(DialIcons.Phone, size = 56.dp, tint = if (dialInstalled) colors.textPrimary else colors.accent)
+                Spacer(Modifier.width(Spacing.l))
+                Column(Modifier.weight(1f)) {
+                    Text("CentiDial", style = NmTheme.type.title, color = colors.textPrimary)
+                    Text(
+                        if (dialInstalled) "Linked — calls and the Dialer tab open CentiDial" else "Not installed — calls use your default phone app",
+                        style = NmTheme.type.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                }
+                if (dialInstalled) {
+                    Spacer(Modifier.width(Spacing.s))
+                    PillButton("Open", { ContactActions.openDialer(context) }, filled = true)
                 }
             }
+            Spacer(Modifier.height(Spacing.m))
+            NmDivider(Modifier.padding(horizontal = Spacing.gutter))
 
             LookSection(look, onChange = { change -> lookStore.update(change) })
 

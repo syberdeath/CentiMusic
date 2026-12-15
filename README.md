@@ -152,7 +152,7 @@ If a companion app isn't installed, the phone's own app is used.
   pinned, muted and blocked senders.
 - **Other screens:** a conversation view with outlined or filled bubbles, profiles, and Calls /
   Contacts tabs.
-- **Settings:** the shared look plus bubble style, text size, code chips and notification options.
+- **Settings:** from the gear in the header, as in CentiDial. It has the shared look plus bubble style, text size, code chips and notification options.
 - **Running alongside the default SMS app:** CentiMessages doesn't replace it. Read, pinned, starred,
   muted and blocked states are kept inside the app, and MMS isn't shown.
 

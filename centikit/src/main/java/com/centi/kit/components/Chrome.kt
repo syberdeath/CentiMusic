@@ -309,3 +309,40 @@ fun CallButton(contentDescription: String, onClick: () -> Unit, modifier: Modifi
         )
     }
 }
+
+/**
+ * A list section heading as in CentiDial's Recents: the label in gold dot type, a dotted rule, and an
+ * optional count ("TODAY ··········", "A ··········· 02"). A single [letter] uses the large dot type.
+ */
+@Composable
+fun SectionRule(label: String, modifier: Modifier = Modifier, count: Int? = null, letter: Boolean = false) {
+    val colors = NmTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.l, bottom = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (letter) Text(label, style = NmTheme.type.sectionTitle, color = colors.textPrimary)
+        else Kicker(label, color = colors.gold)
+        Spacer(Modifier.width(Spacing.m))
+        NmDivider(Modifier.weight(1f))
+        if (count != null) {
+            Spacer(Modifier.width(Spacing.m))
+            Kicker(count.toString().padStart(2, '0'), color = colors.gold)
+        }
+    }
+}
+
+/** "Today", "Yesterday", "This week" or "Earlier": CentiDial's Recents groups. */
+fun dayGroup(date: Long, now: Long = System.currentTimeMillis()): String {
+    val zone = java.time.ZoneId.systemDefault()
+    val day = java.time.Instant.ofEpochMilli(date).atZone(zone).toLocalDate()
+    val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    return when (java.time.temporal.ChronoUnit.DAYS.between(day, today)) {
+        0L -> "Today"
+        1L -> "Yesterday"
+        in 2L..6L -> "This week"
+        else -> "Earlier"
+    }
+}
