@@ -103,8 +103,11 @@ import com.centimusic.player.ui.theme.CentiMusicTheme
 import com.centimusic.player.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
+/**
+ * [launchSplash] and [startRoute] are for screenshot tests, which render a screen straight away.
+ */
 @Composable
-fun CentiMusicRoot(container: AppContainer) {
+fun CentiMusicRoot(container: AppContainer, launchSplash: Boolean = true, startRoute: String = Routes.HOME) {
     val prefs by container.preferences.preferences.collectAsStateWithLifecycle(initialValue = UserPreferences())
     CentiMusicTheme(prefs.themeMode) {
         val navController = rememberNavController()
@@ -122,7 +125,7 @@ fun CentiMusicRoot(container: AppContainer) {
             }
         }
         // Shown once per launch; survives rotation so it doesn't replay.
-        var showSplash by rememberSaveable { mutableStateOf(true) }
+        var showSplash by rememberSaveable { mutableStateOf(launchSplash) }
         var splashConfig by remember { mutableStateOf<SplashConfig?>(null) }
         var forceFullSplash by remember { mutableStateOf(false) }
         var splashRevealing by remember { mutableStateOf(false) }
@@ -172,7 +175,7 @@ fun CentiMusicRoot(container: AppContainer) {
                 // While the opaque splash covers it, the app isn't drawn at all (its animations would
                 // otherwise compete with the splash for frames on slower phones).
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (showSplash && !splashRevealing) 0f else 1f }) {
-                    AppScaffold(navController, navigator, container, snackbar)
+                    AppScaffold(navController, navigator, container, snackbar, startRoute)
                 }
                 SongActionsHost(songMenu)
                 SongDeleteHost(songDeleter)
@@ -197,6 +200,7 @@ private fun AppScaffold(
     navigator: Navigator,
     container: AppContainer,
     snackbar: SnackbarHostState,
+    startRoute: String = Routes.HOME,
 ) {
     val colors = NmTheme.colors
     val backStack by navController.currentBackStackEntryAsState()
@@ -204,7 +208,7 @@ private fun AppScaffold(
     val playback by container.player.state.collectAsStateWithLifecycle()
     val showChrome = route !in Routes.immersive
     // Detail screens keep highlighting the tab they were opened from.
-    var lastTab by rememberSaveable { mutableStateOf(Routes.HOME) }
+    var lastTab by rememberSaveable { mutableStateOf(if (startRoute in Routes.tabs) startRoute else Routes.HOME) }
     LaunchedEffect(route) { if (route != null && route in Routes.tabs) lastTab = route }
     val selectedTab = if (route != null && route in Routes.tabs) route else lastTab
     var chromeHeightPx by remember { mutableIntStateOf(0) }
@@ -224,7 +228,7 @@ private fun AppScaffold(
         CompositionLocalProvider(LocalChromePadding provides if (showChrome) chromeHeight else 0.dp) {
             NavHost(
                 navController = navController,
-                startDestination = Routes.HOME,
+                startDestination = startRoute,
                 modifier = Modifier.fillMaxSize(),
                 enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 12 } },
                 exitTransition = { fadeOut(tween(160)) },

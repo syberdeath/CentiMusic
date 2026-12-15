@@ -100,6 +100,8 @@ fun NowPlayingScreen() {
     val prefs by container.preferences.preferences.collectAsStateWithLifecycle(initialValue = UserPreferences())
     val currentGlyph by rememberUpdatedState(prefs.glyphArtwork)
     var showPulsePicker by remember { mutableStateOf(false) }
+    var showSleepSpeed by remember { mutableStateOf(false) }
+    val sleep by player.sleep.collectAsStateWithLifecycle()
     val swipeX = remember { Animatable(0f) }
     val swipeY = remember { Animatable(0f) }
     val pulse = rememberArtworkPulse(playing = playback.isPlaying, trackKey = playback.current?.id, historySize = 72)
@@ -133,10 +135,15 @@ fun NowPlayingScreen() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             NmIconButton(NmIcons.ChevronDown, "Close player", navigator::back)
+            // The header doubles as status: a running sleep timer and a non-normal speed show here.
+            val status = listOfNotNull(
+                sleepCaption(sleep),
+                speedLabel(playback.speed).takeIf { kotlin.math.abs(playback.speed - 1f) > 0.01f },
+            ).joinToString("  ·  ")
             Text(
-                "NOW PLAYING",
+                status.ifEmpty { "NOW PLAYING" },
                 style = NmTheme.type.dotCaption,
-                color = colors.textTertiary,
+                color = if (status.isEmpty()) colors.textTertiary else colors.accent,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
@@ -149,6 +156,11 @@ fun NowPlayingScreen() {
                         text = { Text("Song options", color = colors.textPrimary) },
                         leadingIcon = { Icon(NmIcons.MoreVertical, null, tint = colors.textPrimary) },
                         onClick = { showMore = false; menu.open(song) },
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text("Sleep timer & speed", color = colors.textPrimary) },
+                        leadingIcon = { Icon(NmIcons.Clock, null, tint = colors.textPrimary) },
+                        onClick = { showMore = false; showSleepSpeed = true },
                     )
                     androidx.compose.material3.DropdownMenuItem(
                         text = { Text("Pulse style", color = colors.textPrimary) },
@@ -379,6 +391,18 @@ fun NowPlayingScreen() {
                 NmIconButton(NmIcons.Queue, "Queue", navigator::queue, iconSize = 22.dp)
             }
         }
+    }
+
+    if (showSleepSpeed) {
+        SleepSpeedSheet(
+            timer = sleep,
+            speed = playback.speed,
+            onSleepMinutes = { haptics.confirm(); player.startSleepTimer(it); message("Sleep in $it min") },
+            onSleepEndOfSong = { haptics.confirm(); player.sleepAtEndOfSong(); message("Sleep after this song") },
+            onSleepOff = { haptics.tick(); player.cancelSleepTimer() },
+            onSpeed = { haptics.tick(); player.setSpeed(it) },
+            onDismiss = { showSleepSpeed = false },
+        )
     }
 
     if (showPulsePicker) {

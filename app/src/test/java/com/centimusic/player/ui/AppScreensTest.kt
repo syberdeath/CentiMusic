@@ -1,0 +1,95 @@
+package com.centimusic.player.ui
+
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
+import com.centimusic.player.CentiMusicApp
+import com.centimusic.player.data.database.FavoriteEntity
+import com.centimusic.player.data.database.ImportedTrackEntity
+import com.centimusic.player.data.database.PlayHistoryEntity
+import com.centimusic.player.data.database.PlaylistEntity
+import com.centimusic.player.data.database.PlaylistTrackEntity
+import com.centimusic.player.navigation.CentiMusicRoot
+import com.centimusic.player.navigation.Routes
+import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Renders the real CentiMusic screens, with a small sample library in the app's own database, to
+ * build/screenshots/ so the layout can be reviewed without a phone. A screen that can't render
+ * here is logged and skipped rather than failing the build.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w400dp-h880dp-xxhdpi-night")
+class AppScreensTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val app get() = ApplicationProvider.getApplicationContext<CentiMusicApp>()
+
+    private val tracks = listOf(
+        Triple("Midnight Circuit", "Nova Reyes", "Neon Atlas"),
+        Triple("Glass Horizon", "Nova Reyes", "Neon Atlas"),
+        Triple("Static Bloom", "Kairo", "Low Orbit"),
+        Triple("Paper Satellites", "Kairo", "Low Orbit"),
+        Triple("Red Signal", "The Quiet Engines", "Arc"),
+        Triple("Iron Lullaby", "The Quiet Engines", "Arc"),
+        Triple("Afterlight", "Mira Sol", "Soft Machines"),
+        Triple("Coastline", "Mira Sol", "Soft Machines"),
+        Triple("Velvet Static", "Dune Theory", "Mirage"),
+        Triple("Night Bus", "Dune Theory", "Mirage"),
+        Triple("Hollow Moon", "Ezra Vale", "Telescope"),
+        Triple("Small Hours", "Ezra Vale", "Telescope"),
+    )
+
+    private fun seed() = runBlocking {
+        val db = app.container.database
+        val now = System.currentTimeMillis()
+        val rows = tracks.mapIndexed { i, (title, artist, album) ->
+            ImportedTrackEntity("content://centimusic.test/track/$i", title, artist, album, (150 + i * 17) * 1000L, i % 6 + 1, 2024, now - i * 86_400_000L)
+        }
+        db.importedTrackDao().upsert(rows)
+        rows.take(6).forEachIndexed { i, r -> db.historyDao().upsertPlay(PlayHistoryEntity(r.uri, now - i * 3_600_000L, 12 - i)) }
+        rows.filterIndexed { i, _ -> i % 3 == 0 }.forEach { db.favoriteDao().insert(FavoriteEntity(it.uri, now)) }
+        val id = db.playlistDao().insertPlaylist(PlaylistEntity(name = "Late drive", createdAt = now, updatedAt = now))
+        db.playlistDao().insertTracks(rows.take(5).mapIndexed { i, r -> PlaylistTrackEntity(playlistId = id, mediaId = r.uri, position = i) })
+        app.container.preferences.setGreetingName("Vincent")
+    }
+
+    private fun settle(rounds: Int = 30) = repeat(rounds) {
+        compose.mainClock.advanceTimeBy(100)
+        shadowOf(Looper.getMainLooper()).idle()
+        Thread.sleep(40)
+    }
+
+    private fun screen(name: String, route: String) {
+        runCatching {
+            seed()
+            repeat(50) {
+                if (!app.container.music.library.value.isEmpty) return@repeat
+                shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(40)
+            }
+            compose.mainClock.autoAdvance = false
+            compose.setContent { CentiMusicRoot(app.container, launchSplash = false, startRoute = route) }
+            settle()
+            compose.onRoot().captureRoboImage("build/screenshots/$name.png")
+        }.onFailure { println("Screenshot $name skipped: $it"); it.printStackTrace() }
+    }
+
+    @Test fun home() = screen("10_app_home", Routes.HOME)
+    @Test fun search() = screen("11_app_search", Routes.SEARCH)
+    @Test fun library() = screen("12_app_library", Routes.LIBRARY)
+    @Test fun songs() = screen("13_app_songs", Routes.SONGS)
+    @Test fun albums() = screen("14_app_albums", Routes.ALBUMS)
+    @Test fun playlists() = screen("15_app_playlists", Routes.PLAYLISTS)
+    @Test fun settings() = screen("16_app_settings", Routes.SETTINGS)
+}

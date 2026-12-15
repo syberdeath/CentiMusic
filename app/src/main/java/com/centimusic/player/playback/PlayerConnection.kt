@@ -5,6 +5,7 @@ import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.Immutable
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -12,6 +13,7 @@ import androidx.media3.session.SessionToken
 import com.centimusic.player.data.media.Library
 import com.centimusic.player.data.media.Song
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -45,10 +47,16 @@ data class PlaybackState(
     val queue: List<QueueEntry> = emptyList(),
     val hasNext: Boolean = false,
     val hasPrevious: Boolean = false,
+    /** Playback speed, 1 = normal. */
+    val speed: Float = 1f,
 ) {
     val queuePosition: Int get() = queue.indexOfFirst { it.index == currentIndex }
     val upNext: List<QueueEntry> get() = queuePosition.let { if (it < 0) queue else queue.drop(it + 1) }
 }
+
+/** A running sleep timer: stop at [endsAtMs] (wall clock), or when the current song ends. */
+@Immutable
+data class SleepTimer(val endsAtMs: Long? = null, val endOfSong: Boolean = false)
 
 /**
  * The app-side handle on [PlaybackService]: a MediaController whose state is mirrored into flows
@@ -69,6 +77,11 @@ class PlayerConnection(
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     /** Human-readable playback problems (missing files, unsupported formats). */
     val messages: SharedFlow<String> = _messages.asSharedFlow()
+
+    private val _sleep = MutableStateFlow<SleepTimer?>(null)
+    /** The sleep timer, or null when it's off. */
+    val sleep: StateFlow<SleepTimer?> = _sleep.asStateFlow()
+    private var sleepJob: Job? = null
 
     init {
         scope.launch { connect() }
@@ -126,6 +139,18 @@ class PlayerConnection(
             publish(full = structural)
         }
 
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // "End of song": the next song has just started on its own, so stop there.
+            if (_sleep.value?.endOfSong == true && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                controller?.let { it.pause(); it.seekTo(0L) }
+                cancelSleepTimer()
+            }
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_ENDED && _sleep.value?.endOfSong == true) cancelSleepTimer()
+        }
+
         override fun onPlayerError(error: PlaybackException) {
             val title = controller?.currentMediaItem?.mediaMetadata?.title ?: "this track"
             val reason = when (error.errorCode) {
@@ -159,6 +184,7 @@ class PlayerConnection(
             queue = queue,
             hasNext = c.hasNextMediaItem(),
             hasPrevious = c.hasPreviousMediaItem() || c.currentPosition > 0,
+            speed = c.playbackParameters.speed,
         )
     }
 
@@ -273,9 +299,46 @@ class PlayerConnection(
         if (current > 0) c.removeMediaItems(0, current)
     }
 
+    /** 0.5x to 2x; pitch is kept so voices sound natural. */
+    fun setSpeed(speed: Float) = withController { it.setPlaybackSpeed(speed.coerceIn(0.5f, 2f)) }
+
+    /**
+     * Pauses after [minutes]; the last [SLEEP_FADE_MS] fade the volume out so it doesn't stop
+     * abruptly. Starting a new timer replaces the old one.
+     */
+    fun startSleepTimer(minutes: Int) {
+        cancelSleepTimer()
+        val endsAt = System.currentTimeMillis() + minutes * 60_000L
+        _sleep.value = SleepTimer(endsAtMs = endsAt)
+        sleepJob = scope.launch {
+            delay((endsAt - System.currentTimeMillis() - SLEEP_FADE_MS).coerceAtLeast(0L))
+            val steps = 30
+            for (i in steps downTo 1) {
+                controller?.volume = i / steps.toFloat()
+                delay(SLEEP_FADE_MS / steps)
+            }
+            controller?.let { it.pause(); it.volume = 1f }
+            _sleep.value = null
+        }
+    }
+
+    /** Pauses when the song that's playing now finishes. */
+    fun sleepAtEndOfSong() {
+        cancelSleepTimer()
+        _sleep.value = SleepTimer(endOfSong = true)
+    }
+
+    fun cancelSleepTimer() {
+        sleepJob?.cancel()
+        sleepJob = null
+        if (_sleep.value?.endsAtMs != null) controller?.volume = 1f
+        _sleep.value = null
+    }
+
     // endregion
 
     companion object {
         private const val TAG = "PlayerConnection"
+        private const val SLEEP_FADE_MS = 15_000L
     }
 }

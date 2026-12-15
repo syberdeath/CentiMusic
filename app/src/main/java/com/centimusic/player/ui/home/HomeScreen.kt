@@ -139,23 +139,6 @@ fun HomeScreen() {
                     }
                     Spacer(Modifier.height(Spacing.m))
                 }
-                val resumeSong = playback.current ?: state.recentlyPlayed.firstOrNull()
-                if (resumeSong != null) {
-                    item(key = "continue") {
-                        ContinueCard(
-                            song = resumeSong,
-                            isPlaying = playback.isPlaying && playback.current != null,
-                            onOpen = {
-                                if (playback.current == null) player.play(state.recentlyPlayed, 0)
-                                navigator.player()
-                            },
-                            onPlayPause = {
-                                if (playback.current != null) player.togglePlayPause() else player.play(state.recentlyPlayed, 0)
-                            },
-                        )
-                        Spacer(Modifier.height(Spacing.xxl))
-                    }
-                }
                 if (state.recentlyPlayed.isNotEmpty()) {
                     item(key = "played") {
                         SongShelf("Recently Played", state.recentlyPlayed, onSeeAll = navigator::recentlyPlayed) { index ->
@@ -255,41 +238,3 @@ private fun SongShelf(title: String, songs: List<Song>, onSeeAll: (() -> Unit)?,
     Spacer(Modifier.height(Spacing.xxl))
 }
 
-/** "Continue listening": the current (or last played) song with a red play/pause disc. */
-@Composable
-private fun ContinueCard(song: Song, isPlaying: Boolean, onOpen: () -> Unit, onPlayPause: () -> Unit) {
-    val colors = NmTheme.colors
-    val haptics = rememberHaptics()
-    Row(
-        Modifier
-            .padding(horizontal = Spacing.gutter)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(colors.surface)
-            .clickable(onClick = onOpen)
-            .padding(Spacing.m),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Artwork(song, Modifier.size(56.dp), corner = 28.dp, sizeHint = 64.dp)
-        Spacer(Modifier.width(Spacing.m))
-        Column(Modifier.weight(1f)) {
-            Text(if (isPlaying) "NOW PLAYING" else "CONTINUE LISTENING", style = NmTheme.type.dotCaption, color = colors.textTertiary)
-            Spacer(Modifier.height(2.dp))
-            Text(song.title, style = NmTheme.type.title, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(song.artist, style = NmTheme.type.caption, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Box(
-            Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(colors.accent)
-                .clickable(role = Role.Button) {
-                    haptics.tick()
-                    onPlayPause()
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(if (isPlaying) NmIcons.Pause else NmIcons.Play, if (isPlaying) "Pause" else "Play", tint = colors.onAccent, modifier = Modifier.size(20.dp))
-        }
-    }
-}
