@@ -15,7 +15,7 @@ import com.centi.contacts.data.Contact
 /**
  * Hand-offs to other apps. Calls and the dialer go to CentiDial when it's installed (the sister
  * app), otherwise to whatever phone app the phone uses. Creating and editing a contact use the
- * phone's own contact editor; CentiContacts never declares those actions itself, so there's no loop.
+ * phone's own contact editor; CentiContact never declares those actions itself, so there's no loop.
  */
 object ContactActions {
     /** CentiDial, the companion phone app. */
@@ -98,7 +98,7 @@ object ContactActions {
             "Couldn't open settings",
         )
 
-    /** Pins [intent] to another app that handles it, never to CentiContacts itself. */
+    /** Pins [intent] to another app that handles it, never to CentiContact itself. */
     @Suppress("DEPRECATION")
     private fun editorFor(context: Context, intent: Intent): Intent {
         val other = runCatching { context.packageManager.queryIntentActivities(intent, 0) }.getOrDefault(emptyList())

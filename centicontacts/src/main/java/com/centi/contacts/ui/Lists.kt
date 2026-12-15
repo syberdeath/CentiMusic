@@ -1,5 +1,12 @@
 package com.centi.contacts.ui
 
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.centi.kit.components.CallButton
+import com.centi.kit.components.NmIconButton
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -60,15 +67,15 @@ import androidx.compose.ui.unit.sp
 import com.centi.contacts.data.Contact
 import com.centi.contacts.data.matches
 import com.centi.contacts.ui.components.ContactAvatar
-import com.centi.contacts.ui.components.EmptyState
-import com.centi.contacts.ui.components.Kicker
+import com.centi.kit.components.EmptyState
+import com.centi.kit.components.Kicker
 import com.centi.contacts.ui.components.LocalSettings
-import com.centi.contacts.ui.components.NmDivider
-import com.centi.contacts.ui.components.PillButton
-import com.centi.contacts.ui.components.mechanicalBorder
-import com.centi.contacts.ui.theme.DialIcons
-import com.centi.contacts.ui.theme.NmTheme
-import com.centi.contacts.ui.theme.Spacing
+import com.centi.kit.components.NmDivider
+import com.centi.kit.components.PillButton
+import com.centi.kit.components.mechanicalBorder
+import com.centi.kit.theme.DialIcons
+import com.centi.kit.theme.NmTheme
+import com.centi.kit.theme.Spacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -122,9 +129,6 @@ fun ContactsScreen(state: ContactsUiState, nav: Nav) {
             state = listState,
             contentPadding = PaddingValues(bottom = DockClearance),
         ) {
-            if (favourites.isNotEmpty()) {
-                item(key = "favourites") { FavouritesStrip(favourites, nav) }
-            }
             groups.forEach { (letter, people) ->
                 item(key = "h-$letter") { LetterHeader(letter, people.size) }
                 items(people, key = { it.id }) { person ->
@@ -191,7 +195,12 @@ fun ContactRow(contact: Contact, onClick: () -> Unit, showCall: Boolean = true, 
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = Spacing.gutter, vertical = Spacing.s),
+            .drawBehind {
+                // A hairline under the text, as in the CentiSuite lists.
+                val x = (Spacing.gutter + 46.dp + Spacing.l).toPx()
+                drawLine(colors.divider, Offset(x, size.height - 0.5f), Offset(size.width - Spacing.gutter.toPx(), size.height - 0.5f), 1f)
+            }
+            .padding(horizontal = Spacing.gutter, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ContactAvatar(contact.name, contact.photoThumbUri, 46.dp)
@@ -207,8 +216,8 @@ fun ContactRow(contact: Contact, onClick: () -> Unit, showCall: Boolean = true, 
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 if (contact.starred) {
-                    Spacer(Modifier.width(Spacing.xs))
-                    Icon(DialIcons.StarFilled, "Favourite", tint = colors.gold, modifier = Modifier.size(12.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("\u2665", style = NmTheme.type.title, color = colors.accent, modifier = Modifier.semantics { contentDescription = "Favourite" })
                 }
             }
             if (showNumbers && contact.phone != null) {
@@ -220,16 +229,71 @@ fun ContactRow(contact: Contact, onClick: () -> Unit, showCall: Boolean = true, 
             trailing()
         } else if (showCall && contact.phone != null) {
             Spacer(Modifier.width(Spacing.s))
-            Box(
+            CallButton("Call ${contact.name}", { call(contact.phone) })
+        }
+    }
+}
+
+/** Groups from the phone's accounts; open one to see its people. */
+@Composable
+fun GroupsScreen(state: ContactsUiState, open: Long?, onOpenGroup: (Long?) -> Unit, nav: Nav) {
+    val colors = NmTheme.colors
+    val group = state.groups.firstOrNull { it.id == open }
+    if (group != null) {
+        val people = state.contacts.filter { it.id in group.memberIds }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = DockClearance)) {
+            item(key = "head") {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = Spacing.xs, end = Spacing.gutter, top = Spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NmIconButton(DialIcons.Back, "All groups", { onOpenGroup(null) })
+                    Text(group.title, style = NmTheme.type.sectionTitle, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                    Text("${people.size}", style = NmTheme.type.bodySmall, color = colors.accent)
+                }
+            }
+            items(people, key = { it.id }) { person -> ContactRow(person, onClick = { nav.openContact(person.id) }) }
+        }
+        return
+    }
+    if (state.groups.isEmpty()) {
+        EmptyState(
+            title = "No groups",
+            message = "Groups made in your Google or phone contacts (Family, Work…) show up here.",
+        )
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = Spacing.xs, bottom = DockClearance)) {
+        items(state.groups, key = { it.id }) { g ->
+            Row(
                 Modifier
-                    .size(44.dp)
-                    .mechanicalBorder(CircleShape)
-                    .clip(CircleShape)
-                    .background(colors.surface)
-                    .clickable(role = Role.Button, onClickLabel = "Call") { call(contact.phone) },
-                contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .clickable { onOpenGroup(g.id) }
+                    .padding(horizontal = Spacing.gutter, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(DialIcons.PhoneOutline, "Call ${contact.name}", tint = colors.textPrimary, modifier = Modifier.size(20.dp))
+                Box(
+                    Modifier
+                        .size(46.dp)
+                        .border(1.dp, colors.divider, CircleShape)
+                        .clip(CircleShape)
+                        .background(colors.surfaceHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(DialIcons.Account, null, tint = colors.accent, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.width(Spacing.l))
+                Column(Modifier.weight(1f)) {
+                    Text(g.title, style = NmTheme.type.title, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "Group · ${g.memberIds.size} ${if (g.memberIds.size == 1) "member" else "members"}",
+                        style = NmTheme.type.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                }
+                Icon(DialIcons.ChevronRight, null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
             }
         }
     }

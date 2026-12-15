@@ -45,6 +45,44 @@ class ContactsRepository(context: Context) {
     fun detail(id: Long): Flow<ContactDetail?> =
         changes(ContactsContract.Contacts.CONTENT_URI).mapLatest { loadDetail(id) }.flowOn(Dispatchers.IO)
 
+    /** Groups with at least one person, read-only. Same-named groups from several accounts merge. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun groups(): Flow<List<ContactGroup>> =
+        changes(ContactsContract.Contacts.CONTENT_URI).mapLatest { runCatching { loadGroups() }.getOrDefault(emptyList()) }.flowOn(Dispatchers.IO)
+
+    private fun loadGroups(): List<ContactGroup> {
+        val titles = LinkedHashMap<Long, String>()
+        resolver.query(
+            ContactsContract.Groups.CONTENT_URI,
+            arrayOf(ContactsContract.Groups._ID, ContactsContract.Groups.TITLE),
+            // Leave out the automatic "My Contacts" and "Starred in Android" groups.
+            "${ContactsContract.Groups.DELETED} = 0 AND ${ContactsContract.Groups.AUTO_ADD} = 0 AND ${ContactsContract.Groups.FAVORITES} = 0",
+            null,
+            null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val title = c.getString(1)?.trim().orEmpty()
+                if (title.isNotEmpty()) titles[c.getLong(0)] = title
+            }
+        }
+        if (titles.isEmpty()) return emptyList()
+        val members = HashMap<Long, MutableSet<Long>>()
+        resolver.query(
+            ContactsContract.Data.CONTENT_URI,
+            arrayOf(ContactsContract.Data.CONTACT_ID, CommonDataKinds.GroupMembership.GROUP_ROW_ID),
+            "${ContactsContract.Data.MIMETYPE} = ?",
+            arrayOf(CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE),
+            null,
+        )?.use { c ->
+            while (c.moveToNext()) members.getOrPut(c.getLong(1)) { HashSet() }.add(c.getLong(0))
+        }
+        return titles.entries
+            .groupBy { it.value }
+            .map { (title, rows) -> ContactGroup(rows.first().key, title, rows.flatMap { members[it.key].orEmpty() }.toSet()) }
+            .filter { it.memberIds.isNotEmpty() }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+    }
+
     private fun loadContacts(): List<Contact> {
         val phones = firstPhones()
         val projection = arrayOf(

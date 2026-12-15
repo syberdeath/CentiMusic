@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.centi.contacts.data.Contact
 import com.centi.contacts.data.ContactDetail
+import com.centi.contacts.data.ContactGroup
 import com.centi.contacts.data.ContactsRepository
 import com.centi.contacts.data.Settings
 import com.centi.contacts.data.SettingsStore
@@ -27,6 +28,7 @@ data class ContactsUiState(
     val granted: Boolean = false,
     val contacts: List<Contact> = emptyList(),
     val error: String? = null,
+    val groups: List<ContactGroup> = emptyList(),
 ) {
     val favourites: List<Contact> get() = contacts.filter { it.starred }
 }
@@ -51,8 +53,9 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
             when (g) {
                 null -> flowOf(ContactsUiState(loading = true))
                 false -> flowOf(ContactsUiState(loading = false, granted = false))
-                true -> combine(repo.contacts(), store.settings) { list, s -> list.sortedForList(s.sortByLastName) }
-                    .map { ContactsUiState(loading = false, granted = true, contacts = it) }
+                true -> combine(repo.contacts(), repo.groups(), store.settings) { list, groups, s ->
+                    ContactsUiState(loading = false, granted = true, contacts = list.sortedForList(s.sortByLastName), groups = groups)
+                }
                     .catch { emit(ContactsUiState(loading = false, granted = true, error = it.message ?: "Unknown error")) }
             }
         }

@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -13,10 +15,30 @@ import com.centi.contacts.data.Contact
 import com.centi.contacts.data.Settings
 import com.centi.contacts.data.sortedForList
 import com.centi.contacts.ui.components.LocalSettings
-import com.centi.contacts.data.ThemeMode
-import com.centi.contacts.ui.components.dotField
-import com.centi.contacts.ui.theme.CentiTheme
-import com.centi.contacts.ui.theme.NmTheme
+import com.centi.kit.components.AppHeader
+import com.centi.kit.components.FilterPills
+import com.centi.kit.components.LocalArcMotion
+import com.centi.kit.components.LocalSuiteApp
+import com.centi.kit.components.SearchField
+import com.centi.kit.components.SuiteApp
+import com.centi.kit.components.SuiteBackdrop
+import com.centi.kit.components.SuiteFab
+import com.centi.kit.components.SuiteNavBar
+import com.centi.kit.components.SuiteTab
+import com.centi.kit.theme.Spacing
+import com.centi.contacts.data.ContactGroup
+import androidx.compose.foundation.layout.padding
+import com.centi.kit.components.Dock
+import com.centi.kit.components.DockItem
+import com.centi.kit.components.NmIconButton
+import com.centi.kit.components.dotField
+import com.centi.kit.look.Look
+import com.centi.kit.look.ThemeMode
+import com.centi.kit.theme.CentiTheme
+import com.centi.kit.theme.DialIcons
+import com.centi.kit.theme.DotGlyphs
+import com.centi.kit.theme.DotIcon
+import com.centi.kit.theme.NmTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,40 +69,60 @@ class ScreenshotTest {
         c("911", "911"),
     ).sortedForList(false)
 
-    private val state = ContactsUiState(loading = false, granted = true, contacts = people)
+    private val groups = listOf(
+        ContactGroup(1, "Family", people.filter { it.name in setOf("Dad", "Aki Tanaka") }.map { it.id }.toSet()),
+        ContactGroup(2, "Friends", people.filter { it.name in setOf("Claire Dunn", "Kofi Mensah", "Mira Okada", "Zoë Martin") }.map { it.id }.toSet()),
+        ContactGroup(3, "Work", people.filter { it.name in setOf("Marco Rossi", "Benjamin Alexander Featherstonehaugh") }.map { it.id }.toSet()),
+    )
+    private val state = ContactsUiState(loading = false, granted = true, contacts = people, groups = groups)
     private val nav = Nav(open = {}, back = {}, openContact = {})
 
     private fun shot(name: String, theme: ThemeMode = ThemeMode.IRON_MAN, content: @Composable () -> Unit) {
         captureRoboImage("build/screenshots/$name.png") {
-            CentiTheme(theme) {
-                CompositionLocalProvider(LocalSettings provides Settings()) {
-                    Box(Modifier.fillMaxSize().background(NmTheme.colors.background).dotField()) { content() }
+            CentiTheme(Look(theme = theme)) {
+                CompositionLocalProvider(
+                    LocalSettings provides Settings(),
+                    LocalSuiteApp provides SuiteApp.CONTACT,
+                    LocalArcMotion provides false,
+                ) {
+                    Box(Modifier.fillMaxSize().background(NmTheme.colors.background)) { content() }
                 }
             }
         }
     }
 
-    /** The home screen as ContactsApp lays it out: header, list, floating dock. */
+    /** The home screen as ContactsApp lays it out. */
     @Composable
-    private fun Home(tab: Tab) {
+    private fun Home(tab: Tab, openGroup: Long? = null) {
         Box(Modifier.fillMaxSize()) {
+            SuiteBackdrop()
             Column(Modifier.fillMaxSize()) {
-                Header(
-                    if (tab == Tab.Contacts) "All  ·  ${people.size}" else "Favourites  ·  ${state.favourites.size}",
-                    searchOpen = false, onSearch = {}, onAdd = {}, onSettings = {},
+                AppHeader("CentiContact", "${people.size} contacts") {
+                    NmIconButton(DialIcons.More, "More options", {})
+                }
+                SearchField("", {}, placeholder = "Search contacts...", autoFocus = false, modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs))
+                FilterPills(
+                    Tab.entries, tab, { it.title }, {},
+                    icon = { t -> when (t) { Tab.Contacts -> null; Tab.Favourites -> DialIcons.StarFilled; Tab.Groups -> DialIcons.Account } },
                 )
                 Box(Modifier.weight(1f)) {
-                    if (tab == Tab.Contacts) ContactsScreen(state, nav) else FavouritesScreen(state, nav)
+                    when (tab) {
+                        Tab.Contacts -> ContactsScreen(state, nav)
+                        Tab.Favourites -> FavouritesScreen(state, nav)
+                        Tab.Groups -> GroupsScreen(state, openGroup, {}, nav)
+                    }
                 }
             }
-            BottomNav(tab, onSelect = {}, onDialer = {}, modifier = Modifier.align(Alignment.BottomCenter))
+            SuiteFab(DialIcons.Plus, "New contact", {}, Modifier.align(Alignment.BottomEnd).padding(end = Spacing.xl, bottom = 80.dp))
+            SuiteNavBar(SuiteTab.CONTACTS, { true }, Modifier.align(Alignment.BottomCenter))
         }
     }
 
-    @Test fun contactsIronMan() = shot("01_contacts_ironman") { Home(Tab.Contacts) }
-    @Test fun favouritesIronMan() = shot("02_favourites_ironman") { Home(Tab.Favourites) }
-    @Test fun contactsNothingDark() = shot("03_contacts_nothing_dark", ThemeMode.NOTHING_DARK) { Home(Tab.Contacts) }
-    @Test fun contactsNothingLight() = shot("04_contacts_nothing_light", ThemeMode.NOTHING_LIGHT) { Home(Tab.Contacts) }
+    @Test fun contactsIronMan() = shot("01_contacts_suite") { Home(Tab.Contacts) }
+    @Test fun favouritesIronMan() = shot("02_favourites_suite") { Home(Tab.Favourites) }
+    @Test fun groups() = shot("03_groups_suite") { Home(Tab.Groups) }
+    @Test fun groupOpen() = shot("04_group_open_suite") { Home(Tab.Groups, openGroup = 2) }
+    @Test fun contactsNothingLight() = shot("06_contacts_nothing_light", ThemeMode.NOTHING_LIGHT) { Home(Tab.Contacts) }
     @Test fun settings() = shot("05_settings_ironman") {
         SettingsScreen(state, ContactsViewModel(RuntimeEnvironment.getApplication()), nav)
     }

@@ -49,14 +49,16 @@ jobs:
         run: ./gradlew --no-daemon lintDebug
         continue-on-error: true
 
-      # Uploaded as a plain .apk (not zipped) so it can be installed straight from the download.
+      # Uploaded as plain .apk files (not zipped) so they install straight from the download.
       - name: Upload APK
         if: steps.signing.outputs.present == 'true'
         run: |
           cp app/build/outputs/apk/release/app-release.apk CentiMusic.apk
-          cp centicontacts/build/outputs/apk/release/centicontacts-release.apk CentiContacts.apk
+          cp centicontacts/build/outputs/apk/release/centicontacts-release.apk CentiContact.apk
+          cp centidial/build/outputs/apk/release/centidial-release.apk CentiDial.apk
+          cp messages/build/outputs/apk/release/messages-release.apk CentiMessage.apk
 
-      - name: Upload APK artifact
+      - name: Upload CentiMusic APK artifact
         if: steps.signing.outputs.present == 'true'
         uses: actions/upload-artifact@v7
         with:
@@ -64,11 +66,27 @@ jobs:
           archive: false
           if-no-files-found: error
 
-      - name: Upload CentiContacts APK artifact
+      - name: Upload CentiContact APK artifact
         if: steps.signing.outputs.present == 'true'
         uses: actions/upload-artifact@v7
         with:
-          path: CentiContacts.apk
+          path: CentiContact.apk
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload CentiDial APK artifact
+        if: steps.signing.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: CentiDial.apk
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload CentiMessage APK artifact
+        if: steps.signing.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: CentiMessage.apk
           archive: false
           if-no-files-found: error
 
@@ -87,8 +105,8 @@ jobs:
         continue-on-error: true
         run: |
           shopt -s nullglob
-          for f in centicontacts/build/screenshots/*.png; do
-            echo "=====SHOT centicontacts-$(basename "$f" .png)"
+          for f in centidial/build/screenshots/*.png messages/build/screenshots/*.png centicontacts/build/screenshots/*.png; do
+            echo "=====SHOT $(basename "$(dirname "$(dirname "$f")")")-$(basename "$f" .png)"
             base64 -w0 "$f"; echo
             echo "=====END"
           done
@@ -98,7 +116,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
-          path: centicontacts/build/screenshots/
+          path: |
+            centidial/build/screenshots/
+            messages/build/screenshots/
+            centicontacts/build/screenshots/
           if-no-files-found: ignore
 
       - name: Upload reports
@@ -111,4 +132,9 @@ jobs:
             app/build/test-results/
             centicontacts/build/reports/
             centicontacts/build/test-results/
+            centidial/build/reports/
+            centidial/build/test-results/
+            messages/build/reports/
+            messages/build/test-results/
+            centikit/build/reports/
           if-no-files-found: ignore

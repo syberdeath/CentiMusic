@@ -1,0 +1,351 @@
+package com.centi.kit.components
+
+import android.app.ActivityOptions
+import android.content.Context
+import android.content.Intent
+import android.provider.CallLog
+import android.provider.ContactsContract
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.centi.kit.theme.DialIcons
+import com.centi.kit.theme.NmTheme
+import kotlin.math.cos
+import kotlin.math.sin
+
+// ---- The suite ----
+
+/** The three CentiSuite apps. Each sets [LocalSuiteApp] so the shared header draws its mark. */
+enum class SuiteApp(val title: String, val packageName: String) {
+    DIAL("CentiDial", SuiteLinks.DIAL),
+    CONTACT("CentiContact", SuiteLinks.CONTACT),
+    MESSAGE("CentiMessage", SuiteLinks.MESSAGE),
+}
+
+val LocalSuiteApp = staticCompositionLocalOf { SuiteApp.DIAL }
+
+/** The app's mark in red: a dial pad, a person or a message bubble. */
+@Composable
+fun SuiteMark(app: SuiteApp, modifier: Modifier = Modifier, tint: Color = NmTheme.colors.accent) {
+    val icon = when (app) {
+        SuiteApp.DIAL -> DialIcons.Dialpad
+        SuiteApp.CONTACT -> DialIcons.Person
+        SuiteApp.MESSAGE -> DialIcons.Message
+    }
+    Icon(icon, null, tint = tint, modifier = modifier)
+}
+
+/** The bottom bar's four places. Each app owns some; the others open the sibling app. */
+enum class SuiteTab(val label: String, val icon: ImageVector) {
+    DIALER("Dialer", DialIcons.Dialpad),
+    RECENTS("Recents", DialIcons.Clock),
+    CONTACTS("Contacts", DialIcons.Person),
+    MESSAGES("Messages", DialIcons.Message),
+}
+
+/** Moving between the CentiSuite apps, falling back to the phone's own apps. */
+object SuiteLinks {
+    const val DIAL = "com.centidial"
+    const val CONTACT = "com.centi.contacts"
+    const val MESSAGE = "com.centimusic.messages"
+
+    /** Extra naming the [SuiteTab] to show when a sibling opens this app. */
+    const val EXTRA_TAB = "com.centi.suite.TAB"
+
+    fun packageFor(tab: SuiteTab) = when (tab) {
+        SuiteTab.DIALER, SuiteTab.RECENTS -> DIAL
+        SuiteTab.CONTACTS -> CONTACT
+        SuiteTab.MESSAGES -> MESSAGE
+    }
+
+    fun isInstalled(context: Context, pkg: String) = context.packageManager.getLaunchIntentForPackage(pkg) != null
+
+    /** Opens [tab] in its app, with a cross-fade so the switch feels like a tab change. */
+    fun open(context: Context, tab: SuiteTab) {
+        val launch = context.packageManager.getLaunchIntentForPackage(packageFor(tab))?.apply {
+            putExtra(EXTRA_TAB, tab.name)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        val fallback = when (tab) {
+            SuiteTab.DIALER -> Intent(Intent.ACTION_DIAL)
+            SuiteTab.RECENTS -> Intent(Intent.ACTION_VIEW).setType(CallLog.Calls.CONTENT_TYPE)
+            SuiteTab.CONTACTS -> Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI)
+            SuiteTab.MESSAGES -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MESSAGING)
+        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val fade = runCatching {
+            ActivityOptions.makeCustomAnimation(context, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()
+        }.getOrNull()
+        runCatching { context.startActivity(launch ?: fallback, fade) }
+            .onFailure { if (launch != null) runCatching { context.startActivity(fallback) } }
+    }
+
+    /** The tab a sibling asked for, if any. */
+    fun tabFrom(intent: Intent?): SuiteTab? =
+        intent?.getStringExtra(EXTRA_TAB)?.let { name -> SuiteTab.entries.firstOrNull { it.name == name } }
+}
+
+/**
+ * The CentiSuite bottom bar, the same in all three apps: Dialer · Recents · Contacts · Messages.
+ * [onLocal] handles the tabs this app owns and returns true; any other tab opens its sibling app.
+ */
+@Composable
+fun SuiteNavBar(
+    current: SuiteTab,
+    onLocal: (SuiteTab) -> Boolean,
+    modifier: Modifier = Modifier,
+    badge: (SuiteTab) -> Int = { 0 },
+) {
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    Dock(modifier) {
+        SuiteTab.entries.forEach { tab ->
+            DockItem(
+                tab.label,
+                selected = tab == current,
+                badge = badge(tab),
+                onClick = {
+                    if (tab != current) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    if (!onLocal(tab)) SuiteLinks.open(context, tab)
+                },
+            ) { tint -> Icon(tab.icon, null, tint = tint, modifier = Modifier.size(22.dp)) }
+        }
+    }
+}
+
+// ---- Light ----
+
+/**
+ * A soft coloured glow around this element, drawn behind it. [corner] null means a pill / circle.
+ * Uses a blurred shadow layer, so it falls off smoothly like light rather than a hard ring.
+ */
+fun Modifier.glow(color: Color, radius: Dp, alpha: Float = 0.6f, corner: Dp? = null): Modifier = drawBehind {
+    val c = color.copy(alpha = alpha).toArgb()
+    drawIntoCanvas { canvas ->
+        val paint = Paint().asFrameworkPaint().apply {
+            isAntiAlias = true
+            this.color = c
+            setShadowLayer(radius.toPx(), 0f, 0f, c)
+        }
+        val r = corner?.toPx() ?: (size.minDimension / 2f)
+        canvas.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, r, r, paint)
+    }
+}
+
+/** The red floating action button: "+" for a new contact, a pen for a new message. */
+@Composable
+fun SuiteFab(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = NmTheme.colors
+    Box(
+        modifier
+            .size(58.dp)
+            .glow(colors.accent, 22.dp, 0.55f)
+            .clip(CircleShape)
+            .background(Brush.radialGradient(listOf(colors.accent, lerpTo(colors.accent, colors.accentDeep, 0.35f))))
+            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription, tint = colors.onAccent, modifier = Modifier.size(26.dp))
+    }
+}
+
+/** The big illuminated call button: a red disc, a glow and a thin deep-red ring around it. */
+@Composable
+fun GlowCallButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 72.dp,
+    icon: ImageVector = DialIcons.Phone,
+    contentDescription: String = "Call",
+    enabled: Boolean = true,
+) {
+    val colors = NmTheme.colors
+    val pulse = rememberInfiniteTransition(label = "call")
+    val breathe by pulse.animateFloat(0.45f, 0.7f, infiniteRepeatable(tween(1600), RepeatMode.Reverse), label = "breathe")
+    Box(modifier.size(size + 20.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(size + 14.dp)
+                .border(1.dp, colors.accentDeep, CircleShape),
+        )
+        Box(
+            Modifier
+                .size(size)
+                .glow(colors.accent, 26.dp, if (enabled) breathe else 0.15f)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        listOf(colors.accent, lerpTo(colors.accent, colors.accentDeep, 0.45f)),
+                    ),
+                )
+                .clickable(enabled = enabled, role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription, tint = colors.onAccent, modifier = Modifier.size(size * 0.4f))
+        }
+    }
+}
+
+/** "CentiDial" in dot-matrix type with a red tagline under it, for the hero of a home screen. */
+@Composable
+fun SuiteWordmark(name: String, tagline: String, modifier: Modifier = Modifier) {
+    val colors = NmTheme.colors
+    Column(modifier, horizontalAlignment = Alignment.Start) {
+        Text(name, style = NmTheme.type.wordmark, color = colors.textPrimary)
+        Spacer(Modifier.height(2.dp))
+        Text(tagline, style = NmTheme.type.label, color = colors.accent, textAlign = TextAlign.Start)
+    }
+}
+
+// ---- Backdrop ----
+
+/**
+ * The CentiSuite background: black with charcoal armour plates and thin red seams that glow, set in
+ * the corners so content stays clear. [reactor] adds the arc ring low in the middle (CentiMessage).
+ * Original line art.
+ */
+@Composable
+fun SuiteBackdrop(modifier: Modifier = Modifier, intensity: Float = 1f) {
+    val colors = NmTheme.colors
+    Canvas(modifier.fillMaxSize()) {
+        drawRect(colors.background)
+        if (!colors.isDark) return@Canvas
+        val w = size.width
+        val h = size.height
+        // A deep red bloom in the top-right corner and a fainter one bottom-left.
+        drawCircle(
+            Brush.radialGradient(listOf(colors.accentDeep.copy(alpha = 0.30f * intensity), Color.Transparent), center = Offset(w, h * 0.08f), radius = w * 0.9f),
+            radius = w * 0.9f, center = Offset(w, h * 0.08f),
+        )
+        drawCircle(
+            Brush.radialGradient(listOf(colors.accentDeep.copy(alpha = 0.18f * intensity), Color.Transparent), center = Offset(0f, h * 0.95f), radius = w * 0.8f),
+            radius = w * 0.8f, center = Offset(0f, h * 0.95f),
+        )
+        // Armour plates: charcoal facets with a hairline edge.
+        val plate = Path().apply {
+            moveTo(w * 0.62f, 0f); lineTo(w, 0f); lineTo(w, h * 0.30f); lineTo(w * 0.88f, h * 0.22f); lineTo(w * 0.80f, h * 0.06f); close()
+        }
+        drawPath(plate, Brush.linearGradient(listOf(colors.surface.copy(alpha = 0.9f * intensity), colors.background), Offset(w, 0f), Offset(w * 0.6f, h * 0.25f)))
+        drawPath(plate, colors.divider.copy(alpha = 0.8f * intensity), style = Stroke(1.dp.toPx()))
+        val plate2 = Path().apply {
+            moveTo(0f, h * 0.80f); lineTo(w * 0.14f, h * 0.86f); lineTo(w * 0.24f, h); lineTo(0f, h); close()
+        }
+        drawPath(plate2, colors.surface.copy(alpha = 0.7f * intensity))
+        drawPath(plate2, colors.divider.copy(alpha = 0.8f * intensity), style = Stroke(1.dp.toPx()))
+        // Red seams, each drawn three times: wide and faint, medium, then a bright core.
+        seam(listOf(Offset(w * 0.56f, 0f), Offset(w * 0.78f, h * 0.10f), Offset(w * 0.90f, h * 0.27f), Offset(w, h * 0.34f)), colors.accent, intensity)
+        seam(listOf(Offset(w * 0.70f, 0f), Offset(w * 0.84f, h * 0.05f), Offset(w, h * 0.06f)), colors.accent, intensity * 0.6f)
+        seam(listOf(Offset(0f, h * 0.74f), Offset(w * 0.16f, h * 0.82f), Offset(w * 0.30f, h)), colors.accent, intensity * 0.8f)
+    }
+}
+
+private fun DrawScope.seam(points: List<Offset>, color: Color, intensity: Float) {
+    val path = Path().apply {
+        moveTo(points.first().x, points.first().y)
+        points.drop(1).forEach { lineTo(it.x, it.y) }
+    }
+    listOf(10.dp to 0.06f, 4.dp to 0.18f, 1.4.dp to 0.85f).forEach { (width, a) ->
+        drawPath(path, color.copy(alpha = a * intensity), style = Stroke(width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/**
+ * An arc-reactor-inspired ring: a red bloom, an outer ring, ten coil segments, an inner ring and a
+ * bright core. It turns slowly and breathes. Original design.
+ */
+/** False turns the arc ring's motion off (screenshot tests, reduced motion). */
+val LocalArcMotion = staticCompositionLocalOf { true }
+
+@Composable
+fun ArcRing(size: Dp, modifier: Modifier = Modifier, animate: Boolean = LocalArcMotion.current) {
+    val colors = NmTheme.colors
+    val t = rememberInfiniteTransition(label = "arc")
+    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(24000, easing = LinearEasing)), label = "spin")
+    val breathe by t.animateFloat(0.75f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "breathe")
+    val turn = if (animate) spin else 0f
+    val glow = if (animate) breathe else 0.9f
+    Canvas(modifier.size(size)) {
+        val c = center
+        val r = this.size.minDimension / 2f
+        drawCircle(Brush.radialGradient(listOf(colors.accent.copy(alpha = 0.35f * glow), Color.Transparent), c, r), r, c)
+        drawCircle(colors.accentDeep, r * 0.80f, c, style = Stroke(r * 0.035f))
+        drawCircle(colors.accent.copy(alpha = 0.45f), r * 0.70f, c, style = Stroke(r * 0.012f))
+        rotate(turn, c) {
+            for (k in 0 until 10) {
+                rotate(k * 36f, c) {
+                    drawRoundRect(
+                        colors.accent.copy(alpha = 0.85f * glow),
+                        topLeft = Offset(c.x - r * 0.09f, c.y - r * 0.64f),
+                        size = Size(r * 0.18f, r * 0.17f),
+                        cornerRadius = CornerRadius(r * 0.03f),
+                    )
+                }
+            }
+        }
+        drawCircle(colors.accent.copy(alpha = 0.7f), r * 0.40f, c, style = Stroke(r * 0.025f))
+        rotate(-turn * 2f, c) {
+            for (k in 0 until 24) {
+                val a = Math.toRadians(k * 15.0)
+                drawCircle(colors.accent.copy(alpha = 0.6f), r * 0.012f, Offset(c.x + r * 0.33f * cos(a).toFloat(), c.y + r * 0.33f * sin(a).toFloat()))
+            }
+        }
+        drawCircle(
+            Brush.radialGradient(listOf(Color.White.copy(alpha = 0.95f * glow), colors.accent, colors.accent.copy(alpha = 0f)), c, r * 0.26f),
+            r * 0.26f, c,
+        )
+    }
+}
+
+private fun lerpTo(a: Color, b: Color, f: Float) = androidx.compose.ui.graphics.lerp(a, b, f)
+
+/** Room to leave under scrolling content for the bottom bar and the system navigation bar. */
+val SuiteDockClearance: Dp
+    @Composable get() = 72.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()

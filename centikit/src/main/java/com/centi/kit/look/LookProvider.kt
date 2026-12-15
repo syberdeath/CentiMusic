@@ -1,0 +1,28 @@
+package com.centi.kit.look
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+
+/**
+ * Serves this app's look to the other Centi apps (read-only). Guarded by the signature permission
+ * `com.centi.permission.LOOK`, declared in the kit's manifest.
+ */
+class LookProvider : ContentProvider() {
+    override fun onCreate(): Boolean = true
+
+    override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
+        val store = LookStore.get(requireNotNull(context))
+        val look = store.current
+        return MatrixCursor(arrayOf(LookStore.COL_THEME, LookStore.COL_ACCENT, LookStore.COL_PURE_BLACK, LookStore.COL_STAMP), 1).apply {
+            addRow(arrayOf<Any>(look.theme.name, look.accent.name, if (look.pureBlack) 1 else 0, store.stamp))
+        }
+    }
+
+    override fun getType(uri: Uri): String = "vnd.android.cursor.item/vnd.centi.look"
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
+}

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        The Centi apps (CentiDial, CentiContact, CentiMessage) share one look: theme, accent and
+        pure black. Each app serves its current look to the others through LookProvider. Only apps
+        signed with the same key may hold this permission, so no other app can read or change it.
+    -->
+    <permission
+        android:name="com.centi.permission.LOOK"
+        android:label="Centi apps look"
+        android:protectionLevel="signature" />
+
+    <uses-permission android:name="com.centi.permission.LOOK" />
+
+    <queries>
+        <package android:name="com.centidial" />
+        <package android:name="com.centi.contacts" />
+        <package android:name="com.centimusic.messages" />
+    </queries>
+
+    <application>
+        <provider
+            android:name="com.centi.kit.look.LookProvider"
+            android:authorities="${applicationId}.centilook"
+            android:exported="true"
+            android:readPermission="com.centi.permission.LOOK"
+            android:writePermission="com.centi.permission.LOOK" />
+    </application>
+</manifest>

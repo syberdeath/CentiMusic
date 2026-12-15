@@ -27,7 +27,7 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
-        android:theme="@style/Theme.CentiContacts">
+        android:theme="@style/Theme.CentiContact">
 
         <activity
             android:name=".MainActivity"

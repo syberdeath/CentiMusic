@@ -97,3 +97,7 @@ fun Contact.matchesKeypad(digits: String): Boolean {
     val number = phone?.filter { it.isDigit() } ?: return false
     return digits.length >= 2 && number.contains(digits)
 }
+
+/** A contact group from the phone's accounts ("Family", "Work"), with the people in it. */
+@Immutable
+data class ContactGroup(val id: Long, val title: String, val memberIds: Set<Long>)

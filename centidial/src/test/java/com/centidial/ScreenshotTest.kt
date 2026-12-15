@@ -1,0 +1,197 @@
+package com.centidial
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import android.telecom.CallAudioState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.centidial.call.AudioInfo
+import com.centidial.call.CallInfo
+import com.centidial.call.CallPhase
+import com.centidial.data.CallKind
+import com.centidial.data.Contact
+import com.centidial.data.DialPrefs
+import com.centidial.data.NumberFormatter
+import com.centidial.data.OrbitStyle
+import com.centidial.data.PhoneNumber
+import com.centidial.data.RecentCall
+import com.centidial.ui.call.CallContent
+import com.centidial.ui.components.LocalPrefs
+import com.centidial.ui.home.DialerActions
+import com.centidial.ui.home.DialerApp
+import com.centidial.ui.home.DialerPreview
+import com.centidial.ui.home.Tab
+import com.centidial.ui.settings.SettingsScreen
+import com.centi.kit.look.Look
+import com.centi.kit.look.ThemeMode
+import com.centi.kit.theme.CentiTheme
+import com.centi.kit.theme.NmTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.io.FileOutputStream
+
+/**
+ * Renders every main screen with sample data to PNG files in build/screenshots, so layouts can be checked
+ * without a phone. CI uploads the folder as the "screenshots" artifact.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-night-xhdpi")
+class ScreenshotTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val now = System.currentTimeMillis()
+    private val min = 60_000L
+
+    private val contacts = listOf(
+        Contact(1, "Aki", listOf(PhoneNumber("+971543534538", "Mobile")), null, starred = true),
+        Contact(2, "Claire Dunn", listOf(PhoneNumber("+442079460958", "Mobile"), PhoneNumber("+442079460000", "Work")), null, starred = true),
+        Contact(3, "Marco Rossi", listOf(PhoneNumber("+393471234567", "Mobile")), null, starred = false),
+        Contact(4, "Zoë Martin", listOf(PhoneNumber("+33612345678", "Home")), null, starred = true),
+        Contact(5, "Benjamin Alexander Featherstonehaugh", listOf(PhoneNumber("+15550102030", "Work")), null, starred = false),
+        Contact(6, "Dad", listOf(PhoneNumber("+639171234567", "Mobile")), null, starred = true),
+    )
+
+    private val recents = listOf(
+        RecentCall(11, "+971543534538", "Aki", CallKind.Outgoing, now - 2 * min, 134, null, 1),
+        RecentCall(12, "+15550199999", null, CallKind.Missed, now - 40 * min, 0, null, 3, listOf(12, 13, 14), isNew = true),
+        RecentCall(15, "+442079460958", "Claire Dunn", CallKind.Incoming, now - 5 * 60 * min, 620, null, 1),
+        RecentCall(16, "+393471234567", "Marco Rossi", CallKind.Rejected, now - 26 * 60 * min, 0, null, 1),
+        RecentCall(17, "+15550102030", "Benjamin Alexander Featherstonehaugh", CallKind.Outgoing, now - 3 * 24 * 60 * min, 3840, null, 2, listOf(17, 18)),
+        RecentCall(19, "", null, CallKind.Incoming, now - 9 * 24 * 60 * min, 45, null, 1),
+        RecentCall(20, "+639171234567", "Dad", CallKind.Blocked, now - 12 * 24 * 60 * min, 0, null, 1),
+    )
+
+    private fun actions() = DialerActions(
+        formatter = NumberFormatter(RuntimeEnvironment.getApplication()),
+        call = {}, open = {}, back = {}, reload = {}, openAppSettings = {}, deleteCalls = {}, clearHistory = {},
+    )
+
+    private fun shot(name: String, theme: ThemeMode = ThemeMode.IRON_MAN, prefs: DialPrefs = DialPrefs(), settleMs: Long = 1500, content: @Composable () -> Unit) {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CentiTheme(Look(theme = theme)) {
+                CompositionLocalProvider(LocalPrefs provides prefs) {
+                    Box(Modifier.fillMaxSize().background(NmTheme.colors.background)) {
+                        com.centi.kit.components.SuiteBackdrop()
+                        content()
+                    }
+                }
+            }
+        }
+        rule.mainClock.advanceTimeBy(settleMs)
+        // Draw the window straight into a bitmap (captureToImage waits for a frame that a paused
+        // clock never delivers).
+        var bitmap: Bitmap? = null
+        rule.runOnUiThread {
+            val view = rule.activity.window.decorView
+            val b = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(b))
+            bitmap = b
+        }
+        val dir = File("build/screenshots").apply { mkdirs() }
+        FileOutputStream(File(dir, "$name.png")).use { bitmap!!.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun call(phase: CallPhase, name: String? = "Aki", connectedAgoMs: Long = 0) = CallInfo(
+        id = 1,
+        number = "+971543534538",
+        name = name,
+        photoUri = null,
+        phase = phase,
+        connectedAt = if (connectedAgoMs > 0) now - connectedAgoMs else 0,
+        canHold = true,
+        canMerge = false,
+        isConference = false,
+        endedReason = null,
+    )
+
+    private val earpiece = AudioInfo(false, CallAudioState.ROUTE_EARPIECE, CallAudioState.ROUTE_EARPIECE or CallAudioState.ROUTE_SPEAKER)
+
+    @Test fun dialer() = shot("01_dialer") {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer, typed = "97154"))
+    }
+
+    @Test fun dialerEmpty() = shot("02_dialer_empty") {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun recents() = shot("03_recents") {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Recents, expandedRecent = 11))
+    }
+
+    @Test fun recentsUnknownExpanded() = shot("04_recents_unknown") {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Recents, expandedRecent = 12))
+    }
+
+    @Test fun search() = shot("05_search") {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Recents, query = "cla"))
+    }
+
+    @Test fun callDialing() = shot("06_call_dialing") {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    @Test fun callDialingArc() = shot("07_call_dialing_arc_reactor", prefs = DialPrefs(orbitStyle = OrbitStyle.ARC)) {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    @Test fun callActive() = shot("08_call_active") {
+        CallContent(call(CallPhase.Active, connectedAgoMs = 75_000), null, earpiece.copy(muted = true, route = CallAudioState.ROUTE_SPEAKER))
+    }
+
+    @Test fun callIncoming() = shot("09_call_incoming") {
+        CallContent(call(CallPhase.Ringing), null, earpiece)
+    }
+
+    @Test fun callLongNameHeld() = shot("10_call_long_name_held") {
+        CallContent(
+            call(CallPhase.Active, name = "Benjamin Alexander Featherstonehaugh", connectedAgoMs = 3_725_000),
+            call(CallPhase.Holding, name = "Claire Dunn"),
+            earpiece,
+        )
+    }
+
+    @Config(qualifiers = "w360dp-h720dp-night-xhdpi")
+    @Test fun callSmallScreen() = shot("11_call_small_screen") {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    @Config(qualifiers = "w360dp-h720dp-night-xhdpi")
+    @Test fun dialerSmallScreen() = shot("12_dialer_small_screen") {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer, typed = "5550"))
+    }
+
+    @Test fun settings() = shot("13_settings") {
+        SettingsScreen(actions())
+    }
+
+    @Test fun nothingDarkDialer() = shot("14_nothing_dark_dialer", theme = ThemeMode.NOTHING_DARK) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer, typed = "97154"))
+    }
+
+    @Test fun nothingDarkCall() = shot("15_nothing_dark_call", theme = ThemeMode.NOTHING_DARK) {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    @Test fun nothingLightRecents() = shot("16_nothing_light_recents", theme = ThemeMode.NOTHING_LIGHT) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Recents))
+    }
+
+    @Test fun nothingLightCall() = shot("17_nothing_light_call", theme = ThemeMode.NOTHING_LIGHT) {
+        CallContent(call(CallPhase.Active, connectedAgoMs = 9_000), null, earpiece)
+    }
+}

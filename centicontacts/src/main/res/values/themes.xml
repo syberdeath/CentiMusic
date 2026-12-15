@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.CentiContacts" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.CentiContact" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/c_light</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

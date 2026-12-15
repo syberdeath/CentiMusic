@@ -1,5 +1,9 @@
 package com.centi.contacts.ui
 
+import com.centi.kit.components.ArcRing
+import com.centi.kit.components.glow
+import com.centi.kit.components.LocalArcMotion
+import androidx.compose.ui.unit.sp
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,20 +41,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.centi.contacts.data.ContactDetail
 import com.centi.contacts.data.LabeledValue
-import com.centi.contacts.ui.components.CardDivider
-import com.centi.contacts.ui.components.CircleIcon
-import com.centi.contacts.ui.components.EmptyState
-import com.centi.contacts.ui.components.GroupLabel
-import com.centi.contacts.ui.components.Kicker
-import com.centi.contacts.ui.components.NmIconButton
-import com.centi.contacts.ui.components.HudPortrait
+import com.centi.kit.components.CardDivider
+import com.centi.kit.components.CircleIcon
+import com.centi.kit.components.EmptyState
+import com.centi.kit.components.GroupLabel
+import com.centi.kit.components.Kicker
+import com.centi.kit.components.NmIconButton
 import com.centi.contacts.ui.components.PersonPicture
-import com.centi.contacts.ui.components.SettingsCard
-import com.centi.contacts.ui.components.TopBar
-import com.centi.contacts.ui.components.mechanicalBorder
-import com.centi.contacts.ui.theme.DialIcons
-import com.centi.contacts.ui.theme.NmTheme
-import com.centi.contacts.ui.theme.Spacing
+import com.centi.kit.components.SettingsCard
+import com.centi.kit.components.TopBar
+import com.centi.kit.components.mechanicalBorder
+import com.centi.kit.theme.DialIcons
+import com.centi.kit.theme.NmTheme
+import com.centi.kit.theme.Spacing
 
 /** One person: big halftone portrait, the quick actions, then every number, email and address. */
 @Composable
@@ -107,14 +110,18 @@ private fun DetailBody(detail: ContactDetail, vm: ContactsViewModel, nav: Nav) {
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(Spacing.s))
-            HudPortrait(detail.photoUri ?: contact.photoThumbUri, 260.dp)
+            // The portrait inside the CentiSuite arc ring.
+            Box(contentAlignment = Alignment.Center) {
+                ArcRing(236.dp, animate = LocalArcMotion.current)
+                PersonPicture(detail.photoUri ?: contact.photoThumbUri, 132.dp, accentDot = true)
+            }
             Spacer(Modifier.height(Spacing.xl))
             val kicker = listOfNotNull(detail.title, detail.organization).joinToString("  ·  ").ifBlank { "Contact" }
             Kicker(kicker, color = colors.gold)
             Spacer(Modifier.height(Spacing.xs))
             Text(
                 contact.name,
-                style = NmTheme.type.callerName,
+                style = NmTheme.type.callerName.copy(fontSize = 34.sp, lineHeight = 40.sp),
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
@@ -239,7 +246,7 @@ fun QuickAction(
         Box(
             Modifier
                 .size(52.dp)
-                .then(if (strong) Modifier else Modifier.mechanicalBorder(CircleShape))
+                .then(if (strong) Modifier.glow(colors.accent, 18.dp, 0.5f) else Modifier.mechanicalBorder(CircleShape))
                 .clip(CircleShape)
                 .background(if (strong) colors.inverse else colors.surfaceHigh),
             contentAlignment = Alignment.Center,
@@ -248,7 +255,7 @@ fun QuickAction(
                 icon, null,
                 tint = when {
                     strong -> colors.onInverse
-                    enabled -> colors.textPrimary
+                    enabled -> colors.accent
                     else -> colors.textTertiary
                 },
                 modifier = Modifier.size(22.dp),
