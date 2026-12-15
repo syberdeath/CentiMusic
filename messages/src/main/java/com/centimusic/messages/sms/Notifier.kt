@@ -12,7 +12,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.centimusic.messages.MainActivity
 import com.centimusic.messages.R
-import com.centimusic.messages.data.Accent
+import com.centi.kit.look.Accent
+import com.centi.kit.look.LookStore
 import com.centimusic.messages.data.AppSettings
 import com.centimusic.messages.data.SmsClassifier
 import com.centimusic.messages.data.SmsRepository
@@ -43,7 +44,8 @@ object Notifier {
         if (!settings.notifications) return
         if (SmsRepository.silenced(context, address)) return
         createChannels(context)
-        val accent = if (settings.accent == Accent.MONO) 0xFF8A8A8A.toInt() else settings.accent.argb.toInt()
+        val look = LookStore.get(context).look.value
+        val accent = if (look.accent == Accent.MONO) 0xFF8A8A8A.toInt() else look.accent.argb.toInt()
 
         val name = SmsRepository(context).displayName(address)
         val code = SmsClassifier.otp(body)
