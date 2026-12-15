@@ -1,5 +1,6 @@
 package com.centimusic.player.ui
 
+import android.content.ComponentName
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -13,6 +14,7 @@ import com.centimusic.player.data.database.PlaylistEntity
 import com.centimusic.player.data.database.PlaylistTrackEntity
 import com.centimusic.player.navigation.CentiMusicRoot
 import com.centimusic.player.navigation.Routes
+import com.centimusic.player.playback.PlaybackService
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume
@@ -37,7 +39,11 @@ class AppScreensTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     /** Runs only in CI's separate "App screens" step, so it can never block the APK build. */
-    @Before fun onlyWhenAsked() = Assume.assumeTrue(System.getProperty("centimusic.appShots") == "true")
+    @Before fun onlyWhenAsked() {
+        Assume.assumeTrue(System.getProperty("centimusic.appShots") == "true")
+        // No playback service under Robolectric: the player stays disconnected, as before launch.
+        shadowOf(app).declareComponentUnbindable(ComponentName(app, PlaybackService::class.java))
+    }
 
     private val app get() = ApplicationProvider.getApplicationContext<CentiMusicApp>()
 
