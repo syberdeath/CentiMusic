@@ -43,7 +43,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.centimusic.messages.data.PhoneContact
 import com.centimusic.messages.data.Thread
+import com.centimusic.messages.ui.chat.CENTI_DIAL
 import com.centimusic.messages.ui.chat.dial
+import com.centi.kit.components.AppHeader
+import com.centi.kit.components.CallButton
+import com.centi.kit.components.Kicker
+import com.centi.kit.components.mechanicalBorder
 import com.centimusic.messages.ui.components.Avatar
 import com.centimusic.messages.ui.components.GoldTick
 import com.centimusic.messages.ui.components.Reactor
@@ -52,36 +57,8 @@ import com.centimusic.messages.ui.components.inboxTime
 import com.centimusic.messages.ui.components.pressable
 import com.centimusic.messages.ui.inbox.SearchField
 import com.centimusic.messages.ui.theme.NmIcons
-import com.centimusic.messages.ui.theme.NmTheme
-import com.centimusic.messages.ui.theme.Spacing
-
-@Composable
-private fun Header(title: String, subtitle: String) {
-    Column(Modifier.fillMaxWidth().padding(start = Spacing.xl, end = Spacing.xl, top = Spacing.l + 6.dp, bottom = Spacing.m)) {
-        Text(title, style = NmTheme.type.display, color = NmTheme.colors.textPrimary)
-        Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GoldTick()
-            Spacer(Modifier.width(Spacing.s))
-            Text(subtitle, style = NmTheme.type.bodySmall, color = NmTheme.colors.textSecondary)
-        }
-    }
-}
-
-/** Round outlined call button. */
-@Composable
-private fun CallButton(onClick: () -> Unit) {
-    val c = NmTheme.colors
-    Box(
-        Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .border(1.2.dp, c.accent.copy(alpha = 0.8f), CircleShape)
-            .pressable(label = "Call", onClick = onClick)
-            .semantics { contentDescription = "Call" },
-        contentAlignment = Alignment.Center,
-    ) { Icon(NmIcons.Phone, null, tint = c.accent, modifier = Modifier.size(20.dp)) }
-}
+import com.centi.kit.theme.NmTheme
+import com.centi.kit.theme.Spacing
 
 @Composable
 private fun PersonRow(
@@ -111,7 +88,7 @@ private fun PersonRow(
         }
         if (onCall != null) {
             Spacer(Modifier.width(Spacing.m))
-            CallButton(onCall)
+            CallButton("Call $name", onCall)
         }
     }
 }
@@ -130,23 +107,22 @@ fun CallsScreen(
     val c = NmTheme.colors
     val context = LocalContext.current
     val people = threads.orEmpty().filter { it.replyable && !it.blocked }
+    val centiDial = remember { context.packageManager.getLaunchIntentForPackage(CENTI_DIAL) != null }
     LazyColumn(
-        Modifier.fillMaxSize().background(c.background).statusBarsPadding(),
+        Modifier.fillMaxSize().background(c.background),
         contentPadding = PaddingValues(bottom = bottomInset + Spacing.xl),
     ) {
-        item { Header("Calls", "Call anyone you text") }
+        item { AppHeader("Messages", "Calls  ·  ${people.size}") }
         item {
-            val shape = RoundedCornerShape(22.dp)
+            val shape = RoundedCornerShape(Spacing.card)
             Row(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Spacing.l, vertical = Spacing.s)
+                    .mechanicalBorder(shape)
                     .clip(shape)
                     .background(c.surface)
-                    .border(1.dp, c.divider.copy(alpha = 0.6f), shape)
-                    .pressable(label = "Open dial pad") {
-                        try { context.startActivity(Intent(Intent.ACTION_DIAL)) } catch (_: ActivityNotFoundException) { }
-                    }
+                    .pressable(label = "Open dial pad") { dial(context, null) }
                     .padding(Spacing.l),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -156,18 +132,17 @@ fun CallsScreen(
                 Spacer(Modifier.width(Spacing.l))
                 Column(Modifier.weight(1f)) {
                     Text("Dial pad", style = NmTheme.type.title, color = c.textPrimary)
-                    Text("Opens your phone app", style = NmTheme.type.bodySmall, color = c.textSecondary)
+                    Text(
+                        if (centiDial) "Opens CentiDial" else "Opens your phone app",
+                        style = NmTheme.type.bodySmall,
+                        color = c.textSecondary,
+                    )
                 }
                 Icon(NmIcons.ChevronRight, null, tint = c.textSecondary, modifier = Modifier.size(20.dp))
             }
         }
         item {
-            Text(
-                "PEOPLE YOU TEXT",
-                style = NmTheme.type.mono,
-                color = c.textTertiary,
-                modifier = Modifier.padding(start = Spacing.xl, top = Spacing.xl, bottom = Spacing.s),
-            )
+            Kicker("People you text", Modifier.padding(start = Spacing.gutter, top = Spacing.xl, bottom = Spacing.s), color = c.gold)
         }
         if (people.isEmpty()) item {
             Text(
@@ -210,10 +185,10 @@ fun ContactsScreen(
     }
 
     LazyColumn(
-        Modifier.fillMaxSize().background(c.background).statusBarsPadding(),
+        Modifier.fillMaxSize().background(c.background),
         contentPadding = PaddingValues(bottom = bottomInset + Spacing.xl),
     ) {
-        item { Header("Contacts", contacts?.let { "${it.size} people" } ?: "Loading…") }
+        item { AppHeader("Messages", contacts?.let { "Contacts  ·  ${it.size}" } ?: "Contacts") }
         item { SearchField(query, { query = it }, "Search contacts", Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s)) }
         if (contacts != null && shown.isEmpty()) item {
             Column(

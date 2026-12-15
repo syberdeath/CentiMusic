@@ -63,8 +63,8 @@ import com.centimusic.messages.ui.components.clockTime
 import com.centimusic.messages.ui.components.dayLabel
 import com.centimusic.messages.ui.components.pressable
 import com.centimusic.messages.ui.theme.NmIcons
-import com.centimusic.messages.ui.theme.NmTheme
-import com.centimusic.messages.ui.theme.Spacing
+import com.centi.kit.theme.NmTheme
+import com.centi.kit.theme.Spacing
 
 private val LINK = Regex("""(?i)\b(?:https?://|www\.)[^\s<>"]+""")
 

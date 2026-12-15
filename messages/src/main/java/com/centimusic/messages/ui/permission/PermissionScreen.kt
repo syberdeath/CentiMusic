@@ -40,11 +40,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import com.centimusic.messages.ui.components.NmCard
 import com.centimusic.messages.ui.components.RowDivider
-import com.centimusic.messages.ui.theme.NmTheme
+import com.centi.kit.theme.NmTheme
 import com.centimusic.messages.ui.components.GoldTick
 import com.centimusic.messages.ui.components.Reactor
 import com.centimusic.messages.ui.components.pressable
-import com.centimusic.messages.ui.theme.Spacing
+import com.centi.kit.theme.Spacing
 
 private val permissions = buildList {
     add(Manifest.permission.READ_SMS)

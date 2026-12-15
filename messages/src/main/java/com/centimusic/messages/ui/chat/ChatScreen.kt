@@ -86,8 +86,9 @@ import com.centimusic.messages.ui.components.sameDay
 import com.centimusic.messages.ui.inbox.CopyChip
 import com.centimusic.messages.ui.inbox.SearchField
 import com.centimusic.messages.ui.theme.NmIcons
-import com.centimusic.messages.ui.theme.NmTheme
-import com.centimusic.messages.ui.theme.Spacing
+import com.centi.kit.theme.NmTheme
+import com.centimusic.messages.ui.theme.bubbleStyle
+import com.centi.kit.theme.Spacing
 
 /** Gap after which a new message starts a new visual group. */
 private const val GROUP_GAP = 5 * 60_000L
@@ -108,12 +109,20 @@ private fun rows(messages: List<Sms>): List<ChatRow> = buildList {
 }
 
 /** Opens the phone app's dialer with [address] filled in. */
-fun dial(context: android.content.Context, address: String) {
-    try {
-        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", address, null)))
-    } catch (_: ActivityNotFoundException) {
+/** Puts the number on CentiDial's keypad, or the phone's own dialer when CentiDial isn't installed. */
+fun dial(context: android.content.Context, address: String?) {
+    val intent = if (address != null) Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", address, null)) else Intent(Intent.ACTION_DIAL)
+    for (candidate in listOf(Intent(intent).setPackage(CENTI_DIAL), intent)) {
+        try {
+            context.startActivity(candidate)
+            return
+        } catch (_: ActivityNotFoundException) {
+        }
     }
 }
+
+/** The companion phone app. */
+const val CENTI_DIAL = "com.centidial"
 
 /**
  * One conversation: header with avatar, call and menu; rounded bubbles on a faint dot grid (theirs

@@ -47,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -69,7 +71,9 @@ import com.centimusic.messages.ui.permission.PermissionScreen
 import com.centimusic.messages.ui.profile.ProfileScreen
 import com.centimusic.messages.ui.settings.SettingsScreen
 import com.centimusic.messages.ui.theme.NmIcons
-import com.centimusic.messages.ui.theme.NmTheme
+import com.centi.kit.components.Dock
+import com.centi.kit.components.DockItem
+import com.centi.kit.theme.NmTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -88,8 +92,8 @@ private object Route {
     fun profile(address: String) = "profile:$address"
 }
 
-/** Height of the bottom bar, not counting the system navigation bar under it. */
-private val BAR = 68.dp
+/** Height of the floating dock with its margins, not counting the system navigation bar under it. */
+private val BAR = 80.dp
 
 /** Permission gate, then four tabs with chats, profiles and settings pushed over them. */
 @Composable
@@ -252,50 +256,22 @@ private fun SettingsPage(
     )
 }
 
-/** Chats · Calls · Contacts · Settings. The active tab glows red with a dotted underline. */
+/** Chats · Calls · Contacts · Settings, on the same floating dock as CentiDial and CentiContacts. */
 @Composable
 internal fun BottomBar(tab: Tab, unread: Int, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
-    val c = NmTheme.colors
-    Column(modifier.fillMaxWidth().background(c.surface)) {
-        Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
-        Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Tab.entries.forEach { t ->
-                val on = t == tab
-                val tint by animateColorAsState(if (on) c.accent else c.textSecondary, tween(220), label = "tab")
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = androidx.compose.material3.ripple(bounded = false, radius = 36.dp),
-                            role = Role.Tab,
-                        ) { onSelect(t) }
-                        .semantics { contentDescription = if (t == Tab.CHATS && unread > 0) "${t.label}, $unread unread" else t.label },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Box {
-                        Icon(t.icon, null, tint = tint, modifier = Modifier.size(24.dp))
-                        if (t == Tab.CHATS && unread > 0 && !on) {
-                            LedBadge(unread, Modifier.align(Alignment.TopEnd).graphicsLayer { translationX = 14.dp.toPx(); translationY = -8.dp.toPx() }, live = false)
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(t.label, color = tint, fontSize = 12.sp, lineHeight = 14.sp)
-                    Spacer(Modifier.height(5.dp))
-                    // Dotted underline, Nothing style.
-                    AnimatedVisibility(on, enter = fadeIn() + scaleIn(initialScale = 0.3f), exit = fadeOut() + scaleOut(targetScale = 0.3f)) {
-                        Canvas(Modifier.width(40.dp).height(3.dp)) {
-                            val n = 8
-                            val step = size.width / n
-                            for (i in 0 until n) drawCircle(c.accent, 1.2.dp.toPx(), Offset(step * (i + 0.5f), size.height / 2))
-                        }
-                    }
-                    if (!on) Spacer(Modifier.height(3.dp))
-                }
-            }
+    val haptics = LocalHapticFeedback.current
+    Dock(modifier, maxWidth = 360.dp) {
+        Tab.entries.forEach { t ->
+            DockItem(
+                t.label,
+                selected = t == tab,
+                badge = if (t == Tab.CHATS) unread else 0,
+                onClick = {
+                    if (t != tab) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSelect(t)
+                },
+            ) { tint -> Icon(t.icon, null, tint = tint, modifier = Modifier.size(22.dp)) }
         }
-        Spacer(Modifier.navigationBarsPadding())
     }
 }
 

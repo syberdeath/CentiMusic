@@ -32,35 +32,43 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.centimusic.messages.data.Accent
 import com.centimusic.messages.data.BubbleStyle
 import com.centimusic.messages.data.Settings
 import com.centimusic.messages.data.TextSize
 import com.centimusic.messages.data.Thread
-import com.centimusic.messages.data.ThemeMode
 import com.centimusic.messages.ui.components.Avatar
 import com.centimusic.messages.ui.components.Reactor
-import com.centimusic.messages.ui.components.TopIcon
-import com.centimusic.messages.ui.components.NmCard
-import com.centimusic.messages.ui.components.RowDivider
-import com.centimusic.messages.ui.components.SectionLabel
 import com.centimusic.messages.ui.components.dotGrid
 import com.centimusic.messages.ui.theme.NmIcons
-import com.centimusic.messages.ui.theme.NmTheme
-import com.centimusic.messages.ui.theme.Palette
-import com.centimusic.messages.ui.theme.nmColors
-import com.centimusic.messages.ui.theme.Spacing
+import com.centi.kit.components.AppHeader
+import com.centi.kit.components.CardDivider
+import com.centi.kit.components.CircleIcon
+import com.centi.kit.components.DotSwitch
+import com.centi.kit.components.GroupLabel
+import com.centi.kit.components.Kicker
+import com.centi.kit.components.NmDivider
+import com.centi.kit.components.LookSection
+import com.centi.kit.components.SettingsCard
+import com.centi.kit.components.TopBar
+import com.centi.kit.look.LookStore
+import com.centi.kit.look.rememberSharedLook
+import com.centi.kit.theme.DialIcons
+import com.centi.kit.theme.NmTheme
+import com.centimusic.messages.ui.theme.bubbleStyle
+import com.centi.kit.theme.Spacing
 
 @Composable
 fun SettingsScreen(
@@ -77,44 +85,34 @@ fun SettingsScreen(
     val t = NmTheme.type
     val context = LocalContext.current
 
-    Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding()) {
+    val look = rememberSharedLook()
+    val lookStore = remember { LookStore.get(context) }
+
+    Column(Modifier.fillMaxSize().background(c.background)) {
         if (onBack != null) {
-            Row(Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-                TopIcon(NmIcons.Back, "Back", onBack)
-            }
+            TopBar(onBack)
+        } else {
+            AppHeader("Messages", "Settings")
         }
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .then(if (onBack != null) Modifier.navigationBarsPadding() else Modifier)
-                .padding(start = Spacing.l, end = Spacing.l, bottom = bottomInset + 40.dp),
+                .padding(bottom = bottomInset + 40.dp),
         ) {
-            Text(
-                "Settings",
-                style = t.display,
-                color = c.textPrimary,
-                modifier = Modifier.padding(start = Spacing.xs, top = if (onBack != null) Spacing.xs else Spacing.l + 6.dp),
-            )
+            if (onBack != null) {
+                Text(
+                    "Settings",
+                    style = t.screenTitle,
+                    color = c.textPrimary,
+                    modifier = Modifier.padding(horizontal = Spacing.gutter),
+                )
+            }
 
-            SectionLabel("Theme")
-            ThemePicker(settings.theme) { mode -> onChange { it.copy(theme = mode) } }
-            Spacer(Modifier.height(Spacing.m))
-            NmCard {
-                Toggle(
-                    "Follow system",
-                    "Nothing Dark or Light to match your phone",
-                    settings.theme == ThemeMode.SYSTEM,
-                ) { on -> onChange { it.copy(theme = if (on) ThemeMode.SYSTEM else ThemeMode.NOTHING_DARK) } }
-                RowDivider()
+            LookSection(look, onChange = { change -> lookStore.update(change) }) {
                 Preview()
-                RowDivider()
-                AccentPicker(settings.accent) { a -> onChange { it.copy(accent = a) } }
-                RowDivider()
-                Toggle("Pure black", "True black background in dark themes, easy on OLED", settings.pureBlack, enabled = c.isDark) { v ->
-                    onChange { it.copy(pureBlack = v) }
-                }
-                RowDivider()
+                NmDivider(Modifier.padding(horizontal = Spacing.l))
                 Choice(
                     "Your bubbles",
                     options = BubbleStyle.entries,
@@ -122,7 +120,7 @@ fun SettingsScreen(
                     label = { it.label },
                     onSelect = { b -> onChange { it.copy(bubbles = b) } },
                 )
-                RowDivider()
+                NmDivider(Modifier.padding(horizontal = Spacing.l))
                 Choice(
                     "Text size",
                     options = TextSize.entries,
@@ -132,13 +130,14 @@ fun SettingsScreen(
                 )
             }
 
-            SectionLabel("Inbox")
-            NmCard {
-                Toggle("Copy code chips", "Show “Copy 482913” under recent one-time codes", settings.codeChips) { v ->
+            GroupLabel("Inbox")
+            SettingsCard {
+                Toggle(NmIcons.Copy, "Copy code chips", "Show “Copy 482913” under recent one-time codes", settings.codeChips) { v ->
                     onChange { it.copy(codeChips = v) }
                 }
-                RowDivider()
+                CardDivider()
                 Action(
+                    NmIcons.DoubleCheck,
                     "Mark all as read",
                     if (unread > 0) "$unread unread" else "Nothing unread",
                     enabled = unread > 0,
@@ -147,10 +146,10 @@ fun SettingsScreen(
             }
 
             if (blocked.isNotEmpty()) {
-                SectionLabel("Blocked · ${blocked.size}")
-                NmCard {
+                GroupLabel("Blocked · ${blocked.size}")
+                SettingsCard {
                     blocked.forEachIndexed { i, th ->
-                        if (i > 0) RowDivider()
+                        if (i > 0) CardDivider()
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = Spacing.xl, vertical = Spacing.m),
                             verticalAlignment = Alignment.CenterVertically,
@@ -169,25 +168,25 @@ fun SettingsScreen(
                 }
             }
 
-            SectionLabel("Notifications")
-            NmCard {
-                Toggle("Notifications", "Alert me when a text arrives", settings.notifications) { v ->
+            GroupLabel("Notifications")
+            SettingsCard {
+                Toggle(NmIcons.Bell, "Notifications", "Alert me when a text arrives", settings.notifications) { v ->
                     onChange { it.copy(notifications = v) }
                 }
-                RowDivider()
-                Toggle("Copy button for codes", "Adds “Copy 482913” to code alerts", settings.copyAction, settings.notifications) { v ->
+                CardDivider()
+                Toggle(NmIcons.Copy, "Copy button for codes", "Adds “Copy 482913” to code alerts", settings.copyAction, settings.notifications) { v ->
                     onChange { it.copy(copyAction = v) }
                 }
-                RowDivider()
-                Toggle("Clear codes after 10 min", "Codes expire, so do their alerts", settings.autoClearCodes, settings.notifications) { v ->
+                CardDivider()
+                Toggle(DialIcons.Clock, "Clear codes after 10 min", "Codes expire, so do their alerts", settings.autoClearCodes, settings.notifications) { v ->
                     onChange { it.copy(autoClearCodes = v) }
                 }
-                RowDivider()
-                Toggle("Hide on lock screen", "Show only the sender until you unlock", settings.hideOnLockScreen, settings.notifications) { v ->
+                CardDivider()
+                Toggle(DialIcons.Shield, "Hide on lock screen", "Show only the sender until you unlock", settings.hideOnLockScreen, settings.notifications) { v ->
                     onChange { it.copy(hideOnLockScreen = v) }
                 }
-                RowDivider()
-                Action("Sound & vibration", "Android notification settings") {
+                CardDivider()
+                Action(DialIcons.Vibrate, "Sound & vibration", "Android notification settings") {
                     context.startActivity(
                         Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS)
                             .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName),
@@ -195,13 +194,13 @@ fun SettingsScreen(
                 }
             }
 
-            SectionLabel("About")
-            NmCard {
+            GroupLabel("About")
+            SettingsCard {
                 Column(Modifier.padding(Spacing.xl)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Reactor(size = 28.dp, spinning = false)
                         Spacer(Modifier.width(Spacing.m))
-                        Text("OFFLINE BY DESIGN", style = t.monoStrong, color = c.textPrimary)
+                        Kicker("Offline by design", color = c.textPrimary)
                     }
                     Spacer(Modifier.height(Spacing.s))
                     Text(
@@ -261,142 +260,31 @@ private fun Preview() {
     }
 }
 
-/** Three theme cards, each a tiny picture of the app in that theme. */
 @Composable
-private fun ThemePicker(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf(
-            ThemeMode.IRON_MAN to Palette.IRON_MAN,
-            ThemeMode.NOTHING_DARK to Palette.NOTHING_DARK,
-            ThemeMode.NOTHING_LIGHT to Palette.NOTHING_LIGHT,
-        ).forEach { (mode, palette) ->
-            ThemeCard(mode, palette, mode == selected, Modifier.weight(1f)) { onSelect(mode) }
-        }
-    }
-}
-
-@Composable
-private fun ThemeCard(mode: ThemeMode, palette: Palette, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val c = NmTheme.colors
-    // Each card is drawn in its own palette, whatever the app is wearing now.
-    val p = nmColors(palette, pureBlack = false, accent = Accent.RED)
-    val shape = RoundedCornerShape(20.dp)
-    val edge by animateColorAsState(if (on) c.accent else c.divider, label = "edge")
-    Column(
-        modifier
-            .clip(shape)
-            .background(c.surface)
-            .border(if (on) 1.6.dp else 1.dp, edge, shape)
-            .selectable(on, role = Role.RadioButton, onClick = onClick)
-            .padding(8.dp)
-            .semantics { contentDescription = "${mode.label} theme" },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .height(96.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(p.background)
-                .dotGrid(p.textTertiary.copy(alpha = 0.18f), step = 8.dp, radius = 0.6.dp)
-                .padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Box(Modifier.width(34.dp).height(5.dp).clip(CircleShape).background(p.textPrimary))
-            Box(Modifier.fillMaxWidth(0.75f).height(14.dp).clip(CircleShape).background(p.surfaceHigh))
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                Box(Modifier.fillMaxWidth(0.6f).height(14.dp).clip(CircleShape).background(p.surface).border(1.dp, p.accent, CircleShape))
-            }
-            Spacer(Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(18.dp).height(1.5.dp).background(p.accent))
-                Spacer(Modifier.width(4.dp))
-                Box(Modifier.width(24.dp).height(1.5.dp).background(p.gold))
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.size(12.dp).clip(CircleShape).background(p.accent))
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            mode.label,
-            style = NmTheme.type.bodySmall,
-            color = if (on) c.textPrimary else c.textSecondary,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun AccentPicker(selected: Accent, onSelect: (Accent) -> Unit) {
-    val c = NmTheme.colors
-    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl, vertical = Spacing.l)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Accent", style = NmTheme.type.title, color = c.textPrimary, modifier = Modifier.weight(1f))
-            Text(selected.label.uppercase(), style = NmTheme.type.mono, color = c.textSecondary)
-        }
-        Spacer(Modifier.height(Spacing.m))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Accent.entries.forEach { a ->
-                val swatch = if (a == Accent.MONO) c.inverse else Color(a.argb)
-                val on = a == selected
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .border(2.dp, if (on) c.textPrimary else Color.Transparent, CircleShape)
-                        .padding(4.dp)
-                        .clip(CircleShape)
-                        .background(swatch)
-                        .selectable(on, role = Role.RadioButton) { onSelect(a) }
-                        .semantics { contentDescription = "${a.label} accent" },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (a == Accent.MONO) {
-                        // Half black, half white: the "no colour" option.
-                        Box(Modifier.fillMaxSize().padding(start = 16.dp).background(c.onInverse))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Toggle(title: String, detail: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+private fun Toggle(icon: ImageVector, title: String, detail: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     val c = NmTheme.colors
     Row(
         Modifier
             .fillMaxWidth()
             .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = Spacing.xl, vertical = Spacing.l),
+            .padding(horizontal = Spacing.gutter, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        CircleIcon(icon, size = 40.dp, tint = if (enabled) c.textPrimary else c.textTertiary)
+        Spacer(Modifier.width(Spacing.l))
+        Column(Modifier.weight(1f).padding(vertical = Spacing.xs)) {
             Text(title, style = NmTheme.type.title, color = if (enabled) c.textPrimary else c.textTertiary)
-            Spacer(Modifier.height(2.dp))
             Text(detail, style = NmTheme.type.bodySmall, color = c.textSecondary)
         }
-        Spacer(Modifier.width(Spacing.l))
+        Spacer(Modifier.width(Spacing.m))
         DotSwitch(checked && enabled)
-    }
-}
-
-/** Nothing-style switch: a pill track and a single dot that lights up red. */
-@Composable
-private fun DotSwitch(on: Boolean) {
-    val c = NmTheme.colors
-    val track by animateColorAsState(if (on) c.accent.copy(alpha = 0.35f) else c.surfaceHigh, label = "track")
-    val knob by animateColorAsState(if (on) c.accent else c.textTertiary, label = "knob")
-    val x by animateDpAsState(if (on) 22.dp else 0.dp, label = "x")
-    Box(Modifier.width(50.dp).height(28.dp).clip(CircleShape).background(track).padding(5.dp)) {
-        Box(Modifier.offset(x = x).size(18.dp).background(knob, CircleShape))
     }
 }
 
 @Composable
 private fun <T> Choice(title: String, options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
     val c = NmTheme.colors
-    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl, vertical = Spacing.l)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = Spacing.l)) {
         Text(title, style = NmTheme.type.title, color = c.textPrimary)
         Spacer(Modifier.height(Spacing.m))
         Row(
@@ -409,12 +297,12 @@ private fun <T> Choice(title: String, options: List<T>, selected: T, label: (T) 
                     Modifier
                         .weight(1f)
                         .clip(CircleShape)
-                        .background(if (on) c.accent else Color.Transparent)
+                        .background(if (on) c.inverse else Color.Transparent)
                         .selectable(on, role = Role.RadioButton) { onSelect(option) }
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label(option).uppercase(), style = NmTheme.type.monoStrong, color = if (on) c.onAccent else c.textSecondary)
+                    Text(label(option).uppercase(), style = NmTheme.type.monoStrong, color = if (on) c.onInverse else c.textSecondary)
                 }
             }
         }
@@ -422,20 +310,21 @@ private fun <T> Choice(title: String, options: List<T>, selected: T, label: (T) 
 }
 
 @Composable
-private fun Action(title: String, detail: String, enabled: Boolean = true, onClick: () -> Unit) {
+private fun Action(icon: ImageVector, title: String, detail: String, enabled: Boolean = true, onClick: () -> Unit) {
     val c = NmTheme.colors
     Row(
         Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = Spacing.xl, vertical = Spacing.l),
+            .padding(horizontal = Spacing.gutter, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        CircleIcon(icon, size = 40.dp, tint = if (enabled) c.textPrimary else c.textTertiary)
+        Spacer(Modifier.width(Spacing.l))
+        Column(Modifier.weight(1f).padding(vertical = Spacing.xs)) {
             Text(title, style = NmTheme.type.title, color = if (enabled) c.textPrimary else c.textTertiary)
-            Spacer(Modifier.height(2.dp))
             Text(detail, style = NmTheme.type.bodySmall, color = c.textSecondary)
         }
-        Icon(NmIcons.Back, null, tint = c.textTertiary, modifier = Modifier.size(18.dp).graphicsLayer(scaleX = -1f))
+        Icon(DialIcons.ChevronRight, null, tint = c.textTertiary, modifier = Modifier.size(20.dp))
     }
 }

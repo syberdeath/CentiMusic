@@ -36,7 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.centimusic.messages.ui.theme.NmTheme
+import com.centi.kit.theme.NmTheme
 
 /** Clickable that shrinks a little while pressed: the app's button feel. */
 fun Modifier.pressable(enabled: Boolean = true, label: String? = null, onClick: () -> Unit): Modifier = composed {

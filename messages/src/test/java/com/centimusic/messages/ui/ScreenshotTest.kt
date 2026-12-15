@@ -9,13 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.centimusic.messages.data.ContactInfo
 import com.centimusic.messages.data.PhoneContact
-import com.centimusic.messages.data.ThemeMode
 import com.centimusic.messages.ui.components.LocalMotion
 import com.centimusic.messages.ui.people.CallsScreen
 import com.centimusic.messages.ui.people.ContactsScreen
 import com.centimusic.messages.ui.profile.ProfileScreen
-import com.centimusic.messages.ui.theme.Palette
-import com.centimusic.messages.data.Accent
 import com.centimusic.messages.data.BubbleStyle
 import com.centimusic.messages.data.Sender
 import com.centimusic.messages.data.Settings
@@ -26,7 +23,11 @@ import com.centimusic.messages.ui.chat.ChatScreen
 import com.centimusic.messages.ui.inbox.InboxScreen
 import com.centimusic.messages.ui.permission.PermissionScreen
 import com.centimusic.messages.ui.settings.SettingsScreen
-import com.centimusic.messages.ui.theme.CentiMessagesTheme
+import com.centimusic.messages.ui.theme.LocalBubbleStyle
+import com.centi.kit.look.Look
+import com.centi.kit.look.Palette
+import com.centi.kit.look.ThemeMode
+import com.centi.kit.theme.CentiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,7 +82,9 @@ class ScreenshotTest {
     ) {
         captureRoboImage("build/screenshots/$name.png") {
             CompositionLocalProvider(LocalMotion provides false) {
-                CentiMessagesTheme(palette = palette, accent = Accent.RED, bubbles = bubbles, content = content)
+                CentiTheme(Look(theme = ThemeMode.valueOf(palette.name))) {
+                    CompositionLocalProvider(LocalBubbleStyle provides bubbles, content = content)
+                }
             }
         }
     }
@@ -91,7 +94,7 @@ class ScreenshotTest {
         Box(Modifier.fillMaxSize()) {
             InboxScreen(
                 list, onOpen = {}, onProfile = {}, onTogglePin = {}, onMarkRead = {}, loadContacts = { emptyList() },
-                settings = Settings(), onMarkAllRead = {}, onSettings = {}, now = now, bottomInset = 68.dp,
+                settings = Settings(), onMarkAllRead = {}, onSettings = {}, now = now, bottomInset = 80.dp,
             )
             BottomBar(Tab.CHATS, unread = 3, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
         }
@@ -124,18 +127,18 @@ class ScreenshotTest {
 
     @Test fun settingsTab() = shot("09_settings_ironman") {
         Box(Modifier.fillMaxSize()) {
-            SettingsScreen(Settings(), unread = 3, onChange = {}, onMarkAllRead = {}, bottomInset = 68.dp)
+            SettingsScreen(Settings(), unread = 3, onChange = {}, onMarkAllRead = {}, bottomInset = 80.dp)
             BottomBar(Tab.SETTINGS, unread = 3, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
 
     @Test fun settingsLight() = shot("10_settings_nothing_light", Palette.NOTHING_LIGHT) {
-        SettingsScreen(Settings(theme = ThemeMode.NOTHING_LIGHT), unread = 0, onChange = {}, onMarkAllRead = {}, onBack = {})
+        SettingsScreen(Settings(), unread = 0, onChange = {}, onMarkAllRead = {}, onBack = {})
     }
 
     @Test fun calls() = shot("11_calls_ironman") {
         Box(Modifier.fillMaxSize()) {
-            CallsScreen(threads, onOpen = {}, onProfile = {}, bottomInset = 68.dp)
+            CallsScreen(threads, onOpen = {}, onProfile = {}, bottomInset = 80.dp)
             BottomBar(Tab.CALLS, unread = 3, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
@@ -145,7 +148,7 @@ class ScreenshotTest {
             ContactsScreen(
                 loadContacts = { listOf(PhoneContact("Ava Lindqvist", "+46 70 123 45 67"), PhoneContact("Kofi Mensah", "+233 20 123 4567"), PhoneContact("Mira Okada", "+81 90 1234 5678")) },
                 onOpen = {},
-                bottomInset = 68.dp,
+                bottomInset = 80.dp,
             )
             BottomBar(Tab.CONTACTS, unread = 3, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
         }

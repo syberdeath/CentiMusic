@@ -29,44 +29,41 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.centimusic.messages.ui.theme.NmTheme
-import com.centimusic.messages.ui.theme.Spacing
+import com.centi.kit.components.Kicker
+import com.centi.kit.components.NmDivider
+import com.centi.kit.components.mechanicalBorder
+import com.centi.kit.theme.NmTheme
+import com.centi.kit.theme.Spacing
 
-/** A grouped card: the main container of every screen. */
+/** A grouped card, as in the other Centi apps: surface, 24dp corners, gold edge in Iron Man. */
 @Composable
 fun NmCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier
             .fillMaxWidth()
+            .mechanicalBorder(RoundedCornerShape(Spacing.card))
             .clip(RoundedCornerShape(Spacing.card))
-            .background(NmTheme.colors.surface)
-            .border(1.dp, NmTheme.colors.divider.copy(alpha = 0.6f), RoundedCornerShape(Spacing.card)),
+            .background(NmTheme.colors.surface),
         content = content,
     )
 }
 
-/** Small uppercase monospace label above a card. */
+/** Small dot-matrix label above a card. */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
     Row(
-        modifier.fillMaxWidth().padding(start = Spacing.s, end = Spacing.s, top = Spacing.xl, bottom = Spacing.s),
+        modifier.fillMaxWidth().padding(start = Spacing.xs, end = Spacing.xs, top = Spacing.xxl, bottom = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text.uppercase(), style = NmTheme.type.mono, color = NmTheme.colors.textTertiary, modifier = Modifier.weight(1f))
+        Kicker(text, Modifier.weight(1f))
         trailing?.invoke()
     }
 }
 
-/** Hairline between rows of a card, inset past the avatar. */
+/** Dotted rule between rows of a card, inset past the avatar. */
 @Composable
 fun RowDivider(start: Dp = 0.dp) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = start)
-            .height(1.dp)
-            .background(NmTheme.colors.divider),
-    )
+    NmDivider(Modifier.padding(start = start + Spacing.l, end = Spacing.l))
 }
 
 /** Round icon button. [filled] uses the strong inverse fill for the primary action. */

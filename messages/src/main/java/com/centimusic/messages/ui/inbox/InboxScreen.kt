@@ -83,8 +83,13 @@ import com.centimusic.messages.ui.components.entrance
 import com.centimusic.messages.ui.components.inboxTime
 import com.centimusic.messages.ui.components.pressable
 import com.centimusic.messages.ui.theme.NmIcons
-import com.centimusic.messages.ui.theme.NmTheme
-import com.centimusic.messages.ui.theme.Spacing
+import com.centi.kit.components.AppHeader
+import com.centi.kit.components.FilterPills
+import com.centi.kit.components.NmIconButton
+import com.centi.kit.components.mechanicalBorder
+import com.centi.kit.theme.DialIcons
+import com.centi.kit.theme.NmTheme
+import com.centi.kit.theme.Spacing
 import kotlinx.coroutines.delay
 
 /** A code is offered as a "Copy" chip for this long after it arrives. */
@@ -134,60 +139,54 @@ fun InboxScreen(
     }
 
     Box(Modifier.fillMaxSize().background(c.background)) {
+      Column(Modifier.fillMaxSize()) {
+        AppHeader(
+            title = "Messages",
+            section = when {
+                q.isNotEmpty() -> "Search"
+                unread > 0 -> "Chats  ·  $unread unread"
+                else -> "Chats"
+            },
+        ) {
+            NmIconButton(if (searching) DialIcons.Close else DialIcons.Search, if (searching) "Close search" else "Search", {
+                searching = !searching
+                if (!searching) query = ""
+            })
+            Box {
+                NmIconButton(DialIcons.More, "More options", { menu = true })
+                DropdownMenu(
+                    expanded = menu,
+                    onDismissRequest = { menu = false },
+                    containerColor = c.surfaceHigh,
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    MenuItem(if (unread > 0) "Mark all as read ($unread)" else "Mark all as read", enabled = unread > 0) {
+                        menu = false; onMarkAllRead()
+                    }
+                    MenuItem("Settings") { menu = false; onSettings() }
+                }
+            }
+        }
+        AnimatedVisibility(searching, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+            val focus = remember { FocusRequester() }
+            LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+            SearchField(
+                query, { query = it }, "Search conversations",
+                Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s).focusRequester(focus),
+            )
+        }
         LazyColumn(
-            modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            modifier = Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(bottom = bottomInset + 96.dp),
         ) {
-            item(key = "top") {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = Spacing.xl, end = Spacing.s, top = Spacing.l, bottom = Spacing.s),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Messages", style = t.display, color = c.textPrimary, modifier = Modifier.weight(1f))
-                    TopIcon(if (searching) NmIcons.Close else NmIcons.Search, if (searching) "Close search" else "Search", {
-                        searching = !searching
-                        if (!searching) query = ""
-                    })
-                    Box {
-                        TopIcon(NmIcons.More, "More options", { menu = true })
-                        DropdownMenu(
-                            expanded = menu,
-                            onDismissRequest = { menu = false },
-                            containerColor = c.surfaceHigh,
-                            shape = RoundedCornerShape(16.dp),
-                        ) {
-                            MenuItem(if (unread > 0) "Mark all as read ($unread)" else "Mark all as read", enabled = unread > 0) {
-                                menu = false; onMarkAllRead()
-                            }
-                            MenuItem("Settings") { menu = false; onSettings() }
-                        }
-                    }
-                }
-            }
-
-            item(key = "search") {
-                AnimatedVisibility(searching, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                    val focus = remember { FocusRequester() }
-                    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-                    SearchField(
-                        query, { query = it }, "Search conversations",
-                        Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s).focusRequester(focus),
-                    )
-                }
-            }
-
             item(key = "filters") {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = Spacing.l, vertical = Spacing.m),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Filter.entries.forEach { f ->
-                        FilterPill(f.label, selected = f == filter, count = if (f == Filter.ALL) unread else 0) { filter = f }
-                    }
-                }
+                FilterPills(
+                    options = Filter.entries,
+                    selected = filter,
+                    label = { it.label },
+                    onSelect = { filter = it },
+                    count = { if (it == Filter.ALL) unread else 0 },
+                )
             }
 
             when {
@@ -218,6 +217,7 @@ fun InboxScreen(
                 )
             }
         }
+      }
 
         ComposeButton(
             onClick = { composing = true },
@@ -231,31 +231,6 @@ fun InboxScreen(
             onDismiss = { composing = false },
             onPick = { composing = false; onOpen(it) },
         )
-    }
-}
-
-@Composable
-private fun FilterPill(label: String, selected: Boolean, count: Int, onClick: () -> Unit) {
-    val c = NmTheme.colors
-    val bg by animateColorAsState(if (selected) c.accent.copy(alpha = 0.14f) else c.surface, label = "pillBg")
-    val edge by animateColorAsState(if (selected) c.accent else c.surface, label = "pillEdge")
-    val fg by animateColorAsState(if (selected) c.textPrimary else c.textSecondary, label = "pillFg")
-    Row(
-        Modifier
-            .height(40.dp)
-            .clip(CircleShape)
-            .background(bg)
-            .border(1.2.dp, edge, CircleShape)
-            .pressable(onClick = onClick)
-            .padding(start = 16.dp, end = if (count > 0) 8.dp else 16.dp)
-            .semantics { contentDescription = if (count > 0) "$label, $count unread" else label },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = NmTheme.type.body.copy(fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal), color = fg)
-        if (count > 0) {
-            Spacer(Modifier.width(8.dp))
-            LedBadge(count, live = false)
-        }
     }
 }
 
@@ -294,22 +269,22 @@ fun SearchField(
     Row(
         modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .height(48.dp)
+            .mechanicalBorder(CircleShape)
             .clip(CircleShape)
             .background(c.surface)
-            .border(1.dp, c.divider, CircleShape)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = Spacing.l),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(NmIcons.Search, null, tint = c.textSecondary, modifier = Modifier.size(20.dp))
+        Icon(DialIcons.Search, null, tint = c.textTertiary, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(Spacing.m))
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text(placeholder, style = NmTheme.type.body, color = c.textTertiary)
+            if (value.isEmpty()) Text(placeholder, style = NmTheme.type.title, color = c.textTertiary, maxLines = 1)
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
                 singleLine = true,
-                textStyle = NmTheme.type.body.copy(color = c.textPrimary),
+                textStyle = NmTheme.type.title.copy(color = c.textPrimary),
                 cursorBrush = SolidColor(c.accent),
                 keyboardOptions = keyboard,
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = placeholder },
@@ -324,7 +299,7 @@ fun SearchField(
     }
 }
 
-/** The red, rounded-square compose button with a soft glow. */
+/** The round red compose button with a soft glow, like CentiDial's call button. */
 @Composable
 private fun ComposeButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = NmTheme.colors
@@ -333,10 +308,10 @@ private fun ComposeButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         modifier
             .size(60.dp)
             .drawBehind {
-                drawRoundRect(glow.copy(alpha = 0.22f), cornerRadius = CornerRadius(24.dp.toPx()), size = size)
+                drawCircle(glow.copy(alpha = 0.22f))
             }
             .padding(4.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(CircleShape)
             .background(c.accent)
             .pressable(label = "Start chat", onClick = onClick)
             .semantics { contentDescription = "Start chat" },

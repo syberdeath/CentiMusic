@@ -43,6 +43,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.centi.kit.theme.DialIcons
+import com.centi.kit.theme.DotGlyphs
+import com.centi.kit.theme.DotIcon
 import com.centi.kit.theme.NmTheme
 import com.centi.kit.theme.Spacing
 
@@ -327,6 +329,7 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    art: @Composable () -> Unit = { DotIcon(DotGlyphs.ArcReactor, NmTheme.colors.textTertiary, size = 88.dp, showGrid = false) },
 ) {
     Column(
         modifier
@@ -334,7 +337,7 @@ fun EmptyState(
             .padding(horizontal = Spacing.xxxl, vertical = Spacing.xxxl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        DotAvatar(photo = null, size = 88.dp, resolution = 19)
+        art()
         Spacer(Modifier.height(Spacing.xl))
         Text(title, style = NmTheme.type.sectionTitle, color = NmTheme.colors.textPrimary, textAlign = TextAlign.Center)
         Spacer(Modifier.height(Spacing.s))
