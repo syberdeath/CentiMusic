@@ -66,18 +66,21 @@ object ArtworkLoader {
     private fun decode(context: Context, song: Song, size: Int): Bitmap? {
         song.artworkPath?.let { path -> decodeFile(path, size)?.let { return it } }
         val resolver = context.contentResolver
-        if (song.source == SongSource.MEDIA_STORE) {
+        // The song's own picture first, so every track shows its real cover.
+        if (song.source == SongSource.MEDIA_STORE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            runCatching { resolver.loadThumbnail(song.uri, Size(size, size), null) }.getOrNull()?.let { return it }
+        }
+        embeddedPicture(context, song.uri, size)?.let { return it }
+        // No picture in the file: borrow the album's cover, but only for a properly tagged album.
+        if (song.source == SongSource.MEDIA_STORE && song.albumId > 0 && song.hasRealAlbum) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                if (song.albumId > 0) {
-                    val albumUri = ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, song.albumId)
-                    runCatching { resolver.loadThumbnail(albumUri, Size(size, size), null) }.getOrNull()?.let { return it }
-                }
-                runCatching { resolver.loadThumbnail(song.uri, Size(size, size), null) }.getOrNull()?.let { return it }
-            } else if (song.albumId > 0) {
+                val albumUri = ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, song.albumId)
+                runCatching { resolver.loadThumbnail(albumUri, Size(size, size), null) }.getOrNull()?.let { return it }
+            } else {
                 decodeStream(context, albumArtUri(song.albumId), size)?.let { return it }
             }
         }
-        return embeddedPicture(context, song.uri, size)
+        return null
     }
 
     private fun decodeFile(path: String, size: Int): Bitmap? {

@@ -32,12 +32,24 @@ data class Song(
     val albumKey: String
         get() = if (source == SongSource.MEDIA_STORE && albumId > 0) "id:$albumId" else "name:${album.lowercase()}|${artist.lowercase()}"
 
-    /** Songs on the same album share artwork, so cache artwork per album where possible. */
+    /**
+     * Artwork is per song: Android groups untagged files (and downloads in one folder) under one
+     * album id, so keying by album gave many songs the same cover.
+     */
     val artworkKey: String
-        get() = when {
-            artworkPath != null -> "file:$artworkPath"
-            source == SongSource.MEDIA_STORE && albumId > 0 -> "album:$albumId"
-            else -> "song:$id"
+        get() = if (artworkPath != null) "file:$artworkPath" else "song:$id"
+
+    /**
+     * True when the album tag names a real album, so its cover may stand in for a song that has
+     * no picture of its own. Not for blank or "unknown" albums, or albums named after the folder
+     * (what Android uses when a file has no album tag).
+     */
+    val hasRealAlbum: Boolean
+        get() {
+            val a = album.trim()
+            if (a.isEmpty() || a.contains("unknown", ignoreCase = true) || a == "<unknown>") return false
+            val folderName = folder.trimEnd('/').substringAfterLast('/')
+            return !a.equals(folderName, ignoreCase = true)
         }
 }
 
