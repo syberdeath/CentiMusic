@@ -280,7 +280,7 @@ internal fun BottomBar(tab: Tab, unread: Int, onSelect: (Tab) -> Unit, modifier:
         onLocal = { t ->
             when (t) {
                 SuiteTab.MESSAGES -> { onSelect(Tab.CHATS); true }
-                SuiteTab.DIALER -> false
+                SuiteTab.DIALER, SuiteTab.MUSIC -> false
                 SuiteTab.RECENTS ->
                     if (SuiteLinks.isInstalled(context, SuiteLinks.DIAL)) false else { onSelect(Tab.CALLS); true }
                 SuiteTab.CONTACTS ->

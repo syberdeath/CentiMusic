@@ -4,7 +4,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-val AccentRed = Color(0xFFFF3030)
+/** CentiSuite red, shared with CentiDial, CentiContact and CentiMessage. */
+val AccentRed = Color(0xFFFF1725)
 
 @Immutable
 data class NmColors(
@@ -27,15 +28,16 @@ data class NmColors(
 
 val DarkNmColors = NmColors(
     isDark = true,
+    // The CentiSuite palette.
     background = Color(0xFF080808),
-    surface = Color(0xFF121212),
-    surfaceHigh = Color(0xFF1B1B1B),
+    surface = Color(0xFF151515),
+    surfaceHigh = Color(0xFF1E1E1E),
     textPrimary = Color(0xFFFFFFFF),
-    textSecondary = Color(0xFFA0A0A0),
-    textTertiary = Color(0xFF7E7E7E), // ≥4.5:1 on the dark background
+    textSecondary = Color(0xFF929292),
+    textTertiary = Color(0xFF7A7A7A), // ≥4.5:1 on the dark background
     accent = AccentRed,
     onAccent = Color.White,
-    divider = Color(0xFF252525),
+    divider = Color(0xFF292929),
     inverse = Color(0xFFFFFFFF),
     onInverse = Color(0xFF080808),
 )

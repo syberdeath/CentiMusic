@@ -90,15 +90,16 @@ machine's own debug key.
 are attached to each run as **CentiMusic.apk**, **CentiDial.apk**, **CentiContact.apk** and
 **CentiMessage.apk**, uploaded un-zipped so they install straight from the download.
 
-## CentiSuite: CentiDial, CentiContact, CentiMessage
+## CentiSuite: CentiMusic, CentiDial, CentiContact, CentiMessage
 
 ![CentiSuite](docs/centisuite_preview.png)
 
 Three more apps live in this repository and are built by the same Gradle project and CI run. Together
-they are **CentiSuite**: one interface across phone, contacts and messages.
+they and CentiMusic are **CentiSuite**: one interface across music, phone, contacts and messages.
 
 | App | Module | Package | APK |
 | --- | --- | --- | --- |
+| CentiMusic (player) | `:app` | `com.centimusic.player` | **CentiMusic.apk** |
 | CentiDial (phone) | `:centidial` | `com.centidial` | **CentiDial.apk** |
 | CentiContact | `:centicontacts` | `com.centi.contacts` | **CentiContact.apk** |
 | CentiMessage (SMS) | `:messages` | `com.centimusic.messages` | **CentiMessage.apk** |
@@ -116,12 +117,14 @@ artwork is original.
   number you dial, the caller's name.
 - **Parts:**
   - The same header in every app: the app's mark in red, its name, and a short caption.
-  - The same suite bar: **Dialer · Recents · Contacts · Messages**. The selected tab lights red.
-    A tab another app owns opens that app with a fade, straight onto that tab.
+  - The same suite bar: **Dialer · Recents · Contacts · Messages · Music**. The selected tab lights
+    red. A tab another app owns opens that app with a fade, straight onto that tab.
+  - CentiMusic keeps its own **Home · Search · Library** on the same bar, plus **Suite**, which
+    opens CentiDial, CentiContact or CentiMessage.
   - Charcoal glass cards with fine borders, red filter pills, a capsule search field.
   - A glowing red call button, a glowing red FAB and a glowing send button.
   - A subtle backdrop of armour plates with faint red seams, and an arc ring around portraits.
-- **Icons:** each launcher icon is a dotted glyph (handset, person, speech bubble) inside a red arc
+- **Icons:** each launcher icon is a dotted glyph (notes, handset, person, speech bubble) inside a red arc
   ring on black, with one red dot. Each has a monochrome layer for themed icons.
 - **Themes:** CentiSuite is the default. Nothing Dark, Nothing Light and follow the system are still
   there, as are the accent colours and pure black.
@@ -131,6 +134,9 @@ artwork is original.
     so only apps signed with the same key can read it. It takes the newest when it comes to the front.
 
 ### What's in each app
+
+- **CentiMusic:** the CentiSuite palette and backdrop, the suite header and bar. Its own Light,
+  Dark and System theme setting stays; dark uses CentiSuite.
 
 - **CentiDial:**
   - Big dial pad with lit keys, the number in dot type and a glowing call button.

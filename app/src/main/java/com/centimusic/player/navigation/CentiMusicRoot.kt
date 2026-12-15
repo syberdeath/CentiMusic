@@ -214,8 +214,10 @@ private fun AppScaffold(
         Modifier
             .fillMaxSize()
             .background(colors.background)
-            .dotGrid(colors.textPrimary, alpha = if (colors.isDark) 0.07f else 0.09f),
+            .then(if (colors.isDark) Modifier else Modifier.dotGrid(colors.textPrimary, alpha = 0.09f)),
     ) {
+      // The CentiSuite backdrop: charcoal armour plates with faint red seams (dark only).
+      com.centi.kit.components.SuiteBackdrop()
       SharedTransitionLayout(Modifier.fillMaxSize()) {
        CompositionLocalProvider(LocalSharedScope provides this) {
         Box(Modifier.fillMaxSize()) {

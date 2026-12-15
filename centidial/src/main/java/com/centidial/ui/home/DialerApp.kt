@@ -365,7 +365,7 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
                         contactsResult(ExternalContacts.openApp(context))
                         true
                     }
-                    SuiteTab.MESSAGES -> false
+                    SuiteTab.MESSAGES, SuiteTab.MUSIC -> false
                 }
             },
         )

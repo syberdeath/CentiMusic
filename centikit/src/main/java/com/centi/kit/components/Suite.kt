@@ -69,6 +69,7 @@ enum class SuiteApp(val title: String, val packageName: String) {
     DIAL("CentiDial", SuiteLinks.DIAL),
     CONTACT("CentiContact", SuiteLinks.CONTACT),
     MESSAGE("CentiMessage", SuiteLinks.MESSAGE),
+    MUSIC("CentiMusic", SuiteLinks.MUSIC),
 }
 
 val LocalSuiteApp = staticCompositionLocalOf { SuiteApp.DIAL }
@@ -80,6 +81,7 @@ fun SuiteMark(app: SuiteApp, modifier: Modifier = Modifier, tint: Color = NmThem
         SuiteApp.DIAL -> DialIcons.Dialpad
         SuiteApp.CONTACT -> DialIcons.Person
         SuiteApp.MESSAGE -> DialIcons.Message
+        SuiteApp.MUSIC -> DialIcons.Note
     }
     Icon(icon, null, tint = tint, modifier = modifier)
 }
@@ -90,6 +92,7 @@ enum class SuiteTab(val label: String, val icon: ImageVector) {
     RECENTS("Recents", DialIcons.Clock),
     CONTACTS("Contacts", DialIcons.Person),
     MESSAGES("Messages", DialIcons.Message),
+    MUSIC("Music", DialIcons.Note),
 }
 
 /** Moving between the CentiSuite apps, falling back to the phone's own apps. */
@@ -97,6 +100,7 @@ object SuiteLinks {
     const val DIAL = "com.centidial"
     const val CONTACT = "com.centi.contacts"
     const val MESSAGE = "com.centimusic.messages"
+    const val MUSIC = "com.centimusic.player"
 
     /** Extra naming the [SuiteTab] to show when a sibling opens this app. */
     const val EXTRA_TAB = "com.centi.suite.TAB"
@@ -105,6 +109,7 @@ object SuiteLinks {
         SuiteTab.DIALER, SuiteTab.RECENTS -> DIAL
         SuiteTab.CONTACTS -> CONTACT
         SuiteTab.MESSAGES -> MESSAGE
+        SuiteTab.MUSIC -> MUSIC
     }
 
     fun isInstalled(context: Context, pkg: String) = context.packageManager.getLaunchIntentForPackage(pkg) != null
@@ -120,6 +125,7 @@ object SuiteLinks {
             SuiteTab.RECENTS -> Intent(Intent.ACTION_VIEW).setType(CallLog.Calls.CONTENT_TYPE)
             SuiteTab.CONTACTS -> Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI)
             SuiteTab.MESSAGES -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MESSAGING)
+            SuiteTab.MUSIC -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC)
         }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val fade = runCatching {
             ActivityOptions.makeCustomAnimation(context, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()

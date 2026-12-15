@@ -10,7 +10,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.centi.kit.components.LocalSuiteApp
+import com.centi.kit.components.SuiteApp
+import com.centi.kit.look.Look
+import com.centi.kit.theme.CentiTheme
 import com.centimusic.player.data.preferences.ThemeMode
+import com.centi.kit.look.ThemeMode as KitThemeMode
 
 object NmTheme {
     val colors: NmColors
@@ -66,7 +71,16 @@ fun CentiMusicTheme(mode: ThemeMode, content: @Composable () -> Unit) {
         )
     }
 
-    CompositionLocalProvider(LocalNmColors provides colors, LocalNmType provides DefaultNmType) {
-        MaterialTheme(colorScheme = scheme, content = content)
+    // The CentiSuite kit (suite bar, backdrop, marks) draws from its own theme: CentiSuite when
+    // dark, Nothing Light when light, so CentiMusic matches CentiDial, CentiContact and CentiMessage.
+    val look = Look(theme = if (dark) KitThemeMode.IRON_MAN else KitThemeMode.NOTHING_LIGHT)
+    CentiTheme(look) {
+        CompositionLocalProvider(
+            LocalNmColors provides colors,
+            LocalNmType provides DefaultNmType,
+            LocalSuiteApp provides SuiteApp.MUSIC,
+        ) {
+            MaterialTheme(colorScheme = scheme, content = content)
+        }
     }
 }

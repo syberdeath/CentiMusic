@@ -71,6 +71,8 @@ ksp {
 }
 
 dependencies {
+    // CentiSuite: the shared look, suite bar and links to CentiDial, CentiContact and CentiMessage.
+    implementation(project(":centikit"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     // Installs the Compose libraries' baseline profiles on sideloaded installs: faster startup and scrolling.

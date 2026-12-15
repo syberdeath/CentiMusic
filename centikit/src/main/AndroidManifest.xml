@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-        The Centi apps (CentiDial, CentiContact, CentiMessage) share one look: theme, accent and
+        The CentiSuite apps (CentiDial, CentiContact, CentiMessage, CentiMusic) share one look: theme, accent and
         pure black. Each app serves its current look to the others through LookProvider. Only apps
         signed with the same key may hold this permission, so no other app can read or change it.
     -->
@@ -17,6 +17,7 @@
         <package android:name="com.centidial" />
         <package android:name="com.centi.contacts" />
         <package android:name="com.centimusic.messages" />
+        <package android:name="com.centimusic.player" />
     </queries>
 
     <application>

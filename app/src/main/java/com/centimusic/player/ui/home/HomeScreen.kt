@@ -199,7 +199,16 @@ private fun Hero(compact: Boolean, onSettings: () -> Unit, modifier: Modifier = 
                 .padding(start = Spacing.gutter, end = Spacing.xs, top = Spacing.l),
             verticalAlignment = Alignment.Top,
         ) {
-            Text("CentiMusic", style = NmTheme.type.brand, color = colors.textPrimary, modifier = Modifier.weight(1f))
+            // The CentiSuite header: the app's red mark, then its name.
+            Row(Modifier.weight(1f).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                com.centi.kit.components.SuiteMark(com.centi.kit.components.SuiteApp.MUSIC, Modifier.size(26.dp))
+                Spacer(Modifier.width(Spacing.m))
+                Text(
+                    "CentiMusic",
+                    style = com.centi.kit.theme.NmTheme.type.brand,
+                    color = colors.textPrimary,
+                )
+            }
             NmIconButton(NmIcons.MoreVertical, "Settings", onSettings)
         }
         Column(
