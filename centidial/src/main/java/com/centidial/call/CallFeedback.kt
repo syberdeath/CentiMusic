@@ -1,5 +1,6 @@
 package com.centidial.call
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -53,6 +54,8 @@ class CallFeedback(private val context: Context) : SensorEventListener {
         listening = want
     }
 
+    // The default phone app may silence the ringer without MODIFY_PHONE_STATE.
+    @SuppressLint("MissingPermission")
     override fun onSensorChanged(event: SensorEvent) {
         val z = event.values.getOrNull(2) ?: return
         if (z < -8.5f) {
