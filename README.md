@@ -86,47 +86,89 @@ machine's own debug key.
 
 ### CI
 
-`.github/workflows/android.yml` builds the debug APK and runs the unit tests on every push. The APK
-is attached to each run as **CentiMusic.apk**, uploaded un-zipped so it installs straight from the download.
+`.github/workflows/android.yml` builds the release APKs and runs the unit tests on every push. The APKs
+are attached to each run as **CentiMusic.apk**, **CentiDial.apk**, **CentiContacts.apk** and
+**CentiMessages.apk**, uploaded un-zipped so they install straight from the download.
 
-## CentiContacts
+## The Centi apps: CentiDial, CentiContacts, CentiMessages
 
-`centicontacts/` is a separate app, **CentiContacts** (`com.centi.contacts`), built on CentiDial's
-design system so the two feel like one phone app: the same three themes (Nothing Dark, Iron Man and
-Nothing Light), Doto dot-matrix type, dotted dividers, gold kickers, halftone dot portraits, cards
-with a machined border and the floating dock.
+Three more apps live in this repository and are built by the same Gradle project and CI run:
 
-- **Contacts**: a favourites strip at the top, then everyone under dot-type A–Z headers. Each row
-  has a round call button. A large A–Z scroller appears while scrolling, or when you drag the right edge.
-- **Favourites**: starred people as tiles, three across, each with a call button.
-- **Dock**: Contacts, Favourites and **Dialer**, which opens CentiDial.
-- **Search**: names, initials and numbers. A typed number that nobody has can be saved.
-- **Contact page**: a halftone portrait, the name in dot type, and Call / Message / Email / Edit.
-  Below that are cards for numbers, emails, addresses and about (work, birthday, note). You can
-  also star, edit or share the contact (vCard).
-- **Settings**: CentiDial link status, theme, photo or initials, which tab to open on, sort by last
-  name, show numbers, call straight away or open in the dialer, haptics, and shortcuts to accounts,
-  import & export and permissions.
+| App | Module | Package | APK |
+| --- | --- | --- | --- |
+| CentiDial (phone) | `:centidial` | `com.centidial` | **CentiDial.apk** |
+| CentiContacts | `:centicontacts` | `com.centi.contacts` | **CentiContacts.apk** |
+| CentiMessages (SMS) | `:messages` | `com.centimusic.messages` | **CentiMessages.apk** |
 
-### Working with CentiDial
+### One design: `:centikit`
 
-- **CentiDial → CentiContacts.** CentiContacts accepts the intents CentiDial sends to
-  `com.centi.contacts`:
-  - *Contact* (`VIEW` a contact URI) opens that person's page.
-  - *Save* (`INSERT_OR_EDIT` with a phone extra) opens "Save number": make a new contact or add
-    the number to someone.
-  - *Show number* (`SHOW_OR_CREATE_CONTACT tel:`) opens the person, or "Save number" when nobody has it.
+The three apps share one design kit, so they look and behave like one family:
+
+- **Themes:** Iron Man (black, red, metallic gold), Nothing Dark and Nothing Light, or follow the
+  system. Also an accent colour (red, cyan, orange, yellow, green, blue or mono) and pure black for OLED.
+- **Look and parts:**
+  - Doto dot-matrix type for titles, names, numbers and labels; sans for reading.
+  - One icon set and the dot glyphs.
+  - The same header: the app's name, a red dot and the current section in gold.
+  - The same floating dock with dot labels and a red dot under the selected tab.
+  - Gold filter pills, a capsule search field, cards with a gold edge in Iron Man, dotted dividers.
+  - Settings rows with icon circles, and the same Settings look section: theme previews, follow
+    system, accent and pure black.
+- **One look for all three:**
+  - Change the theme in any of them and the other two follow the next time they open.
+  - Each app serves its look through a small content provider guarded by a `signature` permission,
+    so only apps signed with the same key can read it. It takes the newest when it comes to the front.
+  - The first time, each app keeps the theme you had already picked in it.
+
+### How they work together
+
+- **CentiDial → CentiContacts:**
+  - The Contacts button opens CentiContacts.
+  - *Contact* opens the person's page.
+  - *Save* or *Show number* opens CentiContacts' "Save number" screen, or the person who has it.
   - Back returns to CentiDial.
-- **CentiContacts → CentiDial.** Call buttons go to CentiDial: either a direct call (with
-  `CALL_PHONE`) or the number on CentiDial's keypad, as set in Settings. The Dialer tab opens
-  CentiDial. If CentiDial isn't installed, the default phone app is used.
+- **CentiContacts → CentiDial:** call buttons and the Dialer tab go to CentiDial. A direct call needs
+  `CALL_PHONE`, asked the first time; otherwise the number opens on the keypad.
+- **CentiMessages → CentiDial:** the Calls tab's dial pad and the call buttons open CentiDial's keypad.
 
-Permissions:
-- `READ_CONTACTS` / `WRITE_CONTACTS` read the phone's contacts and star them.
-- `CALL_PHONE` is optional. It is asked for the first time you call; without it, the number opens in the dialer.
+If a companion app isn't installed, the phone's own app is used.
 
-The full editor is the system's. CI attaches the app to each run as **CentiContacts.apk**. Build
-locally with `./gradlew :centicontacts:assembleRelease`.
+### CentiContacts
+
+- **Contacts tab:** a favourites strip, everyone under dot-type A–Z headers with a call button on
+  each, and a large A–Z scroller on the right edge.
+- **Favourites tab:** starred people as tiles.
+- **Search:** names, initials and numbers; an unknown number can be saved.
+- **Contact page:** a halftone dot portrait, Call / Message / Email / Edit, and cards for numbers,
+  emails, addresses and details. Star, edit or share (vCard).
+- **Permissions:** `READ_CONTACTS` / `WRITE_CONTACTS`, plus optional `CALL_PHONE`.
+- **Editing:** the full contact editor is the system's.
+
+### CentiMessages
+
+- An SMS app: it reads the texts on the phone, shows new ones as they arrive and replies with the SIM.
+  It has no internet permission.
+- **Chats:** filters (All, Personal, Business, Unread), "Copy 482913" chips for one-time codes,
+  pinned, muted and blocked senders.
+- **Other screens:** a conversation view with outlined or filled bubbles, profiles, and Calls /
+  Contacts tabs.
+- **Settings:** the shared look plus bubble style, text size, code chips and notification options.
+- **Running alongside the default SMS app:** CentiMessages doesn't replace it. Read, pinned, starred,
+  muted and blocked states are kept inside the app, and MMS isn't shown.
+
+### Building them
+
+```bash
+./gradlew :centidial:assembleRelease :centicontacts:assembleRelease :messages:assembleRelease
+./gradlew :centidial:testDebugUnitTest :centicontacts:testDebugUnitTest :messages:testDebugUnitTest
+```
+
+The unit tests include screenshot tests (Robolectric) that render the main screens to
+`<module>/build/screenshots/`. CI uploads them as the `screenshots` artifact and also prints them
+into the log.
+
+All the apps are signed with the CentiMusic key (`CENTIMUSIC_KEYSTORE`, alias `centimusic`). The
+shared look depends on it, and so does installing new APKs as updates.
 
 ## Visualizer and the lock screen
 

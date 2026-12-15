@@ -17,7 +17,7 @@ permission, no accounts.
 | **Search** | Names and numbers from your contacts and call history. |
 | **Contacts** | Handled by your **separate Contacts app** (see below). The bottom bar's Contacts button opens it; Contact / Save / hold-a-favourite open the contact or number in it. |
 | **Call screen** | Large avatar inside an animated HUD (red in Iron Man): HUD, Arc reactor, Glyph, Pulse, Sonar, Sound bars, Atom, Vortex or Ring. Connecting scanner, live timer with equalizer, Mute, Keypad, Speaker / Bluetooth, Add call (Merge / Swap with two calls), Video (shown, not yet supported), Hold, large red end button. Over the lock screen; screen off near your ear. |
-| **Settings** | Theme, Contacts app, contact pictures, caller animation, start tab, flip to silence, proximity, vibrations, keypad tones / vibration, T9 search, grouped recents, tap to call back, clear call history, blocked numbers, calling accounts, carrier call settings. |
+| **Settings** | Theme, accent and pure black (shared with CentiContacts and CentiMessages), Contacts app, contact pictures, caller animation, start tab, flip to silence, proximity, vibrations, keypad tones / vibration, T9 search, grouped recents, tap to call back, clear call history, blocked numbers, calling accounts, carrier call settings. |
 
 ## Separate Contacts app
 
@@ -40,37 +40,29 @@ Kotlin · Jetpack Compose · Android Telecom (`InCallService`, `RoleManager.ROLE
 Gradle Kotlin DSL with a version catalog. `minSdk` 26 (Android 8.0), `targetSdk` 35.
 
 ```
-app/src/main/java/com/centidial/
+centidial/src/main/java/com/centidial/
 ├── MainActivity.kt        tabs, keypad, handles DIAL / tel: links
 ├── call/                  InCallService, CallManager (Telecom → StateFlow), call screen activity, notifications
 ├── data/                  contacts, call log, number/name/time helpers (unit tested)
-└── ui/                    call screen, dialer screens, keypad, dot avatar, theme and icons
+└── ui/                    call screen, dialer screens, keypad, dot avatar
 ```
+
+Theme, type, icons and the shared components (header, dock, cards, settings rows) come from the
+Centi design kit in `../centikit`, which CentiContacts and CentiMessages use too.
 
 ## Building
 
+CentiDial is the `:centidial` module of the CentiMusic Gradle project (it shares `:centikit` with
+CentiContacts and CentiMessages). From the repository root:
+
 ```bash
-./gradlew assembleDebug          # → app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest      # JVM unit tests
+./gradlew :centidial:assembleDebug        # → centidial/build/outputs/apk/debug/centidial-debug.apk
+./gradlew :centidial:testDebugUnitTest    # unit and screenshot tests (→ centidial/build/screenshots)
 ```
 
-CI builds the release APK on every push and attaches it to the run as **CentiDial.apk**. While the
-project lives in the CentiMusic repository that's `.github/workflows/centidial.yml` there; the copy in
-`.github/workflows/android.yml` here takes over if this folder becomes its own repository.
-
-### Signing
-
-Android only installs an APK over an existing app when both are signed with the same key. Add these
-repository secrets (Settings → Secrets and variables → Actions):
-
-| Secret | Value |
-| --- | --- |
-| `CENTIDIAL_KEYSTORE` | The keystore file, base64-encoded (`base64 -w0 key.jks`) |
-| `CENTIDIAL_KEY_PASSWORD` | Store and key password |
-| `CENTIDIAL_KEY_ALIAS` | Optional key alias; defaults to `centidial` |
-
-You can reuse CentiMusic's keystore: set the alias secret to `centimusic`. Without the secrets each
-build uses a one-off key, and you must uninstall before installing a newer build.
+CI (`.github/workflows/android.yml`) builds it with the other apps and attaches **CentiDial.apk** to
+each run. It is signed with the same key as the other Centi apps (`CENTIMUSIC_KEYSTORE`, alias
+`centimusic`, see the main README), which is what lets the apps share their look and install as updates.
 
 ## Font
 
