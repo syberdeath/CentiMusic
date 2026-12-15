@@ -43,6 +43,7 @@ class AppScreensTest {
         Assume.assumeTrue(System.getProperty("centimusic.appShots") == "true")
         // No playback service under Robolectric: the player stays disconnected, as before launch.
         shadowOf(app).declareComponentUnbindable(ComponentName(app, PlaybackService::class.java))
+        shadowOf(app).grantPermissions(android.Manifest.permission.READ_MEDIA_AUDIO, android.Manifest.permission.READ_EXTERNAL_STORAGE)
     }
 
     private val app get() = ApplicationProvider.getApplicationContext<CentiMusicApp>()
@@ -85,10 +86,11 @@ class AppScreensTest {
     private fun screen(name: String, route: String) {
         runCatching {
             seed()
-            repeat(50) {
-                if (!app.container.music.library.value.isEmpty) return@repeat
-                shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(40)
+            var waited = 0
+            while (app.container.music.library.value.isEmpty && waited < 150) {
+                shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(40); waited++
             }
+            System.err.println("Screenshot $name: library has ${app.container.music.library.value.songs.size} songs")
             compose.mainClock.autoAdvance = false
             compose.setContent { CentiMusicRoot(app.container, launchSplash = false, startRoute = route) }
             settle()

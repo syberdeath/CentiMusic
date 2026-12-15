@@ -76,8 +76,9 @@ fun HeroOrb(
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        val center = Offset(w * 0.86f, h * 0.44f)
-        val radius = minOf(w * 0.62f, h * 0.62f)
+        // Set to the right so the greeting on the left stays readable.
+        val center = Offset(w * 0.94f, h * 0.40f)
+        val radius = minOf(w * 0.56f, h * 0.58f)
         val red = colors.accent
         val line = colors.textPrimary
         val dark = colors.isDark
@@ -191,5 +192,14 @@ fun HeroOrb(
             alpha = 0.75f + 0.25f * loud,
         )
         drawCircle(Color.White, radius = core * 0.38f, center = center, alpha = 0.9f)
+
+        // A soft shade from the left edge, behind the greeting.
+        drawRect(
+            Brush.horizontalGradient(
+                0f to colors.background.copy(alpha = 0.85f),
+                0.45f to colors.background.copy(alpha = 0.35f),
+                0.7f to Color.Transparent,
+            ),
+        )
     }
 }
