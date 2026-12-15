@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <!-- "Call now": the call itself is placed by the phone app (CentiDial when it's the default). -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <!-- Package visibility (Android 11+): the apps we hand off to. -->
     <queries>
