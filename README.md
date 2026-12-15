@@ -92,6 +92,8 @@ are attached to each run as **CentiMusic.apk**, **CentiDial.apk**, **CentiContac
 
 ## CentiSuite: CentiDial, CentiContact, CentiMessage
 
+![CentiSuite](docs/centisuite_preview.png)
+
 Three more apps live in this repository and are built by the same Gradle project and CI run. Together
 they are **CentiSuite**: one interface across phone, contacts and messages.
 
