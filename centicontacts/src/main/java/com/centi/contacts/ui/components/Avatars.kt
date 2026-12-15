@@ -30,9 +30,10 @@ import com.centi.contacts.data.AvatarStyle
 import com.centi.contacts.data.ContactsRepository
 import com.centi.contacts.data.Settings
 import com.centi.contacts.data.initialsOf
-import com.centi.contacts.ui.theme.DialIcons
-import com.centi.contacts.ui.theme.NmTheme
+import com.centi.kit.theme.DialIcons
+import com.centi.kit.theme.NmTheme
 import kotlin.math.hypot
+import com.centi.kit.components.mechanicalBorder
 
 /** The current settings, for any composable that needs them. */
 val LocalSettings = compositionLocalOf { Settings() }

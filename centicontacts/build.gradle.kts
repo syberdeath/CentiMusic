@@ -70,6 +70,7 @@ dependencies {
     implementation(libs.compose.material3)
 
     implementation(libs.coroutines.android)
+    implementation(project(":centikit"))
 
     testImplementation(libs.junit)
 }

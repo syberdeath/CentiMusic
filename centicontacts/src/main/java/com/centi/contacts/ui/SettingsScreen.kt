@@ -27,31 +27,35 @@ import androidx.lifecycle.Lifecycle
 import com.centi.contacts.data.AvatarStyle
 import com.centi.contacts.data.CallAction
 import com.centi.contacts.data.StartPage
-import com.centi.contacts.data.ThemeMode
-import com.centi.contacts.ui.components.CardDivider
-import com.centi.contacts.ui.components.ChoiceDialog
-import com.centi.contacts.ui.components.CircleIcon
-import com.centi.contacts.ui.components.GroupLabel
-import com.centi.contacts.ui.components.Kicker
+import com.centi.kit.components.CardDivider
+import com.centi.kit.components.ChoiceDialog
+import com.centi.kit.components.CircleIcon
+import com.centi.kit.components.GroupLabel
+import com.centi.kit.components.Kicker
+import com.centi.kit.components.LookSection
+import com.centi.kit.look.LookStore
+import com.centi.kit.look.rememberSharedLook
 import com.centi.contacts.ui.components.LocalSettings
-import com.centi.contacts.ui.components.NavigationRow
-import com.centi.contacts.ui.components.PillButton
-import com.centi.contacts.ui.components.SettingsCard
-import com.centi.contacts.ui.components.ToggleRow
-import com.centi.contacts.ui.components.TopBar
-import com.centi.contacts.ui.theme.DialIcons
-import com.centi.contacts.ui.theme.DotGlyphs
-import com.centi.contacts.ui.theme.DotIcon
-import com.centi.contacts.ui.theme.NmTheme
-import com.centi.contacts.ui.theme.Spacing
+import com.centi.kit.components.NavigationRow
+import com.centi.kit.components.PillButton
+import com.centi.kit.components.SettingsCard
+import com.centi.kit.components.ToggleRow
+import com.centi.kit.components.TopBar
+import com.centi.kit.theme.DialIcons
+import com.centi.kit.theme.DotGlyphs
+import com.centi.kit.theme.DotIcon
+import com.centi.kit.theme.NmTheme
+import com.centi.kit.theme.Spacing
 
-private enum class Picker { Theme, Avatar, Start, Call }
+private enum class Picker { Avatar, Start, Call }
 
 @Composable
 fun SettingsScreen(state: ContactsUiState, vm: ContactsViewModel, nav: Nav) {
     val context = LocalContext.current
     val colors = NmTheme.colors
     val settings = LocalSettings.current
+    val look = rememberSharedLook()
+    val lookStore = remember { LookStore.get(context) }
     var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
     var dialInstalled by remember { mutableStateOf(ContactActions.isInstalled(context, ContactActions.CENTI_DIAL)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -99,10 +103,10 @@ fun SettingsScreen(state: ContactsUiState, vm: ContactsViewModel, nav: Nav) {
                 }
             }
 
+            LookSection(look, onChange = { change -> lookStore.update(change) })
+
             GroupLabel("Appearance")
             SettingsCard {
-                NavigationRow(DialIcons.Appearance, "Theme", { picker = Picker.Theme }, value = settings.theme.label)
-                CardDivider()
                 NavigationRow(DialIcons.Person, "Contact pictures", { picker = Picker.Avatar }, value = settings.avatarStyle.label)
                 CardDivider()
                 NavigationRow(DialIcons.Star, "Open on", { picker = Picker.Start }, value = settings.startPage.label)
@@ -155,11 +159,6 @@ fun SettingsScreen(state: ContactsUiState, vm: ContactsViewModel, nav: Nav) {
     }
 
     when (picker) {
-        Picker.Theme -> ChoiceDialog(
-            "Theme", ThemeMode.entries, settings.theme, { it.label },
-            onSelect = { mode -> vm.updateSettings { it.copy(theme = mode) }; picker = null },
-            onDismiss = { picker = null },
-        )
         Picker.Avatar -> ChoiceDialog(
             "Contact pictures", AvatarStyle.entries, settings.avatarStyle, { it.label },
             onSelect = { style -> vm.updateSettings { it.copy(avatarStyle = style) }; picker = null },
