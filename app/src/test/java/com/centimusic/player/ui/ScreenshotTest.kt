@@ -1,0 +1,75 @@
+package com.centimusic.player.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.centi.kit.components.SuiteApp
+import com.centi.kit.components.SuiteBackdrop
+import com.centi.kit.components.SuiteMark
+import com.centimusic.player.data.preferences.ThemeMode
+import com.centimusic.player.navigation.Routes
+import com.centimusic.player.ui.components.BottomNavBar
+import com.centimusic.player.ui.components.EmissionClock
+import com.centimusic.player.ui.components.HeroOrb
+import com.centimusic.player.ui.theme.CentiMusicTheme
+import com.centimusic.player.ui.theme.NmTheme
+import com.centimusic.player.ui.theme.Spacing
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Renders CentiMusic's home HUD and suite bar to build/screenshots/ for review without a phone. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w400dp-h880dp-xxhdpi")
+class ScreenshotTest {
+
+    private fun home(name: String, mode: ThemeMode, phase: Float, level: Float) {
+        captureRoboImage("build/screenshots/$name.png") {
+            CentiMusicTheme(mode) {
+                val colors = NmTheme.colors
+                val clock = EmissionClock().apply { this.phase = phase }
+                Box(Modifier.fillMaxSize().background(colors.background)) {
+                    SuiteBackdrop()
+                    Box(Modifier.fillMaxWidth().height(460.dp)) {
+                        HeroOrb(Modifier.fillMaxSize(), clock = clock, level = { level })
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = Spacing.gutter, top = 40.dp).height(48.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SuiteMark(SuiteApp.MUSIC, Modifier.size(26.dp))
+                            Spacer(Modifier.width(Spacing.m))
+                            Text("CentiMusic", style = com.centi.kit.theme.NmTheme.type.brand, color = colors.textPrimary)
+                        }
+                        Text(
+                            "GOOD AFTERNOON,\nVINCENT",
+                            style = NmTheme.type.hero.copy(fontSize = 30.sp),
+                            color = colors.textPrimary,
+                            modifier = Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, bottom = 48.dp),
+                        )
+                    }
+                    BottomNavBar(Routes.HOME, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
+                }
+            }
+        }
+    }
+
+    @Test fun idle() = home("01_home_hud_idle", ThemeMode.DARK, phase = 0.15f, level = 0f)
+    @Test fun playing() = home("02_home_hud_playing", ThemeMode.DARK, phase = 0.6f, level = 0.8f)
+    @Test fun light() = home("03_home_hud_light", ThemeMode.LIGHT, phase = 0.3f, level = 0.3f)
+}
