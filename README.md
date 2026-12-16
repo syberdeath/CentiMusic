@@ -41,7 +41,7 @@ The choice is saved and applies at once.
 ### Pulse visualizer
 
 The Pulse is independent of the theme. Open it from Now Playing (ring icon) or Settings → Pulse visualizer.
-You can follow the theme's default or pick any style from any family, switch it off, and set the animation
+Each theme has eight visualizers of its own and lists only those; it remembers its own choice. You can switch it off, and set the animation
 intensity and sensitivity. A battery-friendly mode halves the frame rate and the particle count.
 Every style is driven by the audio that is actually playing: the player's audio sink measures loudness
 and 16 frequency bands (a small FFT on the decoded PCM). That avoids Android's `Visualizer` API, which
@@ -50,10 +50,10 @@ releases) when none is shown, the pulse is off, or playback pauses.
 
 | Family | Styles |
 |---|---|
-| Dark | Dot Spectrum (default), Minimal Nothing, Mono Wave |
-| Light | Soft Spectrum (default), Elegant Wave, Gentle Pulse |
+| Dark | Dot Spectrum (default), Minimal Nothing, Mono Wave, Glyph Matrix, Glyph Strips, Radial Scope, Orbit Dots, Segment Arc |
+| Light | Soft Spectrum (default), Elegant Wave, Gentle Pulse, Ink Ripple, Petal Bloom, Line Spectrum, Pearl Halo, Constellation |
 | JARVIS | Advanced Spectrum (default), Mechanical Reactor, JARVIS HUD, Energy Pulse, Particle Spectrum, Red Neon Ring, Glass HUD, Dynamic Waveform |
-| Reggae | Roots Equalizer (default), Dub Echo, Sound System Vinyl, Riddim Rings |
+| Reggae | Roots Equalizer (default), Dub Echo, Sound System Vinyl, Riddim Rings, Speaker Stack, Sunrise Rays, Bassline Waves, Steppers Drum |
 
 The mini player shows the art turning inside a red progress ring, a five-bar mini spectrum, play/pause and next.
 Animation runs only while music plays and the screen is visible, and stops when system animations are off.

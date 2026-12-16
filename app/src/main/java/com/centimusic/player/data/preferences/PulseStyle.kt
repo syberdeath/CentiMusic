@@ -11,11 +11,21 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
     DOTS(ThemeMode.DARK, "Dot Spectrum", "White and grey dotted circular spectrum with drifting particles"),
     HALO(ThemeMode.DARK, "Minimal Nothing", "Thin ring with rising dot columns and a red reactive accent"),
     MONO_WAVE(ThemeMode.DARK, "Mono Wave", "A single monochrome waveform breathing around the cover"),
+    GLYPH_MATRIX(ThemeMode.DARK, "Glyph Matrix", "A square dot-matrix field that lights outward with each frequency"),
+    GLYPH_STRIPS(ThemeMode.DARK, "Glyph Strips", "Four light strips for bass, low mids, high mids and treble"),
+    RADIAL_SCOPE(ThemeMode.DARK, "Radial Scope", "A sweeping trace that draws the loudness history around the cover"),
+    ORBIT_DOTS(ThemeMode.DARK, "Orbit Dots", "Three dot orbits for bass, mids and treble"),
+    SEGMENT_ARC(ThemeMode.DARK, "Segment Arc", "Sixteen hairline arcs, one per frequency band"),
 
     // Light — premium minimalism.
     SOFT_SPECTRUM(ThemeMode.LIGHT, "Soft Spectrum", "Fine grey frequency bars with rounded ends"),
     ELEGANT_WAVE(ThemeMode.LIGHT, "Elegant Wave", "Layered soft waveforms that flow with the music"),
     GENTLE_PULSE(ThemeMode.LIGHT, "Gentle Pulse", "Calm concentric rings that swell on the beat"),
+    INK_RIPPLE(ThemeMode.LIGHT, "Ink Ripple", "Soft rings that carry the loudness history outward"),
+    PETAL_BLOOM(ThemeMode.LIGHT, "Petal Bloom", "Translucent petals that open with each frequency"),
+    LINE_SPECTRUM(ThemeMode.LIGHT, "Line Spectrum", "One fine closed line tracing the spectrum"),
+    PEARL_HALO(ThemeMode.LIGHT, "Pearl Halo", "A string of pearls sized by frequency"),
+    CONSTELLATION(ThemeMode.LIGHT, "Constellation", "Frequency stars joined by hairlines, a glint on each beat"),
 
     // JARVIS — futuristic AI reactor.
     SPECTRUM(ThemeMode.JARVIS, "Advanced Spectrum", "Layered spectrum rings, peaks and orbiting particles"),
@@ -31,7 +41,11 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
     ROOTS(ThemeMode.REGGAE, "Roots Equalizer", "Red, gold and green equalizer bars around the record"),
     DUB(ThemeMode.REGGAE, "Dub Echo", "Echoing rhythmic waves that repeat and fade like a dub delay"),
     VINYL(ThemeMode.REGGAE, "Sound System Vinyl", "Spinning grooves, colour rings and a bass-driven tonearm"),
-    RIDDIM(ThemeMode.REGGAE, "Riddim Rings", "Pulsating coloured rings with organic particles");
+    RIDDIM(ThemeMode.REGGAE, "Riddim Rings", "Pulsating coloured rings with organic particles"),
+    SPEAKER(ThemeMode.REGGAE, "Speaker Stack", "A speaker cone pushed by the bass, tweeters lit by the treble"),
+    SUNRISE(ThemeMode.REGGAE, "Sunrise Rays", "Red, gold and green rays that stretch with each frequency"),
+    BASSLINE(ThemeMode.REGGAE, "Bassline Waves", "Three tricolour waves drawn from the loudness history"),
+    STEPPERS(ThemeMode.REGGAE, "Steppers Drum", "Kick, snare and hi-hat pads that fire on the beat");
 
     companion object {
         /** Saved value meaning "use the theme's own visualizer". */
