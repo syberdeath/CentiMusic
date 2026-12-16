@@ -135,7 +135,7 @@ class ScreenshotTest {
                         val icons = com.centimusic.player.ui.theme.NmIcons
                         com.centimusic.player.ui.player.HudButton(icons.Shuffle, "Shuffle", {}, active = true, size = 44.dp, iconSize = 20.dp)
                         com.centimusic.player.ui.player.HudButton(icons.Previous, "Previous", {}, size = 54.dp, iconSize = 24.dp)
-                        com.centimusic.player.ui.player.HudPlayButton(true, pulse, { 2f }, {})
+                        com.centimusic.player.ui.player.HudPlayButton(true, pulse, { 2f }, onClick = {})
                         com.centimusic.player.ui.player.HudButton(icons.Next, "Next", {}, size = 54.dp, iconSize = 24.dp)
                         com.centimusic.player.ui.player.HudButton(icons.Repeat, "Repeat", {}, size = 44.dp, iconSize = 20.dp)
                     }

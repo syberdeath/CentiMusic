@@ -313,14 +313,14 @@ private fun Modifier.drawBehindGlow(color: Color): Modifier = if (color == Color
  * and an icon that morphs (rotate + scale) between play and pause.
  */
 @Composable
-fun HudPlayButton(isPlaying: Boolean, pulse: ArtworkPulse, timeSec: () -> Float, onClick: () -> Unit, size: Dp = 78.dp) {
+fun HudPlayButton(isPlaying: Boolean, pulse: ArtworkPulse, timeSec: () -> Float, diameter: Dp = 78.dp, onClick: () -> Unit) {
     val colors = NmTheme.colors
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.9f else 1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium), label = "press")
-    Box(Modifier.size(size + 28.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(diameter + 28.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val r = size.toPx() / 2f
+            val r = diameter.toPx() / 2f
             val level = pulse.level
             val a = pulse.activity
             val t = timeSec()
@@ -342,7 +342,7 @@ fun HudPlayButton(isPlaying: Boolean, pulse: ArtworkPulse, timeSec: () -> Float,
         }
         Box(
             Modifier
-                .size(size)
+                .size(diameter)
                 .scale(scale)
                 .clip(CircleShape)
                 .background(Brush.radialGradient(listOf(colors.accent, colors.accent.copy(red = colors.accent.red * 0.62f))))
