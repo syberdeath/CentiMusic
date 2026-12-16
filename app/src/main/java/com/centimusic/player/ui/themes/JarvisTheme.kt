@@ -74,6 +74,7 @@ import com.centimusic.player.ui.theme.NmType
 import com.centimusic.player.ui.theme.SansFamily
 import com.centimusic.player.ui.theme.Spacing
 import com.centimusic.player.ui.theme.ThemeUi
+import com.centi.kit.components.DockItem
 import com.centi.kit.look.ThemeMode as KitThemeMode
 
 /**
@@ -133,7 +134,7 @@ object JarvisTheme : ThemeUi {
         com.centi.kit.components.Dock(modifier) {
             AppTabs.forEach { tab ->
                 val selected = tab.route == selectedTab
-                com.centi.kit.components.DockItem(
+                DockItem(
                     tab.label.uppercase(),
                     selected = selected,
                     onClick = {
