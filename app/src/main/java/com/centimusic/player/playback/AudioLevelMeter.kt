@@ -34,9 +34,6 @@ object AudioLevelMeter {
     private val pts = LongArray(CAPACITY)
     private val levels = FloatArray(CAPACITY)
     private val bandStore = FloatArray(CAPACITY * BANDS)
-    /** Per-slice RMS of the left and right channels in dBFS (a full-scale sine reads −3). */
-    private val dbL = FloatArray(CAPACITY)
-    private val dbR = FloatArray(CAPACITY)
 
     // Spectrum analysis (playback thread): the last FFT_N mono samples, analysed once per slice.
     private val window = FloatArray(FFT_N) { (0.5 - 0.5 * cos(2.0 * PI * it / (FFT_N - 1))).toFloat() }
@@ -65,8 +62,6 @@ object AudioLevelMeter {
     private var sampleRate = 0
     private var lastBufferPts = Long.MIN_VALUE
     private var acc = 0.0
-    private var accL = 0.0
-    private var accR = 0.0
     private var accFrames = 0
     private var accStartUs = 0L
 
@@ -99,8 +94,6 @@ object AudioLevelMeter {
         count = 0
         lastBufferPts = Long.MIN_VALUE
         acc = 0.0
-        accL = 0.0
-        accR = 0.0
         accFrames = 0
         ring.fill(0f)
         ringPos = 0
@@ -129,18 +122,8 @@ object AudioLevelMeter {
         var frameIndex = 0
         while (frameIndex < frames) {
             var mono = 0.0
-            var left = 0.0
-            var right = 0.0
-            for (c in 0 until channels) {
-                val v = readSample(data)
-                mono += v
-                if (c == 0) left = v
-                if (c == 1) right = v
-            }
-            if (channels == 1) right = left
+            for (c in 0 until channels) mono += readSample(data)
             mono /= channels
-            accL += left * left
-            accR += right * right
             ring[ringPos] = mono.toFloat()
             ringPos = (ringPos + 1) % FFT_N
             acc += mono * mono
@@ -148,10 +131,8 @@ object AudioLevelMeter {
             frameIndex++
             if (accFrames >= samplesPerSlice) {
                 analyseSpectrum()
-                push(accStartUs, toLevel(sqrt(acc / accFrames)), sliceBands, toDb(sqrt(accL / accFrames)), toDb(sqrt(accR / accFrames)))
+                push(accStartUs, toLevel(sqrt(acc / accFrames)), sliceBands)
                 acc = 0.0
-                accL = 0.0
-                accR = 0.0
                 accFrames = 0
                 accStartUs = presentationTimeUs + frameIndex * 1_000_000L / sampleRate
             }
@@ -177,14 +158,10 @@ object AudioLevelMeter {
         return ((db - FLOOR_DB) / -FLOOR_DB).coerceIn(0f, 1f)
     }
 
-    private fun toDb(rms: Double): Float = if (rms <= 1e-6) SILENT_DB else (20.0 * log10(rms)).toFloat().coerceAtLeast(SILENT_DB)
-
     @Synchronized
-    private fun push(timeUs: Long, level: Float, bands: FloatArray, leftDb: Float, rightDb: Float) {
+    private fun push(timeUs: Long, level: Float, bands: FloatArray) {
         pts[head] = timeUs
         levels[head] = level
-        dbL[head] = leftDb
-        dbR[head] = rightDb
         bands.copyInto(bandStore, head * BANDS)
         head = (head + 1) % CAPACITY
         if (count < CAPACITY) count++
@@ -230,29 +207,6 @@ object AudioLevelMeter {
             if (t < notBeforeUs) return false
             if (t <= now) {
                 bandStore.copyInto(out, 0, i * BANDS, i * BANDS + minOf(BANDS, out.size))
-                return true
-            }
-            i = (i - 1 + CAPACITY) % CAPACITY
-            seen++
-        }
-        return false
-    }
-
-    /**
-     * Writes the RMS level of the left ([out] 0) and right ([out] 1) channels, in dBFS, of the
-     * newest slice that is already audible. Mono files report the same level on both. Returns
-     * false when nothing audible has been measured.
-     */
-    @Synchronized
-    fun snapshotStereo(out: FloatArray): Boolean {
-        val now = audibleUs
-        if (now == C.TIME_UNSET || count == 0) return false
-        var i = (head - 1 + CAPACITY) % CAPACITY
-        var seen = 0
-        while (seen < count) {
-            if (pts[i] <= now) {
-                out[0] = dbL[i]
-                out[1] = dbR[i]
                 return true
             }
             i = (i - 1 + CAPACITY) % CAPACITY
@@ -345,7 +299,6 @@ object AudioLevelMeter {
     }
 
     private const val BAND_FLOOR_DB = -54f
-    const val SILENT_DB = -96f
 
     private val SUPPORTED = setOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_24BIT, C.ENCODING_PCM_32BIT, C.ENCODING_PCM_FLOAT)
 }

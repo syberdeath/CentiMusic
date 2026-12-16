@@ -52,6 +52,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.centimusic.player.ui.themes.drawSunburst
+import com.centimusic.player.ui.themes.posterShadow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.centimusic.player.data.preferences.PulseStyle
 import com.centimusic.player.data.preferences.ThemeMode
@@ -188,7 +190,9 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
             }
         }
         if (mode == ThemeMode.REGGAE) {
-            Row(Modifier.fillMaxWidth().height(4.dp)) { ReggaeTheme.tri.forEach { Box(Modifier.weight(1f).fillMaxSize().background(it)) } }
+            // Poster: a sunburst behind, a torn stripe on top.
+            Canvas(Modifier.fillMaxSize()) { drawSunburst(center, size.maxDimension, rays = 24, alpha = 0.2f) }
+            com.centimusic.player.ui.themes.BrushStripe(Modifier.fillMaxWidth().height(7.dp), seed = 9)
         }
         Column(Modifier.fillMaxSize().padding(Spacing.m), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -252,19 +256,19 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                 }
             }
             Spacer(Modifier.height(Spacing.xs))
-            val playShape = if (mode == ThemeMode.REGGAE) RoundedCornerShape(12.dp) else CircleShape
+            val playShape = CircleShape
             Box(
                 Modifier
                     .size(30.dp)
+                    .then(if (mode == ThemeMode.REGGAE) Modifier.posterShadow(ReggaeTheme.Red, 15.dp, 2.dp, 2.dp) else Modifier)
                     .clip(playShape)
                     .background(
                         when (mode) {
                             ThemeMode.DARK, ThemeMode.LIGHT -> Brush.linearGradient(listOf(colors.inverse, colors.inverse))
                             ThemeMode.JARVIS -> Brush.radialGradient(listOf(colors.accent, colors.accent.copy(alpha = 0.4f)))
-                            ThemeMode.REGGAE -> Brush.verticalGradient(listOf(Color(0xFF3A2C1C), Color(0xFF15100A)))
+                            ThemeMode.REGGAE -> Brush.verticalGradient(listOf(ReggaeTheme.Gold, ReggaeTheme.Gold))
                         },
-                    )
-                    .then(if (mode == ThemeMode.REGGAE) Modifier.border(1.5.dp, ReggaeTheme.Gold, playShape) else Modifier),
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -273,7 +277,7 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                     tint = when (mode) {
                         ThemeMode.DARK, ThemeMode.LIGHT -> colors.onInverse
                         ThemeMode.JARVIS -> Color.White
-                        ThemeMode.REGGAE -> ReggaeTheme.Gold
+                        ThemeMode.REGGAE -> com.centimusic.player.ui.themes.ReggaeInk
                     },
                     modifier = Modifier.size(14.dp),
                 )

@@ -1,6 +1,8 @@
 package com.centimusic.player.ui.components
 
 import com.centimusic.player.ui.themes.springClick
+import com.centimusic.player.ui.themes.posterShadow
+import com.centimusic.player.ui.themes.drawReggaeRule
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
@@ -73,6 +75,10 @@ fun NmIconButton(
 /** Icon on a soft circular surface — used for library categories and settings rows. */
 @Composable
 fun CircleIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.dp, tint: Color = NmTheme.colors.textPrimary) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
+        Box(modifier) { com.centimusic.player.ui.themes.ReggaeIconDisc(icon, size) }
+        return
+    }
     Box(
         modifier
             .size(size)
@@ -89,6 +95,18 @@ fun CircleIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.d
 /** The red circular play button used on collection headers. */
 @Composable
 fun AccentPlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 52.dp, contentDescription: String = "Play") {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
+        Box(
+            modifier
+                .size(size)
+                .springClick(onClick = onClick)
+                .posterShadow(com.centimusic.player.ui.themes.ReggaeTheme.Red, size / 2, 3.dp, 3.dp)
+                .clip(CircleShape)
+                .background(com.centimusic.player.ui.themes.ReggaeTheme.Gold),
+            contentAlignment = Alignment.Center,
+        ) { Icon(NmIcons.Play, contentDescription, tint = com.centimusic.player.ui.themes.ReggaeInk, modifier = Modifier.size(size * 0.42f)) }
+        return
+    }
     Box(
         modifier
             .size(size)
@@ -112,6 +130,10 @@ fun PillButton(
     filled: Boolean = false,
     trailingIcon: ImageVector? = null,
 ) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
+        com.centimusic.player.ui.themes.ReggaeButton(text, onClick, modifier, icon, filled, trailingIcon)
+        return
+    }
     val colors = NmTheme.colors
     val shape = RoundedCornerShape(50)
     Row(
@@ -140,6 +162,12 @@ fun PillButton(
 
 @Composable
 fun NmDivider(modifier: Modifier = Modifier, startIndent: Dp = 0.dp) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
+        androidx.compose.foundation.Canvas(modifier.padding(start = startIndent).fillMaxWidth().height(4.dp)) {
+            drawReggaeRule()
+        }
+        return
+    }
     // Nothing OS-style dotted rule.
     val color = NmTheme.colors.textPrimary
     androidx.compose.foundation.Canvas(
@@ -161,6 +189,10 @@ fun NmDivider(modifier: Modifier = Modifier, startIndent: Dp = 0.dp) {
 /** Small uppercase dot-matrix label: "COLLECTION". */
 @Composable
 fun Kicker(text: String, modifier: Modifier = Modifier) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
+        Text("★ " + text.uppercase(), style = NmTheme.type.dotCaption, color = com.centimusic.player.ui.themes.ReggaeTheme.Gold, modifier = modifier)
+        return
+    }
     Text(text.uppercase(), style = NmTheme.type.dotCaption, color = NmTheme.colors.textSecondary, modifier = modifier)
 }
 
@@ -196,6 +228,10 @@ fun StatTile(
     iconTint: androidx.compose.ui.graphics.Color = NmTheme.colors.textPrimary,
     height: Dp = 118.dp,
 ) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
+        com.centimusic.player.ui.themes.ReggaeStatTile(icon, value, label, onClick, modifier, height)
+        return
+    }
     val colors = NmTheme.colors
     Column(
         modifier
@@ -235,6 +271,10 @@ fun SectionHeader(
     /** Spec-sheet numbering, "01", "02"…, shown before the title. */
     number: Int? = null,
 ) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
+        com.centimusic.player.ui.themes.ReggaeSectionHeader(title, modifier, action, onAction, number)
+        return
+    }
     Row(
         modifier
             .fillMaxWidth()
@@ -287,6 +327,10 @@ fun SectionHeader(
 /** Large dot-matrix screen title with optional trailing actions (Library, Search, Settings). */
 @Composable
 fun ScreenTitle(title: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
+        com.centimusic.player.ui.themes.ReggaeScreenTitle(title, modifier, actions)
+        return
+    }
     Row(
         modifier
             .fillMaxWidth()
@@ -334,6 +378,10 @@ fun NavigationRow(
     iconSize: Dp = 48.dp,
     showChevron: Boolean = true,
 ) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
+        com.centimusic.player.ui.themes.ReggaeNavigationRow(icon, title, onClick, modifier, subtitle, value, iconSize, showChevron)
+        return
+    }
     Row(
         modifier
             .fillMaxWidth()
@@ -382,7 +430,7 @@ fun EmptyState(
             .padding(horizontal = Spacing.xxxl, vertical = Spacing.xxxl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        DotMatrixIcon(icon)
+        if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) com.centimusic.player.ui.themes.ReggaeSpeakerArt(icon) else DotMatrixIcon(icon)
         Spacer(Modifier.height(Spacing.xl))
         Text(title, style = NmTheme.type.sectionTitle, color = NmTheme.colors.textPrimary)
         Spacer(Modifier.height(Spacing.s))
@@ -406,6 +454,10 @@ fun EmptyState(
 /** Dot-matrix "listening" loader: a 5×5 grid of dots bouncing like a tiny equalizer. Purely decorative. */
 @Composable
 fun DotLoader(modifier: Modifier = Modifier) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
+        com.centimusic.player.ui.themes.ReggaeLoader(modifier)
+        return
+    }
     val color = NmTheme.colors.textPrimary
     val accent = NmTheme.colors.accent
     val phase by rememberInfiniteTransition(label = "loader").animateFloat(
@@ -457,7 +509,8 @@ fun bottomContentPadding(chrome: Dp, extra: Dp = Spacing.l) = PaddingValues(bott
 fun Modifier.neonGlow(color: Color, shape: androidx.compose.ui.graphics.Shape = CircleShape, spread: Dp = 6.dp): Modifier = this.composed {
     // Neon belongs to JARVIS (and a warm version to Reggae); Nothing Dark and Light stay flat.
     val mode = com.centimusic.player.ui.theme.LocalThemeMode.current
-    if (mode != com.centimusic.player.data.preferences.ThemeMode.JARVIS && mode != com.centimusic.player.data.preferences.ThemeMode.REGGAE) return@composed Modifier
+    // Print-style Reggae has hard shadows instead of glows.
+    if (mode != com.centimusic.player.data.preferences.ThemeMode.JARVIS) return@composed Modifier
     Modifier.drawBehind {
         val grow = spread.toPx()
         for (k in 1..3) {

@@ -42,6 +42,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.centimusic.player.ui.themes.posterShadow
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,7 +68,7 @@ fun MiniPlayer(
     val light = mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT
     val jarvis = mode == com.centimusic.player.data.preferences.ThemeMode.JARVIS
     val tri = listOf(androidx.compose.ui.graphics.Color(0xFF009B3A), androidx.compose.ui.graphics.Color(0xFFFCD116), androidx.compose.ui.graphics.Color(0xFFE31B23))
-    val shape = RoundedCornerShape(if (light) 26.dp else if (jarvis) 22.dp else 20.dp)
+    val shape = RoundedCornerShape(if (light) 26.dp else if (jarvis) 22.dp else if (reggae) 8.dp else 20.dp)
     val position by remember(player) { player.positionTicker(500) }.collectAsStateWithLifecycle(0L)
     val pulse = rememberArtworkPulse(playing = state.isPlaying, trackKey = song.id)
     val motion = com.centimusic.player.ui.player.rememberArtworkMotion(playing = state.isPlaying)
@@ -81,6 +83,8 @@ fun MiniPlayer(
             .fillMaxWidth()
             // Each theme's own card: JARVIS glass, Nothing black, Light floating white, Reggae wood.
             .then(if (light) Modifier.shadow(14.dp, shape, ambientColor = androidx.compose.ui.graphics.Color(0x33000000), spotColor = androidx.compose.ui.graphics.Color(0x33000000)) else Modifier)
+            // Reggae: a poster card with a hard gold print shadow.
+            .then(if (reggae) Modifier.padding(end = 4.dp, bottom = 4.dp).posterShadow(com.centimusic.player.ui.themes.ReggaeTheme.Gold, 8.dp, 4.dp, 4.dp) else Modifier)
             .clip(shape)
             .background(
                 when {
@@ -170,7 +174,7 @@ fun MiniPlayer(
             }
             Spacer(Modifier.width(Spacing.m))
             Column(Modifier.weight(1f)) {
-                Text(song.title, style = NmTheme.type.body, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(song.title, style = if (reggae) NmTheme.type.title.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 15.sp) else NmTheme.type.body, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(song.artist, style = NmTheme.type.caption, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             // Mini spectrum: five bars from the measured frequency bands.
@@ -207,14 +211,13 @@ fun MiniPlayer(
                     Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(if (jarvis) colors.accent else if (reggae) colors.surfaceHigh else colors.inverse)
-                        .then(if (reggae) Modifier.border(1.5.dp, colors.accent, CircleShape) else Modifier),
+                        .background(if (jarvis || reggae) colors.accent else colors.inverse),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         if (state.isPlaying) NmIcons.Pause else NmIcons.Play,
                         if (state.isPlaying) "Pause" else "Play",
-                        tint = if (jarvis) colors.onAccent else if (reggae) colors.accent else colors.onInverse,
+                        tint = if (jarvis || reggae) colors.onAccent else colors.onInverse,
                         modifier = Modifier.size(18.dp),
                     )
                 }
