@@ -323,8 +323,8 @@ private fun QuickDial(contacts: List<Contact>, recents: List<RecentCall>, action
     val now = remember(recents) { System.currentTimeMillis() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
     // Show only as many recent calls as fit, so favourites and every row stay fully visible.
-    val favHeight = if (favourites.isNotEmpty()) 118.dp else 0.dp
-    val fit = ((maxHeight - favHeight - 44.dp) / 58.dp).toInt().coerceIn(0, latest.size)
+    val favHeight = if (favourites.isNotEmpty()) 108.dp else 0.dp
+    val fit = ((maxHeight - favHeight - 36.dp) / 56.dp).toInt().coerceIn(0, latest.size)
     val shown = latest.take(fit)
     if (favourites.isEmpty() && latest.isEmpty()) {
         Box(Modifier.fillMaxSize().padding(Spacing.gutter), contentAlignment = Alignment.BottomCenter) {
@@ -354,7 +354,7 @@ private fun QuickDial(contacts: List<Contact>, recents: List<RecentCall>, action
                         onClick = { onFill(call.number) },
                         onLongClick = { actions.openNumberInContacts(call.number) },
                     )
-                    .padding(start = Spacing.gutter, end = Spacing.s, top = 6.dp, bottom = 6.dp),
+                    .padding(start = Spacing.gutter, end = Spacing.s, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ContactAvatar(name, contact?.photoUri ?: call.photoUri, 40.dp)
