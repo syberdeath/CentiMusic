@@ -188,31 +188,160 @@ private fun seed(k: Int, salt: Int): Float {
     return (h and 0xFFFF) / 65535f
 }
 
+/** Grey smoke clouds drifting across the dark, with a faint red cast near [warmAt]. */
+fun DrawScope.drawSmoke(blobs: Int = 26, warmAt: Offset? = null, alpha: Float = 1f, drift: Float = 0f) {
+    for (k in 0 until blobs) {
+        val x = size.width * (((seed(k, 11) + drift * (0.3f + 0.4f * seed(k, 15))) % 1.2f) - 0.1f)
+        val y = size.height * seed(k, 12)
+        val r = size.width * (0.14f + 0.3f * seed(k, 13))
+        val c = Offset(x, y)
+        val warm = warmAt != null && (c - warmAt).getDistance() < size.width * 0.55f && k % 3 == 0
+        val tint = if (warm) Color(0xFF4A1418) else if (k % 2 == 0) Color(0xFF3A3A3A) else Color(0xFF2A2A2A)
+        val a = (0.10f + 0.16f * seed(k, 14)) * alpha
+        drawCircle(Brush.radialGradient(listOf(tint.copy(alpha = a), tint.copy(alpha = a * 0.4f), Color.Transparent), center = c, radius = r), radius = r, center = c)
+    }
+}
+
+/** A ragged line of pine trees standing on [baseY], up to [height] tall. */
+fun DrawScope.drawPineForest(baseY: Float, height: Float, color: Color, alpha: Float = 1f, salt: Int = 0) {
+    val p = Path().apply {
+        moveTo(0f, size.height)
+        lineTo(0f, baseY)
+        var x = -size.width * 0.02f
+        var k = 0
+        while (x < size.width * 1.04f) {
+            val w = size.width * (0.035f + 0.03f * seed(k, 21 + salt))
+            val h = height * (0.45f + 0.55f * seed(k, 22 + salt))
+            // Three tiers of branches per tree.
+            lineTo(x, baseY)
+            lineTo(x + w * 0.1f, baseY - h * 0.35f)
+            lineTo(x - w * 0.05f, baseY - h * 0.35f)
+            lineTo(x + w * 0.2f, baseY - h * 0.65f)
+            lineTo(x + w * 0.08f, baseY - h * 0.65f)
+            lineTo(x + w * 0.5f, baseY - h)
+            lineTo(x + w * 0.92f, baseY - h * 0.65f)
+            lineTo(x + w * 0.8f, baseY - h * 0.65f)
+            lineTo(x + w * 1.05f, baseY - h * 0.35f)
+            lineTo(x + w * 0.9f, baseY - h * 0.35f)
+            lineTo(x + w, baseY)
+            x += w * (0.7f + 0.3f * seed(k, 23 + salt))
+            k++
+        }
+        lineTo(size.width, baseY)
+        lineTo(size.width, size.height)
+        close()
+    }
+    drawPath(p, color, alpha = alpha)
+}
+
+/** A gothic castle: a tall keep between spired towers, a few windows lit red. Feet on [baseY]. */
+fun DrawScope.drawCastle(cx: Float, baseY: Float, scale: Float, color: Color, alpha: Float = 1f, windows: Boolean = true) {
+    val u = scale
+    val p = Path()
+    fun tower(x: Float, w: Float, h: Float, roof: Float) {
+        p.moveTo(cx + x * u, baseY)
+        p.lineTo(cx + x * u, baseY - h * u)
+        p.lineTo(cx + (x + w / 2f) * u, baseY - (h + roof) * u)
+        p.lineTo(cx + (x + w) * u, baseY - h * u)
+        p.lineTo(cx + (x + w) * u, baseY)
+        p.close()
+    }
+    // Curtain wall.
+    p.addRect(androidx.compose.ui.geometry.Rect(cx - 0.9f * u, baseY - 0.38f * u, cx + 0.9f * u, baseY))
+    tower(-0.95f, 0.22f, 0.7f, 0.35f)
+    tower(-0.6f, 0.2f, 0.95f, 0.4f)
+    tower(-0.2f, 0.4f, 1.3f, 0.6f)
+    tower(0.35f, 0.2f, 0.9f, 0.42f)
+    tower(0.72f, 0.24f, 0.62f, 0.32f)
+    drawPath(p, color, alpha = alpha)
+    if (windows) {
+        val lit = listOf(Offset(-0.02f, 0.9f), Offset(0.08f, 0.6f), Offset(-0.52f, 0.6f), Offset(0.43f, 0.55f))
+        for (w in lit) {
+            val c = Offset(cx + w.x * u, baseY - w.y * u)
+            drawCircle(Em.Red.copy(alpha = 0.25f * alpha), radius = 0.06f * u, center = c)
+            drawRect(Em.Red, topLeft = c - Offset(0.012f * u, 0.025f * u), size = Size(0.024f * u, 0.05f * u), alpha = 0.8f * alpha)
+        }
+    }
+}
+
 /**
- * The Emo scene: black smoke, a red moon at [moon] of radius [moonR], clouds drifting across it,
- * crows, gothic spires and dead trees on the horizon, and petals.
+ * A lone cloaked swordsman seen in silhouette, cloak streaming in the wind, standing on a ledge.
+ * [feet] is where he stands, [height] his full height.
  */
-fun DrawScope.drawEmoScene(moon: Offset, moonR: Float, skyline: Boolean = true, petals: Int = 18) {
-    drawRect(Brush.verticalGradient(listOf(Em.Black, Color(0xFF0C0A0A), Color(0xFF140708), Em.Black)))
-    // Smoke banks.
-    val smoke = listOf(Triple(0.2f, 0.25f, 0.6f), Triple(0.85f, 0.55f, 0.7f), Triple(0.35f, 0.8f, 0.8f))
-    for ((x, y, r) in smoke) {
-        val c = Offset(size.width * x, size.height * y)
-        drawCircle(Brush.radialGradient(listOf(Color(0xFF2A2A2A).copy(alpha = 0.28f), Color.Transparent), center = c, radius = size.width * r), radius = size.width * r, center = c)
+fun DrawScope.drawCloakedFigure(feet: Offset, height: Float, color: Color, alpha: Float = 1f, wind: Float = 0f) {
+    val h = height
+    fun o(x: Float, y: Float) = Offset(feet.x + x * h, feet.y + y * h)
+    val w = wind * 0.04f
+    val body = Path().apply {
+        o(0.02f, -0.98f).let { moveTo(it.x, it.y) }
+        o(0.11f, -0.95f).let { a -> o(0.1f, -0.85f).let { b -> quadraticTo(a.x, a.y, b.x, b.y) } }
+        o(0.07f, -0.8f).let { lineTo(it.x, it.y) }
+        o(0.13f, -0.74f).let { a -> o(0.12f, -0.55f).let { b -> quadraticTo(a.x, a.y, b.x, b.y) } }
+        o(0.13f, -0.02f).let { lineTo(it.x, it.y) }
+        o(0.04f, 0f).let { lineTo(it.x, it.y) }
+        o(-0.03f, -0.02f).let { lineTo(it.x, it.y) }
+        // The cloak streams back in tattered points.
+        o(-0.2f, -0.05f + w).let { lineTo(it.x, it.y) }
+        o(-0.34f, -0.18f + w).let { a -> o(-0.46f, -0.3f + w).let { b -> quadraticTo(a.x, a.y, b.x, b.y) } }
+        o(-0.36f, -0.33f + w).let { lineTo(it.x, it.y) }
+        o(-0.48f, -0.46f + w).let { lineTo(it.x, it.y) }
+        o(-0.34f, -0.48f + w).let { lineTo(it.x, it.y) }
+        o(-0.42f, -0.62f + w).let { lineTo(it.x, it.y) }
+        o(-0.2f, -0.66f).let { a -> o(-0.08f, -0.8f).let { b -> quadraticTo(a.x, a.y, b.x, b.y) } }
+        // Hood with a few loose strands of hair.
+        o(-0.12f, -0.86f).let { lineTo(it.x, it.y) }
+        o(-0.07f, -0.9f).let { lineTo(it.x, it.y) }
+        o(-0.13f, -0.95f).let { lineTo(it.x, it.y) }
+        o(-0.05f, -0.97f).let { lineTo(it.x, it.y) }
+        o(-0.04f, -1.02f).let { a -> o(0.02f, -0.98f).let { b -> quadraticTo(a.x, a.y, b.x, b.y) } }
+        close()
     }
+    drawPath(body, color, alpha = alpha)
+    // A long blade held low.
+    drawLine(color, o(0.1f, -0.52f), o(0.52f, -0.16f), strokeWidth = h * 0.018f, cap = StrokeCap.Round, alpha = alpha)
+    drawLine(color, o(0.06f, -0.6f), o(0.12f, -0.5f), strokeWidth = h * 0.03f, cap = StrokeCap.Round, alpha = alpha)
+    // The ledge.
+    val ledge = Path().apply {
+        o(-0.7f, 0.02f).let { moveTo(it.x, it.y) }
+        o(-0.2f, -0.02f).let { lineTo(it.x, it.y) }
+        o(0.3f, 0.01f).let { lineTo(it.x, it.y) }
+        o(0.55f, 0.09f).let { lineTo(it.x, it.y) }
+        o(0.6f, 0.4f).let { lineTo(it.x, it.y) }
+        o(-0.7f, 0.4f).let { lineTo(it.x, it.y) }
+        close()
+    }
+    drawPath(ledge, color, alpha = alpha)
+}
+
+/**
+ * The Emo scene: grey smoke, a red moon at [moon] of radius [moonR], clouds drifting across it,
+ * crows, gothic spires and dead trees on the horizon, and petals. [figure] adds the cloaked
+ * swordsman in front of the moon.
+ */
+fun DrawScope.drawEmoScene(moon: Offset, moonR: Float, skyline: Boolean = true, petals: Int = 18, figure: Boolean = false, drift: Float = 0f) {
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF0B0B0B), Color(0xFF141012), Color(0xFF120809), Em.Black)))
+    drawSmoke(24, warmAt = moon, drift = drift)
     drawRedMoon(moon, moonR)
-    // Clouds across the moon.
+    // Grey clouds across the moon.
     for (k in 0 until 3) {
-        val cy = moon.y + moonR * (0.25f + 0.35f * k)
-        drawOval(Color(0xFF070707), topLeft = Offset(moon.x - moonR * (1.6f - 0.4f * k), cy), size = Size(moonR * (2.2f + 0.3f * k), moonR * 0.32f), alpha = 0.82f)
+        val cy = moon.y + moonR * (0.2f + 0.38f * k)
+        val cx = moon.x - moonR * (1.5f - 0.45f * k) + moonR * 0.3f * sin(drift * 6f + k)
+        drawOval(
+            Brush.verticalGradient(listOf(Color(0xFF3A3434), Color(0xFF151313)), startY = cy, endY = cy + moonR * 0.34f),
+            topLeft = Offset(cx, cy),
+            size = Size(moonR * (2.3f + 0.3f * k), moonR * 0.34f),
+            alpha = 0.78f,
+        )
     }
-    drawCrow(moon + Offset(-moonR * 1.5f, -moonR * 0.6f), moonR * 0.22f, Color.Black, 0.9f)
-    drawCrow(moon + Offset(-moonR * 1.0f, -moonR * 0.95f), moonR * 0.14f, Color.Black, 0.85f)
-    drawCrow(moon + Offset(moonR * 1.4f, -moonR * 0.2f), moonR * 0.17f, Color.Black, 0.85f)
+    if (figure) drawCloakedFigure(Offset(moon.x - moonR * 0.15f, moon.y + moonR * 1.05f), moonR * 1.25f, Color(0xFF040404), 0.97f, wind = sin(drift * 9f))
+    drawCrow(moon + Offset(-moonR * 1.5f, -moonR * 0.6f), moonR * 0.2f, Color.Black, 0.9f)
+    drawCrow(moon + Offset(-moonR * 1.0f, -moonR * 0.95f), moonR * 0.13f, Color.Black, 0.85f)
+    drawCrow(moon + Offset(moonR * 1.4f, -moonR * 0.25f), moonR * 0.16f, Color.Black, 0.85f)
     if (skyline) {
-        drawGothicSkyline(size.height * 0.93f, Color(0xFF020202), 0.95f)
-        drawDeadTree(Offset(size.width * 0.5f, size.height * 0.95f), size.height * 0.2f, Color(0xFF020202), 0.95f)
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Em.Black), startY = size.height * 0.85f, endY = size.height), topLeft = Offset(0f, size.height * 0.85f), size = Size(size.width, size.height * 0.15f))
+        drawPineForest(size.height * 0.96f, size.height * 0.12f, Color(0xFF080707), 0.95f)
+        drawGothicSkyline(size.height * 0.97f, Color(0xFF030303), 0.95f)
+        drawDeadTree(Offset(size.width * 0.5f, size.height * 0.98f), size.height * 0.18f, Color(0xFF020202), 0.95f)
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Em.Black), startY = size.height * 0.88f, endY = size.height), topLeft = Offset(0f, size.height * 0.88f), size = Size(size.width, size.height * 0.12f))
     }
     if (petals > 0) drawStillPetals(petals, 0.55f)
 }
@@ -527,5 +656,60 @@ fun EmoLibraryChips(onSongs: () -> Unit, onAlbums: () -> Unit, onArtists: () -> 
         EmoChip("Playlists", false, onPlaylists)
         EmoChip("Favorites", false, onFavorites)
         EmoChip("Recent", false, onRecent)
+    }
+}
+
+/** One "My Library" tile on the Emo home: a red icon, a name and a count, in a dark glowing card. */
+@Composable
+private fun EmoHomeTile(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier
+            .height(64.dp)
+            .emoGlowBorder(shape, 1.dp, 0.35f)
+            .emoCard(shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Spacing.m),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawCircle(Brush.radialGradient(listOf(Em.Red.copy(alpha = 0.4f), Color.Transparent)), radius = size.minDimension / 2f)
+            }
+            Icon(icon, null, tint = Em.Red, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(Spacing.s))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = NmTheme.type.title, color = Em.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = NmTheme.type.caption, color = Em.Muted, maxLines = 1)
+        }
+    }
+}
+
+/** The Emo home's "My Library" grid: favourites, history, all songs and playlists. */
+@Composable
+fun EmoHomeTiles(
+    likedCount: Int,
+    playedCount: Int,
+    songCount: Int,
+    onFavorites: () -> Unit,
+    onRecent: () -> Unit,
+    onSongs: () -> Unit,
+    onPlaylists: () -> Unit,
+    onSeeAll: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        EmoSectionHeader("My Library", Modifier, "See All", onSeeAll, null)
+        Spacer(Modifier.height(Spacing.s))
+        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            EmoHomeTile(NmIcons.HeartFilled, "Favorites", likedCount.pluralSongs(), onFavorites, Modifier.weight(1f))
+            EmoHomeTile(NmIcons.Clock, "Recently Played", playedCount.pluralSongs(), onRecent, Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(Spacing.s))
+        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            EmoHomeTile(NmIcons.Note, "All Songs", songCount.pluralSongs(), onSongs, Modifier.weight(1f))
+            EmoHomeTile(NmIcons.Queue, "Playlists", "Your mixes", onPlaylists, Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(Spacing.xxl))
     }
 }

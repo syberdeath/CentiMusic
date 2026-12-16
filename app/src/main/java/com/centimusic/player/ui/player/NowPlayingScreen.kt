@@ -115,6 +115,7 @@ class NowPlayingActions(
     val outputSettings: () -> Unit,
     val toggleGlyph: () -> Unit,
     val toggleMonochrome: () -> Unit = {},
+    val equalizer: () -> Unit = {},
 )
 
 @Composable
@@ -179,6 +180,7 @@ fun NowPlayingScreen() {
             sleepAndSpeed = { showSleepSpeed = true },
             visualizer = { showPulsePicker = true },
             visualizerSettings = navigator::visualizer,
+            equalizer = navigator::equalizer,
             outputSettings = {
                 runCatching { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             },
@@ -367,6 +369,11 @@ fun NowPlayingMenu(model: NowPlayingModel, expanded: Boolean, onDismiss: () -> U
             text = { Text("Visualizer settings", color = colors.textPrimary) },
             leadingIcon = { Icon(NmIcons.Settings, null, tint = colors.textPrimary) },
             onClick = { onDismiss(); model.actions.visualizerSettings() },
+        )
+        DropdownMenuItem(
+            text = { Text("Equalizer", color = colors.textPrimary) },
+            leadingIcon = { Icon(NmIcons.Waveform, null, tint = colors.textPrimary) },
+            onClick = { onDismiss(); model.actions.equalizer() },
         )
         DropdownMenuItem(
             text = { Text(if (model.glyphArtwork) "Show artwork" else "Show Glyph Matrix", color = colors.textPrimary) },

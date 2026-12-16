@@ -138,6 +138,21 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setPulseBatterySaver(theme: ThemeMode, v: Boolean) {
         viewModelScope.launch { prefs.setPulseBatterySaver(theme, v) }
     }
+    fun setEqualizerEnabled(v: Boolean) {
+        viewModelScope.launch { prefs.setEqualizerEnabled(v) }
+    }
+    fun setEqualizerPreset(p: com.centimusic.player.data.preferences.EqPreset) {
+        viewModelScope.launch { prefs.setEqualizerPreset(p) }
+    }
+    fun setEqualizerBand(band: Int, db: Float) {
+        viewModelScope.launch { prefs.setEqualizerBand(band, db) }
+    }
+    fun setBassBoost(v: Float) {
+        viewModelScope.launch { prefs.setBassBoost(v) }
+    }
+    fun setVirtualizer(v: Float) {
+        viewModelScope.launch { prefs.setVirtualizer(v) }
+    }
     fun setHideDuplicates(v: Boolean) {
         viewModelScope.launch { prefs.setHideDuplicates(v) }
     }
@@ -221,6 +236,14 @@ fun SettingsScreen() {
         item {
             GroupLabel("Playback")
             SettingsCard {
+                NavigationRow(
+                    NmIcons.Waveform,
+                    "Equalizer",
+                    navigator::equalizer,
+                    value = if (prefs.equalizer.enabled) prefs.equalizer.preset.label else "Off",
+                    iconSize = 40.dp,
+                )
+                SettingsDivider()
                 ToggleRow(NmIcons.Shuffle, "Remember shuffle & repeat", null, prefs.rememberPlaybackModes, vm::setRememberModes)
                 SettingsDivider()
                 ToggleRow(NmIcons.Clock, "Resume where you left off", null, prefs.resumeLastQueue, vm::setResume)

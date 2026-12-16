@@ -29,6 +29,7 @@ object Routes {
     const val ARTIST_SONGS = "artist/{name}/songs"
     const val THEMES = "themes"
     const val VISUALIZER = "visualizer"
+    const val EQUALIZER = "equalizer"
 
     val tabs = listOf(HOME, SEARCH, LIBRARY)
 
@@ -69,4 +70,5 @@ class Navigator(private val nav: NavHostController) {
     fun artistSongs(name: String) = nav.navigate("artist/${Uri.encode(name)}/songs")
     fun themes() = nav.navigate(Routes.THEMES) { launchSingleTop = true }
     fun visualizer() = nav.navigate(Routes.VISUALIZER) { launchSingleTop = true }
+    fun equalizer() = nav.navigate(Routes.EQUALIZER) { launchSingleTop = true }
 }

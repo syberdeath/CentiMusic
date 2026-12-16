@@ -279,6 +279,7 @@ private fun AppScaffold(
                 dest(Routes.SETTINGS) { SettingsScreen() }
                 dest(Routes.THEMES) { com.centimusic.player.ui.settings.ThemeSelectionScreen() }
                 dest(Routes.VISUALIZER) { com.centimusic.player.ui.settings.VisualizerSettingsScreen() }
+                dest(Routes.EQUALIZER) { com.centimusic.player.ui.settings.EqualizerScreen() }
                 dest(
                     Routes.PLAYER,
                     enterTransition = { slideInVertically(tween(320)) { it } + fadeIn(tween(200)) },

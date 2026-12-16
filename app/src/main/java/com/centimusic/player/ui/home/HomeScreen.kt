@@ -143,6 +143,21 @@ fun HomeScreen() {
                     }
                     Spacer(Modifier.height(Spacing.m))
                 }
+                // Dark (Emo) only: a "My Library" grid of glowing tiles.
+                if (com.centimusic.player.ui.theme.NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+                    item(key = "emoTiles") {
+                        com.centimusic.player.ui.themes.EmoHomeTiles(
+                            likedCount = state.likedCount,
+                            playedCount = state.recentlyPlayed.size,
+                            songCount = state.songCount,
+                            onFavorites = navigator::liked,
+                            onRecent = navigator::recentlyPlayed,
+                            onSongs = navigator::songs,
+                            onPlaylists = navigator::playlists,
+                            onSeeAll = { navigator.tab(com.centimusic.player.navigation.Routes.LIBRARY) },
+                        )
+                    }
+                }
                 // Only to pick up where you left off: while a song is loaded, the mini-player
                 // already shows it, so Home doesn't repeat Now Playing.
                 val resumeSong = if (playback.current == null) state.recentlyPlayed.firstOrNull() else null

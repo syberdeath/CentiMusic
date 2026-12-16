@@ -117,4 +117,7 @@ class AppScreensTest {
     @Test fun playlistsDark() = screen("36_playlists_dark", Routes.PLAYLISTS, com.centimusic.player.data.preferences.ThemeMode.DARK)
     @Test fun playlistsLight() = screen("37_playlists_light", Routes.PLAYLISTS, com.centimusic.player.data.preferences.ThemeMode.LIGHT)
     @Test fun searchLight() = screen("38_search_light", Routes.SEARCH, com.centimusic.player.data.preferences.ThemeMode.LIGHT)
+    @Test fun equalizerDark() = screen("39_equalizer_dark", Routes.EQUALIZER, com.centimusic.player.data.preferences.ThemeMode.DARK)
+    @Test fun equalizerJarvis() = screen("40_equalizer_jarvis", Routes.EQUALIZER, com.centimusic.player.data.preferences.ThemeMode.JARVIS)
+    @Test fun settingsDark() = screen("41_settings_dark", Routes.SETTINGS, com.centimusic.player.data.preferences.ThemeMode.DARK)
 }

@@ -47,6 +47,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private var session: MediaSession? = null
     private lateinit var fader: SongFader
+    private val effects = SoundEffects()
 
     private var saveQueueJob: Job? = null
     private var progressJob: Job? = null
@@ -70,6 +71,8 @@ class PlaybackService : MediaSessionService() {
             .build()
         player.addListener(playerListener)
         fader = SongFader(player, scope).also(player::addListener)
+        // Equalizer, bass boost and virtualizer ride on the player's own audio session.
+        effects.attach(player.audioSessionId)
 
         val openApp = PendingIntent.getActivity(
             this,
@@ -92,6 +95,7 @@ class PlaybackService : MediaSessionService() {
                 player.setHandleAudioBecomingNoisy(prefs.pauseOnDisconnect)
                 player.skipSilenceEnabled = prefs.skipSilence
                 fader.fadeMs = prefs.fadeSeconds * 1_000L
+                effects.apply(prefs.equalizer)
             }
         }
         scope.launch { restoreQueueIfEmpty(playWhenReady = false) }
@@ -114,6 +118,7 @@ class PlaybackService : MediaSessionService() {
             release()
         }
         session = null
+        effects.release()
         scope.cancel()
         super.onDestroy()
     }
@@ -211,6 +216,10 @@ class PlaybackService : MediaSessionService() {
             } else {
                 progressJob?.cancel()
             }
+        }
+
+        override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            effects.attach(audioSessionId)
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {

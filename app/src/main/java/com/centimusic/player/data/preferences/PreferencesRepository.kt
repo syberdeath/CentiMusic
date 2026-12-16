@@ -75,6 +75,8 @@ data class UserPreferences(
     val glyphArtwork: Boolean = false,
     /** Nothing (Dark) theme: show artwork in black and white. */
     val monochromeArt: Boolean = false,
+    /** Sound settings applied by the playback service to the player's own audio session. */
+    val equalizer: EqualizerSettings = EqualizerSettings(),
 ) {
     /** The current theme's chosen visualizer, or null for its default. */
     val pulseStyle: PulseStyle? get() = pulseStyles[themeMode]
@@ -122,6 +124,11 @@ class PreferencesRepository(private val context: Context) {
         val alwaysFullSplash = booleanPreferencesKey("always_full_splash")
         val glyphArtwork = booleanPreferencesKey("glyph_artwork")
         val monochromeArt = booleanPreferencesKey("monochrome_art")
+        val eqEnabled = booleanPreferencesKey("eq_enabled")
+        val eqPreset = stringPreferencesKey("eq_preset")
+        val eqGains = stringPreferencesKey("eq_gains")
+        val eqBass = floatPreferencesKey("eq_bass_boost")
+        val eqVirtualizer = floatPreferencesKey("eq_virtualizer")
         val resumeIndex = intPreferencesKey("resume_index")
         val resumePosition = longPreferencesKey("resume_position")
     }
@@ -156,6 +163,13 @@ class PreferencesRepository(private val context: Context) {
             alwaysFullSplash = p[Keys.alwaysFullSplash] ?: false,
             glyphArtwork = p[Keys.glyphArtwork] ?: false,
             monochromeArt = p[Keys.monochromeArt] ?: false,
+            equalizer = EqualizerSettings(
+                enabled = p[Keys.eqEnabled] ?: false,
+                preset = EqPreset.fromSaved(p[Keys.eqPreset]),
+                gains = EqualizerSettings.parseGains(p[Keys.eqGains]),
+                bassBoost = p[Keys.eqBass] ?: 0f,
+                virtualizer = p[Keys.eqVirtualizer] ?: 0f,
+            ),
         )
     }
 
@@ -188,6 +202,25 @@ class PreferencesRepository(private val context: Context) {
         val current = it[Keys.hiddenFolders] ?: emptySet()
         it[Keys.hiddenFolders] = if (hidden) current + folder else current - folder
     }
+
+    suspend fun setEqualizerEnabled(value: Boolean) = context.dataStore.edit { it[Keys.eqEnabled] = value }
+
+    /** Picks a preset and loads its band gains. */
+    suspend fun setEqualizerPreset(preset: EqPreset) = context.dataStore.edit {
+        it[Keys.eqPreset] = preset.name
+        if (preset != EqPreset.CUSTOM) it[Keys.eqGains] = EqualizerSettings.formatGains(preset.gains)
+    }
+
+    /** Moves one band; the sound becomes the Custom preset. */
+    suspend fun setEqualizerBand(band: Int, db: Float) = context.dataStore.edit {
+        val gains = EqualizerSettings.parseGains(it[Keys.eqGains]).toMutableList()
+        if (band in gains.indices) gains[band] = db.coerceIn(-EqualizerSettings.MAX_DB, EqualizerSettings.MAX_DB)
+        it[Keys.eqGains] = EqualizerSettings.formatGains(gains)
+        it[Keys.eqPreset] = EqPreset.CUSTOM.name
+    }
+
+    suspend fun setBassBoost(value: Float) = context.dataStore.edit { it[Keys.eqBass] = value.coerceIn(0f, 1f) }
+    suspend fun setVirtualizer(value: Float) = context.dataStore.edit { it[Keys.eqVirtualizer] = value.coerceIn(0f, 1f) }
 
     suspend fun savePlaybackModes(shuffle: Boolean, repeatMode: Int) = context.dataStore.edit {
         it[Keys.shuffle] = shuffle
