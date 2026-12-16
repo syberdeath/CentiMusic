@@ -4,8 +4,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/** CentiSuite red, shared with CentiDial, CentiContact and CentiMessage. */
-val AccentRed = Color(0xFFFF1725)
+/** CentiMusic neon red (the JARVIS player accent). */
+val AccentRed = Color(0xFFFF2438)
 
 @Immutable
 data class NmColors(
@@ -28,18 +28,18 @@ data class NmColors(
 
 val DarkNmColors = NmColors(
     isDark = true,
-    // The CentiSuite palette.
-    background = Color(0xFF080808),
-    surface = Color(0xFF151515),
-    surfaceHigh = Color(0xFF1E1E1E),
+    // Pure black with dark charcoal surfaces (JARVIS player palette).
+    background = Color(0xFF000000),
+    surface = Color(0xFF111111),
+    surfaceHigh = Color(0xFF1B1B1B),
     textPrimary = Color(0xFFFFFFFF),
     textSecondary = Color(0xFF929292),
     textTertiary = Color(0xFF7A7A7A), // ≥4.5:1 on the dark background
     accent = AccentRed,
     onAccent = Color.White,
-    divider = Color(0xFF292929),
+    divider = Color(0xFF262626),
     inverse = Color(0xFFFFFFFF),
-    onInverse = Color(0xFF080808),
+    onInverse = Color(0xFF000000),
 )
 
 val LightNmColors = NmColors(

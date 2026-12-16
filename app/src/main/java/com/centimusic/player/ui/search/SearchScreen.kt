@@ -2,6 +2,7 @@ package com.centimusic.player.ui.search
 
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -204,11 +205,12 @@ fun SearchField(
             .fillMaxWidth()
             .height(48.dp)
             .clip(RoundedCornerShape(50))
-            .background(colors.surfaceHigh)
+            .background(colors.surface)
+            .border(1.dp, if (value.isNotEmpty()) colors.accent.copy(alpha = 0.6f) else colors.divider, RoundedCornerShape(50))
             .padding(start = Spacing.l, end = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(NmIcons.Search, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
+        Icon(NmIcons.Search, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(Spacing.m))
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) Text(placeholder, style = NmTheme.type.body, color = colors.textTertiary)
@@ -237,7 +239,8 @@ private fun Chip(label: String, onClick: () -> Unit) {
         color = NmTheme.colors.textPrimary,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(NmTheme.colors.surfaceHigh)
+            .background(NmTheme.colors.surface)
+            .border(1.dp, NmTheme.colors.divider, RoundedCornerShape(50))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 9.dp),
     )

@@ -79,4 +79,15 @@ class AudioLevelMeterTest {
         AudioLevelMeter.onPosition(200_000)
         assertEquals(4, AudioLevelMeter.snapshot(FloatArray(20), notBeforeUs = 100_000))
     }
+
+    @Test
+    fun `a 440 Hz tone lights the low-mid bands, not the treble`() {
+        AudioLevelMeter.onBuffer(pcm(200_000, 0.5), presentationTimeUs = 0)
+        AudioLevelMeter.onPosition(200_000)
+        val bands = FloatArray(AudioLevelMeter.BANDS)
+        assertEquals(true, AudioLevelMeter.snapshotBands(bands))
+        val peak = bands.indices.maxBy { bands[it] }
+        assertEquals("peak band $peak of ${bands.toList()}", true, peak in 3..9)
+        assertEquals("treble ${bands.last()}", true, bands.last() < 0.35f)
+    }
 }

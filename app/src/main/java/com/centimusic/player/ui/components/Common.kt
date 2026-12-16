@@ -1,5 +1,9 @@
 package com.centimusic.player.ui.components
 
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.border
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -71,7 +75,9 @@ fun CircleIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.d
         modifier
             .size(size)
             .clip(CircleShape)
-            .background(NmTheme.colors.surfaceHigh),
+            .background(NmTheme.colors.surface)
+            .border(1.dp, NmTheme.colors.divider, CircleShape)
+            .hudTick(NmTheme.colors.accent),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.46f))
@@ -84,6 +90,7 @@ fun AccentPlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: D
     Box(
         modifier
             .size(size)
+            .neonGlow(NmTheme.colors.accent)
             .clip(CircleShape)
             .background(NmTheme.colors.accent)
             .clickable(role = Role.Button, onClick = onClick),
@@ -109,7 +116,8 @@ fun PillButton(
         modifier
             .height(40.dp)
             .clip(shape)
-            .background(if (filled) colors.inverse else colors.surfaceHigh)
+            .background(if (filled) colors.inverse else colors.surface)
+            .border(1.dp, if (filled) colors.inverse else colors.divider, shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = Spacing.l),
         verticalAlignment = Alignment.CenterVertically,
@@ -192,6 +200,8 @@ fun StatTile(
             .height(height)
             .clip(RoundedCornerShape(24.dp))
             .background(colors.surface)
+            .border(1.dp, colors.divider, RoundedCornerShape(24.dp))
+            .hudCorner(colors.accent)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(Spacing.l),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -200,7 +210,8 @@ fun StatTile(
             Modifier
                 .size(34.dp)
                 .clip(CircleShape)
-                .background(colors.surfaceHigh),
+                .background(colors.surfaceHigh)
+                .border(1.dp, colors.accent.copy(alpha = 0.45f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(17.dp))
@@ -228,11 +239,20 @@ fun SectionHeader(
             .padding(horizontal = Spacing.gutter),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // HUD marker: a short red bar with a glow.
+        Box(
+            Modifier
+                .padding(end = Spacing.s)
+                .size(width = 3.dp, height = 16.dp)
+                .neonGlow(NmTheme.colors.accent, shape = RoundedCornerShape(2.dp))
+                .clip(RoundedCornerShape(2.dp))
+                .background(NmTheme.colors.accent),
+        )
         if (number != null) {
             Text(
                 number.toString().padStart(2, '0'),
                 style = NmTheme.type.dotCaption,
-                color = NmTheme.colors.textTertiary,
+                color = NmTheme.colors.accent,
                 modifier = Modifier.padding(end = Spacing.s),
             )
         }
@@ -304,8 +324,12 @@ fun NavigationRow(
     Row(
         modifier
             .fillMaxWidth()
+            .padding(horizontal = Spacing.m, vertical = 3.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(NmTheme.colors.surface.copy(alpha = 0.7f))
+            .border(1.dp, NmTheme.colors.divider, RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = Spacing.gutter, vertical = Spacing.s),
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CircleIcon(icon, size = iconSize)
@@ -415,3 +439,45 @@ fun LoadingState(label: String, modifier: Modifier = Modifier) {
 }
 
 fun bottomContentPadding(chrome: Dp, extra: Dp = Spacing.l) = PaddingValues(bottom = chrome + extra)
+
+/** Soft neon halo drawn just outside the element (call before clip). */
+fun Modifier.neonGlow(color: Color, shape: androidx.compose.ui.graphics.Shape = CircleShape, spread: Dp = 6.dp): Modifier =
+    this.drawBehind {
+        val grow = spread.toPx()
+        for (k in 1..3) {
+            val g = grow * k / 3f
+            val outline = shape.createOutline(
+                androidx.compose.ui.geometry.Size(size.width + g * 2f, size.height + g * 2f),
+                layoutDirection,
+                this,
+            )
+            translate(-g, -g) { drawOutline(outline, color, alpha = 0.09f) }
+        }
+    }
+
+/** A short red arc at the top-right of a circle: the HUD tick on icon circles. */
+fun Modifier.hudTick(color: Color): Modifier = this.drawWithContent {
+    drawContent()
+    val w = 1.5.dp.toPx()
+    drawArc(
+        color,
+        startAngle = -70f,
+        sweepAngle = 50f,
+        useCenter = false,
+        topLeft = androidx.compose.ui.geometry.Offset(w / 2f, w / 2f),
+        size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(width = w, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+    )
+}
+
+/** A small red corner bracket at the top-right of a card. */
+fun Modifier.hudCorner(color: Color): Modifier = this.drawWithContent {
+    drawContent()
+    val w = 1.5.dp.toPx()
+    val len = 14.dp.toPx()
+    val inset = 10.dp.toPx()
+    val x = size.width - inset
+    val y = inset
+    drawLine(color, androidx.compose.ui.geometry.Offset(x - len, y), androidx.compose.ui.geometry.Offset(x, y), strokeWidth = w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    drawLine(color, androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Offset(x, y + len), strokeWidth = w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+}

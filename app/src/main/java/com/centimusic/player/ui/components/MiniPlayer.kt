@@ -8,6 +8,9 @@ import androidx.compose.foundation.background
 import kotlinx.coroutines.launch
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.Canvas
@@ -59,6 +62,7 @@ fun MiniPlayer(
     val colors = NmTheme.colors
     val position by remember(player) { player.positionTicker(500) }.collectAsStateWithLifecycle(0L)
     val pulse = rememberArtworkPulse(playing = state.isPlaying, trackKey = song.id)
+    val motion = com.centimusic.player.ui.player.rememberArtworkMotion(playing = state.isPlaying)
     val progress = if (state.durationMs > 0) (position.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
@@ -104,32 +108,69 @@ fun MiniPlayer(
                     translationX = swipe.value * 0.4f
                     alpha = 1f - (kotlin.math.abs(swipe.value) / (size.width * 0.8f)).coerceIn(0f, 0.6f)
                 }
-                .padding(start = Spacing.l, end = Spacing.xs),
+                .padding(start = Spacing.s, end = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(44.dp)) {
-                Box(Modifier.size(44.dp).sharedArt(NOW_ART_KEY)) {
-                AnimatedContent(song, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = { it.id }, label = "miniArt") { s ->
-                    Artwork(
-                        s,
-                        Modifier
-                            .size(44.dp)
-                            .graphicsLayer {
-                                // Restrained: at most 4% larger at full loudness.
-                                val k = 1f + 0.04f * pulse.level
-                                scaleX = k
-                                scaleY = k
-                            },
-                        corner = 22.dp,
-                        sizeHint = 48.dp,
+            // Circular art turning slowly while playing, inside a red progress ring.
+            Box(Modifier.size(50.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(50.dp)) {
+                    val stroke = 2.dp.toPx()
+                    val r = size.minDimension / 2f - stroke
+                    drawCircle(colors.divider, radius = r, style = Stroke(width = stroke))
+                    drawArc(
+                        colors.accent,
+                        startAngle = -90f,
+                        sweepAngle = 360f * progress,
+                        useCenter = false,
+                        topLeft = Offset(center.x - r, center.y - r),
+                        size = Size(r * 2f, r * 2f),
+                        style = Stroke(width = stroke, cap = StrokeCap.Round),
                     )
+                    drawCircle(colors.accent, radius = r + stroke * 2f, alpha = 0.10f * pulse.level, style = Stroke(width = stroke * 2f))
                 }
+                Box(Modifier.size(40.dp).sharedArt(NOW_ART_KEY)) {
+                    AnimatedContent(song, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = { it.id }, label = "miniArt") { s ->
+                        Artwork(
+                            s,
+                            Modifier
+                                .size(40.dp)
+                                .graphicsLayer {
+                                    if (motion.enabled) rotationZ = (motion.phase * 24f) % 360f
+                                    // Restrained: at most 4% larger at full loudness.
+                                    val k = 1f + 0.04f * pulse.level
+                                    scaleX = k
+                                    scaleY = k
+                                },
+                            corner = 20.dp,
+                            sizeHint = 48.dp,
+                        )
+                    }
                 }
             }
             Spacer(Modifier.width(Spacing.m))
             Column(Modifier.weight(1f)) {
                 Text(song.title, style = NmTheme.type.body, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(song.artist, style = NmTheme.type.caption, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            // Mini spectrum: five bars from the measured frequency bands.
+            Canvas(Modifier.size(width = 26.dp, height = 22.dp)) {
+                val bands = pulse.bands
+                val a = pulse.activity
+                val n = 5
+                val step = size.width / n
+                for (i in 0 until n) {
+                    val v = if (bands.isEmpty()) 0f else bands[(i * bands.size / n).coerceIn(0, bands.lastIndex)]
+                    val h = (2.dp.toPx() + (size.height - 2.dp.toPx()) * (v * a).coerceIn(0f, 1f))
+                    val x = step * i + step / 2f
+                    drawLine(
+                        colors.accent,
+                        Offset(x, size.height),
+                        Offset(x, size.height - h),
+                        strokeWidth = step * 0.5f,
+                        cap = StrokeCap.Round,
+                        alpha = 0.5f + 0.5f * a,
+                    )
+                }
             }
             Box(
                 Modifier
@@ -158,7 +199,7 @@ fun MiniPlayer(
             }
             NmIconButton(NmIcons.Next, "Next track", { haptics.tick(); player.next() }, enabled = state.hasNext, iconSize = 20.dp)
         }
-        // Dotted progress along the bottom edge: played dots red, the rest faint.
+        // Neon progress along the bottom edge.
         Canvas(
             Modifier
                 .padding(horizontal = 18.dp)
@@ -166,17 +207,11 @@ fun MiniPlayer(
                 .fillMaxWidth()
                 .height(4.dp),
         ) {
-            val step = 6.dp.toPx()
-            val r = 1.2.dp.toPx()
-            val count = (size.width / step).toInt().coerceAtLeast(1)
-            val playedDots = (progress * count).toInt()
-            for (i in 0 until count) {
-                drawCircle(
-                    colors.textPrimary,
-                    radius = r,
-                    center = Offset(step * (i + 0.5f), size.height / 2),
-                    alpha = if (i < playedDots) 0.9f else 0.15f,
-                )
+            val y = size.height / 2f
+            drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+            if (progress > 0f) {
+                drawLine(colors.accent, Offset(0f, y), Offset(size.width * progress, y), strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round, alpha = 0.18f)
+                drawLine(colors.accent, Offset(0f, y), Offset(size.width * progress, y), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
             }
         }
     }

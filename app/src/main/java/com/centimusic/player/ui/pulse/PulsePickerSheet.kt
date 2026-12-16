@@ -14,8 +14,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,24 +65,28 @@ fun PulsePickerSheet(
         },
     ) {
         Column(Modifier.navigationBarsPadding().padding(bottom = Spacing.xl)) {
-            Text("Pulse", style = NmTheme.type.screenTitle, color = colors.textPrimary, modifier = Modifier.padding(horizontal = Spacing.gutter))
+            Text("Visualizer", style = NmTheme.type.screenTitle, color = colors.textPrimary, modifier = Modifier.padding(horizontal = Spacing.gutter))
             Text(
-                "How the artwork reacts to the music",
+                "Ten styles, all driven by the music that is playing",
                 style = NmTheme.type.bodySmall,
                 color = colors.textSecondary,
                 modifier = Modifier.padding(horizontal = Spacing.gutter),
             )
             Spacer(Modifier.height(Spacing.l))
-            LazyRow(
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
                 contentPadding = PaddingValues(horizontal = Spacing.gutter),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                verticalArrangement = Arrangement.spacedBy(Spacing.m),
+                modifier = Modifier.heightIn(max = 560.dp),
             ) {
-                items(PulseStyle.entries, key = { it.name }) { style ->
+                itemsIndexed(PulseStyle.entries, key = { _, it -> it.name }) { index, style ->
                     val selected = style == current
                     Column(
                         Modifier
-                            .width(136.dp)
+                            .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
+                            .background(if (selected) colors.accent.copy(alpha = 0.08f) else colors.background.copy(alpha = 0.4f))
                             .border(if (selected) 1.5.dp else 1.dp, if (selected) colors.accent else colors.divider, RoundedCornerShape(18.dp))
                             .clickable { onSelect(style) }
                             .padding(Spacing.m),
@@ -99,7 +106,8 @@ fun PulsePickerSheet(
                             Artwork(song, Modifier.size(112.dp * 0.62f).clip(CircleShape), corner = 40.dp, sizeHint = 96.dp)
                         }
                         Spacer(Modifier.height(Spacing.s))
-                        Text(style.label, style = NmTheme.type.label, color = if (selected) colors.accent else colors.textPrimary)
+                        Text("%02d".format(index + 1), style = NmTheme.type.dotCaption, color = if (selected) colors.accent else colors.textTertiary)
+                        Text(style.label, style = NmTheme.type.label, color = if (selected) colors.accent else colors.textPrimary, maxLines = 1)
                         Text(
                             style.description,
                             style = NmTheme.type.caption,

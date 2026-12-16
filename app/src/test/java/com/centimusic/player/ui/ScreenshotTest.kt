@@ -96,6 +96,55 @@ class ScreenshotTest {
         }
     }
 
+    /** The Now Playing controls stack (visualizer frame, waveform, seek, controls, volume) with fake audio. */
+    @Test fun playerControls() {
+        captureRoboImage("build/screenshots/06_player_controls.png") {
+            CentiMusicTheme(ThemeMode.DARK) {
+                val colors = NmTheme.colors
+                val pulse = androidx.compose.runtime.remember {
+                    com.centimusic.player.ui.pulse.ArtworkPulse(72, true).apply {
+                        activityState = androidx.compose.runtime.mutableStateOf(1f)
+                        for (i in engine.history.indices) engine.history[i] = (0.45f + 0.45f * kotlin.math.sin(i * 0.5f) * kotlin.math.cos(i * 0.13f)).coerceIn(0.05f, 1f)
+                        for (i in engine.bands.indices) engine.bands[i] = (0.9f - i * 0.04f) * (0.7f + 0.3f * kotlin.math.sin(i * 1.3f))
+                    }
+                }
+                val history = pulse.engine.history
+                androidx.compose.foundation.layout.Column(
+                    Modifier.fillMaxSize().background(colors.background).padding(horizontal = 28.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.size(340.dp), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                            with(com.centimusic.player.ui.pulse.PulseTestHook) {
+                                draw(com.centimusic.player.data.preferences.PulseStyle.SPECTRUM, 0.8f, history, 6.2f, colors.textPrimary, colors.accent, pulse.engine.bands)
+                            }
+                            drawCircle(androidx.compose.ui.graphics.Color(0xFF2A2A2A), radius = size.minDimension / 2f * 0.76f)
+                        }
+                    }
+                    Text("Midnight Circuit", style = NmTheme.type.trackTitle, color = colors.textPrimary)
+                    Text("Arc Lights", style = NmTheme.type.title, color = colors.textSecondary)
+                    Spacer(Modifier.height(12.dp))
+                    com.centimusic.player.ui.player.WaveformStrip(pulse)
+                    com.centimusic.player.ui.player.NeonSeekBar(positionMs = 84_000, durationMs = 214_000, playing = false, onSeek = {})
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val icons = com.centimusic.player.ui.theme.NmIcons
+                        com.centimusic.player.ui.player.HudButton(icons.Shuffle, "Shuffle", {}, active = true, size = 44.dp, iconSize = 20.dp)
+                        com.centimusic.player.ui.player.HudButton(icons.Previous, "Previous", {}, size = 54.dp, iconSize = 24.dp)
+                        com.centimusic.player.ui.player.HudPlayButton(true, pulse, { 2f }, {})
+                        com.centimusic.player.ui.player.HudButton(icons.Next, "Next", {}, size = 54.dp, iconSize = 24.dp)
+                        com.centimusic.player.ui.player.HudButton(icons.Repeat, "Repeat", {}, size = 44.dp, iconSize = 20.dp)
+                    }
+                    com.centimusic.player.ui.player.VolumeControl()
+                }
+            }
+        }
+    }
+
     @Test fun pulsesLoud() = pulses("04_pulses_loud", time = 7.3f, level = 0.85f)
     @Test fun pulsesSoft() = pulses("05_pulses_soft", time = 3.1f, level = 0.35f)
 

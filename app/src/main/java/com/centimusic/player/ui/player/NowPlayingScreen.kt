@@ -14,6 +14,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -59,7 +61,6 @@ import com.centimusic.player.ui.components.MarqueeText
 import com.centimusic.player.ui.components.NOW_ART_KEY
 import com.centimusic.player.ui.components.sharedArt
 import com.centimusic.player.ui.components.rememberHaptics
-import com.centimusic.player.ui.visualizer.DotProgress
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -75,8 +76,6 @@ import com.centimusic.player.ui.theme.NmIcons
 import com.centimusic.player.ui.theme.NmTheme
 import com.centimusic.player.ui.theme.Spacing
 import kotlinx.coroutines.launch
-import kotlin.math.cos
-import kotlin.math.sin
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -126,6 +125,19 @@ fun NowPlayingScreen() {
         Modifier
             .fillMaxSize()
             .background(colors.background)
+            // A faint red bloom behind the artwork; the rest stays pure black.
+            .drawBehind {
+                val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.34f)
+                drawRect(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        0f to colors.accent.copy(alpha = 0.14f),
+                        0.5f to colors.accent.copy(alpha = 0.035f),
+                        1f to androidx.compose.ui.graphics.Color.Transparent,
+                        center = c,
+                        radius = size.width * 0.85f,
+                    ),
+                )
+            }
             .systemBarsPadding(),
     ) {
         Row(
@@ -140,13 +152,16 @@ fun NowPlayingScreen() {
                 sleepCaption(sleep),
                 speedLabel(playback.speed).takeIf { kotlin.math.abs(playback.speed - 1f) > 0.01f },
             ).joinToString("  ·  ")
-            Text(
-                status.ifEmpty { "NOW PLAYING" },
-                style = NmTheme.type.dotCaption,
-                color = if (status.isEmpty()) colors.textTertiary else colors.accent,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.weight(1f),
-            )
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("NOW PLAYING", style = NmTheme.type.dotCaption, color = colors.textSecondary)
+                Text(
+                    status.ifEmpty { if (playback.queuePosition >= 0) "TRACK ${playback.queuePosition + 1} / ${playback.queue.size}" else "" },
+                    style = NmTheme.type.caption,
+                    color = if (status.isEmpty()) colors.textTertiary else colors.accent,
+                    maxLines = 1,
+                )
+            }
+            NmIconButton(NmIcons.Pulse, "Visualizer style", { showPulsePicker = true }, tint = colors.accent)
             // One menu for the rare options, so the header stays quiet.
             Box {
                 var showMore by remember { mutableStateOf(false) }
@@ -163,7 +178,7 @@ fun NowPlayingScreen() {
                         onClick = { showMore = false; showSleepSpeed = true },
                     )
                     androidx.compose.material3.DropdownMenuItem(
-                        text = { Text("Pulse style", color = colors.textPrimary) },
+                        text = { Text("Visualizer style", color = colors.textPrimary) },
                         leadingIcon = { Icon(NmIcons.Pulse, null, tint = colors.textPrimary) },
                         onClick = { showMore = false; showPulsePicker = true },
                     )
@@ -275,23 +290,32 @@ fun NowPlayingScreen() {
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             } else {
-                            // Circular, so it sits fully inside the pulse ring like a record.
-                            Artwork(
-                                current,
-                                Modifier.fillMaxSize(),
-                                corner = side / 2,
-                                sizeHint = 1024.dp,
-                                contentModifier = Modifier.graphicsLayer {
-                                    // Ken Burns drift: always zoomed in enough that the edges never show.
-                                    if (!motion.enabled) return@graphicsLayer
-                                    val t = motion.phase
-                                    val zoom = 1.10f + 0.05f * sin(t * 0.21f)
-                                    scaleX = zoom
-                                    scaleY = zoom
-                                    translationX = size.width * 0.035f * sin(t * 0.13f)
-                                    translationY = size.height * 0.035f * cos(t * 0.17f)
-                                },
-                            )
+                            // Circular, and slowly turning while music plays, like a record.
+                            Box(Modifier.fillMaxSize()) {
+                                Artwork(
+                                    current,
+                                    Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            if (!motion.enabled) return@graphicsLayer
+                                            rotationZ = (motion.phase * ROTATION_DEG_PER_SEC) % 360f
+                                        },
+                                    corner = side / 2,
+                                    sizeHint = 1024.dp,
+                                )
+                                // Spindle: a black hole with a red rim, so the turning reads clearly.
+                                Box(
+                                    Modifier
+                                        .align(Alignment.Center)
+                                        .size(side * 0.13f)
+                                        .clip(CircleShape)
+                                        .background(colors.background.copy(alpha = 0.85f))
+                                        .border(1.5.dp, colors.accent, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Box(Modifier.size(side * 0.03f).clip(CircleShape).background(colors.textPrimary))
+                                }
+                            }
                             }
                         }
                     }
@@ -309,40 +333,39 @@ fun NowPlayingScreen() {
                 },
             )
 
-            Spacer(Modifier.height(Spacing.m))
-            DotProgress(
+            Spacer(Modifier.height(Spacing.s))
+            WaveformStrip(pulse)
+            NeonSeekBar(
                 positionMs = position,
                 durationMs = playback.durationMs,
                 playing = playback.isPlaying,
                 onSeek = player::seekTo,
                 onScrub = { scrubFraction = it },
-                dots = 40,
-                playedColor = colors.textPrimary,
-                restColor = colors.textPrimary,
-                accent = colors.accent,
             )
             Row(Modifier.fillMaxWidth()) {
-                Text(shownPosition.formatDuration(), style = NmTheme.type.dotCaption, color = colors.textSecondary)
+                Text(shownPosition.formatDuration(), style = NmTheme.type.dotCaption, color = if (scrubFraction != null) colors.accent else colors.textSecondary)
                 Spacer(Modifier.weight(1f))
                 Text(playback.durationMs.formatDuration(), style = NmTheme.type.dotCaption, color = colors.textSecondary)
             }
 
-            Spacer(Modifier.height(Spacing.l))
+            Spacer(Modifier.height(Spacing.s))
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                NmIconButton(
+                HudButton(
                     NmIcons.Shuffle,
                     if (playback.shuffle) "Shuffle on" else "Shuffle off",
                     { haptics.tick(); player.toggleShuffle() },
-                    tint = if (playback.shuffle) colors.accent else colors.textPrimary,
+                    active = playback.shuffle,
+                    size = 44.dp,
+                    iconSize = 20.dp,
                 )
-                NmIconButton(NmIcons.Previous, "Previous track", { haptics.tick(); player.previous() }, iconSize = 28.dp)
-                PlayPauseButton(playback.isPlaying) { haptics.tick(); player.togglePlayPause() }
-                NmIconButton(NmIcons.Next, "Next track", { haptics.tick(); player.next() }, enabled = playback.hasNext, iconSize = 28.dp)
-                NmIconButton(
+                HudButton(NmIcons.Previous, "Previous track", { haptics.tick(); player.previous() }, size = 54.dp, iconSize = 24.dp)
+                HudPlayButton(playback.isPlaying, pulse, { motion.phase }) { haptics.tick(); player.togglePlayPause() }
+                HudButton(NmIcons.Next, "Next track", { haptics.tick(); player.next() }, enabled = playback.hasNext, size = 54.dp, iconSize = 24.dp)
+                HudButton(
                     if (playback.repeatMode == Player.REPEAT_MODE_ONE) NmIcons.RepeatOne else NmIcons.Repeat,
                     when (playback.repeatMode) {
                         Player.REPEAT_MODE_ALL -> "Repeat all"
@@ -350,28 +373,35 @@ fun NowPlayingScreen() {
                         else -> "Repeat off"
                     },
                     { haptics.tick(); player.cycleRepeat() },
-                    tint = if (playback.repeatMode != Player.REPEAT_MODE_OFF) colors.accent else colors.textPrimary,
+                    active = playback.repeatMode != Player.REPEAT_MODE_OFF,
+                    size = 44.dp,
+                    iconSize = 20.dp,
                 )
             }
 
-            Spacer(Modifier.height(Spacing.l))
+            VolumeControl()
+
+            Spacer(Modifier.height(Spacing.xs))
             Row(
                 Modifier
                     .fillMaxWidth()
                     .padding(bottom = Spacing.s),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
             ) {
-                NmIconButton(NmIcons.PlaylistAdd, "Add to playlist", { menu.pickPlaylistFor(listOf(song)) }, iconSize = 22.dp)
+                HudButton(NmIcons.PlaylistAdd, "Add to playlist", { menu.pickPlaylistFor(listOf(song)) }, size = 40.dp, iconSize = 18.dp)
                 Row(
                     Modifier
                         .weight(1f)
+                        .height(40.dp)
                         .clip(RoundedCornerShape(50))
+                        .border(1.dp, colors.divider, RoundedCornerShape(50))
                         .clickable(role = Role.Button) {
                             runCatching {
                                 context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                             }
                         }
-                        .padding(vertical = Spacing.s),
+                        .padding(horizontal = Spacing.m),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -382,13 +412,14 @@ fun NowPlayingScreen() {
                             else -> NmIcons.Phone
                         },
                         contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(18.dp),
+                        tint = colors.accent,
+                        modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(Spacing.s))
                     Text(output.name, style = NmTheme.type.caption, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                NmIconButton(NmIcons.Queue, "Queue", navigator::queue, iconSize = 22.dp)
+                HudButton(NmIcons.Queue, "Queue", navigator::queue, size = 40.dp, iconSize = 18.dp)
+                HudButton(NmIcons.MoreHorizontal, "More options", { menu.open(song) }, size = 40.dp, iconSize = 18.dp)
             }
         }
     }
@@ -420,27 +451,8 @@ fun NowPlayingScreen() {
     }
 }
 
-@Composable
-private fun PlayPauseButton(isPlaying: Boolean, onClick: () -> Unit) {
-    val colors = NmTheme.colors
-    Box(
-        Modifier
-            .size(72.dp)
-            .clip(CircleShape)
-            .background(colors.accent)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        AnimatedContent(isPlaying, transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) }, label = "playPause") { playing ->
-            Icon(
-                if (playing) NmIcons.Pause else NmIcons.Play,
-                contentDescription = if (playing) "Pause" else "Play",
-                tint = colors.onAccent,
-                modifier = Modifier.size(30.dp),
-            )
-        }
-    }
-}
-
 /** Artwork diameter relative to the square area it sits in; the rest is room for the pulse ring and dots. */
-private const val ARTWORK_FRACTION = 0.76f
+private const val ARTWORK_FRACTION = 0.70f
+
+/** One slow turn every 45 seconds. */
+private const val ROTATION_DEG_PER_SEC = 8f

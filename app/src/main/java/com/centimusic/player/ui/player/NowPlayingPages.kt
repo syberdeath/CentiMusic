@@ -191,4 +191,4 @@ fun PageDots(count: Int, current: Int, modifier: Modifier = Modifier) {
     }
 }
 
-private val PAGE_HEIGHT = 92.dp
+private val PAGE_HEIGHT = 72.dp

@@ -52,9 +52,22 @@ fun SongRow(
     Row(
         modifier
             .fillMaxWidth()
-            .background(if (selected == true) colors.accent.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent)
+            .padding(horizontal = Spacing.s, vertical = 1.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .background(
+                when {
+                    selected == true -> colors.accent.copy(alpha = 0.10f)
+                    isCurrent -> colors.accent.copy(alpha = 0.06f)
+                    else -> androidx.compose.ui.graphics.Color.Transparent
+                },
+            )
+            .border(
+                1.dp,
+                if (isCurrent) colors.accent.copy(alpha = 0.45f) else androidx.compose.ui.graphics.Color.Transparent,
+                androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+            )
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(start = Spacing.gutter, end = Spacing.xs, top = Spacing.s, bottom = Spacing.s),
+            .padding(start = Spacing.m, end = 0.dp, top = Spacing.s, bottom = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (index != null) {
@@ -71,14 +84,21 @@ fun SongRow(
             }
         }
         if (showArtwork) {
-            Box {
-                Artwork(song, Modifier.size(48.dp), corner = Spacing.thumbCorner, sizeHint = 48.dp)
+            // Circular cover in a thin ring, red and glowing for the playing song.
+            Box(
+                Modifier
+                    .size(50.dp)
+                    .then(if (isCurrent) Modifier.neonGlow(colors.accent, spread = 4.dp) else Modifier)
+                    .border(1.dp, if (isCurrent) colors.accent else colors.divider, CircleShape)
+                    .padding(3.dp),
+            ) {
+                Artwork(song, Modifier.size(44.dp), corner = 22.dp, sizeHint = 48.dp)
                 if (isCurrent) {
                     // Playing: the cover dims behind a little red dot equalizer.
                     Box(
                         Modifier
-                            .size(48.dp)
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(Spacing.thumbCorner))
+                            .size(44.dp)
+                            .clip(CircleShape)
                             .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -147,7 +167,7 @@ fun CoverCard(
             .clip(RoundedCornerShape(Spacing.artworkCorner))
             .clickable(onClick = onClick),
     ) {
-        Box {
+        Box(Modifier.border(1.dp, NmTheme.colors.divider, RoundedCornerShape(Spacing.artworkCorner))) {
             if (song != null || seed == null) {
                 Artwork(song, Modifier.fillMaxWidth().aspectRatio(1f).then(artModifier), sizeHint = 192.dp)
             } else {
@@ -160,6 +180,7 @@ fun CoverCard(
                         .align(Alignment.BottomEnd)
                         .padding(Spacing.s)
                         .size(36.dp)
+                        .neonGlow(NmTheme.colors.accent, spread = 4.dp)
                         .clip(CircleShape)
                         .background(NmTheme.colors.accent)
                         .clickable(role = androidx.compose.ui.semantics.Role.Button) {

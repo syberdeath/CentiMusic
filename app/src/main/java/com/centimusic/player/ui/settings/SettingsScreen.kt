@@ -190,7 +190,7 @@ fun SettingsScreen() {
             SettingsCard {
                 NavigationRow(NmIcons.Appearance, "Theme", { dialog = SettingsDialog.Theme }, value = prefs.themeMode.label, iconSize = 40.dp)
                 SettingsDivider()
-                NavigationRow(NmIcons.Waveform, "Pulse style", { dialog = SettingsDialog.Pulse }, value = prefs.pulseStyle.label, iconSize = 40.dp)
+                NavigationRow(NmIcons.Waveform, "Visualizer style", { dialog = SettingsDialog.Pulse }, value = prefs.pulseStyle.label, iconSize = 40.dp)
                 SettingsDivider()
                 NavigationRow(NmIcons.Disc, "Splash animation", { dialog = SettingsDialog.Splash }, value = prefs.splashChoice.label, iconSize = 40.dp)
                 SettingsDivider()
@@ -294,7 +294,7 @@ fun SettingsScreen() {
             onDismiss = { dialog = null },
         )
         SettingsDialog.Pulse -> ChoiceDialog(
-            title = "Pulse style",
+            title = "Visualizer style",
             options = PulseStyle.entries,
             selected = prefs.pulseStyle,
             label = { it.label },

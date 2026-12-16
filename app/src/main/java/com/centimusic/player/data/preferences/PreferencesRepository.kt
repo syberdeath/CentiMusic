@@ -32,7 +32,7 @@ data class UserPreferences(
     val ignoreShortTracks: Boolean = true,
     /** Collapse the same song stored more than once into a single entry. */
     val hideDuplicates: Boolean = true,
-    val pulseStyle: PulseStyle = PulseStyle.HALO,
+    val pulseStyle: PulseStyle = PulseStyle.DEFAULT,
     /** Folders (relative paths) left out of the library, e.g. WhatsApp audio or recordings. */
     val hiddenFolders: Set<String> = emptySet(),
     val splashChoice: SplashChoice = SplashChoice.SURPRISE,
@@ -88,7 +88,7 @@ class PreferencesRepository(private val context: Context) {
             fadeSeconds = p[Keys.fadeSeconds] ?: 0,
             ignoreShortTracks = p[Keys.ignoreShort] ?: true,
             hideDuplicates = p[Keys.hideDuplicates] ?: true,
-            pulseStyle = PulseStyle.fromSaved(p[Keys.pulseStyle]) ?: PulseStyle.HALO,
+            pulseStyle = PulseStyle.fromSaved(p[Keys.pulseStyle]) ?: PulseStyle.DEFAULT,
             hiddenFolders = p[Keys.hiddenFolders] ?: emptySet(),
             splashChoice = p[Keys.splashChoice]?.let { runCatching { SplashChoice.valueOf(it) }.getOrNull() } ?: SplashChoice.SURPRISE,
             greetingName = p[Keys.greetingName] ?: "Vincent",

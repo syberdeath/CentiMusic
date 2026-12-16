@@ -395,4 +395,24 @@ object NmIcons {
     }
 
     val Minus by lazy { icon("Minus") { stroke { moveTo(6f, 12f); lineTo(18f, 12f) } } }
+
+    private fun PathBuilder.speaker() {
+        moveTo(4f, 9.5f); lineTo(7.5f, 9.5f); lineTo(12f, 5.5f); lineTo(12f, 18.5f); lineTo(7.5f, 14.5f); lineTo(4f, 14.5f); close()
+    }
+
+    val Volume by lazy {
+        icon("Volume") {
+            stroke { speaker() }
+            stroke { moveTo(15.5f, 9f); arcTo(4f, 4f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 15.5f, y1 = 15f) }
+            stroke { moveTo(18f, 6.5f); arcTo(7.5f, 7.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 18f, y1 = 17.5f) }
+        }
+    }
+
+    val VolumeOff by lazy {
+        icon("VolumeOff") {
+            stroke { speaker() }
+            stroke { moveTo(15.5f, 9.5f); lineTo(20.5f, 14.5f) }
+            stroke { moveTo(20.5f, 9.5f); lineTo(15.5f, 14.5f) }
+        }
+    }
 }

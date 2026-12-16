@@ -51,6 +51,13 @@ class ArtworkPulse internal constructor(historySize: Int, val motionEnabled: Boo
             return engine.history
         }
 
+    /** Smoothed frequency bands (bass first), 0..1. Read in draw phase. */
+    val bands: FloatArray
+        get() {
+            tick
+            return engine.bands
+        }
+
     internal fun reset() {
         engine.reset()
         mode = PulseMode.IDLE
@@ -59,7 +66,7 @@ class ArtworkPulse internal constructor(historySize: Int, val motionEnabled: Boo
     }
 
     internal fun step(dtSec: Float) {
-        engine.step(dtSec) { out -> AudioLevelMeter.snapshot(out, notBeforeUs) }
+        engine.step(dtSec, { out -> AudioLevelMeter.snapshotBands(out, notBeforeUs) }) { out -> AudioLevelMeter.snapshot(out, notBeforeUs) }
         if (mode != engine.mode) mode = engine.mode
         tick++
     }

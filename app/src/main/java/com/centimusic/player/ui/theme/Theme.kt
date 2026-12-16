@@ -73,7 +73,7 @@ fun CentiMusicTheme(mode: ThemeMode, content: @Composable () -> Unit) {
 
     // The CentiSuite kit (suite bar, backdrop, marks) draws from its own theme: CentiSuite when
     // dark, Nothing Light when light, so CentiMusic matches CentiDial, CentiContact and CentiMessage.
-    val look = Look(theme = if (dark) KitThemeMode.IRON_MAN else KitThemeMode.NOTHING_LIGHT)
+    val look = Look(theme = if (dark) KitThemeMode.IRON_MAN else KitThemeMode.NOTHING_LIGHT, pureBlack = dark)
     CentiTheme(look) {
         CompositionLocalProvider(
             LocalNmColors provides colors,
