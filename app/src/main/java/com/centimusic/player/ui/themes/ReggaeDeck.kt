@@ -299,7 +299,7 @@ internal fun Turntable(model: NowPlayingModel, art: ArtColors, modifier: Modifie
             }
             .border(1.5.dp, Brush.linearGradient(listOf(ReggaeTheme.Gold.copy(alpha = 0.8f), ReggaeTheme.Orange.copy(alpha = 0.35f), ReggaeTheme.Gold.copy(alpha = 0.6f))), shape),
     ) {
-        val halo = min(maxHeight - 30.dp, maxWidth * 0.86f).coerceAtLeast(80.dp)
+        val halo = minOf(maxHeight - 30.dp, maxWidth * 0.86f).coerceAtLeast(80.dp)
         val disc = halo * REGGAE_DECK_DISC
         val haloLeft = (maxWidth * 0.43f - halo / 2f).coerceAtLeast(0.dp)
         val haloTop = (maxHeight - 22.dp - halo) / 2f
