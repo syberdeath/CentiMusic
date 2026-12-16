@@ -25,24 +25,35 @@ no streaming and no network permission.
 | **Visualizer** | Full-screen black dot-matrix waveform driven by the music's measured loudness, a red dot that tracks the real playback position (tap/drag to seek), track title/artist/artwork and Media3-synced controls. See below. |
 | **Settings** | Theme (System/Light/Dark, applied instantly), remember shuffle & repeat, resume last queue, pause on disconnect, skip silence, ignore short audio, rescan, import, clear search history, privacy, about, version. Stored in DataStore. |
 
-### Visualizers
+### Themes
 
-Pick one from Now Playing (the ring icon in the header, or ⋮ → Visualizer style) or Settings → Visualizer style.
-All ten are drawn around the artwork and driven by the audio that is actually playing: the player's audio
-sink measures loudness and 16 frequency bands (a small FFT on the decoded PCM, no microphone permission).
+Settings → Theme opens four live preview cards. Each theme is its own module under `ui/themes/`
+(`ThemeUi`): backdrop, navigation bar, home hero, Now Playing layout, mini player, type and components.
+The choice is saved and applies at once.
 
-| # | Style | Look |
+| Theme | Look | Now Playing |
 |---|---|---|
-| 01 | JARVIS HUD | Counter-rotating arcs, a tick ring and a radar sweep |
-| 02 | Particle Spectrum | Red frequency bars that throw particles on every beat |
-| 03 | Red Neon Ring | Glowing neon ring that bends with the bass |
-| 04 | Mechanical Reactor | Arc-reactor coils that charge and spark |
-| 05 | Minimal Nothing | Thin red ring with rising dot columns |
-| 06 | Dynamic Waveform | Circular frequency bars, mirrored inside and out |
-| 07 | Glass HUD | Frosted glass rings with a scanning readout |
-| 08 | Rotating Vinyl | Record grooves, sheen and a tonearm level meter |
-| 09 | Energy Pulse | Shockwaves, an energy field and crackling arcs |
-| 10 | Advanced Spectrum (default) | Layered spectrum, peaks, concentric rings and orbiting particles |
+| Dark | Nothing OS: pure black, white dot-matrix type, subtle red | Turning circular art, thin line seek bar, white play button, a single row of icon controls |
+| Light | Warm white, black type, soft shadows, terracotta accent | Large shadowed art, soft waveform, thick seek bar, black play button, a floating action card |
+| JARVIS (default) | Black with red and orange neon HUD | Reactor around the art with a circular progress arc, HUD brackets, dot-matrix analyzer, neon controls |
+| Reggae | Earthy browns, red/gold/green and orange, serif type | Spinning record with the cover as its label, tricolour equalizer, amp-knob controls, tape-deck keys |
+
+### Pulse visualizer
+
+The Pulse is independent of the theme. Open it from Now Playing (ring icon) or Settings → Pulse visualizer.
+You can follow the theme's default or pick any style from any family, switch it off, and set the animation
+intensity and sensitivity. A battery-friendly mode halves the frame rate and the particle count.
+Every style is driven by the audio that is actually playing: the player's audio sink measures loudness
+and 16 frequency bands (a small FFT on the decoded PCM). That avoids Android's `Visualizer` API, which
+needs the microphone permission. Measurement starts when a visualizer is on screen, and stops (and
+releases) when none is shown, the pulse is off, or playback pauses.
+
+| Family | Styles |
+|---|---|
+| Dark | Dot Spectrum (default), Minimal Nothing, Mono Wave |
+| Light | Soft Spectrum (default), Elegant Wave, Gentle Pulse |
+| JARVIS | Advanced Spectrum (default), Mechanical Reactor, JARVIS HUD, Energy Pulse, Particle Spectrum, Red Neon Ring, Glass HUD, Dynamic Waveform |
+| Reggae | Roots Equalizer (default), Dub Echo, Sound System Vinyl, Riddim Rings |
 
 The mini player shows the art turning inside a red progress ring, a five-bar mini spectrum, play/pause and next.
 Animation runs only while music plays and the screen is visible, and stops when system animations are off.

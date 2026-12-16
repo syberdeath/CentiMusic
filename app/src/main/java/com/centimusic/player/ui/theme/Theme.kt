@@ -65,6 +65,10 @@ fun CentiMusicTheme(mode: ThemeMode, content: @Composable () -> Unit) {
             LocalNmType provides ui.type,
             LocalThemeMode provides mode,
             LocalThemeUi provides ui,
+            // The theme's own pulse until the app root applies the user's Pulse settings on top.
+            com.centimusic.player.ui.pulse.LocalPulseSettings provides com.centimusic.player.ui.pulse.PulseSettings(
+                style = com.centimusic.player.data.preferences.PulseStyle.defaultFor(mode),
+            ),
             LocalSuiteApp provides SuiteApp.MUSIC,
         ) {
             MaterialTheme(colorScheme = scheme, content = content)
