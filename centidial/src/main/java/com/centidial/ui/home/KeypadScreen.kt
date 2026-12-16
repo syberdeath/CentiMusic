@@ -8,7 +8,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Brush
 import com.centi.kit.components.GlowCallButton
 import com.centi.kit.components.NmIconButton
-import com.centi.kit.components.SuiteWordmark
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -112,14 +111,7 @@ fun DialerPad(
         val keySize = ((maxHeight - DockClearance - 64.dp - 108.dp - 150.dp) / 4.4f).coerceIn(46.dp, 66.dp)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = typed.isEmpty(),
-                    enter = fadeIn(tween(300)),
-                    exit = fadeOut(tween(200)),
-                    modifier = Modifier.align(Alignment.CenterStart),
-                ) {
-                    SuiteWordmark("CentiDial", "Call Smarter.", Modifier.padding(horizontal = Spacing.gutter))
-                }
+                // The top bar already names the app, so the space above the pad only shows matches.
                 LazyColumn(Modifier.fillMaxSize(), reverseLayout = true) {
                     items(matches, key = { (c, n) -> "${c.id}-${n.number}" }) { (contact, number) ->
                         Row(
