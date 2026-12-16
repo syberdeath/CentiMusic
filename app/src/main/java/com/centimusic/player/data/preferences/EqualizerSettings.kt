@@ -40,7 +40,7 @@ data class EqualizerSettings(
         } else "${hz}Hz"
 
         fun parseGains(raw: String?): List<Float> {
-            val parsed = raw?.split(',')?.mapNotNull { it.trim().toFloatOrNull() }.orEmpty()
+            val parsed = raw?.split(',')?.map { it.trim().toFloatOrNull() ?: 0f }.orEmpty()
             return List(BAND_HZ.size) { (parsed.getOrNull(it) ?: 0f).coerceIn(-MAX_DB, MAX_DB) }
         }
 
