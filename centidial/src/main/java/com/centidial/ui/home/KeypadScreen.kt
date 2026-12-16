@@ -217,55 +217,92 @@ fun DialerPad(
                 )
             }
 
-            // Save · call · backspace.
+            // Add contact · call · delete, each centred under its keypad column.
+            Spacer(Modifier.height(Spacing.s))
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.xl, vertical = Spacing.s),
+                    .padding(horizontal = Spacing.l, vertical = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                NmIconButton(
-                    DialIcons.PersonAdd, "Add to contacts",
-                    // Saving goes to the separate Contacts app.
-                    { actions.saveNumber(typed) },
-                    tint = colors.textSecondary,
-                    enabled = typed.length >= 3 && matches.isEmpty(),
-                )
-                GlowCallButton(
-                    onClick = {
-                        if (typed.isNotBlank()) {
-                            actions.call(typed)
-                        } else {
-                            // Empty: bring back the last number dialled.
-                            recents.firstOrNull { it.kind == CallKind.Outgoing && it.number.isNotBlank() }
-                                ?.let { onTypedChange(it.number) }
-                        }
-                    },
-                    size = 68.dp,
-                )
-                Box(
-                    Modifier
-                        .size(Spacing.touchTarget)
-                        .clip(CircleShape)
-                        .combinedClickable(
-                            enabled = typed.isNotEmpty(),
-                            onClickLabel = "Delete",
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onTypedChange(typed.dropLast(1))
-                            },
-                            onLongClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onTypedChange("")
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(DialIcons.Backspace, "Delete", tint = if (typed.isNotEmpty()) colors.textSecondary else colors.textSecondary.copy(alpha = 0.3f), modifier = Modifier.size(24.dp))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    // Empty: a new contact; with a number: save it. Saving goes to the Contacts app.
+                    PadSideButton(
+                        icon = DialIcons.PersonAdd,
+                        label = if (typed.isEmpty()) "New contact" else "Add to contacts",
+                        active = true,
+                        onClick = { actions.saveNumber(typed) },
+                    )
+                }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    GlowCallButton(
+                        onClick = {
+                            if (typed.isNotBlank()) {
+                                actions.call(typed)
+                            } else {
+                                // Empty: bring back the last number dialled.
+                                recents.firstOrNull { it.kind == CallKind.Outgoing && it.number.isNotBlank() }
+                                    ?.let { onTypedChange(it.number) }
+                            }
+                        },
+                        size = 68.dp,
+                    )
+                }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    PadSideButton(
+                        icon = DialIcons.Backspace,
+                        label = "Delete",
+                        active = typed.isNotEmpty(),
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onTypedChange(typed.dropLast(1))
+                        },
+                        onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onTypedChange("")
+                        },
+                    )
                 }
             }
             Spacer(Modifier.height(DockClearance))
         }
+    }
+}
+
+/**
+ * A round button beside the call button: a solid disc with a hairline so it stays visible over
+ * any theme's backdrop. When [active] is false it dims but never disappears.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PadSideButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+) {
+    val colors = NmTheme.colors
+    Box(
+        Modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .background(colors.surfaceHigh)
+            .border(1.dp, if (active) colors.textSecondary.copy(alpha = 0.45f) else colors.divider, CircleShape)
+            .combinedClickable(
+                enabled = active,
+                role = Role.Button,
+                onClickLabel = label,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icon,
+            label,
+            tint = if (active) colors.textPrimary else colors.textSecondary.copy(alpha = 0.6f),
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
