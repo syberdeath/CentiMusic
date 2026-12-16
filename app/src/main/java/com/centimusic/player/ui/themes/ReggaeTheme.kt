@@ -282,21 +282,21 @@ private fun ReggaeNowPlaying(model: NowPlayingModel) {
                 Modifier.weight(1f).fillMaxWidth().padding(Spacing.s).nowPlayingGestures(model, scope) { haptics.gesture() },
                 contentAlignment = Alignment.Center,
             ) {
-                // Group width = record centre (0.95 sleeve) + half the halo; height = halo.
+                // Group width = record centre (1.12 sleeves out) + half the halo; height = halo.
                 val halo = 0.95f / REGGAE_DISC
-                val sleeve = minOf(maxWidth / (0.95f + halo / 2f), maxHeight / halo)
+                val sleeve = minOf(maxWidth / (1.12f + halo / 2f), maxHeight / halo)
                 val disc = sleeve * 0.95f
                 // The record slides back into the sleeve when paused.
                 val out by animateFloatAsState(if (model.playback.isPlaying) 1f else 0.55f, spring(dampingRatio = 0.8f, stiffness = 120f), label = "recordOut")
                 val labelFont = remember(context) { runCatching { ResourcesCompat.getFont(context, com.centimusic.player.R.font.dm_serif_display) }.getOrNull() }
                 val labelText = remember(model.song.id) { "${model.song.title}  •  ${model.song.artist}".uppercase() }
-                Box(Modifier.width(sleeve * (0.95f + halo / 2f)).height(sleeve * halo)) {
+                Box(Modifier.width(sleeve * (1.12f + halo / 2f)).height(sleeve * halo)) {
                     // Record + its pulse, centred `out` of the way out of the sleeve.
                     Box(
                         Modifier
                             .size(sleeve * halo)
                             .align(Alignment.CenterStart)
-                            .graphicsLayer { translationX = (sleeve * (0.5f + 0.45f * out) - sleeve * halo / 2f).toPx() },
+                            .graphicsLayer { translationX = (sleeve * (0.5f + 0.62f * out) - sleeve * halo / 2f).toPx() },
                         contentAlignment = Alignment.Center,
                     ) {
                         PulseHalo(
@@ -343,15 +343,15 @@ private fun ReggaeNowPlaying(model: NowPlayingModel) {
                         Modifier
                             .size(sleeve)
                             .align(Alignment.CenterStart)
-                            .graphicsLayer { scaleX = model.cardScale; scaleY = model.cardScale }
                             .drawBehind {
                                 drawCircle(Brush.radialGradient(listOf(art.vibrant.copy(alpha = 0.35f), Color.Transparent), center = center, radius = size.minDimension * 0.85f), radius = size.minDimension * 0.85f)
                             }
                             .shadow(18.dp, RoundedCornerShape(4.dp), ambientColor = art.deep, spotColor = Color.Black)
                             .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xFF1F170F))
                             .border(1.dp, Color(0x33FFF3DC), RoundedCornerShape(4.dp)),
                     ) {
-                        NowPlayingArtwork(model, sleeve, Modifier.fillMaxSize(), rotate = false, breathe = false)
+                        NowPlayingArtwork(model, sleeve, Modifier.fillMaxSize(), corner = 4.dp, rotate = false, breathe = false)
                         // Worn edges and a sheen, like a printed card sleeve.
                         Box(
                             Modifier.fillMaxSize().drawBehind {

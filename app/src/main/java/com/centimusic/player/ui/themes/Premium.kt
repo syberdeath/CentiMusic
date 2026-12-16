@@ -266,8 +266,9 @@ private fun DrawScope.drawVu(label: String, v: Float, face: Color, ink: Color, r
     val corner = androidx.compose.ui.geometry.CornerRadius(10f * density)
     drawRoundRect(face, cornerRadius = corner)
     drawRoundRect(ink, cornerRadius = corner, alpha = 0.35f, style = Stroke(width = 1.5f * density))
-    val pivot = Offset(size.width / 2f, size.height * 1.05f)
-    val r = min(size.width * 0.48f, size.height * 0.9f)
+    // Pivot below the face so the scale is a wide, shallow arc with room for the labels.
+    val r = min(size.width * 0.6f, size.height * 1.15f)
+    val pivot = Offset(size.width / 2f, size.height * 0.16f + r)
     val start = -PI.toFloat() * 0.78f
     val end = -PI.toFloat() * 0.22f
     // Scale ticks: 15 marks, the last third red.
@@ -284,13 +285,16 @@ private fun DrawScope.drawVu(label: String, v: Float, face: Color, ink: Color, r
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = ink.toArgb()
             textSize = 9f * density
-            textAlign = Paint.Align.CENTER
+            textAlign = Paint.Align.LEFT
             typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
             letterSpacing = 0.15f
         }
-        canvas.nativeCanvas.drawText(label, size.width / 2f, size.height * 0.62f, paint)
+        // Label bottom-left, "VU" bottom-right: clear of the needle's sweep.
+        val base = size.height - 7f * density
+        canvas.nativeCanvas.drawText(label, 9f * density, base, paint)
         paint.color = red.toArgb()
-        canvas.nativeCanvas.drawText("VU", size.width / 2f, size.height * 0.80f, paint)
+        paint.textAlign = Paint.Align.RIGHT
+        canvas.nativeCanvas.drawText("VU", size.width - 9f * density, base, paint)
     }
     val a = start + (end - start) * v
     drawLine(Color(0xFF1A120A), pivot, Offset(pivot.x + cos(a) * r * 1.02f, pivot.y + sin(a) * r * 1.02f), strokeWidth = 1.8f * density, cap = StrokeCap.Round)
