@@ -126,7 +126,7 @@ fun NeonSeekBar(
                     change.consume()
                     dragFraction = ((dragFraction ?: 0f) + dx / size.width).coerceIn(0f, 1f)
                     scrub(dragFraction)
-                },
+                }
             },
     ) {
         val y = size.height / 2f

@@ -18,12 +18,35 @@ no streaming and no network permission.
 | **Library screen** | Liked Songs, Playlists, Albums, Artists, All Songs, Folders, Recently Played, Recently Added — with live counts. Album/artist/folder detail pages with Play, Shuffle and Add-to-playlist. Song sorting (title, artist, album, date added, duration) and album sorting. |
 | **Search** | Accent- and case-insensitive search over songs, artists, albums and playlists, recent searches with per-item delete and Clear, and a "Your artists" shortcut row drawn from your own library. |
 | **Playlists** | Create, rename, delete, add/remove songs, drag to reorder, play, shuffle, song count and total duration. Stored in Room. |
-| **Now Playing** | Large artwork with animated transitions, dot-matrix title, like, seek bar with scrubbing, shuffle, previous, play/pause, next, repeat (off/all/one), current audio output, queue. |
+| **Now Playing** | JARVIS-style HUD player: circular artwork that turns slowly while playing, ten audio-reactive visualizers around it, live waveform strip, neon seek bar with scrubbing, glowing circular controls (shuffle, previous, play/pause, next, repeat off/all/one), media volume slider, like, add to playlist, audio output, queue, more options, sleep timer and speed. |
 | **Queue** | Mirrors the real ExoPlayer playlist in play order: now playing, up next, tap to jump, remove, drag to reorder (when shuffle is off), clear. |
 | **Playback** | Media3 ExoPlayer inside a `MediaSessionService`: background playback, media notification, lock-screen and Bluetooth/headset controls, audio focus, pause on "becoming noisy", skip silence, missing-file skipping, and queue/position restore (including Android's media resumption). |
 | **Launch** | Animated splash: the dot equalizer from the app icon bounces, the CentiMusic wordmark types out in dot-matrix, then "Made by Vincent with ♥" fades in. It continues seamlessly from the system launch screen (AndroidX SplashScreen), plays once per launch, and can be skipped with a tap. |
 | **Visualizer** | Full-screen black dot-matrix waveform driven by the music's measured loudness, a red dot that tracks the real playback position (tap/drag to seek), track title/artist/artwork and Media3-synced controls. See below. |
 | **Settings** | Theme (System/Light/Dark, applied instantly), remember shuffle & repeat, resume last queue, pause on disconnect, skip silence, ignore short audio, rescan, import, clear search history, privacy, about, version. Stored in DataStore. |
+
+### Visualizers
+
+Pick one from Now Playing (the ring icon in the header, or ⋮ → Visualizer style) or Settings → Visualizer style.
+All ten are drawn around the artwork and driven by the audio that is actually playing: the player's audio
+sink measures loudness and 16 frequency bands (a small FFT on the decoded PCM, no microphone permission).
+
+| # | Style | Look |
+|---|---|---|
+| 01 | JARVIS HUD | Counter-rotating arcs, a tick ring and a radar sweep |
+| 02 | Particle Spectrum | Red frequency bars that throw particles on every beat |
+| 03 | Red Neon Ring | Glowing neon ring that bends with the bass |
+| 04 | Mechanical Reactor | Arc-reactor coils that charge and spark |
+| 05 | Minimal Nothing | Thin red ring with rising dot columns |
+| 06 | Dynamic Waveform | Circular frequency bars, mirrored inside and out |
+| 07 | Glass HUD | Frosted glass rings with a scanning readout |
+| 08 | Rotating Vinyl | Record grooves, sheen and a tonearm level meter |
+| 09 | Energy Pulse | Shockwaves, an energy field and crackling arcs |
+| 10 | Advanced Spectrum (default) | Layered spectrum, peaks, concentric rings and orbiting particles |
+
+The mini player shows the art turning inside a red progress ring, a five-bar mini spectrum, play/pause and next.
+Animation runs only while music plays and the screen is visible, and stops when system animations are off.
+
 
 ## Tech stack
 
