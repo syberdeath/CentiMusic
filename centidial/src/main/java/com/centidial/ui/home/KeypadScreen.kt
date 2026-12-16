@@ -321,6 +321,11 @@ private fun QuickDial(contacts: List<Contact>, recents: List<RecentCall>, action
             .toList()
     }
     val now = remember(recents) { System.currentTimeMillis() }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // Show only as many recent calls as fit, so favourites and every row stay fully visible.
+    val favHeight = if (favourites.isNotEmpty()) 118.dp else 0.dp
+    val fit = ((maxHeight - favHeight - 44.dp) / 58.dp).toInt().coerceIn(0, latest.size)
+    val shown = latest.take(fit)
     if (favourites.isEmpty() && latest.isEmpty()) {
         Box(Modifier.fillMaxSize().padding(Spacing.gutter), contentAlignment = Alignment.BottomCenter) {
             Text(
@@ -336,7 +341,7 @@ private fun QuickDial(contacts: List<Contact>, recents: List<RecentCall>, action
     // Reversed so the newest call sits right above the keypad.
     LazyColumn(Modifier.fillMaxSize(), reverseLayout = true) {
         item(key = "gap") { Spacer(Modifier.height(Spacing.s)) }
-        items(latest, key = { "r-${it.id}" }) { call ->
+        items(shown, key = { "r-${it.id}" }) { call ->
             val contact = index.forNumber(call.number)
             val name = contact?.name ?: call.name
             val number = actions.formatter.format(call.number)
@@ -396,7 +401,7 @@ private fun QuickDial(contacts: List<Contact>, recents: List<RecentCall>, action
                 }
             }
         }
-        if (latest.isNotEmpty()) {
+        if (shown.isNotEmpty()) {
             item(key = "recent-h") {
                 Kicker("Recent", Modifier.padding(start = Spacing.gutter, top = Spacing.m, bottom = Spacing.xs))
             }
@@ -436,5 +441,6 @@ private fun QuickDial(contacts: List<Contact>, recents: List<RecentCall>, action
                 Kicker("Favourites", Modifier.padding(start = Spacing.gutter, top = Spacing.s, bottom = Spacing.xs))
             }
         }
+    }
     }
 }
