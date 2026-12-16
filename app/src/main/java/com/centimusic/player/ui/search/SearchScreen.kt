@@ -52,7 +52,7 @@ import com.centimusic.player.ui.components.SongRow
 import com.centimusic.player.ui.components.bottomContentPadding
 import com.centimusic.player.ui.theme.NmIcons
 import com.centimusic.player.ui.theme.NmTheme
-import com.centimusic.player.ui.themes.posterShadow
+import com.centimusic.player.ui.themes.reggaeGlowBorder
 import com.centimusic.player.ui.theme.Spacing
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -201,25 +201,25 @@ fun SearchField(
     onSearch: () -> Unit = {},
 ) {
     val colors = NmTheme.colors
-    // Reggae: a cream poster-paper field with a green print shadow.
+    // Reggae: a dark pill with a red-yellow-green neon edge.
     val reggae = NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE
-    val fieldShape = RoundedCornerShape(if (reggae) 6.dp else 50.dp)
-    val ink = if (reggae) com.centimusic.player.ui.themes.ReggaeInk else colors.textPrimary
+    val fieldShape = RoundedCornerShape(50)
+    val ink = colors.textPrimary
     Row(
         modifier
             .fillMaxWidth()
             .height(48.dp)
             .then(
-                if (reggae) Modifier.padding(end = 4.dp, bottom = 4.dp).posterShadow(com.centimusic.player.ui.themes.ReggaeTheme.Green, 6.dp, 4.dp, 4.dp)
+                if (reggae) Modifier.reggaeGlowBorder(fieldShape, 1.2.dp, if (value.isNotEmpty()) 1f else 0.55f)
                 else Modifier,
             )
             .clip(fieldShape)
-            .background(if (reggae) com.centimusic.player.ui.themes.ReggaePaper else colors.surface)
+            .background(if (reggae) com.centimusic.player.ui.themes.Rg.Card else colors.surface)
             .border(1.dp, if (reggae) androidx.compose.ui.graphics.Color.Transparent else if (value.isNotEmpty()) colors.accent.copy(alpha = 0.6f) else colors.divider, fieldShape)
             .padding(start = Spacing.l, end = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(NmIcons.Search, contentDescription = null, tint = if (reggae) com.centimusic.player.ui.themes.ReggaeTheme.Red else colors.accent, modifier = Modifier.size(20.dp))
+        Icon(NmIcons.Search, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(Spacing.m))
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) Text(placeholder, style = NmTheme.type.body, color = if (reggae) ink.copy(alpha = 0.5f) else colors.textTertiary)

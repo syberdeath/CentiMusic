@@ -1,7 +1,7 @@
 package com.centimusic.player.ui.components
 
 import com.centimusic.player.ui.themes.springClick
-import com.centimusic.player.ui.themes.posterShadow
+import com.centimusic.player.ui.themes.reggaeGlowBorder
 import com.centimusic.player.ui.themes.drawReggaeRule
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.drawOutline
@@ -100,11 +100,11 @@ fun AccentPlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: D
             modifier
                 .size(size)
                 .springClick(onClick = onClick)
-                .posterShadow(com.centimusic.player.ui.themes.ReggaeTheme.Red, size / 2, 3.dp, 3.dp)
+                .reggaeGlowBorder(CircleShape, 1.5.dp)
                 .clip(CircleShape)
-                .background(com.centimusic.player.ui.themes.ReggaeTheme.Gold),
+                .background(com.centimusic.player.ui.themes.Rg.Yellow),
             contentAlignment = Alignment.Center,
-        ) { Icon(NmIcons.Play, contentDescription, tint = com.centimusic.player.ui.themes.ReggaeInk, modifier = Modifier.size(size * 0.42f)) }
+        ) { Icon(NmIcons.Play, contentDescription, tint = com.centimusic.player.ui.themes.Rg.Black, modifier = Modifier.size(size * 0.42f)) }
         return
     }
     Box(
@@ -190,7 +190,7 @@ fun NmDivider(modifier: Modifier = Modifier, startIndent: Dp = 0.dp) {
 @Composable
 fun Kicker(text: String, modifier: Modifier = Modifier) {
     if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
-        Text("★ " + text.uppercase(), style = NmTheme.type.dotCaption, color = com.centimusic.player.ui.themes.ReggaeTheme.Gold, modifier = modifier)
+        Text(text.uppercase(), style = NmTheme.type.dotCaption, color = com.centimusic.player.ui.themes.Rg.Yellow, modifier = modifier)
         return
     }
     Text(text.uppercase(), style = NmTheme.type.dotCaption, color = NmTheme.colors.textSecondary, modifier = modifier)
@@ -430,7 +430,7 @@ fun EmptyState(
             .padding(horizontal = Spacing.xxxl, vertical = Spacing.xxxl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) com.centimusic.player.ui.themes.ReggaeSpeakerArt(icon) else DotMatrixIcon(icon)
+        if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) com.centimusic.player.ui.themes.ReggaeEmptyArt(icon) else DotMatrixIcon(icon)
         Spacer(Modifier.height(Spacing.xl))
         Text(title, style = NmTheme.type.sectionTitle, color = NmTheme.colors.textPrimary)
         Spacer(Modifier.height(Spacing.s))

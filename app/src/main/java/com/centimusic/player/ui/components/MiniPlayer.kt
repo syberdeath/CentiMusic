@@ -42,7 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.centimusic.player.ui.themes.posterShadow
+import com.centimusic.player.ui.themes.reggaeGlowBorder
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
@@ -67,8 +67,8 @@ fun MiniPlayer(
     val reggae = mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE
     val light = mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT
     val jarvis = mode == com.centimusic.player.data.preferences.ThemeMode.JARVIS
-    val tri = listOf(androidx.compose.ui.graphics.Color(0xFF009B3A), androidx.compose.ui.graphics.Color(0xFFFCD116), androidx.compose.ui.graphics.Color(0xFFE31B23))
-    val shape = RoundedCornerShape(if (light) 26.dp else if (jarvis) 22.dp else if (reggae) 8.dp else 20.dp)
+    val tri = com.centimusic.player.ui.themes.Rg.tri
+    val shape = RoundedCornerShape(if (light) 26.dp else if (jarvis) 22.dp else if (reggae) 18.dp else 20.dp)
     val position by remember(player) { player.positionTicker(500) }.collectAsStateWithLifecycle(0L)
     val pulse = rememberArtworkPulse(playing = state.isPlaying, trackKey = song.id)
     val motion = com.centimusic.player.ui.player.rememberArtworkMotion(playing = state.isPlaying)
@@ -83,20 +83,19 @@ fun MiniPlayer(
             .fillMaxWidth()
             // Each theme's own card: JARVIS glass, Nothing black, Light floating white, Reggae wood.
             .then(if (light) Modifier.shadow(14.dp, shape, ambientColor = androidx.compose.ui.graphics.Color(0x33000000), spotColor = androidx.compose.ui.graphics.Color(0x33000000)) else Modifier)
-            // Reggae: a poster card with a hard gold print shadow.
-            .then(if (reggae) Modifier.padding(end = 4.dp, bottom = 4.dp).posterShadow(com.centimusic.player.ui.themes.ReggaeTheme.Gold, 8.dp, 4.dp, 4.dp) else Modifier)
+            // Reggae: a red-yellow-green neon edge.
+            .then(if (reggae) Modifier.reggaeGlowBorder(shape, 1.5.dp) else Modifier)
             .clip(shape)
             .background(
                 when {
                     light -> Brush.verticalGradient(listOf(colors.background, colors.background))
-                    reggae -> Brush.verticalGradient(listOf(colors.surfaceHigh, colors.surface))
+                    reggae -> Brush.horizontalGradient(listOf(com.centimusic.player.ui.themes.Rg.CardHigh, com.centimusic.player.ui.themes.Rg.Card))
                     jarvis -> Brush.verticalGradient(listOf(colors.surfaceHigh, colors.surface))
                     else -> Brush.verticalGradient(listOf(colors.surface, colors.surface))
                 },
             )
             .then(if (light) Modifier else Modifier.border(1.dp, if (reggae) colors.divider else colors.divider, shape)),
     ) {
-        if (reggae) Row(Modifier.fillMaxWidth().height(3.dp)) { tri.forEach { Box(Modifier.weight(1f).fillMaxHeight().background(it)) } }
         Row(
             Modifier
                 .fillMaxWidth()

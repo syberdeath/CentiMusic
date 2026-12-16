@@ -92,6 +92,16 @@ fun LibraryScreen() {
                 NmIconButton(NmIcons.Settings, "Settings", navigator::settings)
             }
             Spacer(Modifier.height(Spacing.s))
+            if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
+                com.centimusic.player.ui.themes.ReggaeLibraryChips(
+                    onSongs = navigator::songs,
+                    onAlbums = navigator::albums,
+                    onArtists = navigator::artists,
+                    onPlaylists = navigator::playlists,
+                    onFavorites = navigator::liked,
+                    onRecent = navigator::recentlyPlayed,
+                )
+            }
         }
         if (!access.granted && state.songs == 0) {
             item {

@@ -7,7 +7,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,170 +29,189 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.centimusic.player.ui.pulse.ArtworkPulse
 import com.centimusic.player.ui.theme.NmIcons
 import com.centimusic.player.ui.theme.NmTheme
 import com.centimusic.player.ui.theme.Spacing
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 
 /*
- * The Reggae design language: a dancehall sound-system poster. Condensed poster type (Anton) and
- * slab woodtype (Alfa Slab One), cream poster-paper blocks with hard, slightly misregistered
- * print shadows, torn red-gold-green brush stripes, sunbursts, halftone print dots, stars, and
- * speaker boxes instead of icons.
+ * The Reggae design language: a night-time roots session. Deep black and forest green, a tropical
+ * sunset glow, palm silhouettes, red-yellow-green neon edges and rings, vinyl, and tricolour
+ * frequency bars. Used only when the Reggae theme is selected; the shared components call these
+ * Reggae versions behind a theme check, so Dark, Light and JARVIS are untouched.
  */
 
-/** Poster fonts, both SIL Open Font License, bundled. */
-object ReggaeFonts {
-    val Poster = FontFamily(Font(com.centimusic.player.R.font.anton, FontWeight.Normal))
-    val Slab = FontFamily(Font(com.centimusic.player.R.font.alfa_slab_one, FontWeight.Normal))
+/** The Reggae palette. */
+object Rg {
+    val Black = Color(0xFF080A08)
+    val Forest = Color(0xFF102A16)
+    val Green = Color(0xFF00C853)
+    val Yellow = Color(0xFFFFD600)
+    val Red = Color(0xFFFF3030)
+    val Orange = Color(0xFFFF9800)
+    val White = Color(0xFFFFFFFF)
+    val Card = Color(0xFF0F1A11)
+    val CardHigh = Color(0xFF16261A)
+    val Muted = Color(0xFFA9B5AB)
+    val tri = listOf(Red, Yellow, Green)
 }
 
-/** Poster ink and paper. */
-val ReggaeInk = Color(0xFF160F08)
-val ReggaePaper = Color(0xFFF6E7C8)
+/** Red → yellow → green across a width (or the whole element when [width] is unknown). */
+fun tricolor(startX: Float = 0f, endX: Float = Float.POSITIVE_INFINITY): Brush = Brush.horizontalGradient(Rg.tri, startX = startX, endX = endX)
 
 // ---------------------------------------------------------------------------------------------
-// Print effects
+// Effects
 // ---------------------------------------------------------------------------------------------
 
-/** A hard, offset print shadow behind the element (apply before clip/background). */
-fun Modifier.posterShadow(color: Color, corner: Dp = 8.dp, dx: Dp = 4.dp, dy: Dp = 4.dp): Modifier = this.drawBehind {
-    drawRoundRect(color, topLeft = Offset(dx.toPx(), dy.toPx()), size = size, cornerRadius = CornerRadius(corner.toPx()))
+/**
+ * A red-yellow-green neon edge with a soft glow, drawn over the content and outside it (apply
+ * before clip). [strength] 0..1 dims it for quiet cards.
+ */
+fun Modifier.reggaeGlowBorder(shape: Shape, width: Dp = 1.5.dp, strength: Float = 1f): Modifier = this.drawWithContent {
+    drawContent()
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val brush = Brush.linearGradient(Rg.tri, start = Offset.Zero, end = Offset(size.width, size.height))
+    val w = width.toPx()
+    // Glow: wider, fainter strokes under the line.
+    drawOutline(outline, brush, alpha = 0.10f * strength, style = Stroke(width = w * 6f))
+    drawOutline(outline, brush, alpha = 0.18f * strength, style = Stroke(width = w * 3f))
+    drawOutline(outline, brush, alpha = strength, style = Stroke(width = w))
 }
 
-/** Halftone print dots, growing towards the bottom (or the top when [fromTop]). */
-fun Modifier.halftone(color: Color, alpha: Float = 0.10f, step: Dp = 7.dp, fromTop: Boolean = false): Modifier = this.drawBehind {
-    drawHalftone(color, alpha, step.toPx(), fromTop)
-}
+/** Dark green-black card surface. */
+fun Modifier.reggaeCardBackground(): Modifier = this.background(Brush.verticalGradient(listOf(Rg.CardHigh, Rg.Card)))
 
-fun DrawScope.drawHalftone(color: Color, alpha: Float, step: Float, fromTop: Boolean, top: Float = 0f) {
-    var y = top + step / 2f
-    var row = 0
-    while (y < size.height) {
-        val t = ((y - top) / (size.height - top)).coerceIn(0f, 1f)
-        val f = if (fromTop) 1f - t else t
-        val r = step * 0.46f * f * f
-        if (r > 0.35f) {
-            var x = if (row % 2 == 0) step / 2f else step
-            while (x < size.width) {
-                drawCircle(color, radius = r, center = Offset(x, y), alpha = alpha)
-                x += step
-            }
-        }
-        y += step
-        row++
+/** A palm tree silhouette rooted at [base], [height] tall, leaning by [lean] (−1…1). */
+fun DrawScope.drawPalm(base: Offset, height: Float, lean: Float, color: Color, alpha: Float = 1f) {
+    val top = Offset(base.x + lean * height * 0.35f, base.y - height)
+    // Trunk: a tapered curve.
+    val trunk = Path().apply {
+        val w0 = height * 0.045f
+        val w1 = height * 0.018f
+        moveTo(base.x - w0, base.y)
+        quadraticTo(base.x + lean * height * 0.25f - w0, base.y - height * 0.55f, top.x - w1, top.y)
+        lineTo(top.x + w1, top.y)
+        quadraticTo(base.x + lean * height * 0.25f + w0, base.y - height * 0.55f, base.x + w0, base.y)
+        close()
     }
-}
-
-/** Alternating red, gold and green rays fading out from [center]. */
-fun DrawScope.drawSunburst(center: Offset, radius: Float, rays: Int = 28, rotation: Float = 0f, alpha: Float = 0.10f) {
-    val step = 360f / rays
-    for (i in 0 until rays step 2) {
-        val c = ReggaeTheme.tri[(i / 2) % 3]
-        drawArc(
-            Brush.radialGradient(listOf(c.copy(alpha = alpha), c.copy(alpha = alpha * 0.4f), Color.Transparent), center = center, radius = radius),
-            rotation + i * step, step, true,
-            topLeft = Offset(center.x - radius, center.y - radius), size = Size(radius * 2, radius * 2),
-        )
-    }
-}
-
-/** Three torn bands, red over gold over green, like a brushed stripe on a poster. */
-fun DrawScope.drawBrushStripe(seed: Int = 3) {
-    val rnd = java.util.Random(seed.toLong())
-    val bh = size.height / 3f
-    for (b in 0 until 3) {
-        val top = b * bh
-        val bottom = top + bh + 0.5f
-        val path = Path().apply {
-            moveTo(rnd.nextFloat() * bh * 1.4f, top)
-            var x = 0f
-            // Ragged top edge.
-            while (x < size.width) {
-                lineTo(x, top + (rnd.nextFloat() - 0.5f) * bh * 0.18f)
-                x += bh * 1.6f
-            }
-            lineTo(size.width - rnd.nextFloat() * bh * 2f, top)
-            lineTo(size.width - rnd.nextFloat() * bh * 2f, bottom)
-            lineTo(rnd.nextFloat() * bh * 1.4f, bottom)
+    drawPath(trunk, color, alpha = alpha)
+    // Fronds: curved leaves drooping out of the crown.
+    val angles = floatArrayOf(-170f, -140f, -110f, -75f, -40f, -10f, 20f)
+    for ((i, deg) in angles.withIndex()) {
+        val a = (deg * PI / 180f).toFloat()
+        val len = height * (0.42f + 0.08f * ((i * 37) % 3))
+        val tip = Offset(top.x + kotlin.math.cos(a) * len, top.y + sin(a) * len * 0.55f + len * 0.35f)
+        val ctrl = Offset(top.x + kotlin.math.cos(a) * len * 0.55f, top.y + sin(a) * len * 0.7f - len * 0.12f)
+        val leaf = Path().apply {
+            moveTo(top.x, top.y)
+            quadraticTo(ctrl.x, ctrl.y - height * 0.05f, tip.x, tip.y)
+            quadraticTo(ctrl.x, ctrl.y + height * 0.03f, top.x, top.y)
             close()
         }
-        drawPath(path, ReggaeTheme.tri[b])
+        drawPath(leaf, color, alpha = alpha)
     }
 }
 
-@Composable
-fun BrushStripe(modifier: Modifier, seed: Int = 3) {
-    Canvas(modifier) { drawBrushStripe(seed) }
+/** The sunset: a warm orange-red glow sinking behind the scene. */
+fun DrawScope.drawSunset(center: Offset, radius: Float, strength: Float = 1f) {
+    drawCircle(
+        Brush.radialGradient(
+            listOf(Rg.Orange.copy(alpha = 0.55f * strength), Rg.Red.copy(alpha = 0.22f * strength), Color.Transparent),
+            center = center,
+            radius = radius,
+        ),
+        radius = radius,
+        center = center,
+    )
+    drawCircle(Brush.radialGradient(listOf(Rg.Yellow.copy(alpha = 0.35f * strength), Color.Transparent), center = center, radius = radius * 0.35f), radius = radius * 0.35f, center = center)
 }
 
-/** Fine paper speckle for cream poster blocks. */
-fun Modifier.paperSpeckle(seed: Int = 5): Modifier = this.drawBehind {
-    val rnd = java.util.Random(seed.toLong())
-    val n = (size.width * size.height / (90f * density * density)).toInt().coerceAtMost(600)
-    repeat(n) {
-        drawCircle(ReggaeInk, radius = (0.4f + rnd.nextFloat() * 0.8f) * density, center = Offset(rnd.nextFloat() * size.width, rnd.nextFloat() * size.height), alpha = 0.06f)
+/** The Reggae backdrop scene: black to forest green, a sunset, palms at the edges. */
+fun DrawScope.drawReggaeScene(sunset: Offset, sunsetRadius: Float, palms: Boolean = true) {
+    drawRect(Brush.verticalGradient(listOf(Rg.Black, Color(0xFF0A140C), Rg.Forest.copy(alpha = 0.9f), Rg.Black)))
+    drawSunset(sunset, sunsetRadius)
+    if (palms) {
+        val ink = Color(0xFF030503)
+        drawPalm(Offset(-size.width * 0.02f, size.height * 1.02f), size.height * 0.42f, 0.55f, ink, 0.9f)
+        drawPalm(Offset(size.width * 0.08f, size.height * 1.02f), size.height * 0.30f, 0.3f, ink, 0.85f)
+        drawPalm(Offset(size.width * 1.03f, size.height * 1.02f), size.height * 0.38f, -0.5f, ink, 0.9f)
     }
 }
 
-/** Text with a hard, offset copy behind it in [shadow], like two-colour poster print. */
+/** A thin red-yellow-green rule. */
+fun DrawScope.drawReggaeRule() {
+    drawLine(tricolor(endX = size.width), Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), strokeWidth = 1f * density, alpha = 0.45f)
+}
+
+/**
+ * The bottom frequency visualizer: bars from the measured spectrum, bass on the left, coloured
+ * red to yellow to green across, with a faint reflection. Redraws per audio frame only.
+ */
 @Composable
-fun PosterText(
-    text: String,
-    style: TextStyle,
-    color: Color,
-    shadow: Color,
-    modifier: Modifier = Modifier,
-    offset: Dp = 3.dp,
-    maxLines: Int = Int.MAX_VALUE,
-) {
-    Box(modifier) {
-        Text(text, style = style, color = shadow, maxLines = maxLines, overflow = TextOverflow.Clip, modifier = Modifier.padding(start = offset, top = offset))
-        Text(text, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Clip, modifier = Modifier.padding(end = offset, bottom = offset))
+fun ReggaeFrequencyBars(pulse: ArtworkPulse, modifier: Modifier, bars: Int = 48) {
+    val sens = com.centimusic.player.ui.pulse.LocalPulseSettings.current.sensitivity
+    Canvas(modifier) {
+        val bands = pulse.bands
+        val a = pulse.activity
+        pulse.level // per-frame tick
+        val step = size.width / bars
+        val w = step * 0.62f
+        val base = size.height * 0.78f
+        val brush = tricolor(endX = size.width)
+        for (i in 0 until bars) {
+            val x01 = i / (bars - 1f)
+            val v = if (bands.isEmpty()) 0f else {
+                val x = x01 * (bands.size - 1)
+                val lo = x.toInt().coerceIn(0, bands.size - 1)
+                val hi = (lo + 1).coerceAtMost(bands.size - 1)
+                (bands[lo] + (bands[hi] - bands[lo]) * (x - lo)) * sens
+            }
+            val h = (2.dp.toPx() + base * 0.96f * (v * a).coerceIn(0f, 1f))
+            val x = step * i + (step - w) / 2f
+            drawRoundRect(brush, topLeft = Offset(x, base - h), size = Size(w, h), cornerRadius = CornerRadius(w / 2f), alpha = 0.55f + 0.45f * a)
+            // Reflection.
+            drawRoundRect(brush, topLeft = Offset(x, base + 2.dp.toPx()), size = Size(w, h * 0.22f), cornerRadius = CornerRadius(w / 2f), alpha = 0.16f * a)
+        }
     }
 }
 
 // ---------------------------------------------------------------------------------------------
-// Components (used by the shared components when the Reggae theme is on)
+// Components (called by the shared components when the Reggae theme is on)
 // ---------------------------------------------------------------------------------------------
 
-private val PosterCorner = 6.dp
-
-/** Poster button: gold block with a red print shadow, or a cream outline. Text in poster caps. */
+/** Pill button: yellow fill with dark text, or a dark pill with a neon edge. */
 @Composable
 fun ReggaeButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, filled: Boolean = false, trailingIcon: ImageVector? = null) {
-    val shape = RoundedCornerShape(PosterCorner)
-    val content = if (filled) ReggaeInk else ReggaePaper
+    val shape = RoundedCornerShape(50)
+    val content = if (filled) Rg.Black else Rg.White
     Row(
         modifier
-            .height(42.dp)
+            .height(44.dp)
             .springClick(onClick = onClick)
-            .then(if (filled) Modifier.posterShadow(ReggaeTheme.Red, PosterCorner, 3.dp, 3.dp) else Modifier)
+            .then(if (filled) Modifier else Modifier.reggaeGlowBorder(shape, 1.2.dp, 0.8f))
             .clip(shape)
-            .background(if (filled) ReggaeTheme.Gold else Color.Transparent)
-            .then(if (filled) Modifier else Modifier.border(1.5.dp, ReggaePaper.copy(alpha = 0.8f), shape))
+            .background(if (filled) Brush.horizontalGradient(listOf(Rg.Yellow, Color(0xFFFFE34D))) else Brush.verticalGradient(listOf(Rg.CardHigh, Rg.Card)))
             .padding(horizontal = Spacing.l),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -202,7 +220,7 @@ fun ReggaeButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
             Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(Spacing.s))
         }
-        Text(text.uppercase(), style = NmTheme.type.label, color = content)
+        Text(text, style = NmTheme.type.label, color = content)
         if (trailingIcon != null) {
             Spacer(Modifier.width(Spacing.xs))
             Icon(trailingIcon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
@@ -210,26 +228,22 @@ fun ReggaeButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
     }
 }
 
-/** ★ TITLE with a short torn stripe under it, and a gold action. */
+/** Bold white title with a yellow "See all →". */
 @Composable
 fun ReggaeSectionHeader(title: String, modifier: Modifier, action: String?, onAction: (() -> Unit)?, number: Int?) {
-    Row(modifier.fillMaxWidth().padding(horizontal = Spacing.gutter), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (number != null) number.toString().padStart(2, '0') else "★", style = NmTheme.type.sectionTitle, color = ReggaeTheme.Gold)
-                Spacer(Modifier.width(Spacing.s))
-                Text(title.uppercase(), style = NmTheme.type.sectionTitle, color = ReggaePaper, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Spacer(Modifier.height(3.dp))
-            BrushStripe(Modifier.width(54.dp).height(6.dp), seed = title.length)
+    Row(modifier.fillMaxWidth().padding(horizontal = Spacing.gutter), verticalAlignment = Alignment.CenterVertically) {
+        if (number != null) {
+            Text(number.toString().padStart(2, '0'), style = NmTheme.type.sectionTitle, color = Rg.Yellow)
+            Spacer(Modifier.width(Spacing.s))
         }
+        Text(title, style = NmTheme.type.sectionTitle, color = Rg.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (action != null && onAction != null) {
             Text(
-                action.uppercase() + " ›",
-                style = NmTheme.type.dotCaption,
-                color = ReggaeTheme.Gold,
+                "$action →",
+                style = NmTheme.type.label.copy(fontSize = 13.sp),
+                color = Rg.Yellow,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable(role = Role.Button, onClick = onAction)
                     .padding(horizontal = Spacing.xs, vertical = Spacing.s),
             )
@@ -237,7 +251,7 @@ fun ReggaeSectionHeader(title: String, modifier: Modifier, action: String?, onAc
     }
 }
 
-/** Big poster screen title with a torn stripe. */
+/** Screen title with the note mark, like the reference header. */
 @Composable
 fun ReggaeScreenTitle(title: String, modifier: Modifier, actions: @Composable RowScope.() -> Unit) {
     Row(
@@ -247,161 +261,123 @@ fun ReggaeScreenTitle(title: String, modifier: Modifier, actions: @Composable Ro
             .padding(start = Spacing.gutter, end = Spacing.s, top = Spacing.l, bottom = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            PosterText(title.uppercase(), NmTheme.type.screenTitle, ReggaePaper, ReggaeTheme.Red, maxLines = 1)
-            BrushStripe(Modifier.width(84.dp).height(8.dp), seed = title.length + 11)
-        }
+        ReggaeMark(26.dp)
+        Spacer(Modifier.width(Spacing.m))
+        Text(title, style = NmTheme.type.screenTitle, color = Rg.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         actions()
     }
 }
 
-/** Poster-paper stat card: ink on cream, a red stamp for the icon, a print shadow in green. */
+/** The CentiMusic note in red-yellow-green. */
+@Composable
+fun ReggaeMark(size: Dp) {
+    Icon(
+        NmIcons.Note,
+        null,
+        tint = Color.White,
+        modifier = Modifier
+            .size(size)
+            // Tint the white note with the gradient, in its own layer so only the note is coloured.
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(Brush.verticalGradient(listOf(Rg.Red, Rg.Yellow, Rg.Green)), blendMode = androidx.compose.ui.graphics.BlendMode.SrcAtop)
+            },
+    )
+}
+
+/** Stat card: dark green card with a neon edge, a coloured icon, a big number and a label. */
 @Composable
 fun ReggaeStatTile(icon: ImageVector, value: String, label: String, onClick: () -> Unit, modifier: Modifier, height: Dp) {
-    val shape = RoundedCornerShape(PosterCorner)
-    val shadow = if (label.length % 2 == 0) ReggaeTheme.Green else ReggaeTheme.Red
-    Box(
+    val shape = RoundedCornerShape(18.dp)
+    val tint = if (label.contains("Liked", true) || label.contains("Favo", true)) Rg.Red else Rg.Yellow
+    Column(
         modifier
             .height(height)
             .springClick(onClick = onClick)
-            .posterShadow(shadow, PosterCorner, 5.dp, 5.dp)
+            .reggaeGlowBorder(shape, 1.2.dp, 0.7f)
             .clip(shape)
-            .background(ReggaePaper)
-            .paperSpeckle(label.length)
-            .padding(Spacing.m),
+            .reggaeCardBackground()
+            .padding(Spacing.l),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Box(
-            Modifier
-                .rotate(-8f)
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(ReggaeTheme.Red)
-                .border(2.dp, ReggaePaper, CircleShape)
-                .border(3.5.dp, ReggaeTheme.Red.copy(alpha = 0.5f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = ReggaePaper, modifier = Modifier.size(17.dp)) }
-        Text("★", style = NmTheme.type.label, color = ReggaeTheme.Gold, modifier = Modifier.align(Alignment.TopEnd))
-        Column(Modifier.align(Alignment.BottomStart)) {
-            Text(value, style = NmTheme.type.screenTitle.copy(fontSize = 38.sp, lineHeight = 40.sp), color = ReggaeInk, maxLines = 1)
-            Text(label.uppercase(), style = NmTheme.type.dotCaption, color = ReggaeInk.copy(alpha = 0.7f), maxLines = 1)
+        Icon(icon, null, tint = tint, modifier = Modifier.size(26.dp))
+        Column {
+            Text(value, style = NmTheme.type.screenTitle.copy(fontSize = 30.sp, lineHeight = 34.sp), color = Rg.White, maxLines = 1)
+            Text(label, style = NmTheme.type.bodySmall, color = Rg.Muted, maxLines = 1)
         }
     }
 }
 
-/** A small record: grooved black disc, a red-gold-green label and the icon on it. */
+/** Icon on a small dark disc with a red-yellow-green ring. */
 @Composable
-fun ReggaeIconDisc(icon: ImageVector, size: Dp, tint: Color = ReggaePaper) {
+fun ReggaeIconDisc(icon: ImageVector, size: Dp, tint: Color = Rg.Yellow) {
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val r = this.size.minDimension / 2f
-            drawCircle(Color(0xFF070504), radius = r)
-            var g = r * 0.72f
-            while (g < r * 0.96f) {
-                drawCircle(ReggaePaper, radius = g, alpha = 0.10f, style = Stroke(width = 0.6f * density))
-                g += 2.2f * density
-            }
-            val lr = r * 0.62f
-            for (k in 0 until 3) drawArc(ReggaeTheme.tri[k], -90f + k * 120f, 120f, true, Offset(center.x - lr, center.y - lr), Size(lr * 2, lr * 2))
-            drawCircle(Color(0xFF070504), radius = lr * 0.78f)
+            drawCircle(Rg.Card, radius = r)
+            drawCircle(Brush.sweepGradient(Rg.tri + Rg.tri.first(), center = center), radius = r - 1f * density, style = Stroke(width = 1.6f * density))
         }
-        Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.36f))
+        Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.44f))
     }
 }
 
-/** List row: record icon, bold title, gold count, and a red-gold-green edge on the left. */
+/** List row card: icon, title, count, chevron, on dark green with a faint neon edge. */
 @Composable
 fun ReggaeNavigationRow(icon: ImageVector, title: String, onClick: () -> Unit, modifier: Modifier, subtitle: String?, value: String?, iconSize: Dp, showChevron: Boolean) {
-    val shape = RoundedCornerShape(PosterCorner)
+    val shape = RoundedCornerShape(14.dp)
     Row(
         modifier
             .fillMaxWidth()
             .padding(horizontal = Spacing.m, vertical = 4.dp)
+            .reggaeGlowBorder(shape, 1.dp, 0.35f)
             .clip(shape)
-            .background(Brush.horizontalGradient(listOf(Color(0xFF2A1E12), Color(0xFF1A130B))))
+            .reggaeCardBackground()
             .clickable(onClick = onClick)
-            .drawBehind {
-                val w = 3.dp.toPx()
-                for (k in 0 until 3) drawRect(ReggaeTheme.tri[k], topLeft = Offset(k * w, 0f), size = Size(w, size.height))
-            }
-            .padding(start = Spacing.m + 9.dp, end = Spacing.m, top = Spacing.s, bottom = Spacing.s),
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ReggaeIconDisc(icon, iconSize)
         Spacer(Modifier.width(Spacing.l))
         Column(Modifier.weight(1f)) {
-            Text(title.uppercase(), style = NmTheme.type.label.copy(fontSize = 17.sp, lineHeight = 21.sp), color = ReggaePaper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = NmTheme.type.title, color = Rg.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) {
                 Spacer(Modifier.height(Spacing.xxs))
-                Text(subtitle, style = NmTheme.type.bodySmall, color = NmTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = NmTheme.type.bodySmall, color = Rg.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (value != null) {
-            Text(value, style = NmTheme.type.label.copy(fontSize = 18.sp), color = ReggaeTheme.Gold)
+            Text(value, style = NmTheme.type.bodySmall, color = Rg.Muted)
             Spacer(Modifier.width(Spacing.xs))
         }
-        if (showChevron) Icon(NmIcons.ChevronRight, contentDescription = null, tint = ReggaeTheme.Gold, modifier = Modifier.size(18.dp))
+        if (showChevron) Icon(NmIcons.ChevronRight, contentDescription = null, tint = Rg.Muted, modifier = Modifier.size(18.dp))
     }
 }
 
-/**
- * Empty-state art: a sound-system speaker box (two cones, a horn and a red-gold-green top),
- * with the screen's icon on a gold badge.
- */
+/** Empty-state art: a vinyl record ringed red-yellow-green on a sunset, with the screen's icon. */
 @Composable
-fun ReggaeSpeakerArt(icon: ImageVector, modifier: Modifier = Modifier) {
-    Box(modifier.size(width = 128.dp, height = 140.dp)) {
-        Canvas(Modifier.size(width = 112.dp, height = 132.dp).align(Alignment.BottomStart)) {
-            val w = size.width
-            val h = size.height
-            val cr = CornerRadius(8f * density)
-            // Print shadow, cabinet, stripe on top.
-            drawRoundRect(ReggaeTheme.Green, topLeft = Offset(5f * density, 5f * density), size = Size(w - 5f * density, h - 5f * density), cornerRadius = cr)
-            val cab = Size(w - 5f * density, h - 5f * density)
-            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF4A2D18), Color(0xFF26170B))), size = cab, cornerRadius = cr)
-            drawRoundRect(ReggaePaper, size = cab, cornerRadius = cr, style = Stroke(width = 2f * density))
-            val bh = 4f * density
-            for (k in 0 until 3) drawRect(ReggaeTheme.tri[k], topLeft = Offset(6f * density, 6f * density + k * bh), size = Size(cab.width - 12f * density, bh))
-            // Horn.
-            val hornTop = 22f * density
-            val horn = Path().apply {
-                moveTo(cab.width * 0.28f, hornTop)
-                lineTo(cab.width * 0.72f, hornTop)
-                lineTo(cab.width * 0.58f, hornTop + 14f * density)
-                lineTo(cab.width * 0.42f, hornTop + 14f * density)
-                close()
+fun ReggaeEmptyArt(icon: ImageVector, modifier: Modifier = Modifier) {
+    Box(modifier.size(132.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawSunset(center, size.minDimension * 0.6f, 0.7f)
+            val r = size.minDimension * 0.36f
+            drawCircle(Color(0xFF050605), radius = r)
+            var g = r * 0.5f
+            while (g < r * 0.96f) {
+                drawCircle(Color.White, radius = g, alpha = 0.07f, style = Stroke(width = 0.7f * density))
+                g += 2.6f * density
             }
-            drawPath(horn, Color(0xFF0B0704))
-            drawPath(horn, ReggaeTheme.Gold, style = Stroke(width = 1.4f * density))
-            // Two cones.
-            fun cone(cy: Float, r: Float) {
-                val c = Offset(cab.width / 2f, cy)
-                drawCircle(Color(0xFF0B0704), radius = r, center = c)
-                drawCircle(ReggaeTheme.Gold, radius = r, center = c, style = Stroke(width = 1.6f * density))
-                drawCircle(ReggaePaper, radius = r * 0.78f, center = c, alpha = 0.16f, style = Stroke(width = 1f * density))
-                drawCircle(ReggaePaper, radius = r * 0.56f, center = c, alpha = 0.10f, style = Stroke(width = 1f * density))
-                drawCircle(Brush.radialGradient(listOf(Color(0xFF5A4630), Color(0xFF0B0704)), center = c, radius = r * 0.3f), radius = r * 0.3f, center = c)
+            for (k in 0 until 3) {
+                drawArc(Rg.tri[k], -90f + k * 120f, 112f, false, Offset(center.x - r * 1.14f, center.y - r * 1.14f), Size(r * 2.28f, r * 2.28f), style = Stroke(width = 3f * density, cap = StrokeCap.Round))
             }
-            cone(hornTop + 14f * density + 24f * density, 21f * density)
-            cone(cab.height - 25f * density, 19f * density)
-            // Screws.
-            for (p in listOf(Offset(9f, 26f), Offset(cab.width / density - 9f, 26f), Offset(9f, cab.height / density - 9f), Offset(cab.width / density - 9f, cab.height / density - 9f))) {
-                drawCircle(ReggaePaper, radius = 1.6f * density, center = Offset(p.x * density, p.y * density), alpha = 0.5f)
-            }
+            drawCircle(Brush.sweepGradient(Rg.tri + Rg.tri.first(), center = center), radius = r * 0.36f)
+            drawCircle(Color(0xFF050605), radius = r * 0.27f)
         }
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .rotate(10f)
-                .size(42.dp)
-                .posterShadow(ReggaeTheme.Red, 21.dp, 2.dp, 2.dp)
-                .clip(CircleShape)
-                .background(ReggaeTheme.Gold),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = ReggaeInk, modifier = Modifier.size(20.dp)) }
+        Icon(icon, null, tint = Rg.Yellow, modifier = Modifier.size(22.dp))
     }
 }
 
-/** Loader: the three colours bouncing like a skank. */
+/** Loader: three bars in the three colours, rising and falling in turn. */
 @Composable
 fun ReggaeLoader(modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "skank")
@@ -416,37 +392,50 @@ fun ReggaeLoader(modifier: Modifier = Modifier) {
         for (k in 0 until 3) {
             val v = 0.35f + 0.65f * (0.5f + 0.5f * sin((phase.value * 2f * PI.toFloat()) - k * 1.1f))
             val h = size.height * v
-            drawRoundRect(ReggaeTheme.tri[k], topLeft = Offset(w * (0.5f + k * 1.6f), size.height - h), size = Size(w, h), cornerRadius = CornerRadius(2f * density))
+            drawRoundRect(Rg.tri[k], topLeft = Offset(w * (0.5f + k * 1.6f), size.height - h), size = Size(w, h), cornerRadius = CornerRadius(w / 2f))
         }
     }
 }
 
-/** Poster rule: a row of tiny gold stars and dashes. */
-fun DrawScope.drawReggaeRule() {
-    val step = 10f * density
-    var x = 0f
-    var i = 0
-    while (x < size.width) {
-        drawRect(ReggaeTheme.Gold, topLeft = Offset(x, size.height / 2f - 0.6f * density), size = Size(step * 0.55f, 1.2f * density), alpha = if (i % 3 == 0) 0.35f else 0.18f)
-        x += step
-        i++
+/** Yellow chip, selected or outlined (Library filters). */
+@Composable
+fun ReggaeChip(text: String, icon: ImageVector?, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier
+            .height(38.dp)
+            .springClick(onClick = onClick)
+            .then(if (selected) Modifier else Modifier.reggaeGlowBorder(shape, 1.dp, 0.4f))
+            .clip(shape)
+            .background(if (selected) Rg.Yellow else Rg.Card)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(icon, null, tint = if (selected) Rg.Black else Rg.White, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(text, style = NmTheme.type.label.copy(fontSize = 13.sp), color = if (selected) Rg.Black else Rg.White, maxLines = 1)
     }
 }
 
-/** A tilted sticker tag: [text] in poster caps on a coloured block with a print shadow. */
+/** A circular glowing play/pause: dark centre inside a red-yellow-green ring. */
 @Composable
-fun StickerTag(text: String, color: Color, modifier: Modifier = Modifier, ink: Color = ReggaeInk, tilt: Float = -3f) {
+fun ReggaePlayRing(playing: Boolean, onClick: () -> Unit, size: Dp, modifier: Modifier = Modifier) {
     Box(
         modifier
-            .rotate(tilt)
-            .posterShadow(ReggaeInk.copy(alpha = 0.8f), 3.dp, 2.dp, 2.dp)
-            .clip(RoundedCornerShape(3.dp))
-            .background(color)
-            .padding(horizontal = 8.dp, vertical = 2.dp),
+            .size(size)
+            .springClick(onClick = onClick)
+            .drawWithContent {
+                val r = this.size.minDimension / 2f
+                val ring = Brush.sweepGradient(listOf(Rg.Red, Rg.Yellow, Rg.Green, Rg.Red), center = center)
+                drawCircle(ring, radius = r - 2f * density, alpha = 0.25f, style = Stroke(width = 8f * density))
+                drawCircle(Color(0xFF0B0F0B), radius = r - 5f * density)
+                drawCircle(ring, radius = r - 3f * density, style = Stroke(width = 3f * density))
+                drawContent()
+            },
+        contentAlignment = Alignment.Center,
     ) {
-        Text(text.uppercase(), style = NmTheme.type.dotCaption, color = ink, maxLines = 1)
+        Icon(if (playing) NmIcons.Pause else NmIcons.Play, if (playing) "Pause" else "Play", tint = Rg.White, modifier = Modifier.size(size * 0.36f))
     }
 }
-
-/** Position on a circle, for drawing helpers. */
-internal fun polar(center: Offset, r: Float, angleRad: Float) = Offset(center.x + cos(angleRad) * r, center.y + sin(angleRad) * r)

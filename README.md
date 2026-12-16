@@ -36,14 +36,13 @@ The choice is saved and applies at once.
 | Dark | Nothing OS: pure black, white dot-matrix type, one red element per screen | Square-tiled art (optional black-and-white), dot-matrix progress and digits, white play button, white toggles |
 | Light | Warm paper white with fine grain, Playfair Display titles, Inter body, terracotta accent | Floating rounded-square art with a shadow tinted by the cover, frosted controls card, "Up next" strip |
 | JARVIS (default) | Black with red neon HUD, Chakra Petch and Share Tech Mono | Three-layer reactor with a boot-up animation and a scan line on track change; live readouts: source format and bitrate, level in dBFS, ≈BPM, sample rate |
-| Reggae | A dancehall sound-system poster across the whole app: Anton poster caps and Alfa Slab One woodtype, ink-dark walls under red-gold-green sunbursts and halftone print, cream poster-paper cards with hard print shadows, torn tricolour brush stripes, sticker tags, record-shaped icons and speaker-box empty states | The record on a turning sunburst with the cover as its label, the pulse around it and a tonearm that lowers on play and tracks the song from the lead-in groove to the run-out; poster title with a print shadow, sticker time tags, a gold play disc, poster keys and sticker toggles |
+| Reggae | A neon tropical night session across the whole app: Poppins type, deep black into forest green under a glowing sunset with palm silhouettes, dark cards with red-yellow-green neon edges, yellow pill buttons, library chips, playlist cards with vibe badges (palm, wave, vinyl, sun, heart) | The cover as a turning vinyl record ringed by animated red, yellow and green rings, the Reggae Pulse around it, title and artist with favourite and add-to-playlist, a red-to-yellow progress bar, shuffle, previous, a neon play ring, next and repeat, and a tricolour frequency visualizer along the bottom |
 
 Shared across themes: accent colours taken from the current cover, springy press feedback on controls,
 and slide transitions when the track changes. The ≈BPM readout is an estimate from beat onsets.
 
 Fonts are bundled under `app/src/main/res/font/` and are all under the SIL Open Font License 1.1:
-Doto, Inter, Playfair Display, Chakra Petch, Share Tech Mono, Nunito Sans, Anton and
-Alfa Slab One.
+Doto, Inter, Playfair Display, Chakra Petch, Share Tech Mono and Poppins.
 
 ### Pulse visualizer
 
@@ -60,7 +59,7 @@ releases) when none is shown, the pulse is off, or playback pauses.
 | Dark | Dot Spectrum (default), Minimal Nothing, Mono Wave, Glyph Matrix, Glyph Strips, Radial Scope, Orbit Dots, Segment Arc |
 | Light | Soft Spectrum (default), Elegant Wave, Gentle Pulse, Ink Ripple, Petal Bloom, Line Spectrum, Pearl Halo, Constellation |
 | JARVIS | Advanced Spectrum (default), Mechanical Reactor, JARVIS HUD, Energy Pulse, Particle Spectrum, Red Neon Ring, Glass HUD, Dynamic Waveform |
-| Reggae | Roots Equalizer (default), Dub Echo, Sound System Vinyl, Riddim Rings, Speaker Stack, Sunrise Rays, Bassline Waves, Steppers Drum |
+| Reggae | Roots Spectrum (default), Reggae Reactor, Dub Wave, Vinyl Pulse, Tropical Energy, Riddim Rings, Sunrise Rays, Steppers Drum |
 
 The mini player shows the art turning inside a red progress ring, a five-bar mini spectrum, play/pause and next.
 Animation runs only while music plays and the screen is visible, and stops when system animations are off.

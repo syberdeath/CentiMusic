@@ -102,6 +102,10 @@ fun PlaylistsScreen() {
 
 @Composable
 private fun PlaylistRow(playlist: Playlist, onClick: () -> Unit) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
+        com.centimusic.player.ui.themes.ReggaePlaylistRow(playlist, onClick)
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()

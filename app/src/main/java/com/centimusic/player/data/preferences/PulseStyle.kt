@@ -38,13 +38,13 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
     WAVEFORM(ThemeMode.JARVIS, "Dynamic Waveform", "Circular frequency bars, mirrored inside and out"),
 
     // Reggae — roots, dub and vinyl.
-    ROOTS(ThemeMode.REGGAE, "Roots Equalizer", "Red, gold and green equalizer bars around the record"),
-    DUB(ThemeMode.REGGAE, "Dub Echo", "Echoing rhythmic waves that repeat and fade like a dub delay"),
-    VINYL(ThemeMode.REGGAE, "Sound System Vinyl", "Spinning grooves, colour rings and a bass-driven tonearm"),
+    ROOTS(ThemeMode.REGGAE, "Roots Spectrum", "Red, yellow and green frequency bars around the record"),
+    REGGAE_REACTOR(ThemeMode.REGGAE, "Reggae Reactor", "Three glowing rings for bass, mids and treble, with reactive particles"),
+    DUB(ThemeMode.REGGAE, "Dub Wave", "Horizontal red, yellow and green waves that swing with the bass"),
+    VINYL(ThemeMode.REGGAE, "Vinyl Pulse", "A turning record with a circular spectrum around it"),
+    TROPICAL(ThemeMode.REGGAE, "Tropical Energy", "Organic colour waves and rings that pulse outward with the beat"),
     RIDDIM(ThemeMode.REGGAE, "Riddim Rings", "Pulsating coloured rings with organic particles"),
-    SPEAKER(ThemeMode.REGGAE, "Speaker Stack", "A speaker cone pushed by the bass, tweeters lit by the treble"),
     SUNRISE(ThemeMode.REGGAE, "Sunrise Rays", "Red, gold and green rays that stretch with each frequency"),
-    BASSLINE(ThemeMode.REGGAE, "Bassline Waves", "Three tricolour waves drawn from the loudness history"),
     STEPPERS(ThemeMode.REGGAE, "Steppers Drum", "Kick, snare and hi-hat pads that fire on the beat");
 
     companion object {
@@ -71,6 +71,8 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
             "SONAR", "RADAR" -> GLASS
             "WAVE" -> WAVEFORM
             "GALAXY", "LOCK_ON" -> ENERGY
+            "SPEAKER" -> REGGAE_REACTOR
+            "BASSLINE" -> TROPICAL
             else -> entries.firstOrNull { it.name == name }
         }
     }

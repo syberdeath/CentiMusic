@@ -1,7 +1,9 @@
 package com.centimusic.player.ui.pulse
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotateRad
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -12,10 +14,10 @@ import kotlin.math.sin
 
 /** Roots colours: red, gold, green, with a warm orange. */
 internal object Roots {
-    val Red = Color(0xFFE31B23)
-    val Gold = Color(0xFFFCD116)
-    val Green = Color(0xFF009B3A)
-    val Orange = Color(0xFFF7941D)
+    val Red = Color(0xFFFF3030)
+    val Gold = Color(0xFFFFD600)
+    val Green = Color(0xFF00C853)
+    val Orange = Color(0xFFFF9800)
     val tri = listOf(Green, Gold, Red)
 }
 
@@ -27,12 +29,12 @@ internal object Roots {
  */
 internal object ReggaePulse {
     fun DrawScope.draw(style: PulseStyle, g: Geometry, dotColor: Color, accent: Color) = when (style) {
-        PulseStyle.DUB -> reggaeDub(g, dotColor)
+        PulseStyle.REGGAE_REACTOR -> reggaeReactor(g, dotColor)
+        PulseStyle.DUB -> reggaeDubWave(g, dotColor)
         PulseStyle.VINYL -> reggaeVinyl(g, dotColor)
+        PulseStyle.TROPICAL -> reggaeTropical(g, dotColor)
         PulseStyle.RIDDIM -> reggaeRiddim(g, dotColor)
-        PulseStyle.SPEAKER -> reggaeSpeaker(g, dotColor)
         PulseStyle.SUNRISE -> reggaeSunrise(g, dotColor)
-        PulseStyle.BASSLINE -> reggaeBassline(g, dotColor)
         PulseStyle.STEPPERS -> reggaeSteppers(g, dotColor)
         else -> reggaeRoots(g, dotColor)
     }
@@ -71,6 +73,14 @@ internal fun DrawScope.reggaeRoots(g: Geometry, cream: Color) {
             val r1 = r0 + seg * k
             val r2 = r1 + seg * 0.72f
             val cap = k == top && lit > 0.35f
+            if (on > 0.5f) drawLine(
+                meterColor(k, segs),
+                Offset(center.x + cos(ang) * r1, center.y + sin(ang) * r1),
+                Offset(center.x + cos(ang) * r2, center.y + sin(ang) * r2),
+                strokeWidth = 8f * px,
+                cap = StrokeCap.Round,
+                alpha = (a * 0.14f * on).coerceIn(0f, 1f),
+            )
             drawLine(
                 meterColor(k, segs),
                 Offset(center.x + cos(ang) * r1, center.y + sin(ang) * r1),
@@ -96,33 +106,38 @@ internal fun DrawScope.reggaeRoots(g: Geometry, cream: Color) {
 }
 
 /**
- * Dub Echo: the current spectrum drawn as a ring, then repeated outward as fading echoes, each
- * scaled by how loud the song was a moment earlier (like a tape delay). Eight skank lamps flash
- * only on real offbeat hits (beat onset weighted by the mids and treble).
+ * Dub Wave: three horizontal waves (red above, yellow through the middle, green below) drawn
+ * across the visualizer. Along each wave the height is the spectrum (bass in the middle, treble at
+ * the edges), the swing grows with the bass, and two fading dub echoes trail behind it using the
+ * loudness from a moment earlier.
  */
-internal fun DrawScope.reggaeDub(g: Geometry, cream: Color) {
+internal fun DrawScope.reggaeDubWave(g: Geometry, cream: Color) {
     val a = g.activity
     val band = g.bandEnd - g.bandStart
     val px = density
-    val echoes = 4
-    val points = 120
-    for (e in echoes - 1 downTo 0) {
-        // Echo e is the spectrum shape at the loudness from e*6 slices ago.
-        val delayed = if (e == 0) 1f else (g.value(e * 6, maxOf(1, g.history.size)) / maxOf(0.05f, g.level)).coerceIn(0f, 1.4f)
-        val base = g.bandStart + band * (0.08f + 0.2f * e)
-        val c = Roots.tri[e % 3]
-        val wave = polarRing(center.x, center.y, points) { i, _ ->
-            base + band * 0.16f * g.band(i, points) * delayed
+    val w = size.width
+    val rows = floatArrayOf(center.y - g.artHalf - band * 0.45f, center.y, center.y + g.artHalf + band * 0.45f)
+    val colours = listOf(Roots.Red, Roots.Gold, Roots.Green)
+    val points = 96
+    for (k in 0 until 3) {
+        for (echo in 2 downTo 0) {
+            val delayed = if (echo == 0) 1f else (g.value(echo * 5, maxOf(1, g.history.size)) / maxOf(0.05f, g.level)).coerceIn(0f, 1.3f)
+            val path = androidx.compose.ui.graphics.Path()
+            for (i in 0..points) {
+                val x01 = i / points.toFloat()
+                // Mirrored: bass in the middle, treble at both edges.
+                val v = g.bandAt(kotlin.math.abs(x01 - 0.5f) * 2f)
+                val amp = band * (0.10f + 0.32f * g.bass) * v * delayed
+                val y = rows[k] + sin(x01 * 6f * PI.toFloat() + g.time * 2.2f + k * 1.3f + echo * 0.6f) * amp
+                val x = x01 * w
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            val alpha = a * (if (echo == 0) 0.9f else 0.3f / echo) * (0.35f + 0.65f * g.level)
+            if (echo == 0) drawPath(path, colours[k], alpha = (alpha * 0.25f).coerceIn(0f, 1f), style = Stroke(width = (6f + 6f * g.bass) * px))
+            drawPath(path, colours[k], alpha = alpha.coerceIn(0f, 1f), style = Stroke(width = (1.6f + 1.4f * g.bass) * px, cap = StrokeCap.Round))
         }
-        val alpha = a * (1f - e * 0.22f) * (0.35f + 0.65f * g.level)
-        drawPath(wave, c, alpha = (alpha * 0.22f).coerceIn(0f, 1f), style = Stroke(width = 6f * px))
-        drawPath(wave, c, alpha = alpha.coerceIn(0f, 1f), style = Stroke(width = 1.8f * px))
     }
-    val skank = (g.onset * (0.4f + 0.6f * maxOf(g.mid, g.treble))).coerceIn(0f, 1f)
-    for (k in 0 until 8) {
-        dotAt(Roots.Gold, angle(k, 8, PI.toFloat() / 8f), g.bandEnd - band * 0.05f, (1.6f + 3f * skank) * px, a * (0.2f + 0.8f * skank))
-    }
-    drawCircle(cream, radius = g.artHalf * 1.04f, center = center, alpha = a * (0.25f + 0.5f * g.bass), style = Stroke(width = (1f + 2f * g.bass) * px))
+    drawCircle(Roots.Gold, radius = g.artHalf * 1.04f, center = center, alpha = a * (0.3f + 0.6f * g.bass), style = Stroke(width = (1.5f + 2.5f * g.bass) * px))
 }
 
 /**
@@ -151,17 +166,16 @@ internal fun DrawScope.reggaeVinyl(g: Geometry, cream: Color) {
     val drives = floatArrayOf(g.bass, g.mid, g.treble)
     for (i in 0 until 3) arcAt(Roots.tri[i], g.artHalf * 1.05f, t * 33f + i * 120f, 112f, (1.5f + 6f * drives[i]) * px, a * (0.4f + 0.6f * drives[i]), StrokeCap.Round)
     drawCircle(Roots.Gold, radius = outer, center = center, alpha = a * 0.6f, style = Stroke(width = 1.4f * px))
-    val pivot = Offset(center.x + g.half * 0.86f, center.y - g.half * 0.86f)
-    drawCircle(Roots.Gold, radius = 7f * px, center = pivot, alpha = a, style = Stroke(width = 2f * px))
-    val headAng = -PI.toFloat() / 2f + 0.62f + 0.08f * g.bass + 0.04f * g.onset
-    val headR = outer - band * 0.12f
-    val head = Offset(center.x + cos(headAng) * headR, center.y + sin(headAng) * headR)
-    drawLine(cream, pivot, head, strokeWidth = 2.4f * px, alpha = a * 0.85f, cap = StrokeCap.Round)
-    drawCircle(Roots.Red, radius = (2.5f + 2f * g.bass) * px, center = head, alpha = a)
-    val n = 48
-    for (i in 0 until n) {
-        val v = g.band(i, n)
-        dotAt(meterColor((v * 6).toInt().coerceIn(0, 5), 6), angle(i, n), g.bandEnd - band * 0.05f, (0.8f + 2.2f * v) * px, a * (0.2f + 0.8f * v))
+    // Circular spectrum round the record: one continuous line per colour, turning with it.
+    val n = 120
+    for (k in 0 until 3) {
+        val spin = t * 0.58f
+        val wave = polarRing(center.x, center.y, n) { i, _ -> outer + band * 0.04f + band * (0.06f + 0.1f * k) * g.band((i + k * 13) % n, n) }
+        val path = wave
+        rotateRad(spin) {
+            drawPath(path, Roots.tri[2 - k], alpha = a * 0.22f, style = Stroke(width = 6f * px))
+            drawPath(path, Roots.tri[2 - k], alpha = a * (0.6f + 0.4f * g.level), style = Stroke(width = 1.6f * px))
+        }
     }
 }
 
@@ -196,31 +210,35 @@ internal fun DrawScope.reggaeRiddim(g: Geometry, cream: Color) {
 }
 
 /**
- * Speaker Stack: the cover sits in a sound-system speaker. The cone rings are pushed outward by the
- * bass (excursion), the surround brightens with the mids, and four tweeters at the corners light
- * with the treble.
+ * Reggae Reactor: three concentric glowing rings round the cover, red for the bass, yellow for
+ * the mids, green for the treble; each ring's glow, width and reach follow its range. Particles
+ * fly out of the rings from their point on the spectrum, more and faster on each beat.
  */
-internal fun DrawScope.reggaeSpeaker(g: Geometry, cream: Color) {
+internal fun DrawScope.reggaeReactor(g: Geometry, cream: Color) {
     val a = g.activity
     val band = g.bandEnd - g.bandStart
     val px = density
-    val push = g.bass
-    // Cabinet ring and surround.
-    drawCircle(Color(0xFF1A130B), radius = g.bandStart + band * 0.55f, center = center, alpha = a * 0.9f, style = Stroke(width = band * 0.5f))
-    drawCircle(Roots.Gold, radius = g.bandStart + band * 0.78f, center = center, alpha = a * (0.3f + 0.6f * g.mid), style = Stroke(width = (2f + 4f * g.mid) * px))
-    // Cone rings, spaced further apart as the cone pushes out.
-    for (k in 0 until 6) {
-        val r = g.bandStart + band * (0.06f + 0.1f * k) * (1f + 0.25f * push)
-        drawCircle(cream, radius = r, center = center, alpha = a * (0.10f + 0.25f * push) * (1f - k * 0.1f), style = Stroke(width = 1f * px))
+    val drives = floatArrayOf(g.bass, g.mid, g.treble)
+    val colours = listOf(Roots.Red, Roots.Gold, Roots.Green)
+    for (k in 0 until 3) {
+        val v = drives[k]
+        val r = g.bandStart + band * (0.08f + 0.17f * k) + band * 0.05f * v
+        drawCircle(colours[k], radius = r, center = center, alpha = a * (0.06f + 0.22f * v), style = Stroke(width = (10f + 18f * v) * px))
+        drawCircle(colours[k], radius = r, center = center, alpha = a * (0.14f + 0.3f * v), style = Stroke(width = (4f + 6f * v) * px))
+        drawCircle(colours[k], radius = r, center = center, alpha = a * (0.6f + 0.4f * v), style = Stroke(width = (1.4f + 1.6f * v) * px))
     }
-    drawCircle(Roots.Orange, radius = g.artHalf * (1.04f + 0.06f * push), center = center, alpha = a * (0.5f + 0.5f * push), style = Stroke(width = (2f + 3f * push) * px))
-    // Corner tweeters: one per treble band.
-    for (k in 0 until 4) {
-        val v = g.rawBand(12 + k)
-        val ang = -PI.toFloat() * 3f / 4f + k * PI.toFloat() / 2f
-        val r = g.bandEnd - band * 0.1f
-        dotAt(Color(0xFF2B2016), ang, r, band * 0.09f, a)
-        dotAt(Roots.tri[k % 3], ang, r, band * 0.09f * (0.3f + 0.6f * v), a * (0.3f + 0.7f * v))
+    // Particles: each belongs to a point on the spectrum and only flies while that point is loud.
+    val n = g.count(72)
+    for (k in 0 until n) {
+        val slot = (rnd(k, 51) * 48).toInt()
+        val v = g.band(slot, 48)
+        if (v < 0.12f) continue
+        val ring = (rnd(k, 52) * 2.99f).toInt()
+        val speed = 0.35f + 0.5f * v + 0.6f * g.onset
+        val p = frac(g.time * speed + rnd(k, 53))
+        val r0 = g.bandStart + band * (0.08f + 0.17f * ring)
+        val r = r0 + band * 0.5f * p
+        dotAt(colours[ring], angle(slot, 48), r, (0.8f + 2.4f * v) * px * (1f - p * 0.5f), a * v * (1f - p))
     }
 }
 
@@ -250,23 +268,32 @@ internal fun DrawScope.reggaeSunrise(g: Geometry, cream: Color) {
 }
 
 /**
- * Bassline Waves: the loudness history wrapped around the cover three times, offset in time, in
- * green, gold and red, each scaled by bass, mids and treble.
+ * Tropical Energy: three organic, flowing shapes (green, yellow, red) that swell with the spectrum
+ * round the cover, and pulse rings that travel outward carrying the loudness of the last moments.
  */
-internal fun DrawScope.reggaeBassline(g: Geometry, cream: Color) {
+internal fun DrawScope.reggaeTropical(g: Geometry, cream: Color) {
     val a = g.activity
     val band = g.bandEnd - g.bandStart
     val px = density
     val drives = floatArrayOf(g.bass, g.mid, g.treble)
-    val points = 144
+    // Pulse rings: ring j shows the loudness from j*4 slices ago, so beats ripple outward.
+    for (j in 0 until 6) {
+        val v = g.value(j * 4, maxOf(1, g.history.size))
+        val r = g.artHalf * 1.04f + band * 0.15f * j
+        drawCircle(Roots.tri[j % 3], radius = r, center = center, alpha = a * v * (1f - j / 7f) * 0.55f, style = Stroke(width = (1f + 3f * v) * px))
+    }
+    val points = 120
     for (k in 2 downTo 0) {
-        val base = g.bandStart + band * (0.12f + 0.26f * k)
-        val wave = polarRing(center.x, center.y, points) { i, _ ->
-            base + band * 0.2f * g.value(i + k * 8, points) * (0.4f + 0.6f * drives[k])
+        val base = g.bandStart + band * (0.06f + 0.16f * k)
+        val wobble = band * 0.035f * g.level
+        val shape = polarRing(center.x, center.y, points) { i, ang ->
+            base + band * 0.22f * g.band((i + k * 17) % points, points) * (0.45f + 0.55f * drives[k]) +
+                sin(ang * 3f + g.time * (0.7f + 0.2f * k) + k * 2f) * wobble
         }
-        val c = Roots.tri[k]
-        drawPath(wave, c, alpha = a * 0.2f, style = Stroke(width = 6f * px))
-        drawPath(wave, c, alpha = a * (0.5f + 0.5f * drives[k]), style = Stroke(width = 1.8f * px))
+        val c = Roots.tri[2 - k]
+        drawPath(shape, Brush.radialGradient(listOf(Color.Transparent, c.copy(alpha = 0.22f * a)), center = center, radius = base + band * 0.3f))
+        drawPath(shape, c, alpha = a * (0.25f), style = Stroke(width = 6f * px))
+        drawPath(shape, c, alpha = a * (0.55f + 0.45f * drives[k]), style = Stroke(width = 1.8f * px))
     }
 }
 

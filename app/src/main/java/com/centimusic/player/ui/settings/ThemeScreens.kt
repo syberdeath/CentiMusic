@@ -52,8 +52,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.centimusic.player.ui.themes.drawSunburst
-import com.centimusic.player.ui.themes.posterShadow
+import com.centimusic.player.ui.themes.drawReggaeScene
+import com.centimusic.player.ui.themes.reggaeGlowBorder
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.centimusic.player.data.preferences.PulseStyle
 import com.centimusic.player.data.preferences.ThemeMode
@@ -190,9 +190,8 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
             }
         }
         if (mode == ThemeMode.REGGAE) {
-            // Poster: a sunburst behind, a torn stripe on top.
-            Canvas(Modifier.fillMaxSize()) { drawSunburst(center, size.maxDimension, rays = 24, alpha = 0.2f) }
-            com.centimusic.player.ui.themes.BrushStripe(Modifier.fillMaxWidth().height(7.dp), seed = 9)
+            // Night scene: sunset glow and palms.
+            Canvas(Modifier.fillMaxSize()) { drawReggaeScene(Offset(size.width * 0.5f, size.height * 0.4f), size.maxDimension * 0.6f) }
         }
         Column(Modifier.fillMaxSize().padding(Spacing.m), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -251,7 +250,7 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                     }
                     ThemeMode.REGGAE -> {
                         drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), 4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                        drawLine(Brush.horizontalGradient(listOf(ReggaeTheme.Green, ReggaeTheme.Gold, ReggaeTheme.Red)), Offset(0f, y), Offset(size.width * 0.4f, y), 4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(Brush.horizontalGradient(listOf(ReggaeTheme.Red, ReggaeTheme.Gold, ReggaeTheme.Green)), Offset(0f, y), Offset(size.width * 0.4f, y), 4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                     }
                 }
             }
@@ -260,13 +259,13 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
             Box(
                 Modifier
                     .size(30.dp)
-                    .then(if (mode == ThemeMode.REGGAE) Modifier.posterShadow(ReggaeTheme.Red, 15.dp, 2.dp, 2.dp) else Modifier)
+                    .then(if (mode == ThemeMode.REGGAE) Modifier.reggaeGlowBorder(CircleShape, 1.5.dp) else Modifier)
                     .clip(playShape)
                     .background(
                         when (mode) {
                             ThemeMode.DARK, ThemeMode.LIGHT -> Brush.linearGradient(listOf(colors.inverse, colors.inverse))
                             ThemeMode.JARVIS -> Brush.radialGradient(listOf(colors.accent, colors.accent.copy(alpha = 0.4f)))
-                            ThemeMode.REGGAE -> Brush.verticalGradient(listOf(ReggaeTheme.Gold, ReggaeTheme.Gold))
+                            ThemeMode.REGGAE -> Brush.verticalGradient(listOf(Color(0xFF0B0F0B), Color(0xFF0B0F0B)))
                         },
                     ),
                 contentAlignment = Alignment.Center,
@@ -277,7 +276,7 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                     tint = when (mode) {
                         ThemeMode.DARK, ThemeMode.LIGHT -> colors.onInverse
                         ThemeMode.JARVIS -> Color.White
-                        ThemeMode.REGGAE -> com.centimusic.player.ui.themes.ReggaeInk
+                        ThemeMode.REGGAE -> Color.White
                     },
                     modifier = Modifier.size(14.dp),
                 )

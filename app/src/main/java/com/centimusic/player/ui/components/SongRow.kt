@@ -31,7 +31,7 @@ import com.centimusic.player.ui.theme.NmIcons
 import com.centimusic.player.ui.theme.NmTheme
 import com.centimusic.player.ui.theme.Spacing
 import androidx.compose.ui.unit.sp
-import com.centimusic.player.ui.themes.posterShadow
+import com.centimusic.player.ui.themes.reggaeGlowBorder
 
 /** Track row: artwork, title/artist, duration and an overflow menu. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -86,14 +86,14 @@ fun SongRow(
             }
         }
         if (showArtwork && NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
-            // Reggae: a small square sleeve with a hard print shadow, gold for the playing song.
+            // Reggae: rounded cover, with a red-yellow-green neon edge for the playing song.
             Box(
                 Modifier
                     .size(48.dp)
-                    .posterShadow(if (isCurrent) com.centimusic.player.ui.themes.ReggaeTheme.Gold else androidx.compose.ui.graphics.Color(0xFF3A2A1A), 4.dp, 3.dp, 3.dp)
-                    .clip(RoundedCornerShape(4.dp)),
+                    .then(if (isCurrent) Modifier.reggaeGlowBorder(RoundedCornerShape(10.dp), 1.5.dp) else Modifier)
+                    .clip(RoundedCornerShape(10.dp)),
             ) {
-                Artwork(song, Modifier.size(48.dp), corner = 4.dp, sizeHint = 48.dp)
+                Artwork(song, Modifier.size(48.dp), corner = 10.dp, sizeHint = 48.dp)
                 if (isCurrent) {
                     Box(Modifier.size(48.dp).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
                         PlayingDots(dot = 3.5.dp)
@@ -189,9 +189,8 @@ fun CoverCard(
             .clickable(onClick = onClick),
     ) {
         val reggae = NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE
-        val printShadow = com.centimusic.player.ui.themes.ReggaeTheme.tri[(kotlin.math.abs(title.hashCode())) % 3]
         Box(
-            if (reggae) Modifier.padding(end = 5.dp, bottom = 5.dp).posterShadow(printShadow, corner, 5.dp, 5.dp)
+            if (reggae) Modifier.reggaeGlowBorder(RoundedCornerShape(corner), 1.2.dp, 0.8f)
             else Modifier.border(1.dp, NmTheme.colors.divider, RoundedCornerShape(corner)),
         ) {
             if (song != null || seed == null) {
@@ -207,7 +206,7 @@ fun CoverCard(
                         .padding(Spacing.s)
                         .size(36.dp)
                         .neonGlow(NmTheme.colors.accent, spread = 4.dp)
-                        .clip(if (reggae) RoundedCornerShape(6.dp) else CircleShape)
+                        .clip(CircleShape)
                         .background(if (flat) NmTheme.colors.inverse else NmTheme.colors.accent)
                         .clickable(role = androidx.compose.ui.semantics.Role.Button) {
                             haptics.tick()
@@ -220,7 +219,7 @@ fun CoverCard(
             }
         }
         Spacer(Modifier.height(Spacing.s))
-        Text(if (reggae) title.uppercase() else title, style = if (reggae) NmTheme.type.label.copy(fontSize = 15.sp) else titleStyle, color = NmTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = if (reggae) NmTheme.type.label.copy(fontSize = 13.sp) else titleStyle, color = NmTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(2.dp))
         Text(subtitle, style = NmTheme.type.caption, color = NmTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(Spacing.xs))
