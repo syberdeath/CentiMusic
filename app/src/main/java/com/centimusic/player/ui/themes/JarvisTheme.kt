@@ -1,5 +1,7 @@
 package com.centimusic.player.ui.themes
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.Font
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -88,7 +90,8 @@ object JarvisTheme : ThemeUi {
     override fun thumbCorner(size: Dp): Dp = size / 2
 
     val Red = Color(0xFFFF2438)
-    val Orange = Color(0xFFFF7A1A)
+    /** Second red: a lighter, hotter red for highlights and gradients (JARVIS is red only). */
+    val Orange = Color(0xFFFF5A64)
 
     override val colors = NmColors(
         isDark = true,
@@ -107,19 +110,25 @@ object JarvisTheme : ThemeUi {
         accent3 = Red,
     )
 
-    private val Mono = FontFamily.Monospace
+    /** Chakra Petch for display text, Share Tech Mono for readouts (both bundled, OFL). */
+    private val Display = FontFamily(
+        Font(com.centimusic.player.R.font.chakra_petch_medium, FontWeight.Medium),
+        Font(com.centimusic.player.R.font.chakra_petch_bold, FontWeight.Bold),
+    )
+    private val Readout = FontFamily(Font(com.centimusic.player.R.font.share_tech_mono, FontWeight.Normal))
+    private val Mono = Display
     override val type = NmType(
         hero = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = 0.08.em),
         screenTitle = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = 0.12.em),
         trackTitle = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 27.sp, letterSpacing = 0.06.em),
         brand = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 20.sp, letterSpacing = 0.2.em),
         sectionTitle = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = 0.14.em),
-        dotCaption = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.18.em),
+        dotCaption = TextStyle(fontFamily = Readout, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.18.em),
         title = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 21.sp),
         body = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.sp),
         bodySmall = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 17.sp),
         label = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.1.em),
-        caption = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Normal, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.04.em),
+        caption = TextStyle(fontFamily = Readout, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.04.em),
     )
 
     @Composable
@@ -183,6 +192,18 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
     val song = model.song
+    val art = rememberArtColors(song, colors.accent)
+    val readout = rememberAudioReadout(model.pulse, model.playback.isPlaying, song.id)
+    val details = com.centimusic.player.ui.player.rememberFileDetails(song)
+    // Boot-up: the reactor powers on when Now Playing opens; a scan line sweeps each new cover.
+    val boot = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (model.motion.enabled) 0f else 1f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { boot.animateTo(1f, androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+    val scan = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
+    androidx.compose.runtime.LaunchedEffect(song.id) {
+        if (!model.motion.enabled) return@LaunchedEffect
+        scan.snapTo(0f)
+        scan.animateTo(1f, androidx.compose.animation.core.tween(950, easing = androidx.compose.animation.core.LinearEasing))
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -227,7 +248,25 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
         ) {
             val area = minOf(maxWidth, maxHeight)
             val side = area * JARVIS_ART
-            Box(Modifier.size(area), contentAlignment = Alignment.Center) {
+            // Live readouts in the four corners: real file and audio values.
+            HudReadout("SRC", listOfNotNull(details?.format, details?.bitrate).joinToString(" · ").ifEmpty { "…" }, Modifier.align(Alignment.TopStart))
+            HudReadout("LVL", readout.dbfs?.let { "$it dBFS" } ?: "-- dBFS", Modifier.align(Alignment.TopEnd), end = true)
+            HudReadout("TEMPO", readout.bpm?.let { "≈ $it BPM" } ?: "-- BPM", Modifier.align(Alignment.BottomStart))
+            HudReadout("RATE", details?.sampleRate ?: "…", Modifier.align(Alignment.BottomEnd), end = true)
+            Box(
+                Modifier.size(area).graphicsLayer {
+                    val b = boot.value
+                    alpha = b
+                    scaleX = 0.84f + 0.16f * b
+                    scaleY = 0.84f + 0.16f * b
+                    rotationZ = (1f - b) * -30f
+                },
+                contentAlignment = Alignment.Center,
+            ) {
+                // The cover's own colour glows softly behind it; the HUD itself stays red.
+                Canvas(Modifier.size(side * 1.5f)) {
+                    drawCircle(Brush.radialGradient(listOf(art.vibrant.copy(alpha = 0.28f), Color.Transparent)))
+                }
                 PulseHalo(
                     pulse = model.pulse,
                     artworkFraction = JARVIS_ART,
@@ -254,6 +293,19 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
                     )
                 }
                 NowPlayingArtwork(model, side, Modifier.size(side))
+                // Scan line across the new cover.
+                Canvas(Modifier.size(side).clip(CircleShape)) {
+                    val p = scan.value
+                    if (p >= 1f) return@Canvas
+                    val y = size.height * p
+                    drawRect(
+                        Brush.verticalGradient(listOf(Color.Transparent, colors.accent.copy(alpha = 0.28f)), startY = y - size.height * 0.25f, endY = y),
+                        topLeft = Offset(0f, y - size.height * 0.25f),
+                        size = Size(size.width, size.height * 0.25f),
+                    )
+                    drawLine(colors.textPrimary, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.5f * density, alpha = 0.9f)
+                    drawLine(colors.accent, Offset(0f, y), Offset(size.width, y), strokeWidth = 5f * density, alpha = 0.35f)
+                }
                 // Spindle: a black core with a red rim.
                 Box(
                     Modifier.size(side * 0.13f).clip(CircleShape).background(colors.background.copy(alpha = 0.85f)).border(1.5.dp, colors.accent, CircleShape),
@@ -347,3 +399,13 @@ fun outputIcon(kind: OutputKind) = when (kind) {
 }
 
 private const val JARVIS_ART = 0.66f
+
+/** A small HUD readout: an accent label over a value, for the corners of the reactor. */
+@Composable
+private fun HudReadout(label: String, value: String, modifier: Modifier, end: Boolean = false) {
+    val colors = NmTheme.colors
+    Column(modifier.padding(4.dp), horizontalAlignment = if (end) Alignment.End else Alignment.Start) {
+        Text(label, style = NmTheme.type.caption.copy(fontSize = 10.sp, letterSpacing = 0.2.em), color = colors.accent)
+        Text(value, style = NmTheme.type.caption, color = colors.textSecondary, maxLines = 1)
+    }
+}

@@ -1,6 +1,18 @@
 package com.centimusic.player.ui.themes
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
+import androidx.core.content.res.ResourcesCompat
+import kotlin.math.PI
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -115,19 +127,25 @@ object ReggaeTheme : ThemeUi {
         accent3 = Red,
     )
 
-    private val Serif = FontFamily.Serif
+    /** DM Serif Display for headings, Nunito Sans for body text (both OFL, bundled). */
+    private val Serif = FontFamily(Font(com.centimusic.player.R.font.dm_serif_display, FontWeight.Normal))
+    private val Sans = FontFamily(
+        Font(com.centimusic.player.R.font.nunito_sans_regular, FontWeight.Normal),
+        Font(com.centimusic.player.R.font.nunito_sans_regular, FontWeight.Medium),
+        Font(com.centimusic.player.R.font.nunito_sans_bold, FontWeight.Bold),
+    )
     override val type = NmType(
-        hero = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Black, fontSize = 40.sp, lineHeight = 44.sp),
-        screenTitle = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Black, fontSize = 32.sp, lineHeight = 38.sp),
-        trackTitle = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 31.sp),
-        brand = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Black, fontSize = 20.sp, lineHeight = 24.sp),
-        sectionTitle = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 25.sp),
-        dotCaption = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.16.em),
-        title = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 21.sp),
-        body = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.sp),
-        bodySmall = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 17.sp),
-        label = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 17.sp),
-        caption = TextStyle(fontFamily = Serif, fontStyle = FontStyle.Italic, fontSize = 12.sp, lineHeight = 15.sp),
+        hero = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 40.sp, lineHeight = 44.sp),
+        screenTitle = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 32.sp, lineHeight = 38.sp),
+        trackTitle = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 26.sp, lineHeight = 31.sp),
+        brand = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 20.sp, lineHeight = 24.sp),
+        sectionTitle = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 20.sp, lineHeight = 25.sp),
+        dotCaption = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.16.em),
+        title = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 21.sp),
+        body = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.sp),
+        bodySmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 17.sp),
+        label = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 17.sp),
+        caption = TextStyle(fontFamily = Sans, fontStyle = FontStyle.Italic, fontSize = 12.sp, lineHeight = 15.sp),
     )
 
     @Composable
@@ -245,6 +263,8 @@ private fun ReggaeNowPlaying(model: NowPlayingModel) {
     val type = NmTheme.type
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
+    val context = LocalContext.current
+    val art = rememberArtColors(model.song, ReggaeTheme.Gold)
     Box(Modifier.fillMaxSize()) {
         ReggaeTheme.Backdrop()
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
@@ -257,36 +277,48 @@ private fun ReggaeNowPlaying(model: NowPlayingModel) {
                 NowPlayingMoreButton(model)
             }
 
-            // The turntable: record with the cover as its label, the reggae pulse around it.
+            // The sleeve with the record half pulled out; the pulse radiates from the record.
             BoxWithConstraints(
                 Modifier.weight(1f).fillMaxWidth().padding(Spacing.s).nowPlayingGestures(model, scope) { haptics.gesture() },
                 contentAlignment = Alignment.Center,
             ) {
-                val area = minOf(maxWidth, maxHeight)
-                val disc = area * REGGAE_DISC
-                Box(Modifier.size(area), contentAlignment = Alignment.Center) {
-                    PulseHalo(
-                        pulse = model.pulse,
-                        artworkFraction = REGGAE_DISC,
-                        timeSec = { model.motion.phase },
-                        modifier = Modifier.fillMaxSize(),
-                        dotColor = colors.textPrimary,
-                        accent = ReggaeTheme.Gold,
-                        restColor = colors.textPrimary,
-                        accent2 = ReggaeTheme.Green,
-                    )
+                // Group width = record centre (0.95 sleeve) + half the halo; height = halo.
+                val halo = 0.95f / REGGAE_DISC
+                val sleeve = minOf(maxWidth / (0.95f + halo / 2f), maxHeight / halo)
+                val disc = sleeve * 0.95f
+                // The record slides back into the sleeve when paused.
+                val out by animateFloatAsState(if (model.playback.isPlaying) 1f else 0.55f, spring(dampingRatio = 0.8f, stiffness = 120f), label = "recordOut")
+                val labelFont = remember(context) { runCatching { ResourcesCompat.getFont(context, com.centimusic.player.R.font.dm_serif_display) }.getOrNull() }
+                val labelText = remember(model.song.id) { "${model.song.title}  •  ${model.song.artist}".uppercase() }
+                Box(Modifier.width(sleeve * (0.95f + halo / 2f)).height(sleeve * halo)) {
+                    // Record + its pulse, centred `out` of the way out of the sleeve.
                     Box(
-                        Modifier.size(disc).graphicsLayer {
-                            if (model.motion.enabled) rotationZ = (model.motion.phase * 40f) % 360f
-                            scaleX = model.cardScale
-                            scaleY = model.cardScale
-                        },
+                        Modifier
+                            .size(sleeve * halo)
+                            .align(Alignment.CenterStart)
+                            .graphicsLayer { translationX = (sleeve * (0.5f + 0.45f * out) - sleeve * halo / 2f).toPx() },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Canvas(Modifier.fillMaxSize()) {
+                        PulseHalo(
+                            pulse = model.pulse,
+                            artworkFraction = REGGAE_DISC,
+                            timeSec = { model.motion.phase },
+                            modifier = Modifier.fillMaxSize(),
+                            dotColor = colors.textPrimary,
+                            accent = ReggaeTheme.Gold,
+                            restColor = colors.textPrimary,
+                            accent2 = ReggaeTheme.Green,
+                        )
+                        Canvas(
+                            Modifier.size(disc).graphicsLayer {
+                                if (model.motion.enabled) rotationZ = (model.motion.phase * 40f) % 360f
+                                scaleX = model.cardScale
+                                scaleY = model.cardScale
+                            },
+                        ) {
                             val r = size.minDimension / 2f
                             drawCircle(Color(0xFF070504), radius = r)
-                            var g = r * 0.56f
+                            var g = r * 0.4f
                             var k = 0
                             while (g < r * 0.97f) {
                                 val v = model.pulse.history.let { h -> if (h.isEmpty()) 0f else h[(h.size - 1 - k * 2).coerceAtLeast(0)] }
@@ -294,34 +326,60 @@ private fun ReggaeNowPlaying(model: NowPlayingModel) {
                                 g += 3.5f * density
                                 k++
                             }
-                            drawArc(colors.textPrimary, -30f, 34f, false, Offset(center.x - r * 0.78f, center.y - r * 0.78f), androidx.compose.ui.geometry.Size(r * 1.56f, r * 1.56f), alpha = 0.09f, style = Stroke(width = r * 0.36f))
-                            drawCircle(ReggaeTheme.Gold, radius = r * 0.54f, alpha = 0.9f, style = Stroke(width = 2.5f * density))
+                            // Light catching the vinyl.
+                            drawArc(colors.textPrimary, -30f, 34f, false, Offset(center.x - r * 0.78f, center.y - r * 0.78f), androidx.compose.ui.geometry.Size(r * 1.56f, r * 1.56f), alpha = 0.08f, style = Stroke(width = r * 0.36f))
+                            // The label: red, gold and green rings with the title printed round it.
+                            val lr = r * 0.36f
+                            drawCircle(ReggaeTheme.Red, radius = lr)
+                            drawCircle(ReggaeTheme.Gold, radius = lr * 0.72f)
+                            drawCircle(ReggaeTheme.Green, radius = lr * 0.46f)
+                            drawCircularText(labelText, lr * 0.8f, Color(0xFF120D08), lr * 0.17f, labelFont)
+                            drawCircle(Color(0xFF070504), radius = lr * 0.1f)
+                            drawCircle(ReggaeTheme.Gold, radius = lr * 0.1f, style = Stroke(width = 1f * density))
                         }
-                        Box(Modifier.size(disc * 0.5f)) {
-                            NowPlayingArtwork(model, disc * 0.5f, Modifier.fillMaxSize(), rotate = false, breathe = false)
-                        }
-                        Box(Modifier.size(disc * 0.05f).clip(CircleShape).background(Color(0xFF070504)).border(1.dp, ReggaeTheme.Gold, CircleShape))
+                    }
+                    // The sleeve: the cover, a soft glow in its colours, and a paper edge.
+                    Box(
+                        Modifier
+                            .size(sleeve)
+                            .align(Alignment.CenterStart)
+                            .graphicsLayer { scaleX = model.cardScale; scaleY = model.cardScale }
+                            .drawBehind {
+                                drawCircle(Brush.radialGradient(listOf(art.vibrant.copy(alpha = 0.35f), Color.Transparent), center = center, radius = size.minDimension * 0.85f), radius = size.minDimension * 0.85f)
+                            }
+                            .shadow(18.dp, RoundedCornerShape(4.dp), ambientColor = art.deep, spotColor = Color.Black)
+                            .clip(RoundedCornerShape(4.dp))
+                            .border(1.dp, Color(0x33FFF3DC), RoundedCornerShape(4.dp)),
+                    ) {
+                        NowPlayingArtwork(model, sleeve, Modifier.fillMaxSize(), rotate = false, breathe = false)
+                        // Worn edges and a sheen, like a printed card sleeve.
+                        Box(
+                            Modifier.fillMaxSize().drawBehind {
+                                drawRect(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent, Color.Black.copy(alpha = 0.22f)), start = Offset.Zero, end = Offset(size.width, size.height)))
+                                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)), startX = size.width * 0.9f, endX = size.width))
+                            },
+                        )
                     }
                 }
             }
 
             Column(Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                AnimatedContent(model.song, transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.96f)) togetherWith (fadeOut() + scaleOut(targetScale = 1.02f)) }, contentKey = { it.id }, label = "reggaeTitle") { s ->
+                AnimatedContent(model.song, transitionSpec = { (fadeIn() + slideInVertically { it / 3 }) togetherWith (fadeOut() + slideOutVertically { -it / 3 }) }, contentKey = { it.id }, label = "reggaeTitle") { s ->
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         MarqueeText(s.title, style = type.trackTitle.copy(textAlign = TextAlign.Center), color = colors.textPrimary)
                         Text(s.artist, style = type.title, color = ReggaeTheme.Gold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 Spacer(Modifier.height(Spacing.s))
-                // Roots equalizer: green at the bottom, gold, red on top.
-                BandBars(
-                    model.pulse,
-                    Modifier.height(40.dp),
-                    bars = 24,
-                    segments = 6,
-                    rest = colors.divider,
-                    colorFor = { f -> if (f < 0.34f) ReggaeTheme.Green else if (f < 0.67f) ReggaeTheme.Gold else ReggaeTheme.Red },
-                )
+                // Two needle VU meters: low end and top end of the measured spectrum.
+                val sens = com.centimusic.player.ui.pulse.LocalPulseSettings.current.sensitivity
+                Row(Modifier.fillMaxWidth().height(62.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val face = Color(0xFFF1E2BE)
+                    val ink = Color(0xFF2A1D10)
+                    VuMeter("LOW", { model.pulse.bands.avg(0, 4) * model.pulse.activity * sens * 1.1f }, Modifier.weight(1f).fillMaxHeight().vuBezel(), face, ink, ReggaeTheme.Red)
+                    VuMeter("HIGH", { model.pulse.bands.avg(7, 16) * model.pulse.activity * sens * 1.6f }, Modifier.weight(1f).fillMaxHeight().vuBezel(), face, ink, ReggaeTheme.Red)
+                }
+                Spacer(Modifier.height(Spacing.xs))
                 LineSeekBar(
                     model,
                     track = colors.divider,
@@ -332,10 +390,11 @@ private fun ReggaeNowPlaying(model: NowPlayingModel) {
                     playedBrush = Brush.horizontalGradient(listOf(ReggaeTheme.Green, ReggaeTheme.Gold, ReggaeTheme.Red)),
                     thumbRing = Color(0xFF070504),
                 )
+                // Tape counters.
                 Row(Modifier.fillMaxWidth()) {
-                    Text(model.shownPositionMs.formatDuration(), style = type.caption, color = if (model.scrubbing) ReggaeTheme.Gold else colors.textSecondary)
+                    TapeCounter(model.shownPositionMs.formatDuration(), if (model.scrubbing) ReggaeTheme.Gold else colors.textPrimary)
                     Spacer(Modifier.weight(1f))
-                    Text(model.playback.durationMs.formatDuration(), style = type.caption, color = colors.textSecondary)
+                    TapeCounter(model.playback.durationMs.formatDuration(), colors.textSecondary)
                 }
                 Spacer(Modifier.height(Spacing.xs))
                 // Vintage amp knobs.
@@ -365,10 +424,11 @@ private fun Knob(icon: ImageVector, description: String, onClick: () -> Unit, si
     Box(
         Modifier
             .size(size)
+            .springClick(enabled = enabled, onClick = onClick)
             .clip(CircleShape)
             .background(Brush.radialGradient(listOf(Color(0xFF3A2C1C), Color(0xFF15100A))))
-            .border(2.dp, Brush.sweepGradient(listOf(ReggaeTheme.Gold, ReggaeTheme.Orange, ReggaeTheme.Gold)), CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .knurl()
+            .border(2.dp, Brush.sweepGradient(listOf(ReggaeTheme.Gold, ReggaeTheme.Orange, ReggaeTheme.Gold)), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, description, tint = if (enabled) colors.textPrimary else colors.textTertiary, modifier = Modifier.size(size * 0.4f))
@@ -389,9 +449,10 @@ private fun PlayKnob(model: NowPlayingModel) {
                 }
             }
             .padding(9.dp)
+            .springClick(onClick = model.actions.togglePlay)
             .clip(CircleShape)
             .background(Brush.radialGradient(listOf(Color(0xFF3A2C1C), Color(0xFF0E0A06))))
-            .clickable(role = Role.Button, onClick = model.actions.togglePlay),
+            .knurl(),
         contentAlignment = Alignment.Center,
     ) {
         AnimatedContent(model.playback.isPlaying, transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.6f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.6f)) }, label = "reggaePlay") { playing ->
@@ -407,10 +468,11 @@ private fun DeckKey(icon: ImageVector, label: String, on: Boolean, lamp: Color, 
     Column(
         modifier
             .height(52.dp)
+            .springClick(onClick = onClick)
             .clip(RoundedCornerShape(12.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFF34271A), Color(0xFF1C150D))))
-            .border(1.dp, if (on) lamp.copy(alpha = 0.8f) else colors.divider, RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onClick),
+            .woodGrain(label.hashCode())
+            .border(1.dp, if (on) lamp.copy(alpha = 0.8f) else colors.divider, RoundedCornerShape(12.dp)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -418,6 +480,75 @@ private fun DeckKey(icon: ImageVector, label: String, on: Boolean, lamp: Color, 
         Spacer(Modifier.height(2.dp))
         Text(label, style = NmTheme.type.dotCaption.copy(fontSize = 8.sp), color = if (on) lamp else colors.textTertiary)
     }
+}
+
+/** Knurled metal: fine radial ridges round the rim and a sheen from the top left. */
+private fun Modifier.knurl(): Modifier = this.drawBehind {
+    val r = size.minDimension / 2f
+    val ridges = 60
+    for (i in 0 until ridges) {
+        val a = (i * 2.0 * PI / ridges).toFloat()
+        val c = cos(a)
+        val sn = sin(a)
+        drawLine(
+            if (i % 2 == 0) Color(0x55FCD116) else Color(0x66000000),
+            Offset(center.x + c * r * 0.84f, center.y + sn * r * 0.84f),
+            Offset(center.x + c * r * 0.99f, center.y + sn * r * 0.99f),
+            strokeWidth = 1.1f * density,
+        )
+    }
+    drawCircle(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.14f), Color.Transparent, Color.Black.copy(alpha = 0.25f)), start = Offset.Zero, end = Offset(size.width, size.height)), radius = r * 0.82f)
+}
+
+/** A subtle wood grain: a few long, slightly wavy darker and lighter lines, fixed per [seed]. */
+private fun Modifier.woodGrain(seed: Int): Modifier = this.drawBehind {
+    val rnd = java.util.Random(seed.toLong())
+    val lines = 9
+    for (l in 0 until lines) {
+        val y0 = size.height * (l + rnd.nextFloat()) / lines
+        val amp = size.height * (0.02f + rnd.nextFloat() * 0.05f)
+        val freq = 1.5f + rnd.nextFloat() * 2.5f
+        val ph = rnd.nextFloat() * 6.28f
+        val path = Path()
+        var x = 0f
+        val stepX = 4f * density
+        path.moveTo(0f, y0 + sin(ph) * amp)
+        while (x <= size.width) {
+            path.lineTo(x, y0 + sin(ph + x / size.width * freq * 6.28f) * amp)
+            x += stepX
+        }
+        drawPath(path, if (l % 3 == 0) Color(0x22000000) else Color(0x14FFD9A0), style = Stroke(width = (0.6f + rnd.nextFloat() * 1.2f) * density))
+    }
+}
+
+/** A recessed bezel for the VU meters. */
+private fun Modifier.vuBezel(): Modifier = this
+    .clip(RoundedCornerShape(8.dp))
+    .background(Color(0xFF070504))
+    .border(1.dp, Brush.verticalGradient(listOf(ReggaeTheme.Gold.copy(alpha = 0.7f), ReggaeTheme.Orange.copy(alpha = 0.3f))), RoundedCornerShape(8.dp))
+    .padding(3.dp)
+    .clip(RoundedCornerShape(5.dp))
+
+/** A mechanical tape counter: rolling digits in a dark window. */
+@Composable
+private fun TapeCounter(text: String, color: Color) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(4.dp))
+            .background(Color(0xFF070504))
+            .border(1.dp, NmTheme.colors.divider, RoundedCornerShape(4.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    ) {
+        RollingText(text, NmTheme.type.body.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum", fontSize = 13.sp), color)
+    }
+}
+
+private fun FloatArray.avg(from: Int, to: Int): Float {
+    val hi = minOf(to, size)
+    if (hi <= from) return 0f
+    var sum = 0f
+    for (i in from until hi) sum += this[i]
+    return sum / (hi - from)
 }
 
 private const val REGGAE_DISC = 0.70f

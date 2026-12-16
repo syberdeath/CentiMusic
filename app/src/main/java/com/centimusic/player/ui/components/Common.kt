@@ -1,5 +1,6 @@
 package com.centimusic.player.ui.components
 
+import com.centimusic.player.ui.themes.springClick
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
@@ -62,7 +63,7 @@ fun NmIconButton(
         modifier
             .size(Spacing.touchTarget)
             .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .springClick(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription, tint = if (enabled) tint else tint.copy(alpha = 0.3f), modifier = Modifier.size(iconSize))

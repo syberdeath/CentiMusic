@@ -80,6 +80,8 @@ class NowPlayingModel(
     val swipeX: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
     val swipeY: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
     val actions: NowPlayingActions,
+    /** Nothing theme option: artwork in black and white. */
+    val monochromeArt: Boolean = false,
 ) {
     val progress: Float get() = if (playback.durationMs > 0) (positionMs.toFloat() / playback.durationMs).coerceIn(0f, 1f) else 0f
     val trackLabel: String get() = if (playback.queuePosition >= 0) "${playback.queuePosition + 1} / ${playback.queue.size}" else ""
@@ -112,6 +114,7 @@ class NowPlayingActions(
     val visualizerSettings: () -> Unit,
     val outputSettings: () -> Unit,
     val toggleGlyph: () -> Unit,
+    val toggleMonochrome: () -> Unit = {},
 )
 
 @Composable
@@ -154,6 +157,7 @@ fun NowPlayingScreen() {
     val currentSong by rememberUpdatedState(song)
     val currentLiked by rememberUpdatedState(isLiked)
     val currentGlyph by rememberUpdatedState(prefs.glyphArtwork)
+    val currentMono by rememberUpdatedState(prefs.monochromeArt)
 
     val actions = remember(player, navigator, menu) {
         NowPlayingActions(
@@ -184,6 +188,10 @@ fun NowPlayingScreen() {
                 scope.launch { container.preferences.setGlyphArtwork(glyph) }
                 message(if (glyph) "Glyph Matrix" else "Artwork")
             },
+            toggleMonochrome = {
+                haptics.tick()
+                scope.launch { container.preferences.setMonochromeArt(!currentMono) }
+            },
         )
     }
     val status = listOfNotNull(
@@ -207,6 +215,7 @@ fun NowPlayingScreen() {
         swipeX = swipeX,
         swipeY = swipeY,
         actions = actions,
+        monochromeArt = prefs.monochromeArt && prefs.themeMode == com.centimusic.player.data.preferences.ThemeMode.DARK,
     )
 
     // Each theme brings its own Now Playing layout; all drive the same player.
@@ -326,6 +335,7 @@ fun NowPlayingArtwork(
                             },
                         corner = corner,
                         sizeHint = 1024.dp,
+                        colorFilter = if (model.monochromeArt) MonochromeFilter else null,
                     )
                 }
             }
@@ -363,6 +373,13 @@ fun NowPlayingMenu(model: NowPlayingModel, expanded: Boolean, onDismiss: () -> U
             leadingIcon = { Icon(NmIcons.Waveform, null, tint = colors.textPrimary) },
             onClick = { onDismiss(); model.actions.toggleGlyph() },
         )
+        if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+            DropdownMenuItem(
+                text = { Text(if (model.monochromeArt) "Colour artwork" else "Monochrome artwork", color = colors.textPrimary) },
+                leadingIcon = { Icon(NmIcons.Appearance, null, tint = colors.textPrimary) },
+                onClick = { onDismiss(); model.actions.toggleMonochrome() },
+            )
+        }
     }
 }
 
@@ -375,3 +392,6 @@ fun NowPlayingMoreButton(model: NowPlayingModel, tint: androidx.compose.ui.graph
         NowPlayingMenu(model, open) { open = false }
     }
 }
+
+/** Black-and-white filter for the Nothing theme's monochrome artwork. */
+val MonochromeFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) })

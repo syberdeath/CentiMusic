@@ -44,6 +44,8 @@ fun Artwork(
     sizeHint: Dp = 64.dp,
     /** Applied to the image inside the rounded clip, e.g. a slow zoom that stays within the frame. */
     contentModifier: Modifier = Modifier,
+    /** Optional filter, e.g. black and white for the Nothing theme's monochrome artwork. */
+    colorFilter: androidx.compose.ui.graphics.ColorFilter? = null,
 ) {
     val context = LocalContext.current
     val px = with(LocalDensity.current) { sizeHint.roundToPx() }
@@ -58,7 +60,7 @@ fun Artwork(
         Crossfade(targetState = bitmap, animationSpec = tween(220), label = "artwork") { bmp ->
             if (bmp != null) {
                 val image = remember(bmp) { bmp.asImageBitmap() }
-                Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().then(contentModifier))
+                Image(image, contentDescription = null, contentScale = ContentScale.Crop, colorFilter = colorFilter, modifier = Modifier.fillMaxSize().then(contentModifier))
             } else {
                 ArtworkPlaceholder(seed = song?.albumKey?.hashCode() ?: 0, modifier = Modifier.fillMaxSize().then(contentModifier))
             }

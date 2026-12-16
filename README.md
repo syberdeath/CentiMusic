@@ -33,10 +33,16 @@ The choice is saved and applies at once.
 
 | Theme | Look | Now Playing |
 |---|---|---|
-| Dark | Nothing OS: pure black, white dot-matrix type, subtle red | Turning circular art, thin line seek bar, white play button, a single row of icon controls |
-| Light | Warm white, black type, soft shadows, terracotta accent | Large shadowed art, soft waveform, thick seek bar, black play button, a floating action card |
-| JARVIS (default) | Black with red and orange neon HUD | Reactor around the art with a circular progress arc, HUD brackets, dot-matrix analyzer, neon controls |
-| Reggae | Earthy browns, red/gold/green and orange, serif type | Spinning record with the cover as its label, tricolour equalizer, amp-knob controls, tape-deck keys |
+| Dark | Nothing OS: pure black, white dot-matrix type, one red element per screen | Square-tiled art (optional black-and-white), dot-matrix progress and digits, white play button, white toggles |
+| Light | Warm paper white with fine grain, Playfair Display titles, Inter body, terracotta accent | Floating rounded-square art with a shadow tinted by the cover, frosted controls card, "Up next" strip |
+| JARVIS (default) | Black with red neon HUD, Chakra Petch and Share Tech Mono | Three-layer reactor with a boot-up animation and a scan line on track change; live readouts: source format and bitrate, level in dBFS, ≈BPM, sample rate |
+| Reggae | Earthy browns, red/gold/green, DM Serif Display and Nunito Sans | Cover sleeve with the record half pulled out (it slides back in on pause) and the title printed round the label, two needle VU meters, knurled metal knobs, wood-grain deck keys, rolling tape-counter times |
+
+Shared across themes: accent colours taken from the current cover, springy press feedback on controls,
+and slide transitions when the track changes. The ≈BPM readout is an estimate from beat onsets.
+
+Fonts are bundled under `app/src/main/res/font/` and are all under the SIL Open Font License 1.1:
+Doto, Inter, Playfair Display, Chakra Petch, Share Tech Mono, DM Serif Display and Nunito Sans.
 
 ### Pulse visualizer
 

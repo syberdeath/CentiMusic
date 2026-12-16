@@ -123,6 +123,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setPulseStyle(theme: ThemeMode, style: PulseStyle?) {
         viewModelScope.launch { prefs.setPulseStyle(theme, style) }
     }
+    fun setMonochromeArt(v: Boolean) {
+        viewModelScope.launch { prefs.setMonochromeArt(v) }
+    }
     fun setPulseEnabled(v: Boolean) {
         viewModelScope.launch { prefs.setPulseEnabled(v) }
     }
@@ -202,6 +205,10 @@ fun SettingsScreen() {
             SettingsCard {
                 NavigationRow(NmIcons.Appearance, "Theme", navigator::themes, value = prefs.themeMode.label, iconSize = 40.dp)
                 SettingsDivider()
+                if (prefs.themeMode == ThemeMode.DARK) {
+                    ToggleRow(NmIcons.Disc, "Monochrome artwork", "Show covers in black and white", prefs.monochromeArt, vm::setMonochromeArt)
+                    SettingsDivider()
+                }
                 NavigationRow(NmIcons.Waveform, "Pulse visualizer", navigator::visualizer, value = if (!prefs.pulseEnabled) "Off" else prefs.pulseStyle?.label ?: "Theme default", iconSize = 40.dp)
                 SettingsDivider()
                 NavigationRow(NmIcons.Disc, "Splash animation", { dialog = SettingsDialog.Splash }, value = prefs.splashChoice.label, iconSize = 40.dp)

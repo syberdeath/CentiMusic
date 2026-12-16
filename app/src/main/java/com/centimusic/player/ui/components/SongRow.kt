@@ -92,7 +92,7 @@ fun SongRow(
                     .border(1.dp, if (isCurrent) colors.accent else colors.divider, CircleShape)
                     .padding(3.dp),
             ) {
-                Artwork(song, Modifier.size(44.dp), corner = 22.dp, sizeHint = 48.dp)
+                Artwork(song, Modifier.size(44.dp), corner = com.centimusic.player.ui.theme.LocalThemeUi.current.thumbCorner(44.dp), sizeHint = 48.dp)
                 if (isCurrent) {
                     // Playing: the cover dims behind a little red dot equalizer.
                     Box(
@@ -162,16 +162,19 @@ fun CoverCard(
     onPlay: (() -> Unit)? = null,
     artModifier: Modifier = Modifier,
 ) {
+    // Each theme shapes its cards: square Nothing tiles, soft Light cards, rounded Reggae, HUD.
+    val corner = com.centimusic.player.ui.theme.LocalThemeUi.current.cardCorner
+    val flat = NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK || NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT
     Column(
         modifier
-            .clip(RoundedCornerShape(Spacing.artworkCorner))
+            .clip(RoundedCornerShape(corner))
             .clickable(onClick = onClick),
     ) {
-        Box(Modifier.border(1.dp, NmTheme.colors.divider, RoundedCornerShape(Spacing.artworkCorner))) {
+        Box(Modifier.border(1.dp, NmTheme.colors.divider, RoundedCornerShape(corner))) {
             if (song != null || seed == null) {
-                Artwork(song, Modifier.fillMaxWidth().aspectRatio(1f).then(artModifier), sizeHint = 192.dp)
+                Artwork(song, Modifier.fillMaxWidth().aspectRatio(1f).then(artModifier), corner = corner, sizeHint = 192.dp)
             } else {
-                ArtworkPlaceholder(seed, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Spacing.artworkCorner)))
+                ArtworkPlaceholder(seed, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(corner)))
             }
             if (onPlay != null) {
                 val haptics = rememberHaptics()
@@ -182,14 +185,14 @@ fun CoverCard(
                         .size(36.dp)
                         .neonGlow(NmTheme.colors.accent, spread = 4.dp)
                         .clip(CircleShape)
-                        .background(NmTheme.colors.accent)
+                        .background(if (flat) NmTheme.colors.inverse else NmTheme.colors.accent)
                         .clickable(role = androidx.compose.ui.semantics.Role.Button) {
                             haptics.tick()
                             onPlay()
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    androidx.compose.material3.Icon(NmIcons.Play, "Play $title", tint = NmTheme.colors.onAccent, modifier = Modifier.size(16.dp))
+                    androidx.compose.material3.Icon(NmIcons.Play, "Play $title", tint = if (flat) NmTheme.colors.onInverse else NmTheme.colors.onAccent, modifier = Modifier.size(16.dp))
                 }
             }
         }

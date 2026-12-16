@@ -1,5 +1,11 @@
 package com.centimusic.player.ui.themes
 
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.Font
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -99,23 +105,33 @@ object LightTheme : ThemeUi {
         onInverse = Color(0xFFFFFFFF),
     )
 
+    /** Inter for text, Playfair Display for titles (both bundled, OFL). */
+    private val Inter = FontFamily(
+        Font(com.centimusic.player.R.font.inter_regular, FontWeight.Normal),
+        Font(com.centimusic.player.R.font.inter_medium, FontWeight.Medium),
+        Font(com.centimusic.player.R.font.inter_semibold, FontWeight.SemiBold),
+    )
+    private val Playfair = FontFamily(
+        Font(com.centimusic.player.R.font.playfair_semibold, FontWeight.SemiBold),
+        Font(com.centimusic.player.R.font.playfair_bold, FontWeight.Bold),
+    )
     override val type = NmType(
-        hero = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Light, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-0.02).em),
-        screenTitle = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Light, fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-0.01).em),
-        trackTitle = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Medium, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.01).em),
-        brand = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Medium, fontSize = 18.sp, lineHeight = 22.sp, letterSpacing = 0.02.em),
-        sectionTitle = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Medium, fontSize = 19.sp, lineHeight = 24.sp),
-        dotCaption = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.12.em),
-        title = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 21.sp),
-        body = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.sp),
-        bodySmall = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 17.sp),
-        label = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp),
-        caption = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.02.em),
+        hero = TextStyle(fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-0.01).em),
+        screenTitle = TextStyle(fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, lineHeight = 38.sp),
+        trackTitle = TextStyle(fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 32.sp),
+        brand = TextStyle(fontFamily = Playfair, fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 23.sp),
+        sectionTitle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 23.sp, letterSpacing = (-0.01).em),
+        dotCaption = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.14.em),
+        title = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 21.sp),
+        body = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.sp),
+        bodySmall = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 17.sp),
+        label = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp),
+        caption = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.02.em),
     )
 
     @Composable
     override fun Backdrop() {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White, colors.surface))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White, colors.surface))).paperGrain())
     }
 
     @Composable
@@ -199,12 +215,16 @@ private fun LightNowPlaying(model: NowPlayingModel) {
     val type = NmTheme.type
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color.White, colors.surface)))
-            .systemBarsPadding(),
-    ) {
+    val art = rememberArtColors(model.song, colors.accent)
+    Box(Modifier.fillMaxSize()) {
+    // Background on its own static layer: paper grain and a faint wash of the cover's colour.
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White, colors.surface))).paperGrain())
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            drawRect(Brush.verticalGradient(listOf(art.vibrant.copy(alpha = 0.16f), art.muted.copy(alpha = 0.06f), Color.Transparent), endY = size.height * 0.7f))
+        },
+    )
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
             NmIconButton(NmIcons.ChevronDown, "Close player", model.actions.close)
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -230,14 +250,20 @@ private fun LightNowPlaying(model: NowPlayingModel) {
                     accent = colors.accent,
                     restColor = colors.textPrimary,
                 )
-                // Large cover lifted on a soft shadow; it doesn't spin here, it floats.
-                Box(Modifier.size(side).shadow(28.dp, CircleShape, ambientColor = Color(0x40000000), spotColor = Color(0x30000000)))
-                NowPlayingArtwork(model, side, Modifier.size(side), rotate = false)
+                // Large rounded-square cover floating on a long shadow tinted by its own colour.
+                val shape = RoundedCornerShape(side * 0.1f)
+                Box(
+                    Modifier
+                        .size(side * 0.92f)
+                        .offset(y = side * 0.06f)
+                        .shadow(40.dp, shape, ambientColor = art.vibrant.copy(alpha = 0.55f), spotColor = art.vibrant.copy(alpha = 0.7f)),
+                )
+                NowPlayingArtwork(model, side, Modifier.size(side), corner = side * 0.1f, rotate = false)
             }
         }
 
         Column(Modifier.padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            AnimatedContent(model.song, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = { it.id }, label = "lightTitle") { s ->
+            AnimatedContent(model.song, transitionSpec = { (fadeIn() + slideInVertically { it / 3 }) togetherWith (fadeOut() + slideOutVertically { -it / 3 }) }, contentKey = { it.id }, label = "lightTitle") { s ->
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     MarqueeText(s.title, style = type.trackTitle.copy(textAlign = TextAlign.Center), color = colors.textPrimary)
                     Text(s.artist, style = type.title, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -260,7 +286,7 @@ private fun LightNowPlaying(model: NowPlayingModel) {
                         .shadow(16.dp, CircleShape, ambientColor = Color(0x55000000), spotColor = Color(0x44000000))
                         .clip(CircleShape)
                         .background(colors.inverse)
-                        .clickable(role = Role.Button, onClick = model.actions.togglePlay),
+                        .springClick(onClick = model.actions.togglePlay),
                     contentAlignment = Alignment.Center,
                 ) {
                     AnimatedContent(model.playback.isPlaying, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "lightPlay") { playing ->
@@ -274,12 +300,13 @@ private fun LightNowPlaying(model: NowPlayingModel) {
             // Secondary actions on a soft white card.
             Row(
                 Modifier
-                    .padding(top = Spacing.xs, bottom = Spacing.m)
+                    .padding(top = Spacing.xs, bottom = Spacing.s)
                     .fillMaxWidth()
                     .shadow(10.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x22000000), spotColor = Color(0x18000000))
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Color.White)
-                    .border(1.dp, colors.divider, RoundedCornerShape(24.dp))
+                    // Frosted glass: translucent white over the tinted paper, with a bright edge.
+                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.86f), Color.White.copy(alpha = 0.66f))))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White, colors.divider)), RoundedCornerShape(24.dp))
                     .padding(horizontal = Spacing.s, vertical = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -297,7 +324,44 @@ private fun LightNowPlaying(model: NowPlayingModel) {
                 NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = colors.textSecondary, iconSize = 20.dp)
                 NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = colors.textSecondary, iconSize = 20.dp)
             }
+            UpNextStrip(model)
         }
+    }
+    }
+}
+
+/** The next song in the queue; tap to open the queue. */
+@Composable
+private fun UpNextStrip(model: NowPlayingModel) {
+    val colors = NmTheme.colors
+    val next = model.playback.upNext.firstOrNull()?.song ?: return
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = Spacing.s)
+            .clip(RoundedCornerShape(16.dp))
+            .springClick(onClick = model.actions.openQueue)
+            .padding(horizontal = Spacing.s, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        com.centimusic.player.ui.components.Artwork(next, Modifier.size(34.dp), corner = 9.dp, sizeHint = 48.dp)
+        Spacer(Modifier.width(Spacing.m))
+        Column(Modifier.weight(1f)) {
+            Text("UP NEXT", style = NmTheme.type.dotCaption.copy(fontSize = 9.sp), color = colors.textTertiary)
+            Text("${next.title}  ·  ${next.artist}", style = NmTheme.type.bodySmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(NmIcons.ChevronRight, null, tint = colors.textTertiary, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** Fine paper grain: a fixed scatter of tiny dots (no allocation per frame, drawn once). */
+fun Modifier.paperGrain(alpha: Float = 0.05f): Modifier = this.drawBehind {
+    var i = 0
+    while (i < 900) {
+        val x = ((i * 7919) % 1009) / 1009f * size.width
+        val y = ((i * 104729) % 997) / 997f * size.height
+        drawCircle(Color.Black, radius = (0.5f + ((i * 31) % 7) / 10f) * density, center = Offset(x, y), alpha = alpha * (0.5f + ((i * 13) % 5) / 8f))
+        i++
     }
 }
 

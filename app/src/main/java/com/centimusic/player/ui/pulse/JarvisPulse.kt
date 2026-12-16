@@ -303,27 +303,20 @@ internal fun DrawScope.spectrum(g: Geometry, dotColor: Color, accent: Color) {
         if (v > 0.3f) dotAt(dotColor, ang, end + 3f * px, 1.1f * px, a * v)
     }
 
-    // Three concentric rings: dotted, segmented and dashed, counter-rotating, with markers.
-    val rA = g.bandStart + band * 0.58f
-    val nA = 90
-    for (i in 0 until nA) dotAt(dotColor, angle(i, nA, t * 0.12f), rA, 0.9f * px, a * (0.2f + 0.5f * g.value(i, nA)))
-    val rB = g.bandStart + band * 0.70f
-    for (k in 0 until 4) arcAt(dotColor, rB, -t * 36f + k * 90f, 52f + 20f * g.level, 1.4f * px, a * 0.55f)
-    arcAt(accent, rB, -t * 36f + 60f, 18f, 3f * px, a, StrokeCap.Round)
-    val rC = g.bandStart + band * 0.84f
-    for (i in 0 until 60) arcAt(dotColor, rC, t * 14f + i * 6f, 2.4f, (if (i % 5 == 0) 4f else 2f) * px, a * (if (i % 5 == 0) 0.6f else 0.25f))
+    // Layer 2: one segmented ring turning against the music, with a red marker.
+    val rB = g.bandStart + band * 0.66f
+    for (k in 0 until 4) arcAt(dotColor, rB, -t * 30f + k * 90f, 56f + 18f * g.level, 1.2f * px, a * 0.45f)
+    arcAt(accent, rB, -t * 30f + 62f, 16f, 2.6f * px, a, StrokeCap.Round)
 
-    // Orbiting particles between the rings, quicker and larger with the music.
-    for (k in 0 until g.count(40)) {
-        val orbit = g.bandStart + band * (0.5f + 0.45f * rnd(k, 11))
-        val speed = (0.15f + 0.5f * rnd(k, 12)) * (if (k % 2 == 0) 1f else -1f) * (0.6f + g.drive)
+    // A few quiet particles riding that ring, sized by the frequency at their angle.
+    for (k in 0 until g.count(14)) {
+        val speed = (0.12f + 0.3f * rnd(k, 12)) * (if (k % 2 == 0) 1f else -1f) * (0.6f + g.drive)
         val ang = rnd(k, 13) * TAU + t * speed
         val v = g.band((frac(ang / TAU) * 64f).toInt(), 64)
-        val twinkle = 0.5f + 0.5f * sin(t * (2f + 3f * rnd(k, 14)) + k)
-        dotAt(if (k % 5 == 0) g.alt(accent) else dotColor, ang, orbit, (0.7f + 1.6f * v) * px, a * (0.2f + 0.6f * twinkle) * (0.4f + 0.6f * v))
+        dotAt(dotColor, ang, rB + band * 0.12f * (rnd(k, 11) - 0.5f), (0.7f + 1.4f * v) * px, a * (0.15f + 0.6f * v))
     }
 
-    // Level gauge on the rim: red arc from 12 o'clock.
+    // Layer 3: the level gauge on the rim.
     val rim = g.bandEnd - 2f * px
     drawCircle(dotColor, radius = rim, center = center, alpha = a * 0.12f, style = Stroke(width = 1f * px))
     arcAt(accent, rim, -90f, 360f * (0.05f + 0.95f * g.level), 2f * px, a * 0.9f, StrokeCap.Round)

@@ -1,5 +1,9 @@
 package com.centimusic.player.ui.themes
 
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
@@ -73,8 +77,8 @@ import com.centi.kit.look.ThemeMode as KitThemeMode
 object DarkTheme : ThemeUi {
     override val mode = ThemeMode.DARK
     override val kitTheme = KitThemeMode.NOTHING_DARK
-    override val cardCorner: Dp = 16.dp
-    override fun thumbCorner(size: Dp): Dp = size / 2
+    override val cardCorner: Dp = 6.dp
+    override fun thumbCorner(size: Dp): Dp = size * 0.12f
 
     override val colors = NmColors(
         isDark = true,
@@ -185,82 +189,105 @@ private fun DarkNowPlaying(model: NowPlayingModel) {
     Column(Modifier.fillMaxSize().background(colors.background).systemBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
             NmIconButton(NmIcons.ChevronDown, "Close player", model.actions.close)
-            Text(
-                model.status.ifEmpty { "NOW PLAYING" },
-                style = type.dotCaption,
-                color = if (model.status.isEmpty()) colors.textTertiary else colors.accent,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f),
-            )
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(model.status.ifEmpty { "NOW PLAYING" }, style = type.dotCaption, color = colors.textTertiary, textAlign = TextAlign.Center)
+                if (model.trackLabel.isNotEmpty()) Text(model.trackLabel.replace(" ", ""), style = type.dotCaption, color = colors.textSecondary)
+            }
             NowPlayingMoreButton(model)
         }
 
+        // Cover and title as one group, centred in the free space, so the gaps above and below
+        // are equal and small rather than one large hole.
         BoxWithConstraints(
-            Modifier.weight(1f).fillMaxWidth().padding(Spacing.l).nowPlayingGestures(model, scope) { haptics.gesture() },
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = Spacing.l),
             contentAlignment = Alignment.Center,
         ) {
-            val area = minOf(maxWidth, maxHeight)
+            val titleBlock = 84.dp
+            val area = minOf(maxWidth, maxHeight - titleBlock - Spacing.m)
             val side = area * DARK_ART
-            Box(Modifier.size(area), contentAlignment = Alignment.Center) {
-                PulseHalo(
-                    pulse = model.pulse,
-                    artworkFraction = DARK_ART,
-                    timeSec = { model.motion.phase },
-                    modifier = Modifier.fillMaxSize(),
-                    dotColor = colors.textPrimary,
-                    accent = colors.accent,
-                    restColor = colors.textPrimary,
-                )
-                NowPlayingArtwork(model, side, Modifier.size(side), degreesPerSecond = 5f)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier.size(area).nowPlayingGestures(model, scope) { haptics.gesture() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PulseHalo(
+                        pulse = model.pulse,
+                        artworkFraction = DARK_ART,
+                        timeSec = { model.motion.phase },
+                        modifier = Modifier.fillMaxSize(),
+                        dotColor = colors.textPrimary,
+                        accent = colors.accent,
+                        restColor = colors.textPrimary,
+                    )
+                    NowPlayingArtwork(model, side, Modifier.size(side), degreesPerSecond = 5f)
+                }
+                Spacer(Modifier.height(Spacing.m))
+                AnimatedContent(
+                    model.song,
+                    transitionSpec = { (fadeIn() + slideInVertically { it / 3 }) togetherWith (fadeOut() + slideOutVertically { -it / 3 }) },
+                    contentKey = { it.id },
+                    label = "darkTitle",
+                ) { s ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().height(titleBlock).padding(horizontal = Spacing.l)) {
+                        MarqueeText(s.title, style = type.trackTitle.copy(fontSize = 26.sp, textAlign = TextAlign.Center), color = colors.textPrimary)
+                        Spacer(Modifier.height(4.dp))
+                        Text(s.artist, style = type.title, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
 
-        Column(Modifier.padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            AnimatedContent(model.song, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = { it.id }, label = "darkTitle") { s ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    MarqueeText(s.title, style = type.trackTitle.copy(fontSize = 26.sp, textAlign = TextAlign.Center), color = colors.textPrimary)
-                    Spacer(Modifier.height(4.dp))
-                    Text(s.artist, style = type.title, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            Spacer(Modifier.height(Spacing.l))
-            // Thin progress line with a small white dot.
-            LineSeekBar(model, track = colors.divider, played = colors.textPrimary, thumb = colors.textPrimary, thickness = 1.5.dp, thumbRadius = 4.dp)
-            Row(Modifier.fillMaxWidth()) {
-                Text(model.shownPositionMs.formatDuration(), style = type.dotCaption, color = if (model.scrubbing) colors.accent else colors.textSecondary)
+        Column(Modifier.padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // Glyph-style progress: a dot matrix line, the only red on the screen is its head.
+            com.centimusic.player.ui.visualizer.DotProgress(
+                positionMs = model.positionMs,
+                durationMs = model.playback.durationMs,
+                playing = model.playback.isPlaying,
+                onSeek = model.actions.seek,
+                onScrub = model.actions.scrub,
+                playedColor = colors.textPrimary,
+                restColor = colors.textTertiary,
+                accent = colors.accent,
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+                Text(model.shownPositionMs.formatDuration(), style = type.dotCaption.copy(fontSize = 14.sp), color = colors.textPrimary)
                 Spacer(Modifier.weight(1f))
-                Text(model.playback.durationMs.formatDuration(), style = type.dotCaption, color = colors.textSecondary)
+                Text(model.playback.durationMs.formatDuration(), style = type.dotCaption.copy(fontSize = 14.sp), color = colors.textTertiary)
             }
             Spacer(Modifier.height(Spacing.m))
-            // Compact controls.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 NmIconButton(NmIcons.Previous, "Previous track", model.actions.previous, iconSize = 26.dp)
                 Box(
-                    Modifier.size(64.dp).clip(CircleShape).background(colors.textPrimary).clickable(role = Role.Button, onClick = model.actions.togglePlay),
+                    Modifier.size(68.dp).clip(CircleShape).background(colors.textPrimary).springClick(onClick = model.actions.togglePlay),
                     contentAlignment = Alignment.Center,
                 ) {
-                    AnimatedContent(model.playback.isPlaying, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "darkPlay") { playing ->
+                    AnimatedContent(model.playback.isPlaying, transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.7f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.7f)) }, label = "darkPlay") { playing ->
                         Icon(if (playing) NmIcons.Pause else NmIcons.Play, if (playing) "Pause" else "Play", tint = colors.background, modifier = Modifier.size(26.dp))
                     }
                 }
                 NmIconButton(NmIcons.Next, "Next track", model.actions.next, enabled = model.playback.hasNext, iconSize = 26.dp)
             }
             Spacer(Modifier.height(Spacing.m))
+            // Secondary controls: white when on (with a dot under them), grey when off. No red here.
             Row(Modifier.fillMaxWidth().padding(bottom = Spacing.s), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                NmIconButton(NmIcons.Shuffle, if (model.playback.shuffle) "Shuffle on" else "Shuffle off", model.actions.toggleShuffle, tint = if (model.playback.shuffle) colors.accent else colors.textSecondary, iconSize = 20.dp)
-                NmIconButton(if (model.repeatOne) NmIcons.RepeatOne else NmIcons.Repeat, model.repeatLabel, model.actions.cycleRepeat, tint = if (model.repeatOn) colors.accent else colors.textSecondary, iconSize = 20.dp)
-                NmIconButton(
-                    if (model.isLiked) NmIcons.HeartFilled else NmIcons.Heart,
-                    if (model.isLiked) "Remove from Liked Songs" else "Add to Liked Songs",
-                    model.actions.toggleLike,
-                    tint = if (model.isLiked) colors.accent else colors.textSecondary,
-                    iconSize = 20.dp,
-                )
-                NmIconButton(NmIcons.PlaylistAdd, "Add to playlist", model.actions.addToPlaylist, tint = colors.textSecondary, iconSize = 20.dp)
-                NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = colors.textSecondary, iconSize = 20.dp)
-                NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = colors.textSecondary, iconSize = 20.dp)
+                DarkToggle(NmIcons.Shuffle, if (model.playback.shuffle) "Shuffle on" else "Shuffle off", model.playback.shuffle, model.actions.toggleShuffle)
+                DarkToggle(if (model.repeatOne) NmIcons.RepeatOne else NmIcons.Repeat, model.repeatLabel, model.repeatOn, model.actions.cycleRepeat)
+                DarkToggle(if (model.isLiked) NmIcons.HeartFilled else NmIcons.Heart, if (model.isLiked) "Remove from Liked Songs" else "Add to Liked Songs", model.isLiked, model.actions.toggleLike)
+                DarkToggle(NmIcons.PlaylistAdd, "Add to playlist", false, model.actions.addToPlaylist)
+                DarkToggle(outputIcon(model.output.kind), "Output: ${model.output.name}", false, model.actions.outputSettings)
+                DarkToggle(NmIcons.Queue, "Queue", false, model.actions.openQueue)
             }
         }
+    }
+}
+
+/** Icon button with a small white dot underneath while it's on. */
+@Composable
+private fun DarkToggle(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, on: Boolean, onClick: () -> Unit) {
+    val colors = NmTheme.colors
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        NmIconButton(icon, description, onClick, tint = if (on) colors.textPrimary else colors.textTertiary, iconSize = 20.dp)
+        Box(Modifier.size(4.dp).clip(CircleShape).background(if (on) colors.textPrimary else Color.Transparent))
     }
 }
 

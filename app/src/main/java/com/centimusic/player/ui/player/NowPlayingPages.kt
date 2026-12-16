@@ -106,7 +106,7 @@ private fun TrackPage(song: Song, isLiked: Boolean, onToggleLike: () -> Unit) {
     }
 }
 
-private data class FileDetails(val format: String, val bitrate: String, val sampleRate: String)
+internal data class FileDetails(val format: String, val bitrate: String, val sampleRate: String)
 
 @Composable
 private fun DetailsPage(song: Song) {
@@ -114,31 +114,7 @@ private fun DetailsPage(song: Song) {
     val context = LocalContext.current
     val container = LocalAppContainer.current
     val counts by remember(container) { container.history.playCounts }.collectAsStateWithLifecycle(initialValue = emptyMap())
-    val details by produceState<FileDetails?>(null, song.id) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val r = MediaMetadataRetriever()
-                try {
-                    r.setDataSource(context, song.uri)
-                    val mime = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE)
-                        ?: context.contentResolver.getType(song.uri)
-                    val kbps = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.toLongOrNull()?.div(1000)
-                    val hz = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)?.toIntOrNull()
-                    } else {
-                        null
-                    }
-                    FileDetails(
-                        format = mime?.substringAfter('/')?.removePrefix("x-")?.uppercase()?.let { if (it == "MPEG") "MP3" else it } ?: "—",
-                        bitrate = kbps?.let { "$it kbps" } ?: "—",
-                        sampleRate = hz?.let { "%.1f kHz".format(it / 1000f) } ?: "—",
-                    )
-                } finally {
-                    r.release()
-                }
-            }.getOrNull() ?: FileDetails("—", "—", "—")
-        }
-    }
+    val details = rememberFileDetails(song)
     val plays = counts[song.id] ?: 0
     Column(Modifier.fillMaxSize()) {
         Text("DETAILS", style = NmTheme.type.dotCaption, color = colors.textTertiary)
@@ -192,3 +168,35 @@ fun PageDots(count: Int, current: Int, modifier: Modifier = Modifier) {
 }
 
 private val PAGE_HEIGHT = 72.dp
+
+/** The file's format, bitrate and sample rate, read once per song off the main thread. */
+@Composable
+internal fun rememberFileDetails(song: Song): FileDetails? {
+    val context = LocalContext.current
+    val details by produceState<FileDetails?>(null, song.id) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val r = MediaMetadataRetriever()
+                try {
+                    r.setDataSource(context, song.uri)
+                    val mime = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE)
+                        ?: context.contentResolver.getType(song.uri)
+                    val kbps = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.toLongOrNull()?.div(1000)
+                    val hz = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)?.toIntOrNull()
+                    } else {
+                        null
+                    }
+                    FileDetails(
+                        format = mime?.substringAfter('/')?.removePrefix("x-")?.uppercase()?.let { if (it == "MPEG") "MP3" else it } ?: "—",
+                        bitrate = kbps?.let { "$it kbps" } ?: "—",
+                        sampleRate = hz?.let { "%.1f kHz".format(it / 1000f) } ?: "—",
+                    )
+                } finally {
+                    r.release()
+                }
+            }.getOrNull() ?: FileDetails("—", "—", "—")
+        }
+    }
+    return details
+}

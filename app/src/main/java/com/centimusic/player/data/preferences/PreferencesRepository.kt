@@ -72,6 +72,8 @@ data class UserPreferences(
     val alwaysFullSplash: Boolean = false,
     /** Now Playing shows the artwork as a round Glyph-style dot matrix instead of the photo. */
     val glyphArtwork: Boolean = false,
+    /** Nothing (Dark) theme: show artwork in black and white. */
+    val monochromeArt: Boolean = false,
 ) {
     /** The current theme's chosen visualizer, or null for its default. */
     val pulseStyle: PulseStyle? get() = pulseStyles[themeMode]
@@ -107,6 +109,7 @@ class PreferencesRepository(private val context: Context) {
         val lastFullSplashDay = stringPreferencesKey("last_full_splash_day")
         val alwaysFullSplash = booleanPreferencesKey("always_full_splash")
         val glyphArtwork = booleanPreferencesKey("glyph_artwork")
+        val monochromeArt = booleanPreferencesKey("monochrome_art")
         val resumeIndex = intPreferencesKey("resume_index")
         val resumePosition = longPreferencesKey("resume_position")
     }
@@ -140,6 +143,7 @@ class PreferencesRepository(private val context: Context) {
             lastFullSplashDay = p[Keys.lastFullSplashDay] ?: "",
             alwaysFullSplash = p[Keys.alwaysFullSplash] ?: false,
             glyphArtwork = p[Keys.glyphArtwork] ?: false,
+            monochromeArt = p[Keys.monochromeArt] ?: false,
         )
     }
 
@@ -168,6 +172,7 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setLastFullSplashDay(value: String) = context.dataStore.edit { it[Keys.lastFullSplashDay] = value }
     suspend fun setAlwaysFullSplash(value: Boolean) = context.dataStore.edit { it[Keys.alwaysFullSplash] = value }
     suspend fun setGlyphArtwork(value: Boolean) = context.dataStore.edit { it[Keys.glyphArtwork] = value }
+    suspend fun setMonochromeArt(value: Boolean) = context.dataStore.edit { it[Keys.monochromeArt] = value }
     suspend fun setFolderHidden(folder: String, hidden: Boolean) = context.dataStore.edit {
         val current = it[Keys.hiddenFolders] ?: emptySet()
         it[Keys.hiddenFolders] = if (hidden) current + folder else current - folder
