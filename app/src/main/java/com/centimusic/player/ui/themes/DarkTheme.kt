@@ -1,13 +1,11 @@
 package com.centimusic.player.ui.themes
 
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -35,13 +33,22 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.centimusic.player.data.media.formatDuration
@@ -49,7 +56,6 @@ import com.centimusic.player.data.preferences.ThemeMode
 import com.centimusic.player.navigation.LocalAppContainer
 import com.centimusic.player.ui.components.MarqueeText
 import com.centimusic.player.ui.components.NmIconButton
-import com.centimusic.player.ui.components.dotGrid
 import com.centimusic.player.ui.components.rememberEmissionClock
 import com.centimusic.player.ui.components.rememberHaptics
 import com.centimusic.player.ui.player.NowPlayingArtwork
@@ -59,77 +65,108 @@ import com.centimusic.player.ui.player.nowPlayingGestures
 import com.centimusic.player.ui.pulse.PulseHalo
 import com.centimusic.player.ui.pulse.PulseMode
 import com.centimusic.player.ui.pulse.rememberArtworkPulse
-import com.centimusic.player.ui.theme.DefaultNmType
 import com.centimusic.player.ui.theme.NmColors
 import com.centimusic.player.ui.theme.NmIcons
 import com.centimusic.player.ui.theme.NmTheme
+import com.centimusic.player.ui.theme.NmType
 import com.centimusic.player.ui.theme.Spacing
 import com.centimusic.player.ui.theme.ThemeUi
-import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.sqrt
 import com.centi.kit.look.ThemeMode as KitThemeMode
 
 /**
- * Dark: Nothing OS minimalism. Pure black, white dot-matrix type, grey secondary text, thin
- * lines and circles, and a single small red accent.
+ * Dark: Emo / Gothic. Black smoke under a red moon, gothic spires and crows on the horizon,
+ * falling petals, glowing red outlines and a faint glitch on titles. Shared pieces live in
+ * EmoKit.kt.
  */
 object DarkTheme : ThemeUi {
     override val mode = ThemeMode.DARK
     override val kitTheme = KitThemeMode.NOTHING_DARK
-    override val cardCorner: Dp = 6.dp
-    override fun thumbCorner(size: Dp): Dp = size * 0.12f
+    override val cardCorner: Dp = 14.dp
+    override fun thumbCorner(size: Dp): Dp = size * 0.16f
 
     override val colors = NmColors(
         isDark = true,
-        background = Color(0xFF000000),
-        surface = Color(0xFF0F0F0F),
-        surfaceHigh = Color(0xFF1A1A1A),
-        textPrimary = Color(0xFFFFFFFF),
-        textSecondary = Color(0xFF8C8C8C),
+        background = Em.Black,
+        surface = Em.Card,
+        surfaceHigh = Color(0xFF1C1C1C),
+        textPrimary = Em.White,
+        textSecondary = Em.Muted,
         textTertiary = Color(0xFF707070),
-        accent = Color(0xFFD71921),
+        accent = Em.Red,
         onAccent = Color.White,
-        divider = Color(0xFF242424),
-        inverse = Color(0xFFFFFFFF),
-        onInverse = Color(0xFF000000),
+        divider = Em.Border,
+        inverse = Em.White,
+        onInverse = Em.Black,
+        accent2 = Em.Blood,
+        accent3 = Em.Red,
     )
-    override val type = DefaultNmType
+
+    /** Inter throughout: clean, minimalist type that lets the scenery carry the mood. */
+    private val Inter = FontFamily(
+        Font(com.centimusic.player.R.font.inter_regular, FontWeight.Normal),
+        Font(com.centimusic.player.R.font.inter_medium, FontWeight.Medium),
+        Font(com.centimusic.player.R.font.inter_semibold, FontWeight.SemiBold),
+    )
+    override val type = NmType(
+        hero = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 36.sp, lineHeight = 42.sp, letterSpacing = (-0.02).em),
+        screenTitle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-0.01).em),
+        trackTitle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.01).em),
+        brand = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
+        sectionTitle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
+        dotCaption = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.12.em),
+        title = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp),
+        body = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.sp),
+        bodySmall = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp),
+        label = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 17.sp),
+        caption = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 11.sp, lineHeight = 14.sp),
+    )
 
     @Composable
     override fun Backdrop() {
-        // A faint dot lattice, like Nothing OS wallpapers.
-        Box(Modifier.fillMaxSize().dotGrid(colors.textPrimary, spacing = 22.dp, alpha = 0.05f))
+        Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+            drawEmoScene(Offset(size.width * 0.84f, size.height * 0.09f), size.width * 0.11f, skyline = true, petals = 14)
+            // Keep the middle calm for lists.
+            drawRect(Em.Black.copy(alpha = 0.35f))
+        }
     }
 
     @Composable
     override fun NavBar(selectedTab: String?, onSelect: (String) -> Unit, modifier: Modifier) {
         val haptics = rememberHaptics()
-        Column(modifier.fillMaxWidth().background(colors.background).navigationBarsPadding()) {
-            // Dotted hairline on top.
-            Canvas(Modifier.fillMaxWidth().height(1.dp)) {
-                var x = 0f
-                while (x < size.width) { drawCircle(colors.textPrimary, 0.6f * density, Offset(x, 0.5f * density), alpha = 0.25f); x += 5f * density }
-            }
-            Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color(0xF00A0A0A), Color(0xFF050505))))
+                .drawBehind {
+                    drawLine(
+                        Brush.horizontalGradient(listOf(Color.Transparent, Em.Red, Color.Transparent)),
+                        Offset(0f, 0f),
+                        Offset(size.width, 0f),
+                        strokeWidth = 1f * density,
+                        alpha = 0.6f,
+                    )
+                }
+                .navigationBarsPadding(),
+        ) {
+            Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
                 AppTabs.forEach { tab ->
                     val selected = tab.route == selectedTab
+                    val tint by animateColorAsState(if (selected) Em.Red else Em.Muted, label = "tab")
                     Column(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxSize()
-                            .clickable(role = Role.Tab) { if (!selected) haptics.tick(); onSelect(tab.route) },
+                        Modifier.weight(1f).fillMaxSize().clickable(role = Role.Tab) { if (!selected) haptics.tick(); onSelect(tab.route) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Text(
-                            tab.label.uppercase(),
-                            style = type.dotCaption.copy(fontSize = 13.sp),
-                            color = if (selected) colors.textPrimary else colors.textTertiary,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        val dot by animateDpAsState(if (selected) 5.dp else 0.dp, label = "tabDot")
-                        Box(Modifier.size(dot).clip(CircleShape).background(colors.accent))
+                        Box(contentAlignment = Alignment.Center) {
+                            if (selected) {
+                                Canvas(Modifier.size(36.dp)) {
+                                    drawCircle(Brush.radialGradient(listOf(Em.Red.copy(alpha = 0.35f), Color.Transparent)), radius = size.minDimension / 2f)
+                                }
+                            }
+                            Icon(tab.icon, null, tint = tint, modifier = Modifier.size(22.dp))
+                        }
+                        Text(tab.label, style = type.caption.copy(fontWeight = FontWeight.Medium), color = tint)
                     }
                 }
             }
@@ -141,36 +178,33 @@ object DarkTheme : ThemeUi {
         val playback by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
         val clock = rememberEmissionClock(playing = playback.isPlaying)
         val pulse = rememberArtworkPulse(playing = playback.isPlaying, trackKey = playback.current?.id)
-        Box(modifier.fillMaxWidth().height(if (compact) 300.dp else 420.dp)) {
-            // Glyph: a round dot matrix, its rings lighting outward with the music.
-            Canvas(Modifier.align(Alignment.CenterEnd).padding(end = Spacing.gutter).size(if (compact) 150.dp else 190.dp)) {
-                val n = 15
-                val step = size.minDimension / n
-                val c = size.minDimension / 2f
+        Box(modifier.fillMaxWidth().height(if (compact) 280.dp else 360.dp)) {
+            // The scene: red moon behind clouds, crows, spires; petals drift while music plays.
+            Canvas(Modifier.fillMaxSize()) {
                 val level = if (pulse.mode == PulseMode.LIVE) pulse.level else 0f
-                val wave = clock.phase
-                for (i in 0 until n) for (j in 0 until n) {
-                    val x = step * (i + 0.5f)
-                    val y = step * (j + 0.5f)
-                    val d = sqrt((x - c) * (x - c) + (y - c) * (y - c)) / c
-                    if (d > 1f) continue
-                    val ring = 0.5f + 0.5f * sin(d * 9f - wave * 6.28f * 1.5f)
-                    val lit = (0.12f + 0.55f * ring * (0.3f + 0.7f * level)).coerceIn(0f, 1f)
-                    drawCircle(colors.textPrimary, radius = step * 0.3f, center = Offset(x, y), alpha = lit)
+                drawEmoScene(Offset(size.width * 0.74f, size.height * 0.36f), size.width * (0.17f + 0.01f * level), skyline = true, petals = 0)
+                for (k in 0 until 16) {
+                    val x = size.width * frac01(k * 0.618f + 0.1f) + sin(clock.phase * 1.3f + k) * 12f * density
+                    val y = size.height * frac01(k * 0.37f + clock.phase * (0.04f + 0.02f * (k % 3)))
+                    petalAt(Offset(x, y), (5f + 3f * (k % 3)) * density, clock.phase * 50f + k * 40f, if (k % 5 == 0) Em.White else Em.Red, 0.35f + 0.5f * level)
                 }
-                val ang = wave * 6.28f
-                drawCircle(colors.accent, radius = step * 0.36f, center = Offset(c + cos(ang) * c * 0.92f, c + sin(ang) * c * 0.92f))
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, Em.Black.copy(alpha = 0.85f)), startY = size.height * 0.55f, endY = size.height))
             }
             HeroHeader(onSettings) {
+                EmoMark(20.dp)
+                Spacer(Modifier.width(Spacing.m))
                 Text("CentiMusic", style = type.brand, color = colors.textPrimary)
-                Spacer(Modifier.width(6.dp))
-                Box(Modifier.size(6.dp).clip(CircleShape).background(colors.accent))
             }
-            Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, bottom = Spacing.xxl)) {
+            Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.xl)) {
+                val lines = greeting.split("\n")
+                EmoGlitchText(lines.first().trimEnd(','), type.hero.copy(fontSize = if (compact) 30.sp else 36.sp), maxLines = 1)
+                Spacer(Modifier.height(Spacing.xs))
                 Text(
-                    if (compact) greeting.uppercase() else "MUSIC\nFOR A\nCLEARER\nMIND",
-                    style = if (compact) type.hero.copy(fontSize = 30.sp, lineHeight = 33.sp) else type.hero,
-                    color = colors.textPrimary,
+                    if (lines.size > 1) "${lines.drop(1).joinToString(" ")} · Feel the music…" else "Feel the music…",
+                    style = type.body,
+                    color = Em.Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -180,115 +214,148 @@ object DarkTheme : ThemeUi {
     override fun NowPlaying(model: NowPlayingModel) = DarkNowPlaying(model)
 }
 
+private fun frac01(x: Float) = ((x % 1f) + 1f) % 1f
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.petalAt(at: Offset, len: Float, deg: Float, color: Color, alpha: Float) {
+    androidx.compose.ui.graphics.drawscope.rotate(deg, at) {
+        drawOval(color, topLeft = Offset(at.x - len / 2f, at.y - len * 0.28f), size = Size(len, len * 0.56f), alpha = alpha.coerceIn(0f, 1f))
+    }
+}
+
 @Composable
 private fun DarkNowPlaying(model: NowPlayingModel) {
-    val colors = NmTheme.colors
     val type = NmTheme.type
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
-    Column(Modifier.fillMaxSize().background(colors.background).systemBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-            NmIconButton(NmIcons.ChevronDown, "Close player", model.actions.close)
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(model.status.ifEmpty { "NOW PLAYING" }, style = type.dotCaption, color = colors.textTertiary, textAlign = TextAlign.Center)
-                if (model.trackLabel.isNotEmpty()) Text(model.trackLabel.replace(" ", ""), style = type.dotCaption, color = colors.textSecondary)
-            }
-            NowPlayingMoreButton(model)
+    Box(Modifier.fillMaxSize()) {
+        // Smoke, the moon's glow behind the cover, the skyline low down.
+        Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+            drawRect(Brush.verticalGradient(listOf(Em.Black, Color(0xFF0D0809), Em.Black)))
+            val c = Offset(size.width * 0.5f, size.height * 0.33f)
+            drawCircle(Brush.radialGradient(listOf(Em.Red.copy(alpha = 0.22f), Em.Blood.copy(alpha = 0.10f), Color.Transparent), center = c, radius = size.width * 0.75f), radius = size.width * 0.75f, center = c)
+            drawCircle(Brush.radialGradient(listOf(Color(0xFF2A2A2A).copy(alpha = 0.3f), Color.Transparent), center = Offset(size.width * 0.1f, size.height * 0.62f), radius = size.width * 0.6f), radius = size.width * 0.6f, center = Offset(size.width * 0.1f, size.height * 0.62f))
+            drawGothicSkyline(size.height * 0.97f, Color(0xFF030303), 0.9f)
         }
+        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs, vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                NmIconButton(NmIcons.ChevronDown, "Close player", model.actions.close)
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    EmoMark(18.dp)
+                    Spacer(Modifier.width(Spacing.s))
+                    Text("CentiMusic", style = type.brand, color = Em.White)
+                }
+                NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = Em.Muted, iconSize = 20.dp)
+                NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = Em.White, iconSize = 22.dp)
+                NowPlayingMoreButton(model)
+            }
+            if (model.status.isNotEmpty()) {
+                Text(model.status, style = type.caption, color = Em.Red, modifier = Modifier.align(Alignment.CenterHorizontally))
+            }
 
-        // Cover and title as one group, centred in the free space, so the gaps above and below
-        // are equal and small rather than one large hole.
-        BoxWithConstraints(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = Spacing.l),
-            contentAlignment = Alignment.Center,
-        ) {
-            val titleBlock = 84.dp
-            val area = minOf(maxWidth, maxHeight - titleBlock - Spacing.m)
-            val side = area * DARK_ART
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    Modifier.size(area).nowPlayingGestures(model, scope) { haptics.gesture() },
-                    contentAlignment = Alignment.Center,
-                ) {
+            // The cover in its red spectrum, petals drifting past while the music plays.
+            BoxWithConstraints(
+                Modifier.weight(1f).fillMaxWidth().nowPlayingGestures(model, scope) { haptics.gesture() },
+                contentAlignment = Alignment.Center,
+            ) {
+                val halo = minOf(maxWidth, maxHeight)
+                val side = halo * DARK_ART
+                Box(Modifier.size(halo), contentAlignment = Alignment.Center) {
                     PulseHalo(
                         pulse = model.pulse,
                         artworkFraction = DARK_ART,
                         timeSec = { model.motion.phase },
                         modifier = Modifier.fillMaxSize(),
-                        dotColor = colors.textPrimary,
-                        accent = colors.accent,
-                        restColor = colors.textPrimary,
+                        dotColor = Em.White,
+                        accent = Em.Red,
+                        restColor = Em.White,
+                        accent2 = Em.Blood,
                     )
-                    NowPlayingArtwork(model, side, Modifier.size(side), degreesPerSecond = 5f)
+                    Canvas(Modifier.size(side * 1.06f)) {
+                        val r = size.minDimension / 2f - 2f * density
+                        val bass = model.pulse.bands.let { b -> if (b.size > 2) (b[0] + b[1] + b[2]) / 3f else 0f } * model.pulse.activity
+                        drawCircle(Em.Red, radius = r, alpha = 0.12f + 0.15f * bass, style = Stroke(width = 9f * density))
+                        drawCircle(Em.Red, radius = r, alpha = 0.6f + 0.4f * bass, style = Stroke(width = 1.6f * density))
+                    }
+                    Box(Modifier.size(side).clip(CircleShape)) {
+                        NowPlayingArtwork(model, side, Modifier.fillMaxSize(), degreesPerSecond = 4f)
+                    }
+                    Canvas(Modifier.size(side)) {
+                        // Vignette so the cover sits in the dark.
+                        drawCircle(Brush.radialGradient(listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.45f)), radius = size.minDimension / 2f))
+                    }
                 }
-                Spacer(Modifier.height(Spacing.m))
+                Canvas(Modifier.fillMaxSize()) {
+                    val t = model.motion.phase
+                    val lv = model.pulse.level * model.pulse.activity
+                    for (k in 0 until 9) {
+                        val x = size.width * frac01(k * 0.618f + 0.07f) + sin(t * 1.1f + k) * 14f * density
+                        val y = size.height * frac01(k * 0.41f + t * (0.035f + 0.015f * (k % 3)))
+                        petalAt(Offset(x, y), (5f + 3f * (k % 3)) * density, t * 45f + k * 37f, Em.Red, 0.25f + 0.55f * lv)
+                    }
+                }
+            }
+
+            // Title, artist, favourite.
+            Row(Modifier.fillMaxWidth().padding(start = Spacing.gutter, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
                 AnimatedContent(
                     model.song,
                     transitionSpec = { (fadeIn() + slideInVertically { it / 3 }) togetherWith (fadeOut() + slideOutVertically { -it / 3 }) },
                     contentKey = { it.id },
-                    label = "darkTitle",
+                    label = "emoTitle",
+                    modifier = Modifier.weight(1f),
                 ) { s ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().height(titleBlock).padding(horizontal = Spacing.l)) {
-                        MarqueeText(s.title, style = type.trackTitle.copy(fontSize = 26.sp, textAlign = TextAlign.Center), color = colors.textPrimary)
-                        Spacer(Modifier.height(4.dp))
-                        Text(s.artist, style = type.title, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column(Modifier.fillMaxWidth()) {
+                        MarqueeText(s.title, style = type.trackTitle, color = Em.White)
+                        Text(s.artist, style = type.body, color = Em.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+                NmIconButton(NmIcons.PlaylistAdd, "Add to playlist", model.actions.addToPlaylist, tint = Em.Muted, iconSize = 22.dp)
+                NmIconButton(
+                    if (model.isLiked) NmIcons.HeartFilled else NmIcons.Heart,
+                    if (model.isLiked) "Remove from favorites" else "Add to favorites",
+                    model.actions.toggleLike,
+                    tint = if (model.isLiked) Em.Red else Em.White,
+                    iconSize = 26.dp,
+                )
             }
-        }
-
-        Column(Modifier.padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            // Glyph-style progress: a dot matrix line, the only red on the screen is its head.
-            com.centimusic.player.ui.visualizer.DotProgress(
-                positionMs = model.positionMs,
-                durationMs = model.playback.durationMs,
-                playing = model.playback.isPlaying,
-                onSeek = model.actions.seek,
-                onScrub = model.actions.scrub,
-                playedColor = colors.textPrimary,
-                restColor = colors.textTertiary,
-                accent = colors.accent,
-            )
-            Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-                Text(model.shownPositionMs.formatDuration(), style = type.dotCaption.copy(fontSize = 14.sp), color = colors.textPrimary)
-                Spacer(Modifier.weight(1f))
-                Text(model.playback.durationMs.formatDuration(), style = type.dotCaption.copy(fontSize = 14.sp), color = colors.textTertiary)
-            }
-            Spacer(Modifier.height(Spacing.m))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                NmIconButton(NmIcons.Previous, "Previous track", model.actions.previous, iconSize = 26.dp)
-                Box(
-                    Modifier.size(68.dp).clip(CircleShape).background(colors.textPrimary).springClick(onClick = model.actions.togglePlay),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AnimatedContent(model.playback.isPlaying, transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.7f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.7f)) }, label = "darkPlay") { playing ->
-                        Icon(if (playing) NmIcons.Pause else NmIcons.Play, if (playing) "Pause" else "Play", tint = colors.background, modifier = Modifier.size(26.dp))
-                    }
+            Spacer(Modifier.height(Spacing.s))
+            Column(Modifier.padding(horizontal = Spacing.gutter)) {
+                LineSeekBar(
+                    model,
+                    track = Color(0xFF2A2A2A),
+                    played = Em.Red,
+                    thumb = Em.Red,
+                    thickness = 3.dp,
+                    thumbRadius = 6.dp,
+                    playedBrush = Brush.horizontalGradient(listOf(Em.Blood, Em.Red)),
+                    thumbRing = Color(0x55FF1744),
+                )
+                Row(Modifier.fillMaxWidth()) {
+                    Text(model.shownPositionMs.formatDuration(), style = type.caption, color = if (model.scrubbing) Em.Red else Em.Muted)
+                    Spacer(Modifier.weight(1f))
+                    Text(model.playback.durationMs.formatDuration(), style = type.caption, color = Em.Muted)
                 }
-                NmIconButton(NmIcons.Next, "Next track", model.actions.next, enabled = model.playback.hasNext, iconSize = 26.dp)
             }
-            Spacer(Modifier.height(Spacing.m))
-            // Secondary controls: white when on (with a dot under them), grey when off. No red here.
-            Row(Modifier.fillMaxWidth().padding(bottom = Spacing.s), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                DarkToggle(NmIcons.Shuffle, if (model.playback.shuffle) "Shuffle on" else "Shuffle off", model.playback.shuffle, model.actions.toggleShuffle)
-                DarkToggle(if (model.repeatOne) NmIcons.RepeatOne else NmIcons.Repeat, model.repeatLabel, model.repeatOn, model.actions.cycleRepeat)
-                DarkToggle(if (model.isLiked) NmIcons.HeartFilled else NmIcons.Heart, if (model.isLiked) "Remove from Liked Songs" else "Add to Liked Songs", model.isLiked, model.actions.toggleLike)
-                DarkToggle(NmIcons.PlaylistAdd, "Add to playlist", false, model.actions.addToPlaylist)
-                DarkToggle(outputIcon(model.output.kind), "Output: ${model.output.name}", false, model.actions.outputSettings)
-                DarkToggle(NmIcons.Queue, "Queue", false, model.actions.openQueue)
+            Spacer(Modifier.height(Spacing.s))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Spacing.m),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                NmIconButton(NmIcons.Shuffle, if (model.playback.shuffle) "Shuffle on" else "Shuffle off", model.actions.toggleShuffle, tint = if (model.playback.shuffle) Em.Red else Em.Muted)
+                NmIconButton(NmIcons.Previous, "Previous track", model.actions.previous, tint = Em.White, iconSize = 28.dp)
+                EmoPlayRing(model.playback.isPlaying, model.actions.togglePlay, 76.dp)
+                NmIconButton(NmIcons.Next, "Next track", model.actions.next, tint = Em.White, iconSize = 28.dp, enabled = model.playback.hasNext)
+                NmIconButton(
+                    if (model.repeatOne) NmIcons.RepeatOne else NmIcons.Repeat,
+                    model.repeatLabel,
+                    model.actions.cycleRepeat,
+                    tint = if (model.repeatOn) Em.Red else Em.Muted,
+                )
             }
+            EmoWaveform(model.pulse, Modifier.fillMaxWidth().height(64.dp).padding(horizontal = Spacing.m))
         }
     }
 }
 
-/** Icon button with a small white dot underneath while it's on. */
-@Composable
-private fun DarkToggle(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, on: Boolean, onClick: () -> Unit) {
-    val colors = NmTheme.colors
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        NmIconButton(icon, description, onClick, tint = if (on) colors.textPrimary else colors.textTertiary, iconSize = 20.dp)
-        Box(Modifier.size(4.dp).clip(CircleShape).background(if (on) colors.textPrimary else Color.Transparent))
-    }
-}
-
-private const val DARK_ART = 0.68f
+private const val DARK_ART = 0.66f

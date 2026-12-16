@@ -126,17 +126,17 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setMonochromeArt(v: Boolean) {
         viewModelScope.launch { prefs.setMonochromeArt(v) }
     }
-    fun setPulseEnabled(v: Boolean) {
-        viewModelScope.launch { prefs.setPulseEnabled(v) }
+    fun setPulseEnabled(theme: ThemeMode, v: Boolean) {
+        viewModelScope.launch { prefs.setPulseEnabled(theme, v) }
     }
-    fun setPulseIntensity(v: Float) {
-        viewModelScope.launch { prefs.setPulseIntensity(v) }
+    fun setPulseIntensity(theme: ThemeMode, v: Float) {
+        viewModelScope.launch { prefs.setPulseIntensity(theme, v) }
     }
-    fun setPulseSensitivity(v: Float) {
-        viewModelScope.launch { prefs.setPulseSensitivity(v) }
+    fun setPulseSensitivity(theme: ThemeMode, v: Float) {
+        viewModelScope.launch { prefs.setPulseSensitivity(theme, v) }
     }
-    fun setPulseBatterySaver(v: Boolean) {
-        viewModelScope.launch { prefs.setPulseBatterySaver(v) }
+    fun setPulseBatterySaver(theme: ThemeMode, v: Boolean) {
+        viewModelScope.launch { prefs.setPulseBatterySaver(theme, v) }
     }
     fun setHideDuplicates(v: Boolean) {
         viewModelScope.launch { prefs.setHideDuplicates(v) }

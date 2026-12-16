@@ -1,6 +1,8 @@
 package com.centimusic.player.ui.components
 
 import com.centimusic.player.ui.themes.springClick
+import com.centimusic.player.ui.themes.emoGlowBorder
+import androidx.compose.ui.draw.shadow
 import com.centimusic.player.ui.themes.reggaeGlowBorder
 import com.centimusic.player.ui.themes.drawReggaeRule
 import androidx.compose.ui.composed
@@ -75,6 +77,14 @@ fun NmIconButton(
 /** Icon on a soft circular surface — used for library categories and settings rows. */
 @Composable
 fun CircleIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.dp, tint: Color = NmTheme.colors.textPrimary) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+        Box(modifier) { com.centimusic.player.ui.themes.EmoIconDisc(icon, size) }
+        return
+    }
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT) {
+        Box(modifier) { com.centimusic.player.ui.themes.ZenIconDisc(icon, size) }
+        return
+    }
     if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
         Box(modifier) { com.centimusic.player.ui.themes.ReggaeIconDisc(icon, size) }
         return
@@ -95,6 +105,14 @@ fun CircleIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.d
 /** The red circular play button used on collection headers. */
 @Composable
 fun AccentPlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 52.dp, contentDescription: String = "Play") {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+        Box(modifier.size(size).springClick(onClick = onClick).emoGlowBorder(CircleShape, 1.5.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(com.centimusic.player.ui.themes.Em.Red, com.centimusic.player.ui.themes.Em.Blood))), contentAlignment = Alignment.Center) { Icon(NmIcons.Play, contentDescription, tint = Color.White, modifier = Modifier.size(size * 0.42f)) }
+        return
+    }
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT) {
+        Box(modifier.size(size).springClick(onClick = onClick).shadow(8.dp, CircleShape, clip = false).clip(CircleShape).background(com.centimusic.player.ui.themes.Zn.Ink), contentAlignment = Alignment.Center) { Icon(NmIcons.Play, contentDescription, tint = Color.White, modifier = Modifier.size(size * 0.4f)) }
+        return
+    }
     if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
         Box(
             modifier
@@ -130,6 +148,14 @@ fun PillButton(
     filled: Boolean = false,
     trailingIcon: ImageVector? = null,
 ) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+        com.centimusic.player.ui.themes.EmoButton(text, onClick, modifier, icon, filled, trailingIcon)
+        return
+    }
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT) {
+        com.centimusic.player.ui.themes.ZenButton(text, onClick, modifier, icon, filled, trailingIcon)
+        return
+    }
     if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
         com.centimusic.player.ui.themes.ReggaeButton(text, onClick, modifier, icon, filled, trailingIcon)
         return
@@ -162,6 +188,14 @@ fun PillButton(
 
 @Composable
 fun NmDivider(modifier: Modifier = Modifier, startIndent: Dp = 0.dp) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+        androidx.compose.foundation.Canvas(modifier.padding(start = startIndent).fillMaxWidth().height(2.dp)) { drawLine(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(com.centimusic.player.ui.themes.Em.Border, com.centimusic.player.ui.themes.Em.Blood.copy(alpha = 0.6f), com.centimusic.player.ui.themes.Em.Border)), androidx.compose.ui.geometry.Offset(0f, size.height / 2f), androidx.compose.ui.geometry.Offset(size.width, size.height / 2f), strokeWidth = 1f * density) }
+        return
+    }
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT) {
+        androidx.compose.foundation.Canvas(modifier.padding(start = startIndent).fillMaxWidth().height(2.dp)) { drawLine(com.centimusic.player.ui.themes.Zn.Border, androidx.compose.ui.geometry.Offset(0f, size.height / 2f), androidx.compose.ui.geometry.Offset(size.width, size.height / 2f), strokeWidth = 1f * density) }
+        return
+    }
     if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
         androidx.compose.foundation.Canvas(modifier.padding(start = startIndent).fillMaxWidth().height(4.dp)) {
             drawReggaeRule()
@@ -189,6 +223,14 @@ fun NmDivider(modifier: Modifier = Modifier, startIndent: Dp = 0.dp) {
 /** Small uppercase dot-matrix label: "COLLECTION". */
 @Composable
 fun Kicker(text: String, modifier: Modifier = Modifier) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+        Text(text.uppercase(), style = NmTheme.type.dotCaption, color = com.centimusic.player.ui.themes.Em.Red, modifier = modifier)
+        return
+    }
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT) {
+        Text(text.uppercase(), style = NmTheme.type.dotCaption, color = com.centimusic.player.ui.themes.Zn.Sakura, modifier = modifier)
+        return
+    }
     if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
         Text(text.uppercase(), style = NmTheme.type.dotCaption, color = com.centimusic.player.ui.themes.Rg.Yellow, modifier = modifier)
         return
@@ -228,6 +270,14 @@ fun StatTile(
     iconTint: androidx.compose.ui.graphics.Color = NmTheme.colors.textPrimary,
     height: Dp = 118.dp,
 ) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+        com.centimusic.player.ui.themes.EmoStatTile(icon, value, label, onClick, modifier, height)
+        return
+    }
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT) {
+        com.centimusic.player.ui.themes.ZenStatTile(icon, value, label, onClick, modifier, height)
+        return
+    }
     if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
         com.centimusic.player.ui.themes.ReggaeStatTile(icon, value, label, onClick, modifier, height)
         return
@@ -271,6 +321,14 @@ fun SectionHeader(
     /** Spec-sheet numbering, "01", "02"…, shown before the title. */
     number: Int? = null,
 ) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+        com.centimusic.player.ui.themes.EmoSectionHeader(title, modifier, action, onAction, number)
+        return
+    }
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT) {
+        com.centimusic.player.ui.themes.ZenSectionHeader(title, modifier, action, onAction, number)
+        return
+    }
     if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
         com.centimusic.player.ui.themes.ReggaeSectionHeader(title, modifier, action, onAction, number)
         return
@@ -327,6 +385,14 @@ fun SectionHeader(
 /** Large dot-matrix screen title with optional trailing actions (Library, Search, Settings). */
 @Composable
 fun ScreenTitle(title: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+        com.centimusic.player.ui.themes.EmoScreenTitle(title, modifier, actions)
+        return
+    }
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT) {
+        com.centimusic.player.ui.themes.ZenScreenTitle(title, modifier, actions)
+        return
+    }
     if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
         com.centimusic.player.ui.themes.ReggaeScreenTitle(title, modifier, actions)
         return
@@ -378,6 +444,14 @@ fun NavigationRow(
     iconSize: Dp = 48.dp,
     showChevron: Boolean = true,
 ) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+        com.centimusic.player.ui.themes.EmoNavigationRow(icon, title, onClick, modifier, subtitle, value, iconSize, showChevron)
+        return
+    }
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT) {
+        com.centimusic.player.ui.themes.ZenNavigationRow(icon, title, onClick, modifier, subtitle, value, iconSize, showChevron)
+        return
+    }
     if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
         com.centimusic.player.ui.themes.ReggaeNavigationRow(icon, title, onClick, modifier, subtitle, value, iconSize, showChevron)
         return
@@ -430,7 +504,12 @@ fun EmptyState(
             .padding(horizontal = Spacing.xxxl, vertical = Spacing.xxxl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) com.centimusic.player.ui.themes.ReggaeEmptyArt(icon) else DotMatrixIcon(icon)
+        when (NmTheme.mode) {
+            com.centimusic.player.data.preferences.ThemeMode.REGGAE -> com.centimusic.player.ui.themes.ReggaeEmptyArt(icon)
+            com.centimusic.player.data.preferences.ThemeMode.DARK -> com.centimusic.player.ui.themes.EmoEmptyArt(icon)
+            com.centimusic.player.data.preferences.ThemeMode.LIGHT -> com.centimusic.player.ui.themes.ZenEmptyArt(icon)
+            else -> DotMatrixIcon(icon)
+        }
         Spacer(Modifier.height(Spacing.xl))
         Text(title, style = NmTheme.type.sectionTitle, color = NmTheme.colors.textPrimary)
         Spacer(Modifier.height(Spacing.s))
@@ -454,6 +533,14 @@ fun EmptyState(
 /** Dot-matrix "listening" loader: a 5×5 grid of dots bouncing like a tiny equalizer. Purely decorative. */
 @Composable
 fun DotLoader(modifier: Modifier = Modifier) {
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+        com.centimusic.player.ui.themes.EmoLoader(modifier)
+        return
+    }
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT) {
+        com.centimusic.player.ui.themes.ZenLoader(modifier)
+        return
+    }
     if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
         com.centimusic.player.ui.themes.ReggaeLoader(modifier)
         return

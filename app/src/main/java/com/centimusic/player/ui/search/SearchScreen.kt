@@ -53,6 +53,8 @@ import com.centimusic.player.ui.components.bottomContentPadding
 import com.centimusic.player.ui.theme.NmIcons
 import com.centimusic.player.ui.theme.NmTheme
 import com.centimusic.player.ui.themes.reggaeGlowBorder
+import com.centimusic.player.ui.themes.emoGlowBorder
+import androidx.compose.ui.draw.shadow
 import com.centimusic.player.ui.theme.Spacing
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -203,6 +205,9 @@ fun SearchField(
     val colors = NmTheme.colors
     // Reggae: a dark pill with a red-yellow-green neon edge.
     val reggae = NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE
+    // Emo (Dark): dark pill with a red glow. Zen (Light): white pill on a soft shadow.
+    val emo = NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK
+    val zen = NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT
     val fieldShape = RoundedCornerShape(50)
     val ink = colors.textPrimary
     Row(
@@ -210,12 +215,16 @@ fun SearchField(
             .fillMaxWidth()
             .height(48.dp)
             .then(
-                if (reggae) Modifier.reggaeGlowBorder(fieldShape, 1.2.dp, if (value.isNotEmpty()) 1f else 0.55f)
-                else Modifier,
+                when {
+                    reggae -> Modifier.reggaeGlowBorder(fieldShape, 1.2.dp, if (value.isNotEmpty()) 1f else 0.55f)
+                    emo -> Modifier.emoGlowBorder(fieldShape, 1.dp, if (value.isNotEmpty()) 0.9f else 0.35f)
+                    zen -> Modifier.shadow(6.dp, fieldShape, clip = false, ambientColor = androidx.compose.ui.graphics.Color(0x14000000), spotColor = androidx.compose.ui.graphics.Color(0x22000000))
+                    else -> Modifier
+                },
             )
             .clip(fieldShape)
-            .background(if (reggae) com.centimusic.player.ui.themes.Rg.Card else colors.surface)
-            .border(1.dp, if (reggae) androidx.compose.ui.graphics.Color.Transparent else if (value.isNotEmpty()) colors.accent.copy(alpha = 0.6f) else colors.divider, fieldShape)
+            .background(if (reggae) com.centimusic.player.ui.themes.Rg.Card else if (emo) com.centimusic.player.ui.themes.Em.Card else colors.surface)
+            .border(1.dp, if (reggae || emo) androidx.compose.ui.graphics.Color.Transparent else if (value.isNotEmpty()) colors.accent.copy(alpha = 0.6f) else colors.divider, fieldShape)
             .padding(start = Spacing.l, end = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {

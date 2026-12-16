@@ -1,200 +1,159 @@
 package com.centimusic.player.ui.pulse
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import com.centimusic.player.data.preferences.PulseStyle
-import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+/** Japanese minimalist colours: sakura pink, sunset warmth and soft ink greys. */
+internal object Zen {
+    val Sakura = Color(0xFFE85B68)
+    val Blossom = Color(0xFFF4A7B0)
+    val Amber = Color(0xFFF2A65A)
+    val Gold = Color(0xFFE8C07A)
+}
+
 /**
- * Light visualizers: premium minimalism. Soft greys drawn in the theme's ink colour at low
- * opacity, gentle motion and generous spacing; the accent is used sparingly.
+ * Light (Japanese minimalist) visualizers. Thin lines, soft greys in the theme's ink colour and a
+ * touch of sakura pink. Every size and brightness follows the measured audio (frequency bands,
+ * loudness history, beat onset); motion is slow and calm.
  */
 internal object LightPulse {
     fun DrawScope.draw(style: PulseStyle, g: Geometry, dotColor: Color, accent: Color) = when (style) {
-        PulseStyle.ELEGANT_WAVE -> lightElegantWave(g, dotColor, accent)
-        PulseStyle.GENTLE_PULSE -> lightGentlePulse(g, dotColor, accent)
-        PulseStyle.INK_RIPPLE -> lightInkRipple(g, dotColor, accent)
-        PulseStyle.PETAL_BLOOM -> lightPetalBloom(g, dotColor, accent)
-        PulseStyle.LINE_SPECTRUM -> lightLineSpectrum(g, dotColor, accent)
-        PulseStyle.PEARL_HALO -> lightPearlHalo(g, dotColor, accent)
-        PulseStyle.CONSTELLATION -> lightConstellation(g, dotColor, accent)
-        else -> lightSoftSpectrum(g, dotColor, accent)
+        PulseStyle.SAKURA_PULSE -> zenSakuraPulse(g, dotColor, accent)
+        PulseStyle.MINIMAL_SPECTRUM -> zenMinimalSpectrum(g, dotColor, accent)
+        PulseStyle.FLOATING_WAVE -> zenFloatingWave(g, dotColor, accent)
+        PulseStyle.SUNSET_RING -> zenSunsetRing(g, dotColor, accent)
+        PulseStyle.ZEN_REACTOR -> zenReactor(g, dotColor, accent)
+        else -> zenDots(g, dotColor, accent)
     }
 }
 
-/** Soft Spectrum: fine grey frequency bars with rounded ends and a hairline ring. */
-internal fun DrawScope.lightSoftSpectrum(g: Geometry, ink: Color, accent: Color) {
+/** Zen Dots: columns of small ink dots round the cover, one per frequency, the top dot pink when loud. */
+internal fun DrawScope.zenDots(g: Geometry, ink: Color, accent: Color) {
     val a = g.activity
-    val band = g.bandEnd - g.bandStart
     val px = density
-    drawCircle(ink, radius = g.artHalf * 1.05f, center = center, alpha = a * 0.12f, style = Stroke(width = 1f * px))
+    val room = g.bandEnd - g.bandStart
+    drawCircle(ink, radius = g.artHalf * 1.04f, center = center, alpha = a * 0.14f, style = Stroke(width = 1f * px))
+    val cols = 60
+    val step = 5f * px
+    val max = ((room * 0.8f) / step).toInt().coerceAtLeast(2)
+    for (i in 0 until cols) {
+        val v = g.band(i, cols)
+        val ang = angle(i, cols)
+        val n = (1 + v * (max - 1)).toInt()
+        for (k in 0 until n) {
+            val r = g.bandStart + room * 0.06f + k * step
+            val top = k == n - 1 && v > 0.45f
+            dotAt(if (top) accent else ink, ang, r, (if (top) 1.7f else 1.2f) * px, a * (if (top) 0.9f else 0.55f - 0.35f * k / max))
+        }
+    }
+}
+
+/** A five-petal blossom. */
+internal fun DrawScope.blossom(at: Offset, r: Float, color: Color, alpha: Float, turn: Float) {
+    for (p in 0 until 5) {
+        val ang = turn + p * TAU / 5f
+        drawCircle(color, radius = r * 0.55f, center = Offset(at.x + cos(ang) * r * 0.55f, at.y + sin(ang) * r * 0.55f), alpha = alpha.coerceIn(0f, 1f))
+    }
+    drawCircle(Zen.Amber, radius = r * 0.22f, center = at, alpha = (alpha * 0.9f).coerceIn(0f, 1f))
+}
+
+/** Sakura Pulse: soft pink and grey waves round the cover, with blossoms that open with the bass. */
+internal fun DrawScope.zenSakuraPulse(g: Geometry, ink: Color, accent: Color) {
+    val a = g.activity
+    val px = density
+    val room = g.bandEnd - g.bandStart
+    for (layer in 0 until 3) {
+        val base = g.bandStart + room * (0.08f + 0.16f * layer)
+        val amp = room * (0.12f + 0.06f * layer)
+        val path = polarRing(center.x, center.y, 120) { i, ang ->
+            base + amp * g.band(i, 120) * (0.8f + 0.2f * sin(ang * 4f + g.time * 0.5f + layer))
+        }
+        drawPath(path, if (layer == 1) ink else accent, alpha = a * (0.5f - 0.12f * layer) * (0.5f + 0.5f * g.drive), style = Stroke(width = (1.4f - 0.3f * layer) * px))
+    }
+    val blooms = 6
+    for (k in 0 until blooms) {
+        val ang = angle(k, blooms, 0.3f)
+        val v = g.band(k * 3, 16)
+        val r = g.bandStart + room * 0.62f
+        blossom(Offset(center.x + cos(ang) * r, center.y + sin(ang) * r), (3f + 6f * v) * px, Zen.Blossom, a * (0.3f + 0.6f * v), g.time * 0.2f + k)
+    }
+}
+
+/** Minimal Spectrum: fine monochrome bars, thin as a brush hair, with one pink bar for the bass peak. */
+internal fun DrawScope.zenMinimalSpectrum(g: Geometry, ink: Color, accent: Color) {
+    val a = g.activity
+    val px = density
+    val room = g.bandEnd - g.bandStart
+    drawCircle(ink, radius = g.artHalf * 1.04f, center = center, alpha = a * 0.12f, style = Stroke(width = 1f * px))
     val bars = 96
-    val r0 = g.bandStart + band * 0.08f
-    var loudest = 0
-    var loudV = 0f
     for (i in 0 until bars) {
         val v = g.band(i, bars)
-        if (v > loudV) { loudV = v; loudest = i }
-        val ang = angle(i, bars, g.time * 0.02f)
-        val len = band * (0.04f + 0.5f * v)
+        val r1 = g.bandStart + room * 0.06f
+        val r2 = r1 + room * (0.04f + 0.62f * v)
+        ray(if (i == 0) accent else ink, angle(i, bars), r1, r2, 1.1f * px, a * (0.25f + 0.55f * v))
+    }
+}
+
+/** Floating Wave: the loudness history as one smooth ink line round the cover, a pink echo floating outside it. */
+internal fun DrawScope.zenFloatingWave(g: Geometry, ink: Color, accent: Color) {
+    val a = g.activity
+    val px = density
+    val room = g.bandEnd - g.bandStart
+    val base = g.bandStart + room * 0.18f
+    val main = polarRing(center.x, center.y, 120) { i, ang ->
+        base + room * 0.3f * g.value(i, 120) * (0.7f + 0.3f * sin(ang * 3f + g.time * 0.6f))
+    }
+    val echo = polarRing(center.x, center.y, 120) { i, ang ->
+        base + room * 0.12f + room * 0.32f * g.band(i, 120) * (0.7f + 0.3f * sin(ang * 2f - g.time * 0.5f))
+    }
+    drawPath(echo, accent, alpha = a * 0.35f * g.drive, style = Stroke(width = 1f * px))
+    drawPath(main, ink, alpha = a * 0.6f, style = Stroke(width = 1.4f * px))
+}
+
+/** Sunset Ring: a thin warm spectrum, pink at the top fading through amber to gold at the bottom. */
+internal fun DrawScope.zenSunsetRing(g: Geometry, ink: Color, accent: Color) {
+    val a = g.activity
+    val px = density
+    val room = g.bandEnd - g.bandStart
+    drawCircle(Zen.Amber, radius = g.artHalf * (1.04f + 0.03f * g.bass), center = center, alpha = a * (0.25f + 0.5f * g.bass), style = Stroke(width = 1.4f * px))
+    val bars = 72
+    for (i in 0 until bars) {
+        val v = g.band(i, bars)
+        val ang = angle(i, bars)
+        val d = (if (i <= bars / 2) i else bars - i) / (bars / 2f)
+        val c = if (d < 0.5f) lerp(accent, Zen.Amber, d * 2f) else lerp(Zen.Amber, Zen.Gold, (d - 0.5f) * 2f)
+        val r1 = g.bandStart + room * 0.08f
         drawLine(
-            ink,
-            Offset(center.x + cos(ang) * r0, center.y + sin(ang) * r0),
-            Offset(center.x + cos(ang) * (r0 + len), center.y + sin(ang) * (r0 + len)),
-            strokeWidth = 2.4f * px,
+            c,
+            Offset(center.x + cos(ang) * r1, center.y + sin(ang) * r1),
+            Offset(center.x + cos(ang) * (r1 + room * (0.03f + 0.5f * v)), center.y + sin(ang) * (r1 + room * (0.03f + 0.5f * v))),
+            strokeWidth = 2f * px,
             cap = StrokeCap.Round,
-            alpha = (a * (0.18f + 0.5f * v)).coerceIn(0f, 1f),
+            alpha = (a * (0.35f + 0.6f * v)).coerceIn(0f, 1f),
         )
     }
-    // A single accent dot marks the loudest frequency.
-    val la = angle(loudest, bars, g.time * 0.02f)
-    dotAt(accent, la, r0 + band * (0.08f + 0.5f * loudV), 2.6f * px, a * 0.8f)
-    drawCircle(ink, radius = g.bandEnd - band * 0.04f, center = center, alpha = a * 0.08f, style = Stroke(width = 1f * px))
 }
 
-/** Elegant Wave: three soft layered waveforms, lightly filled, flowing at different speeds. */
-internal fun DrawScope.lightElegantWave(g: Geometry, ink: Color, accent: Color) {
+/** Zen Reactor: thin concentric circles, each one moved by its own part of the spectrum, a pink ripple on the beat. */
+internal fun DrawScope.zenReactor(g: Geometry, ink: Color, accent: Color) {
     val a = g.activity
-    val band = g.bandEnd - g.bandStart
     val px = density
-    val t = g.time
-    for (k in 0 until 3) {
-        val base = g.bandStart + band * (0.1f + 0.14f * k)
-        val freq = 3f + 2f * k
-        val speed = 0.5f + 0.3f * k
-        val wave = polarRing(center.x, center.y, 160) { i, ang ->
-            base + band * (0.1f + 0.16f * g.band(i, 160)) * (0.5f + 0.5f * sin(ang * freq + t * speed * (if (k == 1) -1f else 1f)))
-        }
-        drawPath(wave, ink, alpha = a * 0.035f, style = Fill)
-        drawPath(wave, if (k == 2) accent else ink, alpha = a * (0.16f + 0.12f * k), style = Stroke(width = (1f + 0.3f * k) * px))
-    }
-}
-
-/** Gentle Pulse: calm concentric rings that swell with the bass and drift outward. */
-internal fun DrawScope.lightGentlePulse(g: Geometry, ink: Color, accent: Color) {
-    val a = g.activity
-    val band = g.bandEnd - g.bandStart
-    val px = density
-    // Soft shadow-like halo around the cover.
-    drawCircle(
-        Brush.radialGradient(listOf(ink.copy(alpha = 0.10f * a), Color.Transparent), center = center, radius = g.artHalf * 1.35f),
-        radius = g.artHalf * 1.35f,
-        center = center,
-    )
-    for (k in 0 until 5) {
-        val p = frac(g.time * 0.18f + k / 5f)
-        val r = g.bandStart + band * p * (0.85f + 0.15f * g.bass)
-        drawCircle(ink, radius = r, center = center, alpha = a * (1f - p) * (0.10f + 0.25f * g.level), style = Stroke(width = 1.2f * px))
-    }
-    drawCircle(ink, radius = g.artHalf * (1.05f + 0.05f * g.bass), center = center, alpha = a * 0.3f, style = Stroke(width = 1.5f * px))
-    dotAt(accent, g.time * 0.5f, g.artHalf * (1.05f + 0.05f * g.bass), 2.4f * px, a * 0.7f)
-}
-
-/**
- * Ink Ripple: rings spaced evenly from the cover outward, each one a moment of the loudness history
- * (newest nearest the cover), so loud passages travel outward as darker rings.
- */
-internal fun DrawScope.lightInkRipple(g: Geometry, ink: Color, accent: Color) {
-    val a = g.activity
-    val band = g.bandEnd - g.bandStart
-    val px = density
-    val rings = 14
+    val room = g.bandEnd - g.bandStart
+    val rings = 5
     for (k in 0 until rings) {
-        val v = g.value(k * 3, rings * 3)
-        val r = g.bandStart + band * (k + 0.5f) / rings
-        drawCircle(ink, radius = r, center = center, alpha = a * (0.04f + 0.4f * v) * (1f - k * 0.05f), style = Stroke(width = (0.8f + 2.4f * v) * px))
+        val v = g.bandAt(k / (rings - 1f))
+        val r = g.bandStart + room * (0.06f + 0.17f * k + 0.08f * v)
+        drawCircle(ink, radius = r, center = center, alpha = a * (0.12f + 0.45f * v) * (1f - 0.1f * k), style = Stroke(width = (0.8f + 1f * v) * px))
     }
-    drawCircle(accent, radius = g.artHalf * (1.04f + 0.04f * g.onset), center = center, alpha = a * (0.25f + 0.6f * g.onset), style = Stroke(width = 1.4f * px))
-}
-
-/** Petal Bloom: 32 soft petals (16 bands, mirrored) whose length and opacity follow each band. */
-internal fun DrawScope.lightPetalBloom(g: Geometry, ink: Color, accent: Color) {
-    val a = g.activity
-    val band = g.bandEnd - g.bandStart
-    val px = density
-    val n = 32
-    val r0 = g.bandStart
-    val halfWidth = PI.toFloat() / n * 0.8f
-    for (i in 0 until n) {
-        val v = g.band(i, n)
-        val ang = angle(i, n)
-        val tip = r0 + band * (0.08f + 0.8f * v)
-        val ctrl = r0 + (tip - r0) * 0.55f
-        val path = Path().apply {
-            moveTo(center.x + cos(ang) * r0, center.y + sin(ang) * r0)
-            quadraticTo(center.x + cos(ang - halfWidth) * ctrl, center.y + sin(ang - halfWidth) * ctrl, center.x + cos(ang) * tip, center.y + sin(ang) * tip)
-            quadraticTo(center.x + cos(ang + halfWidth) * ctrl, center.y + sin(ang + halfWidth) * ctrl, center.x + cos(ang) * r0, center.y + sin(ang) * r0)
-            close()
-        }
-        val c = if (v > 0.8f) accent else ink
-        drawPath(path, c, alpha = a * (0.05f + 0.18f * v), style = Fill)
-        drawPath(path, c, alpha = a * (0.15f + 0.45f * v), style = Stroke(width = 1f * px))
-    }
-}
-
-/** Line Spectrum: one fine closed line whose distance from the cover is the spectrum, plus a faint inner mirror. */
-internal fun DrawScope.lightLineSpectrum(g: Geometry, ink: Color, accent: Color) {
-    val a = g.activity
-    val band = g.bandEnd - g.bandStart
-    val px = density
-    val base = g.bandStart + band * 0.12f
-    val outer = polarRing(center.x, center.y, 192) { i, _ -> base + band * 0.75f * g.band(i, 192) }
-    drawPath(outer, ink, alpha = a * 0.04f, style = Fill)
-    drawPath(outer, ink, alpha = a * 0.75f, style = Stroke(width = 1.3f * px))
-    val inner = polarRing(center.x, center.y, 192) { i, _ -> base - band * 0.08f * g.band(i, 192) }
-    drawPath(inner, accent, alpha = a * 0.5f, style = Stroke(width = 1f * px))
-}
-
-/** Pearl Halo: 40 pearls on a ring; each pearl's size and shade is the frequency at its place. */
-internal fun DrawScope.lightPearlHalo(g: Geometry, ink: Color, accent: Color) {
-    val a = g.activity
-    val band = g.bandEnd - g.bandStart
-    val px = density
-    val r = g.bandStart + band * 0.4f
-    drawCircle(ink, radius = r, center = center, alpha = a * 0.10f, style = Stroke(width = 0.8f * px))
-    val n = 40
-    for (i in 0 until n) {
-        val v = g.band(i, n)
-        val size = (1.5f + band * 0.06f / px * v) * px
-        val pos = Offset(center.x + cos(angle(i, n)) * r, center.y + sin(angle(i, n)) * r)
-        // Soft shadow under each pearl, then the pearl.
-        drawCircle(ink, radius = size * 1.4f, center = pos + Offset(0f, size * 0.3f), alpha = a * 0.05f)
-        drawCircle(if (v > 0.85f) accent else ink, radius = size, center = pos, alpha = a * (0.2f + 0.6f * v))
-        drawCircle(Color.White, radius = size * 0.35f, center = pos - Offset(size * 0.3f, size * 0.3f), alpha = a * 0.6f * v)
-    }
-}
-
-/**
- * Constellation: 32 stars (16 bands, mirrored) placed at a distance set by each band and joined to
- * their neighbours by hairlines; a glint ring appears on each beat.
- */
-internal fun DrawScope.lightConstellation(g: Geometry, ink: Color, accent: Color) {
-    val a = g.activity
-    val band = g.bandEnd - g.bandStart
-    val px = density
-    val n = 32
-    var prev: Offset? = null
-    var first: Offset? = null
-    for (i in 0 until n) {
-        val v = g.band(i, n)
-        val ang = angle(i, n)
-        val r = g.bandStart + band * (0.1f + 0.78f * v)
-        val p = Offset(center.x + cos(ang) * r, center.y + sin(ang) * r)
-        prev?.let { drawLine(ink, it, p, strokeWidth = 0.8f * px, alpha = a * 0.3f) }
-        if (first == null) first = p
-        drawCircle(ink, radius = (1f + 2f * v) * px, center = p, alpha = a * (0.3f + 0.7f * v))
-        prev = p
-    }
-    if (prev != null && first != null) drawLine(ink, prev!!, first!!, strokeWidth = 0.8f * px, alpha = a * 0.3f)
+    ripples(g, accent, 2, 4f)
     if (g.onset > 0.05f) {
-        drawCircle(accent, radius = g.bandStart + band * (0.1f + 0.8f * g.level), center = center, alpha = a * g.onset, style = Stroke(width = 1f * px))
+        drawCircle(accent, radius = g.bandStart + room * (0.1f + 0.6f * g.onset), center = center, alpha = a * g.onset * 0.6f, style = Stroke(width = 1.2f * px))
     }
 }

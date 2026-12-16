@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.centimusic.player.ui.themes.drawReggaeScene
 import com.centimusic.player.ui.themes.reggaeGlowBorder
+import com.centimusic.player.ui.themes.emoGlowBorder
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.centimusic.player.data.preferences.PulseStyle
 import com.centimusic.player.data.preferences.ThemeMode
@@ -179,15 +180,12 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
         ),
     ) {
         if (mode == ThemeMode.DARK) {
-            Canvas(Modifier.fillMaxSize()) {
-                val step = 9.dp.toPx()
-                var y = step / 2
-                while (y < size.height) {
-                    var x = step / 2
-                    while (x < size.width) { drawCircle(colors.textPrimary, 0.6.dp.toPx(), Offset(x, y), alpha = 0.10f); x += step }
-                    y += step
-                }
-            }
+            // Emo: red moon, smoke, spires and petals.
+            Canvas(Modifier.fillMaxSize()) { com.centimusic.player.ui.themes.drawEmoScene(Offset(size.width * 0.78f, size.height * 0.16f), size.width * 0.12f, skyline = true, petals = 8) }
+        }
+        if (mode == ThemeMode.LIGHT) {
+            // Zen: pale sun, mountains and a cherry branch.
+            Canvas(Modifier.fillMaxSize()) { com.centimusic.player.ui.themes.drawZenScene(Offset(size.width * 0.22f, size.height * 0.7f), size.width * 0.1f, petals = 6) }
         }
         if (mode == ThemeMode.REGGAE) {
             // Night scene: sunset glow and palms.
@@ -202,7 +200,7 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                     ThemeMode.REGGAE -> "NOW SPINNING"
                 },
                 style = type.dotCaption,
-                color = if (mode == ThemeMode.JARVIS || mode == ThemeMode.REGGAE) colors.accent else colors.textSecondary,
+                color = if (mode == ThemeMode.JARVIS || mode == ThemeMode.REGGAE || mode == ThemeMode.DARK) colors.accent else colors.textSecondary,
                 maxLines = 1,
             )
             Spacer(Modifier.height(Spacing.xs))
@@ -218,13 +216,13 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                 Box(
                     Modifier
                         .fillMaxSize(0.5f)
-                        .clip(if (mode == ThemeMode.LIGHT) RoundedCornerShape(14.dp) else CircleShape)
+                        .clip(CircleShape)
                         .background(
                             when (mode) {
                                 ThemeMode.REGGAE -> Brush.sweepGradient(ReggaeTheme.tri + ReggaeTheme.tri.first())
                                 ThemeMode.JARVIS -> Brush.radialGradient(listOf(colors.accent2, colors.accent, Color.Black))
-                                ThemeMode.LIGHT -> Brush.linearGradient(listOf(Color(0xFFE9D8C8), Color(0xFFB4532F)))
-                                ThemeMode.DARK -> Brush.radialGradient(listOf(Color(0xFF3A3A3A), Color(0xFF111111)))
+                                ThemeMode.LIGHT -> Brush.linearGradient(listOf(Color(0xFFF9D3D8), Color(0xFFE85B68)))
+                                ThemeMode.DARK -> Brush.radialGradient(listOf(Color(0xFFFF4D63), Color(0xFF8B0000), Color(0xFF111111)))
                             },
                         ),
                 )
@@ -235,13 +233,15 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                 val y = size.height / 2
                 when (mode) {
                     ThemeMode.DARK -> {
-                        drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
-                        drawLine(colors.textPrimary, Offset(0f, y), Offset(size.width * 0.4f, y), 1.dp.toPx())
-                        drawCircle(colors.accent, 2.5.dp.toPx(), Offset(size.width * 0.4f, y))
+                        drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
+                        drawLine(colors.accent, Offset(0f, y), Offset(size.width * 0.4f, y), 6.dp.toPx(), alpha = 0.2f)
+                        drawLine(colors.accent, Offset(0f, y), Offset(size.width * 0.4f, y), 2.dp.toPx())
+                        drawCircle(colors.accent, 3.5.dp.toPx(), Offset(size.width * 0.4f, y))
                     }
                     ThemeMode.LIGHT -> {
-                        drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), 4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                        drawLine(colors.textPrimary, Offset(0f, y), Offset(size.width * 0.4f, y), 4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(colors.textPrimary, Offset(0f, y), Offset(size.width * 0.4f, y), 1.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawCircle(colors.accent, 3.dp.toPx(), Offset(size.width * 0.4f, y))
                     }
                     ThemeMode.JARVIS -> {
                         drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
@@ -259,11 +259,12 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
             Box(
                 Modifier
                     .size(30.dp)
-                    .then(if (mode == ThemeMode.REGGAE) Modifier.reggaeGlowBorder(CircleShape, 1.5.dp) else Modifier)
+                    .then(if (mode == ThemeMode.REGGAE) Modifier.reggaeGlowBorder(CircleShape, 1.5.dp) else if (mode == ThemeMode.DARK) Modifier.emoGlowBorder(CircleShape, 1.5.dp) else Modifier)
                     .clip(playShape)
                     .background(
                         when (mode) {
-                            ThemeMode.DARK, ThemeMode.LIGHT -> Brush.linearGradient(listOf(colors.inverse, colors.inverse))
+                            ThemeMode.DARK -> Brush.verticalGradient(listOf(Color(0xFF0A0A0A), Color(0xFF0A0A0A)))
+                            ThemeMode.LIGHT -> Brush.linearGradient(listOf(colors.inverse, colors.inverse))
                             ThemeMode.JARVIS -> Brush.radialGradient(listOf(colors.accent, colors.accent.copy(alpha = 0.4f)))
                             ThemeMode.REGGAE -> Brush.verticalGradient(listOf(Color(0xFF0B0F0B), Color(0xFF0B0F0B)))
                         },
@@ -274,7 +275,8 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                     NmIcons.Play,
                     null,
                     tint = when (mode) {
-                        ThemeMode.DARK, ThemeMode.LIGHT -> colors.onInverse
+                        ThemeMode.DARK -> Color.White
+                        ThemeMode.LIGHT -> colors.onInverse
                         ThemeMode.JARVIS -> Color.White
                         ThemeMode.REGGAE -> Color.White
                     },
@@ -307,7 +309,7 @@ fun VisualizerSettingsScreen() {
             TopBar(onBack = navigator::back)
             Text("Pulse", style = type.screenTitle, color = colors.textPrimary, modifier = Modifier.padding(horizontal = Spacing.gutter))
             Text(
-                "${prefs.themeMode.label} visualizers. They react to the music itself, measured inside the player; each theme remembers its own choice.",
+                "${prefs.themeMode.label} visualizers. They react to the music itself, measured inside the player. Style, intensity, sensitivity and battery mode are saved for ${prefs.themeMode.label} only.",
                 style = type.bodySmall,
                 color = colors.textSecondary,
                 modifier = Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.xs),
@@ -337,11 +339,11 @@ fun VisualizerSettingsScreen() {
             SettingsCard {
                 ToggleRow(NmIcons.Pulse, "Pulse visualizer", "Animate around the artwork", prefs.pulseEnabled) {
                     haptics.tick()
-                    vm.setPulseEnabled(it)
+                    vm.setPulseEnabled(prefs.themeMode, it)
                 }
                 ToggleRow(NmIcons.Shield, "Battery-friendly mode", "Half frame rate and fewer particles", prefs.pulseBatterySaver) {
                     haptics.tick()
-                    vm.setPulseBatterySaver(it)
+                    vm.setPulseBatterySaver(prefs.themeMode, it)
                 }
             }
         }
@@ -349,10 +351,10 @@ fun VisualizerSettingsScreen() {
             GroupLabel("Motion")
             SettingsCard {
                 SliderRow("Animation intensity", "How fast rings, particles and sweeps move", intensity, 0.5f..1.5f, "%.1f×".format(intensity), prefs.pulseEnabled, { intensity = it }) {
-                    vm.setPulseIntensity(intensity)
+                    vm.setPulseIntensity(prefs.themeMode, intensity)
                 }
                 SliderRow("Sensitivity", "How strongly it reacts to quiet music", sensitivity, 0.5f..2f, "%.1f×".format(sensitivity), prefs.pulseEnabled, { sensitivity = it }) {
-                    vm.setPulseSensitivity(sensitivity)
+                    vm.setPulseSensitivity(prefs.themeMode, sensitivity)
                 }
             }
         }

@@ -102,6 +102,12 @@ fun LibraryScreen() {
                     onRecent = navigator::recentlyPlayed,
                 )
             }
+            if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+                com.centimusic.player.ui.themes.EmoLibraryChips(navigator::songs, navigator::albums, navigator::artists, navigator::playlists, navigator::liked, navigator::recentlyPlayed)
+            }
+            if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT) {
+                com.centimusic.player.ui.themes.ZenLibraryChips(navigator::songs, navigator::albums, navigator::artists, navigator::playlists, navigator::liked, navigator::recentlyPlayed)
+            }
         }
         if (!access.granted && state.songs == 0) {
             item {

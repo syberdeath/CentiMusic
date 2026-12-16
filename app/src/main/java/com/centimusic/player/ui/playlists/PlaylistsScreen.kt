@@ -106,6 +106,14 @@ private fun PlaylistRow(playlist: Playlist, onClick: () -> Unit) {
         com.centimusic.player.ui.themes.ReggaePlaylistRow(playlist, onClick)
         return
     }
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+        com.centimusic.player.ui.themes.EmoPlaylistRow(playlist, onClick)
+        return
+    }
+    if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT) {
+        com.centimusic.player.ui.themes.ZenPlaylistRow(playlist, onClick)
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()

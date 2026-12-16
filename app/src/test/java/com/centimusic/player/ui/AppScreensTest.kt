@@ -113,4 +113,8 @@ class AppScreensTest {
     @Test fun homeReggae() = screen("32_home_reggae", Routes.HOME, com.centimusic.player.data.preferences.ThemeMode.REGGAE)
     @Test fun libraryLight() = screen("33_library_light", Routes.LIBRARY, com.centimusic.player.data.preferences.ThemeMode.LIGHT)
     @Test fun libraryReggae() = screen("34_library_reggae", Routes.LIBRARY, com.centimusic.player.data.preferences.ThemeMode.REGGAE)
+    @Test fun libraryDark() = screen("35_library_dark", Routes.LIBRARY, com.centimusic.player.data.preferences.ThemeMode.DARK)
+    @Test fun playlistsDark() = screen("36_playlists_dark", Routes.PLAYLISTS, com.centimusic.player.data.preferences.ThemeMode.DARK)
+    @Test fun playlistsLight() = screen("37_playlists_light", Routes.PLAYLISTS, com.centimusic.player.data.preferences.ThemeMode.LIGHT)
+    @Test fun searchLight() = screen("38_search_light", Routes.SEARCH, com.centimusic.player.data.preferences.ThemeMode.LIGHT)
 }

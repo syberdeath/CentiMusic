@@ -33,8 +33,8 @@ The choice is saved and applies at once.
 
 | Theme | Look | Now Playing |
 |---|---|---|
-| Dark | Nothing OS: pure black, white dot-matrix type, one red element per screen | Square-tiled art (optional black-and-white), dot-matrix progress and digits, white play button, white toggles |
-| Light | Warm paper white with fine grain, Playfair Display titles, Inter body, terracotta accent | Floating rounded-square art with a shadow tinted by the cover, frosted controls card, "Up next" strip |
+| Dark | Emo / Gothic: near-black smoke under a red moon, gothic spires, crows and falling petals, Inter type with a faint red glitch on titles, dark cards with glowing red outlines, red chips and "See All →" links | The cover in a red circular spectrum with a glowing red edge and petals drifting past, title with favourite, a glowing red progress bar, shuffle, previous, a red-ringed play button, next and repeat, and a red waveform along the bottom (optional black-and-white artwork) |
+| Light | Japanese minimalism: paper white, misty mountains under a pale sun, a torii, cherry-blossom branches and petals, a small red seal, Playfair Display titles over Inter, white cards on soft shadows, sakura-pink accents | The round cover on a white mat with a thin visualizer around it, spacious centred title, a fine ink progress line with a sakura thumb, quiet controls round an ink play button, a thin waveform and an "Up next" card |
 | JARVIS (default) | Black with red neon HUD, Chakra Petch and Share Tech Mono | Three-layer reactor with a boot-up animation and a scan line on track change; live readouts: source format and bitrate, level in dBFS, ≈BPM, sample rate |
 | Reggae | A neon tropical night session across the whole app: Poppins type, deep black into forest green under a glowing sunset with palm silhouettes, dark cards with red-yellow-green neon edges, yellow pill buttons, library chips, playlist cards with vibe badges (palm, wave, vinyl, sun, heart) | The cover as a turning vinyl record ringed by animated red, yellow and green rings, the Reggae Pulse around it, title and artist with favourite and add-to-playlist, a red-to-yellow progress bar, shuffle, previous, a neon play ring, next and repeat, and a tricolour frequency visualizer along the bottom |
 
@@ -54,10 +54,13 @@ and 16 frequency bands (a small FFT on the decoded PCM). That avoids Android's `
 needs the microphone permission. Measurement starts when a visualizer is on screen, and stops (and
 releases) when none is shown, the pulse is off, or playback pauses.
 
+Each theme keeps its own Pulse settings: style, on/off, animation intensity, sensitivity and
+battery-friendly mode are saved per theme, so changing the visualizer in Dark never changes Light's.
+
 | Family | Styles |
 |---|---|
-| Dark | Dot Spectrum (default), Minimal Nothing, Mono Wave, Glyph Matrix, Glyph Strips, Radial Scope, Orbit Dots, Segment Arc |
-| Light | Soft Spectrum (default), Elegant Wave, Gentle Pulse, Ink Ripple, Petal Bloom, Line Spectrum, Pearl Halo, Constellation |
+| Dark | Emo Reactor (default), Blood Moon, Gothic Spectrum, Dark Wave, Falling Petals, Red Energy |
+| Light | Zen Dots (default), Sakura Pulse, Minimal Spectrum, Floating Wave, Sunset Ring, Zen Reactor |
 | JARVIS | Advanced Spectrum (default), Mechanical Reactor, JARVIS HUD, Energy Pulse, Particle Spectrum, Red Neon Ring, Glass HUD, Dynamic Waveform |
 | Reggae | Roots Spectrum (default), Reggae Reactor, Dub Wave, Vinyl Pulse, Tropical Energy, Riddim Rings, Sunrise Rays, Steppers Drum |
 

@@ -2,30 +2,26 @@ package com.centimusic.player.data.preferences
 
 /**
  * Every Now Playing visualizer, grouped by the theme it was designed for ([family]). Each theme
- * follows its own visualizers by default; the user can also pick any style from another theme.
+ * has its own visualizers and its own saved choice.
  * All are driven by the audio that is actually playing (loudness history plus frequency bands
  * measured inside the player's audio sink). Enum names are persisted.
  */
 enum class PulseStyle(val family: ThemeMode, val label: String, val description: String) {
-    // Dark — Nothing OS minimalism.
-    DOTS(ThemeMode.DARK, "Dot Spectrum", "White and grey dotted circular spectrum with drifting particles"),
-    HALO(ThemeMode.DARK, "Minimal Nothing", "Thin ring with rising dot columns and a red reactive accent"),
-    MONO_WAVE(ThemeMode.DARK, "Mono Wave", "A single monochrome waveform breathing around the cover"),
-    GLYPH_MATRIX(ThemeMode.DARK, "Glyph Matrix", "A square dot-matrix field that lights outward with each frequency"),
-    GLYPH_STRIPS(ThemeMode.DARK, "Glyph Strips", "Four light strips for bass, low mids, high mids and treble"),
-    RADIAL_SCOPE(ThemeMode.DARK, "Radial Scope", "A sweeping trace that draws the loudness history around the cover"),
-    ORBIT_DOTS(ThemeMode.DARK, "Orbit Dots", "Three dot orbits for bass, mids and treble"),
-    SEGMENT_ARC(ThemeMode.DARK, "Segment Arc", "Sixteen hairline arcs, one per frequency band"),
+    // Dark — Emo / Gothic: red moon, petals, glowing red.
+    EMO_REACTOR(ThemeMode.DARK, "Emo Reactor", "A red circular spectrum around the cover with white and red particles"),
+    BLOOD_MOON(ThemeMode.DARK, "Blood Moon", "Glowing red rings and drifting atmospheric embers"),
+    GOTHIC_SPECTRUM(ThemeMode.DARK, "Gothic Spectrum", "White frequency bars tipped in red, like a gothic crown"),
+    DARK_WAVE(ThemeMode.DARK, "Dark Wave", "A monochrome waveform with red highlights on the loud parts"),
+    FALLING_PETALS(ThemeMode.DARK, "Falling Petals", "Red petals that drift down faster and brighter with the music"),
+    RED_ENERGY(ThemeMode.DARK, "Red Energy", "Reactive red energy waves that surge on every beat"),
 
-    // Light — premium minimalism.
-    SOFT_SPECTRUM(ThemeMode.LIGHT, "Soft Spectrum", "Fine grey frequency bars with rounded ends"),
-    ELEGANT_WAVE(ThemeMode.LIGHT, "Elegant Wave", "Layered soft waveforms that flow with the music"),
-    GENTLE_PULSE(ThemeMode.LIGHT, "Gentle Pulse", "Calm concentric rings that swell on the beat"),
-    INK_RIPPLE(ThemeMode.LIGHT, "Ink Ripple", "Soft rings that carry the loudness history outward"),
-    PETAL_BLOOM(ThemeMode.LIGHT, "Petal Bloom", "Translucent petals that open with each frequency"),
-    LINE_SPECTRUM(ThemeMode.LIGHT, "Line Spectrum", "One fine closed line tracing the spectrum"),
-    PEARL_HALO(ThemeMode.LIGHT, "Pearl Halo", "A string of pearls sized by frequency"),
-    CONSTELLATION(ThemeMode.LIGHT, "Constellation", "Frequency stars joined by hairlines, a glint on each beat"),
+    // Light — Japanese minimalism: sakura, mountains, quiet lines.
+    ZEN_DOTS(ThemeMode.LIGHT, "Zen Dots", "A minimalist dotted circular spectrum"),
+    SAKURA_PULSE(ThemeMode.LIGHT, "Sakura Pulse", "Soft pink and grey circular waves with a few blossoms"),
+    MINIMAL_SPECTRUM(ThemeMode.LIGHT, "Minimal Spectrum", "Fine monochrome frequency bars"),
+    FLOATING_WAVE(ThemeMode.LIGHT, "Floating Wave", "A smooth waveform floating around the cover"),
+    SUNSET_RING(ThemeMode.LIGHT, "Sunset Ring", "A subtle warm-coloured circular spectrum"),
+    ZEN_REACTOR(ThemeMode.LIGHT, "Zen Reactor", "Thin concentric circles that react to the music"),
 
     // JARVIS — futuristic AI reactor.
     SPECTRUM(ThemeMode.JARVIS, "Advanced Spectrum", "Layered spectrum rings, peaks and orbiting particles"),
@@ -53,8 +49,8 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
 
         /** The visualizer each theme starts with. */
         fun defaultFor(theme: ThemeMode): PulseStyle = when (theme) {
-            ThemeMode.DARK -> DOTS
-            ThemeMode.LIGHT -> SOFT_SPECTRUM
+            ThemeMode.DARK -> EMO_REACTOR
+            ThemeMode.LIGHT -> ZEN_DOTS
             ThemeMode.JARVIS -> SPECTRUM
             ThemeMode.REGGAE -> ROOTS
         }
@@ -73,6 +69,17 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
             "GALAXY", "LOCK_ON" -> ENERGY
             "SPEAKER" -> REGGAE_REACTOR
             "BASSLINE" -> TROPICAL
+            "DOTS" -> EMO_REACTOR
+            "HALO" -> BLOOD_MOON
+            "MONO_WAVE" -> DARK_WAVE
+            "GLYPH_MATRIX", "GLYPH_STRIPS", "SEGMENT_ARC" -> GOTHIC_SPECTRUM
+            "RADIAL_SCOPE" -> RED_ENERGY
+            "ORBIT_DOTS" -> FALLING_PETALS
+            "SOFT_SPECTRUM", "LINE_SPECTRUM" -> MINIMAL_SPECTRUM
+            "ELEGANT_WAVE" -> FLOATING_WAVE
+            "GENTLE_PULSE", "INK_RIPPLE" -> ZEN_REACTOR
+            "PETAL_BLOOM" -> SAKURA_PULSE
+            "PEARL_HALO", "CONSTELLATION" -> ZEN_DOTS
             else -> entries.firstOrNull { it.name == name }
         }
     }

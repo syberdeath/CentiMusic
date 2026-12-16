@@ -1,235 +1,221 @@
 package com.centimusic.player.ui.pulse
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import com.centimusic.player.data.preferences.PulseStyle
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 
+/** Emo colours: neon red, blood red and white. */
+internal object Emo {
+    val Red = Color(0xFFFF1744)
+    val Blood = Color(0xFF8B0000)
+    val White = Color.White
+}
+
 /**
- * Dark visualizers: Nothing OS minimalism. Monochrome dots and hairlines in the theme's text
- * colour; red appears only as a small reactive accent on the loudest moments.
+ * Dark (Emo / Gothic) visualizers. Every length, brightness and particle count follows the
+ * measured audio: the 16 frequency bands (bass at 12 o'clock, treble at 6, mirrored), the
+ * loudness history and the beat onset. Time only moves particles along their paths, and it only
+ * advances while music plays.
  */
 internal object DarkPulse {
     fun DrawScope.draw(style: PulseStyle, g: Geometry, dotColor: Color, accent: Color) = when (style) {
-        PulseStyle.HALO -> halo(g, dotColor, accent)
-        PulseStyle.MONO_WAVE -> darkMonoWave(g, dotColor, accent)
-        PulseStyle.GLYPH_MATRIX -> darkGlyphMatrix(g, dotColor, accent)
-        PulseStyle.GLYPH_STRIPS -> darkGlyphStrips(g, dotColor, accent)
-        PulseStyle.RADIAL_SCOPE -> darkRadialScope(g, dotColor, accent)
-        PulseStyle.ORBIT_DOTS -> darkOrbitDots(g, dotColor, accent)
-        PulseStyle.SEGMENT_ARC -> darkSegmentArc(g, dotColor, accent)
-        else -> darkDots(g, dotColor, accent)
+        PulseStyle.BLOOD_MOON -> emoBloodMoon(g, dotColor)
+        PulseStyle.GOTHIC_SPECTRUM -> emoGothicSpectrum(g, dotColor)
+        PulseStyle.DARK_WAVE -> emoDarkWave(g, dotColor)
+        PulseStyle.FALLING_PETALS -> emoFallingPetals(g, dotColor)
+        PulseStyle.RED_ENERGY -> emoRedEnergy(g, dotColor)
+        else -> emoReactor(g, dotColor)
     }
-}
-
-internal fun DrawScope.halo(g: Geometry, dotColor: Color, accent: Color) {
-    ripples(g, accent, count = 2, period = 2.4f)
-    ring(g, accent)
-    // A small red dot circles the ring.
-    val orbitA = g.time * 0.9f - PI.toFloat() / 2f
-    val orbitR = g.artHalf * (1.04f + 0.11f * g.level)
-    drawCircle(accent, radius = (2.6f + 1.6f * g.level) * density, center = Offset(center.x + cos(orbitA) * orbitR, center.y + sin(orbitA) * orbitR), alpha = g.activity)
-    val n = 72
-    val baseR = g.artHalf * 1.18f
-    val spacing = (g.bandEnd - baseR) / 2.5f
-    val dotR = (spacing * 0.28f).coerceAtMost(2.2f * density)
-    val rot = g.time * 3f * (PI / 180.0).toFloat()
-    for (i in 0 until n) {
-        val a = angle(i, n, rot)
-        val lit = g.value(i, n) * 3f
-        for (k in 0 until 3) {
-            val on = (lit - k).coerceIn(0f, 1f)
-            val r = baseR + spacing * k
-            drawCircle(dotColor, radius = dotR, center = Offset(center.x + cos(a) * r, center.y + sin(a) * r), alpha = g.activity * (0.10f + 0.80f * on))
-        }
-    }
-}
-
-/** Dot Spectrum: a ring of dot columns lit by frequency, with slow drifting particles. */
-internal fun DrawScope.darkDots(g: Geometry, dotColor: Color, accent: Color) {
-    val a = g.activity
-    val band = g.bandEnd - g.bandStart
-    val px = density
-    val t = g.time
-    // Dotted ring hugging the cover.
-    val n0 = 120
-    for (i in 0 until n0) dotAt(dotColor, angle(i, n0), g.artHalf * 1.04f, 0.8f * px, a * 0.35f)
-
-    val cols = 60
-    val rows = 6
-    val r0 = g.bandStart + band * 0.06f
-    val step = band * 0.1f
-    for (i in 0 until cols) {
-        val ang = angle(i, cols, t * 0.03f)
-        val v = g.band(i, cols)
-        val lit = v * rows
-        for (k in 0 until rows) {
-            val on = (lit - k).coerceIn(0f, 1f)
-            val top = on > 0f && lit - k <= 1f
-            // Optional red accent: only the very loudest column tips turn red.
-            val c = if (top && v > 0.82f) accent else dotColor
-            dotAt(c, ang, r0 + step * k, (0.9f + 0.6f * on) * px, a * (0.07f + 0.85f * on * (1f - k * 0.08f)))
-        }
-    }
-
-    // Small particles drifting out on the beat, grey and white.
-    val n = g.count(36)
-    for (k in 0 until n) {
-        val p = frac(t * (0.12f + 0.18f * rnd(k, 21)) * (0.6f + g.drive) + rnd(k, 22))
-        val ang = rnd(k, 23) * TAU + p * 0.4f
-        val r = r0 + step * rows + band * 0.3f * p
-        dotAt(dotColor, ang, r, (0.6f + 1.2f * g.level * (1f - p)) * px, a * (1f - p) * (0.15f + 0.6f * g.level))
-    }
-}
-
-/** Mono Wave: one monochrome waveform around the cover, with a faint echo and a dotted rim. */
-internal fun DrawScope.darkMonoWave(g: Geometry, dotColor: Color, accent: Color) {
-    val a = g.activity
-    val band = g.bandEnd - g.bandStart
-    val px = density
-    val t = g.time
-    val base = g.bandStart + band * 0.32f
-    val wave = polarRing(center.x, center.y, 180) { i, ang ->
-        base + band * 0.22f * g.band(i, 180) * (0.55f + 0.45f * sin(ang * 8f + t * 1.6f))
-    }
-    drawPath(wave, dotColor, alpha = (a * 0.9f).coerceIn(0f, 1f), style = Stroke(width = 1.4f * px))
-    val echo = polarRing(center.x, center.y, 120) { i, ang ->
-        base + band * 0.12f + band * 0.18f * g.value(i, 120) * (0.5f + 0.5f * sin(ang * 5f - t))
-    }
-    drawPath(echo, dotColor, alpha = a * 0.25f, style = Stroke(width = 1f * px))
-    drawCircle(dotColor, radius = g.artHalf * 1.04f, center = center, alpha = a * 0.3f, style = Stroke(width = 1f * px))
-    val rim = g.bandEnd - band * 0.06f
-    for (i in 0 until 90) dotAt(dotColor, angle(i, 90), rim, 0.8f * px, a * 0.3f)
-    dotAt(accent, t * 0.6f, rim, (2f + 1.5f * g.level) * px, a)
 }
 
 /**
- * Glyph Matrix: a square grid of dots filling the space around the cover. Each dot lights when the
- * frequency at its angle reaches its distance from the cover, so the field grows outward like a
- * spectrum drawn on a Glyph display. The loudest dot tips turn red.
+ * Emo Reactor: a dense ring of dotted rays round the cover, each as long as its frequency, red
+ * near the cover fading to white at the tips, with sparks thrown off the loudest rays.
  */
-internal fun DrawScope.darkGlyphMatrix(g: Geometry, dotColor: Color, accent: Color) {
+internal fun DrawScope.emoReactor(g: Geometry, white: Color) {
     val a = g.activity
-    val band = g.bandEnd - g.bandStart
     val px = density
-    val step = maxOf(6f * px, band / 9f)
-    val cells = (g.half * 2f / step).toInt()
-    val origin = center.x - cells / 2f * step
-    val originY = center.y - cells / 2f * step
-    for (yi in 0..cells) for (xi in 0..cells) {
-        val x = origin + xi * step
-        val y = originY + yi * step
+    val room = g.bandEnd - g.bandStart
+    glowCircle(Emo.Red, g.artHalf * (1.03f + 0.02f * g.bass), (1.6f + 2f * g.bass) * px, a * (0.55f + 0.45f * g.bass))
+    val rays = 90
+    val step = 3.2f * px
+    for (i in 0 until rays) {
+        val v = g.band(i, rays)
+        val ang = angle(i, rays)
+        val len = room * (0.08f + 0.78f * v)
+        val dots = (len / step).toInt()
+        for (k in 0 until dots) {
+            val t = k / (room * 0.86f / step)
+            val r = g.bandStart + room * 0.04f + k * step
+            val color = if (t < 0.45f) Emo.Red else white
+            dotAt(color, ang, r, (1.05f - 0.4f * t) * px, a * (0.95f - 0.6f * t))
+        }
+        // A spark beyond the loud rays, further out on a beat.
+        if (v > 0.55f) {
+            val r = g.bandStart + room * 0.04f + len + room * (0.05f + 0.12f * g.onset)
+            dotAt(if (i % 3 == 0) white else Emo.Red, ang, r, 1.4f * px, a * (v - 0.4f))
+        }
+    }
+    // Drifting particles: count and brightness follow the treble.
+    val n = g.count(26)
+    for (k in 0 until n) {
+        val p = frac(rnd(k, 3) + g.time * (0.05f + 0.12f * rnd(k, 5)))
+        val ang = angle(0, 1, rnd(k, 7) * TAU)
+        val r = g.bandStart + room * (0.2f + 0.8f * p)
+        dotAt(if (k % 2 == 0) white else Emo.Red, ang, r, (0.8f + 1.2f * rnd(k, 9)) * px, a * g.treble * (1f - p) * 1.4f)
+    }
+}
+
+/**
+ * Blood Moon: three glowing red rings for bass, mids and treble round a dark red moon glow, with
+ * embers rising off the rings as loudness climbs.
+ */
+internal fun DrawScope.emoBloodMoon(g: Geometry, white: Color) {
+    val a = g.activity
+    val px = density
+    val room = g.bandEnd - g.bandStart
+    drawCircle(
+        Brush.radialGradient(listOf(Emo.Red.copy(alpha = 0.35f * a * g.drive), Emo.Blood.copy(alpha = 0.18f * a), Color.Transparent), center = center, radius = g.bandEnd),
+        radius = g.bandEnd,
+        center = center,
+    )
+    val parts = listOf(g.bass, g.mid, g.treble)
+    for ((k, v) in parts.withIndex()) {
+        val r = g.bandStart + room * (0.08f + 0.22f * k + 0.12f * v)
+        glowCircle(if (k == 1) Emo.Blood else Emo.Red, r, (1.2f + 2.2f * v) * px, a * (0.35f + 0.65f * v), core = if (k == 0) white else null)
+    }
+    // Embers: rise outward and fade, brighter on the beat.
+    val n = g.count(40)
+    for (k in 0 until n) {
+        val speed = 0.06f + 0.1f * rnd(k, 11)
+        val p = frac(rnd(k, 12) + g.time * speed * (0.6f + g.level))
+        val ang = rnd(k, 13) * TAU + sin(g.time * 0.7f + k) * 0.05f
+        val r = g.bandStart + room * (0.1f + 0.9f * p)
+        dotAt(if (k % 5 == 0) white else Emo.Red, ang, r, (0.7f + 1.5f * rnd(k, 14)) * px, a * (1f - p) * (0.25f + 0.75f * g.level + 0.4f * g.onset))
+    }
+}
+
+/**
+ * Gothic Spectrum: sharp white bars like a gothic crown, each as long as its frequency, with a
+ * red tip that flares on a beat.
+ */
+internal fun DrawScope.emoGothicSpectrum(g: Geometry, white: Color) {
+    val a = g.activity
+    val px = density
+    val room = g.bandEnd - g.bandStart
+    drawCircle(white, radius = g.artHalf * 1.03f, center = center, alpha = a * 0.25f, style = Stroke(width = 1f * px))
+    val bars = 64
+    for (i in 0 until bars) {
+        val v = g.band(i, bars)
+        val ang = angle(i, bars)
+        val r1 = g.bandStart + room * 0.03f
+        val len = room * (0.05f + 0.7f * v)
+        val r2 = r1 + len
+        // Long bars on every fourth: the spires of the crown.
+        val spire = i % 4 == 0
+        ray(white, ang, r1, r2, (if (spire) 2.4f else 1.6f) * px, a * (0.45f + 0.5f * v))
+        val tip = len * 0.22f
+        glowRay(Emo.Red, ang, r2 - tip, r2 + (if (spire) 4f * px * (1f + g.onset) else 0f), 1.8f * px, a * (0.4f + 0.6f * v))
+    }
+}
+
+/**
+ * Dark Wave: the loudness history drawn as a closed white waveform round the cover, newest at
+ * 12 o'clock, with a red glow tracing the loud parts and a faint inner echo.
+ */
+internal fun DrawScope.emoDarkWave(g: Geometry, white: Color) {
+    val a = g.activity
+    val px = density
+    val room = g.bandEnd - g.bandStart
+    val points = 120
+    val base = g.bandStart + room * 0.2f
+    val wave = polarRing(center.x, center.y, points) { i, _ ->
+        val v = g.value(i, points)
+        base + room * 0.5f * v * (0.6f + 0.4f * sin(i * 0.9f))
+    }
+    val echo = polarRing(center.x, center.y, points) { i, _ ->
+        base - room * 0.12f * g.value(i, points)
+    }
+    drawPath(echo, white, alpha = a * 0.18f, style = Stroke(width = 1f * px))
+    drawPath(wave, white, alpha = a * 0.75f, style = Stroke(width = 1.4f * px))
+    // Red highlights where the music is loud.
+    for (i in 0 until points) {
+        val v = g.value(i, points)
+        if (v < 0.5f) continue
+        val r = base + room * 0.5f * v * (0.6f + 0.4f * sin(i * 0.9f))
+        dotAt(Emo.Red, angle(i, points), r, (1.2f + 1.8f * v) * px, a * (v - 0.3f) * 1.3f)
+    }
+    glowCircle(Emo.Red, g.artHalf * 1.03f, 1.2f * px, a * (0.3f + 0.7f * g.bass))
+}
+
+/** One petal: a narrow oval turned to [deg]. */
+internal fun DrawScope.petal(color: Color, at: Offset, len: Float, deg: Float, alpha: Float) {
+    rotate(deg, at) {
+        drawOval(color, topLeft = Offset(at.x - len / 2f, at.y - len * 0.28f), size = Size(len, len * 0.56f), alpha = alpha.coerceIn(0f, 1f))
+    }
+}
+
+/**
+ * Falling Petals: red petals drift down across the halo, more of them and faster when the music
+ * is loud; each petal's size follows its own frequency band. A thin red ring breathes with the bass.
+ */
+internal fun DrawScope.emoFallingPetals(g: Geometry, white: Color) {
+    val a = g.activity
+    val px = density
+    glowCircle(Emo.Red, g.artHalf * (1.04f + 0.04f * g.bass), 1.2f * px, a * (0.3f + 0.6f * g.bass))
+    val n = g.count(34)
+    val w = size.width
+    val h = size.height
+    val shown = (n * (0.35f + 0.65f * g.drive)).toInt()
+    for (k in 0 until shown) {
+        val band = g.rawBand(k % 16)
+        val speed = 0.05f + 0.08f * rnd(k, 21)
+        val p = frac(rnd(k, 22) + g.time * speed * (0.5f + g.level))
+        val x = w * rnd(k, 23) + sin(g.time * 0.9f + k) * 10f * px
+        val y = -12f * px + (h + 24f * px) * p
+        // Keep the cover clear.
         val dx = x - center.x
         val dy = y - center.y
-        val d = kotlin.math.sqrt(dx * dx + dy * dy)
-        if (d < g.bandStart || d > g.bandEnd) continue
-        // 0 at 12 o'clock, mirrored: bass at the top, treble at the bottom.
-        val ang = kotlin.math.atan2(dx, -dy)
-        val pos = kotlin.math.abs(ang) / PI.toFloat()
-        val v = g.bandAt(pos)
-        val depth = (d - g.bandStart) / band
-        val on = ((v - depth) * 6f).coerceIn(0f, 1f)
-        val tip = on > 0f && v - depth < 0.12f && v > 0.8f
-        drawCircle(if (tip) accent else dotColor, radius = (0.8f + 0.7f * on) * px, center = Offset(x, y), alpha = a * (0.08f + 0.85f * on))
+        if (dx * dx + dy * dy < g.artHalf * g.artHalf * 1.1f) continue
+        val len = (5f + 7f * band + 3f * rnd(k, 24)) * px
+        val deg = g.time * (40f + 60f * rnd(k, 25)) + k * 37f
+        petal(if (k % 7 == 0) white else Emo.Red, Offset(x, y), len, deg, a * (0.35f + 0.6f * band))
     }
 }
 
 /**
- * Glyph Strips: four light strips around the cover, like a phone's glyph lights: bass (top), low
- * mids (right), high mids (bottom), treble (left). Each strip's length and brightness is its
- * range; a red dot appears on the bass strip on each beat.
+ * Red Energy: three layers of red energy bent by the spectrum, the outer one reaching further on
+ * loud hits, and a shock ring that leaves the cover on every beat.
  */
-internal fun DrawScope.darkGlyphStrips(g: Geometry, dotColor: Color, accent: Color) {
+internal fun DrawScope.emoRedEnergy(g: Geometry, white: Color) {
     val a = g.activity
-    val band = g.bandEnd - g.bandStart
     val px = density
-    val ranges = floatArrayOf(
-        (g.rawBand(0) + g.rawBand(1) + g.rawBand(2) + g.rawBand(3)) / 4f,
-        (g.rawBand(4) + g.rawBand(5) + g.rawBand(6) + g.rawBand(7)) / 4f,
-        (g.rawBand(8) + g.rawBand(9) + g.rawBand(10) + g.rawBand(11)) / 4f,
-        (g.rawBand(12) + g.rawBand(13) + g.rawBand(14) + g.rawBand(15)) / 4f,
-    )
-    val r = g.bandStart + band * 0.35f
-    for (k in 0 until 4) {
-        val v = ranges[k]
-        val mid = -90f + k * 90f
-        arcAt(dotColor, r, mid - 38f, 76f, 6f * px, a * 0.08f, StrokeCap.Round)
-        val sweep = 76f * (0.08f + 0.92f * v)
-        arcAt(dotColor, r, mid - sweep / 2f, sweep, 6f * px, a * (0.3f + 0.7f * v), StrokeCap.Round)
-        arcAt(dotColor, r, mid - sweep / 2f, sweep, 14f * px, a * 0.08f * v, StrokeCap.Round)
-    }
-    if (g.onset > 0.05f) dotAt(accent, -PI.toFloat() / 2f, r + 14f * px, (2f + 2f * g.onset) * px, a * g.onset * 1.5f)
-    val inner = g.artHalf * 1.04f
-    for (i in 0 until 96) dotAt(dotColor, angle(i, 96), inner, 0.7f * px, a * 0.25f)
-}
-
-/**
- * Radial Scope: a sweep goes round once every few seconds drawing the loudness history as radial
- * lines behind it (newest at the sweep), like an oscilloscope wrapped around the cover.
- */
-internal fun DrawScope.darkRadialScope(g: Geometry, dotColor: Color, accent: Color) {
-    val a = g.activity
-    val band = g.bandEnd - g.bandStart
-    val px = density
-    val n = 120
-    val sweep = g.time * 1.2f - PI.toFloat() / 2f
-    val r0 = g.bandStart + band * 0.05f
-    for (i in 0 until n) {
-        // Slot i is i/n of a turn behind the sweep and shows the loudness that far back.
-        val v = g.value(i, n)
-        val ang = sweep - TAU * i / n
-        val fade = 1f - i / n.toFloat()
-        ray(dotColor, ang, r0, r0 + band * (0.05f + 0.75f * v), 1.4f * px, a * (0.12f + 0.75f * fade))
-        dotAt(dotColor, ang, r0 + band * (0.05f + 0.75f * v), 1.1f * px, a * fade)
-    }
-    ray(accent, sweep, r0, g.bandEnd, 1.5f * px, a * (0.5f + 0.5f * g.level))
-    drawCircle(dotColor, radius = g.bandEnd, center = center, alpha = a * 0.12f, style = Stroke(width = 1f * px))
-}
-
-/**
- * Orbit Dots: three orbits of dots for bass (inner), mids and treble (outer). Each orbit's dots
- * grow and brighten with its range and it turns faster when that range is louder.
- */
-internal fun DrawScope.darkOrbitDots(g: Geometry, dotColor: Color, accent: Color) {
-    val a = g.activity
-    val band = g.bandEnd - g.bandStart
-    val px = density
-    val drives = floatArrayOf(g.bass, g.mid, g.treble)
-    val counts = intArrayOf(24, 36, 48)
-    for (k in 0 until 3) {
-        val v = drives[k]
-        val r = g.bandStart + band * (0.15f + 0.3f * k) + band * 0.05f * v
-        val rot = g.time * (0.2f + 0.5f * v) * (if (k == 1) -1f else 1f)
-        val n = counts[k]
-        drawCircle(dotColor, radius = r, center = center, alpha = a * 0.06f, style = Stroke(width = 1f * px))
-        for (i in 0 until n) {
-            val local = g.bandAt((k + i / n.toFloat()) / 3f)
-            dotAt(dotColor, angle(i, n, rot), r, (0.8f + 2.2f * local) * px, a * (0.15f + 0.8f * local))
+    val room = g.bandEnd - g.bandStart
+    for (layer in 0 until 3) {
+        val amp = room * (0.18f + 0.16f * layer)
+        val base = g.bandStart + room * (0.05f + 0.12f * layer)
+        val wobble = layer * 1.7f
+        val path = polarRing(center.x, center.y, 96) { i, ang ->
+            val v = g.band(i, 96)
+            base + amp * v * (0.75f + 0.25f * sin(ang * (3 + layer) + g.time * (1f + layer * 0.6f) + wobble))
         }
+        glowPath(if (layer == 1) Emo.Blood else Emo.Red, path, (1.1f + 0.4f * (2 - layer)) * px, a * (0.35f + 0.55f * g.level) * (1f - 0.22f * layer), core = if (layer == 0) white else null)
     }
-    if (g.bass > 0.75f) dotAt(accent, g.time * 0.7f, g.bandStart + band * 0.15f, 2.6f * px, a)
-}
-
-/** Segment Arc: sixteen hairline arcs, one per measured band, mirrored; each arc's length is the band. */
-internal fun DrawScope.darkSegmentArc(g: Geometry, dotColor: Color, accent: Color) {
-    val a = g.activity
-    val band = g.bandEnd - g.bandStart
-    val px = density
-    val bands = 16
-    for (b in 0 until bands) {
-        val v = g.rawBand(b)
-        val r = g.bandStart + band * (0.06f + 0.88f * b / (bands - 1))
-        val sweep = 170f * v
-        drawCircle(dotColor, radius = r, center = center, alpha = a * 0.04f, style = Stroke(width = 1f * px))
-        // Both sides of 12 o'clock, so the figure stays symmetric.
-        arcAt(if (v > 0.85f) accent else dotColor, r, -90f - sweep, sweep * 2f, 1.6f * px, a * (0.25f + 0.75f * v), StrokeCap.Round)
+    // Shock ring on the beat.
+    if (g.onset > 0.05f) {
+        val r = g.bandStart + room * (0.2f + 0.7f * g.onset)
+        drawCircle(Emo.Red, radius = r, center = center, alpha = a * g.onset * 0.7f, style = Stroke(width = (1f + 3f * g.onset) * px))
+    }
+    // Sparks around the outer edge follow the treble.
+    val n = g.count(18)
+    for (k in 0 until n) {
+        val ang = (k.toFloat() / n) * TAU + g.time * 0.4f
+        dotAt(white, ang, g.bandEnd * (0.9f + 0.08f * rnd(k, 31)), 1.1f * px, a * g.treble * rnd(k, 32))
     }
 }

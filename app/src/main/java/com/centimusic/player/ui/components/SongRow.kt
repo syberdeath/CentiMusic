@@ -32,6 +32,8 @@ import com.centimusic.player.ui.theme.NmTheme
 import com.centimusic.player.ui.theme.Spacing
 import androidx.compose.ui.unit.sp
 import com.centimusic.player.ui.themes.reggaeGlowBorder
+import com.centimusic.player.ui.themes.emoGlowBorder
+import androidx.compose.ui.draw.shadow
 
 /** Track row: artwork, title/artist, duration and an overflow menu. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -85,12 +87,19 @@ fun SongRow(
                 }
             }
         }
-        if (showArtwork && NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE) {
-            // Reggae: rounded cover, with a red-yellow-green neon edge for the playing song.
+        if (showArtwork && (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE || NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK || NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT)) {
+            // Reggae, Emo (Dark) and Zen (Light): rounded cover, edged in the theme's colour for the playing song.
             Box(
                 Modifier
                     .size(48.dp)
-                    .then(if (isCurrent) Modifier.reggaeGlowBorder(RoundedCornerShape(10.dp), 1.5.dp) else Modifier)
+                    .then(
+                        if (!isCurrent) Modifier
+                        else when (NmTheme.mode) {
+                            com.centimusic.player.data.preferences.ThemeMode.DARK -> Modifier.emoGlowBorder(RoundedCornerShape(10.dp), 1.5.dp)
+                            com.centimusic.player.data.preferences.ThemeMode.LIGHT -> Modifier.border(1.5.dp, com.centimusic.player.ui.themes.Zn.Sakura, RoundedCornerShape(10.dp))
+                            else -> Modifier.reggaeGlowBorder(RoundedCornerShape(10.dp), 1.5.dp)
+                        },
+                    )
                     .clip(RoundedCornerShape(10.dp)),
             ) {
                 Artwork(song, Modifier.size(48.dp), corner = 10.dp, sizeHint = 48.dp)
@@ -182,7 +191,7 @@ fun CoverCard(
 ) {
     // Each theme shapes its cards: square Nothing tiles, soft Light cards, rounded Reggae, HUD.
     val corner = com.centimusic.player.ui.theme.LocalThemeUi.current.cardCorner
-    val flat = NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK || NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT
+    val flat = NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT
     Column(
         modifier
             .clip(RoundedCornerShape(corner))
@@ -190,8 +199,12 @@ fun CoverCard(
     ) {
         val reggae = NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE
         Box(
-            if (reggae) Modifier.reggaeGlowBorder(RoundedCornerShape(corner), 1.2.dp, 0.8f)
-            else Modifier.border(1.dp, NmTheme.colors.divider, RoundedCornerShape(corner)),
+            when {
+                reggae -> Modifier.reggaeGlowBorder(RoundedCornerShape(corner), 1.2.dp, 0.8f)
+                NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK -> Modifier.emoGlowBorder(RoundedCornerShape(corner), 1.dp, 0.35f)
+                NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT -> Modifier.shadow(6.dp, RoundedCornerShape(corner), clip = false, ambientColor = androidx.compose.ui.graphics.Color(0x14000000), spotColor = androidx.compose.ui.graphics.Color(0x22000000)).border(1.dp, NmTheme.colors.divider, RoundedCornerShape(corner))
+                else -> Modifier.border(1.dp, NmTheme.colors.divider, RoundedCornerShape(corner))
+            },
         ) {
             if (song != null || seed == null) {
                 Artwork(song, Modifier.fillMaxWidth().aspectRatio(1f).then(artModifier), corner = corner, sizeHint = 192.dp)
