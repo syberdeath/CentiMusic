@@ -258,8 +258,7 @@ fun DrawScope.drawCastle(cx: Float, baseY: Float, scale: Float, color: Color, al
         val lit = listOf(Offset(-0.02f, 0.9f), Offset(0.08f, 0.6f), Offset(-0.52f, 0.6f), Offset(0.43f, 0.55f))
         for (w in lit) {
             val c = Offset(cx + w.x * u, baseY - w.y * u)
-            drawCircle(Em.Red.copy(alpha = 0.25f * alpha), radius = 0.06f * u, center = c)
-            drawRect(Em.Red, topLeft = c - Offset(0.012f * u, 0.025f * u), size = Size(0.024f * u, 0.05f * u), alpha = 0.8f * alpha)
+            drawRect(Em.Red, topLeft = c - Offset(0.01f * u, 0.02f * u), size = Size(0.02f * u, 0.04f * u), alpha = 0.45f * alpha)
         }
     }
 }
@@ -300,14 +299,18 @@ fun DrawScope.drawCloakedFigure(feet: Offset, height: Float, color: Color, alpha
     // A long blade held low.
     drawLine(color, o(0.1f, -0.52f), o(0.52f, -0.16f), strokeWidth = h * 0.018f, cap = StrokeCap.Round, alpha = alpha)
     drawLine(color, o(0.06f, -0.6f), o(0.12f, -0.5f), strokeWidth = h * 0.03f, cap = StrokeCap.Round, alpha = alpha)
-    // The ledge.
+    // A jagged rock spire under his feet, tapering into the smoke.
     val ledge = Path().apply {
-        o(-0.7f, 0.02f).let { moveTo(it.x, it.y) }
-        o(-0.2f, -0.02f).let { lineTo(it.x, it.y) }
-        o(0.3f, 0.01f).let { lineTo(it.x, it.y) }
-        o(0.55f, 0.09f).let { lineTo(it.x, it.y) }
-        o(0.6f, 0.4f).let { lineTo(it.x, it.y) }
-        o(-0.7f, 0.4f).let { lineTo(it.x, it.y) }
+        o(-0.32f, 0.03f).let { moveTo(it.x, it.y) }
+        o(-0.12f, -0.01f).let { lineTo(it.x, it.y) }
+        o(0.18f, 0.0f).let { lineTo(it.x, it.y) }
+        o(0.34f, 0.05f).let { lineTo(it.x, it.y) }
+        o(0.24f, 0.12f).let { lineTo(it.x, it.y) }
+        o(0.16f, 0.24f).let { lineTo(it.x, it.y) }
+        o(0.06f, 0.2f).let { lineTo(it.x, it.y) }
+        o(-0.02f, 0.34f).let { lineTo(it.x, it.y) }
+        o(-0.12f, 0.16f).let { lineTo(it.x, it.y) }
+        o(-0.24f, 0.1f).let { lineTo(it.x, it.y) }
         close()
     }
     drawPath(ledge, color, alpha = alpha)
