@@ -382,7 +382,7 @@ internal fun Turntable(model: NowPlayingModel, art: ArtColors, modifier: Modifie
 
 /** Tonearm geometry: the stylus moves from the lead-in groove to the run-out as the song plays. */
 private fun DrawScope.drawTonearm(center: Offset, recordR: Float, progress: Float, on: Float) {
-    val pivot = Offset(size.width - 38f * density, 40f * density)
+    val pivot = Offset(size.width - 56f * density, 58f * density)
     val len = hypot(center.x - pivot.x, center.y - pivot.y)
     val toCentre = atan2(center.y - pivot.y, center.x - pivot.x)
     // Swing of the arm so the stylus is `rr` from the record centre (chord of the arm's arc).
