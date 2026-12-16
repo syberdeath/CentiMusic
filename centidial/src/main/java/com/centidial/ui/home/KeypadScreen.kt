@@ -336,7 +336,7 @@ private fun QuickDial(contacts: List<Contact>, recents: List<RecentCall>, action
                 modifier = Modifier.padding(bottom = Spacing.l),
             )
         }
-        return
+        return@BoxWithConstraints
     }
     // Reversed so the newest call sits right above the keypad.
     LazyColumn(Modifier.fillMaxSize(), reverseLayout = true) {
