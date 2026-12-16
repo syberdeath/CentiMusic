@@ -75,6 +75,7 @@ fun HomeScreen() {
     val listState = rememberLazyListState()
     // Once there's listening history, the big headline steps back so music comes first.
     val compactHero = state.recentlyPlayed.isNotEmpty()
+    val emoHome = com.centimusic.player.ui.theme.NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -144,7 +145,7 @@ fun HomeScreen() {
                     Spacer(Modifier.height(Spacing.m))
                 }
                 // Dark (Emo) only: a "My Library" grid of glowing tiles.
-                if (com.centimusic.player.ui.theme.NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
+                if (emoHome) {
                     item(key = "emoTiles") {
                         com.centimusic.player.ui.themes.EmoHomeTiles(
                             likedCount = state.likedCount,

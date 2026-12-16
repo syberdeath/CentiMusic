@@ -308,7 +308,8 @@ private fun BandSlider(value: Float, label: String, emo: Boolean, onChange: (Flo
 
 /** A round knob from 0 to 100 %: drag up/right to raise, down/left to lower. */
 @Composable
-private fun Knob(label: String, value: Float, emo: Boolean, onChange: (Float) -> Unit, onDone: () -> Unit, size: Dp = 112.dp) {
+private fun Knob(label: String, value: Float, emo: Boolean, onChange: (Float) -> Unit, onDone: () -> Unit) {
+    val size: Dp = 112.dp
     val colors = NmTheme.colors
     val type = NmTheme.type
     val change by rememberUpdatedState(onChange)
