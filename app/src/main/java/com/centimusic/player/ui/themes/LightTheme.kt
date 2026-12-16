@@ -132,7 +132,7 @@ object LightTheme : ThemeUi {
     @Composable
     override fun Backdrop() {
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-            drawZenScene(Offset(size.width * 0.22f, size.height * 0.78f), size.width * 0.09f, mountains = true, branch = true, petals = 10)
+            drawZenScene(Offset(size.width * 0.22f, size.height * 0.78f), size.width * 0.09f, mountains = true, branch = true, petals = 10, torii = false)
             // Paper wash so lists stay quiet.
             drawRect(Zn.Paper.copy(alpha = 0.45f))
         }
@@ -226,7 +226,9 @@ private fun LightNowPlaying(model: NowPlayingModel) {
     val haptics = rememberHaptics()
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-            drawZenScene(Offset(size.width * 0.18f, size.height * 0.86f), size.width * 0.07f, mountains = true, branch = true, petals = 8)
+            drawZenScene(Offset(size.width * 0.18f, size.height * 0.86f), size.width * 0.07f, mountains = true, branch = false, petals = 8, torii = false)
+            // A small cherry branch in the corner, below the top bar and clear of the cover.
+            drawSakuraBranch(Offset(size.width * 1.02f, size.height * 0.09f), size.width * 0.38f, 165f, 0.8f)
             drawRect(Zn.Paper.copy(alpha = 0.35f))
         }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {

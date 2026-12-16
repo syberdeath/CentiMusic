@@ -180,7 +180,7 @@ fun DrawScope.drawTorii(base: Offset, h: Float, color: Color, alpha: Float = 1f)
  * The Zen scene: paper white, a pale sun at [sun], misty mountain ranges, a torii on the near
  * hill, and a cherry branch reaching in from the top corner.
  */
-fun DrawScope.drawZenScene(sun: Offset, sunR: Float, mountains: Boolean = true, branch: Boolean = true, petals: Int = 12) {
+fun DrawScope.drawZenScene(sun: Offset, sunR: Float, mountains: Boolean = true, branch: Boolean = true, petals: Int = 12, torii: Boolean = true) {
     drawRect(Brush.verticalGradient(listOf(Zn.Paper, Color(0xFFFBF4F2), Zn.Paper)))
     drawCircle(Brush.radialGradient(listOf(Zn.Sun.copy(alpha = 0.35f), Color.Transparent), center = sun, radius = sunR * 3f), radius = sunR * 3f, center = sun)
     drawCircle(Brush.verticalGradient(listOf(Color(0xFFF7B9AE), Zn.Sun), startY = sun.y - sunR, endY = sun.y + sunR), radius = sunR, center = sun, alpha = 0.85f)
@@ -189,7 +189,7 @@ fun DrawScope.drawZenScene(sun: Offset, sunR: Float, mountains: Boolean = true, 
         drawRange(size.height * 0.95f, size.height * 0.22f, listOf(0.1f, 0.33f, 0.58f, 0.82f), Color(0xFFC9CACF), 0.55f)
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Zn.Paper.copy(alpha = 0.85f)), startY = size.height * 0.72f, endY = size.height * 0.92f), topLeft = Offset(0f, size.height * 0.72f), size = Size(size.width, size.height * 0.28f))
         drawRange(size.height * 1.0f, size.height * 0.12f, listOf(0.25f, 0.75f), Color(0xFFB8B9BE), 0.45f)
-        drawTorii(Offset(size.width * 0.76f, size.height * 0.955f), size.height * 0.05f, Color(0xFFC94A55), 0.75f)
+        if (torii) drawTorii(Offset(size.width * 0.76f, size.height * 0.955f), size.height * 0.05f, Color(0xFFC94A55), 0.75f)
     }
     if (branch) drawSakuraBranch(Offset(size.width * 1.02f, size.height * 0.02f), size.width * 0.7f, 158f, 0.9f)
     if (petals > 0) drawZenPetals(petals, 0.75f)
