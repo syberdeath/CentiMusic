@@ -1,5 +1,6 @@
 package com.centimusic.player.ui.components
 
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.draw.drawWithContent
@@ -75,8 +76,8 @@ fun CircleIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.d
         modifier
             .size(size)
             .clip(CircleShape)
-            .background(NmTheme.colors.surface)
-            .border(1.dp, NmTheme.colors.divider, CircleShape)
+            .background(if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT) NmTheme.colors.surfaceHigh else NmTheme.colors.surface)
+            .then(if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT) Modifier else Modifier.border(1.dp, NmTheme.colors.divider, CircleShape))
             .hudTick(NmTheme.colors.accent),
         contentAlignment = Alignment.Center,
     ) {
@@ -92,11 +93,11 @@ fun AccentPlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: D
             .size(size)
             .neonGlow(NmTheme.colors.accent)
             .clip(CircleShape)
-            .background(NmTheme.colors.accent)
+            .background(if (NmTheme.mode.flatPlay) NmTheme.colors.inverse else NmTheme.colors.accent)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(NmIcons.Play, contentDescription, tint = NmTheme.colors.onAccent, modifier = Modifier.size(size * 0.42f))
+        Icon(NmIcons.Play, contentDescription, tint = if (NmTheme.mode.flatPlay) NmTheme.colors.onInverse else NmTheme.colors.onAccent, modifier = Modifier.size(size * 0.42f))
     }
 }
 
@@ -239,15 +240,26 @@ fun SectionHeader(
             .padding(horizontal = Spacing.gutter),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // HUD marker: a short red bar with a glow.
-        Box(
-            Modifier
-                .padding(end = Spacing.s)
-                .size(width = 3.dp, height = 16.dp)
-                .neonGlow(NmTheme.colors.accent, shape = RoundedCornerShape(2.dp))
-                .clip(RoundedCornerShape(2.dp))
-                .background(NmTheme.colors.accent),
-        )
+        // Section marker in the theme's voice: HUD bar, Nothing red dot, Reggae tricolour, none on Light.
+        when (NmTheme.mode) {
+            com.centimusic.player.data.preferences.ThemeMode.JARVIS -> Box(
+                Modifier
+                    .padding(end = Spacing.s)
+                    .size(width = 3.dp, height = 16.dp)
+                    .neonGlow(NmTheme.colors.accent, shape = RoundedCornerShape(2.dp))
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(NmTheme.colors.accent),
+            )
+            com.centimusic.player.data.preferences.ThemeMode.DARK -> Box(
+                Modifier.padding(end = Spacing.s).size(6.dp).clip(CircleShape).background(NmTheme.colors.accent),
+            )
+            com.centimusic.player.data.preferences.ThemeMode.REGGAE -> Row(Modifier.padding(end = Spacing.s), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                listOf(Color(0xFF009B3A), Color(0xFFFCD116), Color(0xFFE31B23)).forEach {
+                    Box(Modifier.size(width = 3.dp, height = 16.dp).clip(RoundedCornerShape(2.dp)).background(it))
+                }
+            }
+            com.centimusic.player.data.preferences.ThemeMode.LIGHT -> Unit
+        }
         if (number != null) {
             Text(
                 number.toString().padStart(2, '0'),
@@ -441,8 +453,11 @@ fun LoadingState(label: String, modifier: Modifier = Modifier) {
 fun bottomContentPadding(chrome: Dp, extra: Dp = Spacing.l) = PaddingValues(bottom = chrome + extra)
 
 /** Soft neon halo drawn just outside the element (call before clip). */
-fun Modifier.neonGlow(color: Color, shape: androidx.compose.ui.graphics.Shape = CircleShape, spread: Dp = 6.dp): Modifier =
-    this.drawBehind {
+fun Modifier.neonGlow(color: Color, shape: androidx.compose.ui.graphics.Shape = CircleShape, spread: Dp = 6.dp): Modifier = this.composed {
+    // Neon belongs to JARVIS (and a warm version to Reggae); Nothing Dark and Light stay flat.
+    val mode = com.centimusic.player.ui.theme.LocalThemeMode.current
+    if (mode != com.centimusic.player.data.preferences.ThemeMode.JARVIS && mode != com.centimusic.player.data.preferences.ThemeMode.REGGAE) return@composed Modifier
+    Modifier.drawBehind {
         val grow = spread.toPx()
         for (k in 1..3) {
             val g = grow * k / 3f
@@ -454,9 +469,14 @@ fun Modifier.neonGlow(color: Color, shape: androidx.compose.ui.graphics.Shape = 
             translate(-g, -g) { drawOutline(outline, color, alpha = 0.09f) }
         }
     }
+}
 
 /** A short red arc at the top-right of a circle: the HUD tick on icon circles. */
-fun Modifier.hudTick(color: Color): Modifier = this.drawWithContent {
+fun Modifier.hudTick(color: Color): Modifier = this.composed {
+    if (com.centimusic.player.ui.theme.LocalThemeMode.current != com.centimusic.player.data.preferences.ThemeMode.JARVIS) Modifier else Modifier.hudTickDraw(color)
+}
+
+private fun Modifier.hudTickDraw(color: Color): Modifier = this.drawWithContent {
     drawContent()
     val w = 1.5.dp.toPx()
     drawArc(
@@ -481,3 +501,7 @@ fun Modifier.hudCorner(color: Color): Modifier = this.drawWithContent {
     drawLine(color, androidx.compose.ui.geometry.Offset(x - len, y), androidx.compose.ui.geometry.Offset(x, y), strokeWidth = w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     drawLine(color, androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Offset(x, y + len), strokeWidth = w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
 }
+
+/** Nothing Dark and Light use a flat black/white play button rather than an accent one. */
+internal val com.centimusic.player.data.preferences.ThemeMode.flatPlay: Boolean
+    get() = this == com.centimusic.player.data.preferences.ThemeMode.DARK || this == com.centimusic.player.data.preferences.ThemeMode.LIGHT

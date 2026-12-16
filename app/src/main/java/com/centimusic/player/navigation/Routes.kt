@@ -27,6 +27,8 @@ object Routes {
     const val EDIT_SONG = "edit/{id}"
     const val HIDDEN_FOLDERS = "hidden-folders"
     const val ARTIST_SONGS = "artist/{name}/songs"
+    const val THEMES = "themes"
+    const val VISUALIZER = "visualizer"
 
     val tabs = listOf(HOME, SEARCH, LIBRARY)
 
@@ -65,4 +67,6 @@ class Navigator(private val nav: NavHostController) {
     fun editSong(id: String) = nav.navigate("edit/${Uri.encode(id)}")
     fun hiddenFolders() = nav.navigate(Routes.HIDDEN_FOLDERS)
     fun artistSongs(name: String) = nav.navigate("artist/${Uri.encode(name)}/songs")
+    fun themes() = nav.navigate(Routes.THEMES) { launchSingleTop = true }
+    fun visualizer() = nav.navigate(Routes.VISUALIZER) { launchSingleTop = true }
 }

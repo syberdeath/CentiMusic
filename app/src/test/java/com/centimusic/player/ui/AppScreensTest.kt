@@ -83,9 +83,10 @@ class AppScreensTest {
         Thread.sleep(40)
     }
 
-    private fun screen(name: String, route: String) {
+    private fun screen(name: String, route: String, theme: com.centimusic.player.data.preferences.ThemeMode? = null) {
         runCatching {
             seed()
+            if (theme != null) runBlocking { app.container.preferences.setThemeMode(theme) }
             var waited = 0
             while (app.container.music.library.value.isEmpty && waited < 150) {
                 shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(40); waited++
@@ -105,4 +106,11 @@ class AppScreensTest {
     @Test fun albums() = screen("14_app_albums", Routes.ALBUMS)
     @Test fun playlists() = screen("15_app_playlists", Routes.PLAYLISTS)
     @Test fun settings() = screen("16_app_settings", Routes.SETTINGS)
+    @Test fun themes() = screen("17_app_themes", Routes.THEMES)
+    @Test fun visualizer() = screen("18_app_visualizer", Routes.VISUALIZER)
+    @Test fun homeDark() = screen("30_home_dark", Routes.HOME, com.centimusic.player.data.preferences.ThemeMode.DARK)
+    @Test fun homeLight() = screen("31_home_light", Routes.HOME, com.centimusic.player.data.preferences.ThemeMode.LIGHT)
+    @Test fun homeReggae() = screen("32_home_reggae", Routes.HOME, com.centimusic.player.data.preferences.ThemeMode.REGGAE)
+    @Test fun libraryLight() = screen("33_library_light", Routes.LIBRARY, com.centimusic.player.data.preferences.ThemeMode.LIGHT)
+    @Test fun libraryReggae() = screen("34_library_reggae", Routes.LIBRARY, com.centimusic.player.data.preferences.ThemeMode.REGGAE)
 }

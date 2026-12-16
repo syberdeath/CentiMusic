@@ -82,8 +82,12 @@ fun HomeScreen() {
         contentPadding = bottomContentPadding(LocalChromePadding.current, Spacing.xxl),
     ) {
         item(key = "hero") {
-            Hero(
+            val prefsFlow = LocalAppContainer.current.preferences.preferences
+            val name by remember(prefsFlow) { prefsFlow.map { it.greetingName } }.collectAsStateWithLifecycle(initialValue = "")
+            // Each theme draws its own hero (orb, dot glyph, vinyl…) around the same greeting.
+            com.centimusic.player.ui.theme.LocalThemeUi.current.HomeHero(
                 compact = compactHero,
+                greeting = if (name.isBlank()) timeOfDayGreeting() else "${timeOfDayGreeting()},\n${name.trim()}",
                 onSettings = navigator::settings,
                 modifier = Modifier.graphicsLayer {
                     // Parallax: the hero drifts up slower than the list and fades out.
@@ -178,66 +182,6 @@ fun HomeScreen() {
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun Hero(compact: Boolean, onSettings: () -> Unit, modifier: Modifier = Modifier) {
-    val playback by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
-    val clock = rememberEmissionClock(playing = playback.isPlaying)
-    val pulse = rememberArtworkPulse(playing = playback.isPlaying, trackKey = playback.current?.id)
-    val colors = NmTheme.colors
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(if (compact) 320.dp else 460.dp),
-    ) {
-        HeroOrb(Modifier.fillMaxSize(), clock = clock, level = { if (pulse.mode == PulseMode.LIVE) pulse.level else 0f })
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(start = Spacing.gutter, end = Spacing.xs, top = Spacing.l),
-            verticalAlignment = Alignment.Top,
-        ) {
-            // The CentiSuite header: the app's red mark, then its name.
-            Row(Modifier.weight(1f).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                com.centi.kit.components.SuiteMark(com.centi.kit.components.SuiteApp.MUSIC, Modifier.size(26.dp))
-                Spacer(Modifier.width(Spacing.m))
-                Text(
-                    "CentiMusic",
-                    style = com.centi.kit.theme.NmTheme.type.brand,
-                    color = colors.textPrimary,
-                )
-            }
-            NmIconButton(NmIcons.MoreVertical, "Settings", onSettings)
-        }
-        Column(
-            Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = Spacing.gutter, bottom = Spacing.xxl),
-        ) {
-            if (compact) {
-                // Once there's history, greet by name instead of the tagline.
-                val prefsFlow = LocalAppContainer.current.preferences.preferences
-                val name by remember(prefsFlow) { prefsFlow.map { it.greetingName } }.collectAsStateWithLifecycle(initialValue = "")
-                Text(
-                    (if (name.isBlank()) timeOfDayGreeting() else "${timeOfDayGreeting()},\n${name.trim()}").uppercase(),
-                    style = NmTheme.type.hero.copy(fontSize = 30.sp, lineHeight = 33.sp),
-                    color = colors.textPrimary,
-                )
-                Spacer(Modifier.height(Spacing.l))
-            } else {
-                Text("MUSIC\nFOR A\nCLEARER\nMIND", style = NmTheme.type.hero, color = colors.textPrimary)
-                Spacer(Modifier.height(Spacing.xl))
-            }
-            Box(
-                Modifier
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .background(colors.accent),
-            )
         }
     }
 }

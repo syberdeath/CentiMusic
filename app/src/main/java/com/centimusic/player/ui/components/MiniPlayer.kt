@@ -1,5 +1,6 @@
 package com.centimusic.player.ui.components
 
+import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -60,6 +61,12 @@ fun MiniPlayer(
 ) {
     val song = state.current ?: return
     val colors = NmTheme.colors
+    val mode = NmTheme.mode
+    val reggae = mode == com.centimusic.player.data.preferences.ThemeMode.REGGAE
+    val light = mode == com.centimusic.player.data.preferences.ThemeMode.LIGHT
+    val jarvis = mode == com.centimusic.player.data.preferences.ThemeMode.JARVIS
+    val tri = listOf(androidx.compose.ui.graphics.Color(0xFF009B3A), androidx.compose.ui.graphics.Color(0xFFFCD116), androidx.compose.ui.graphics.Color(0xFFE31B23))
+    val shape = RoundedCornerShape(if (light) 26.dp else if (jarvis) 22.dp else 20.dp)
     val position by remember(player) { player.positionTicker(500) }.collectAsStateWithLifecycle(0L)
     val pulse = rememberArtworkPulse(playing = state.isPlaying, trackKey = song.id)
     val motion = com.centimusic.player.ui.player.rememberArtworkMotion(playing = state.isPlaying)
@@ -72,11 +79,20 @@ fun MiniPlayer(
         modifier
             .padding(horizontal = Spacing.m)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            // CentiSuite glass card: a soft charcoal gradient with a fine edge.
-            .background(Brush.verticalGradient(listOf(colors.surfaceHigh, colors.surface)))
-            .border(1.dp, colors.divider, RoundedCornerShape(22.dp)),
+            // Each theme's own card: JARVIS glass, Nothing black, Light floating white, Reggae wood.
+            .then(if (light) Modifier.shadow(14.dp, shape, ambientColor = androidx.compose.ui.graphics.Color(0x33000000), spotColor = androidx.compose.ui.graphics.Color(0x33000000)) else Modifier)
+            .clip(shape)
+            .background(
+                when {
+                    light -> Brush.verticalGradient(listOf(colors.background, colors.background))
+                    reggae -> Brush.verticalGradient(listOf(colors.surfaceHigh, colors.surface))
+                    jarvis -> Brush.verticalGradient(listOf(colors.surfaceHigh, colors.surface))
+                    else -> Brush.verticalGradient(listOf(colors.surface, colors.surface))
+                },
+            )
+            .then(if (light) Modifier else Modifier.border(1.dp, if (reggae) colors.divider else colors.divider, shape)),
     ) {
+        if (reggae) Row(Modifier.fillMaxWidth().height(3.dp)) { tri.forEach { Box(Modifier.weight(1f).fillMaxHeight().background(it)) } }
         Row(
             Modifier
                 .fillMaxWidth()
@@ -117,8 +133,13 @@ fun MiniPlayer(
                     val stroke = 2.dp.toPx()
                     val r = size.minDimension / 2f - stroke
                     drawCircle(colors.divider, radius = r, style = Stroke(width = stroke))
-                    drawArc(
-                        colors.accent,
+                    if (reggae) {
+                        for (k in 0 until 3) drawArc(
+                            tri[k], -90f + k * 120f * progress, 120f * progress, false,
+                            Offset(center.x - r, center.y - r), Size(r * 2f, r * 2f), style = Stroke(width = stroke),
+                        )
+                    } else drawArc(
+                        if (light || mode == com.centimusic.player.data.preferences.ThemeMode.DARK) colors.textPrimary else colors.accent,
                         startAngle = -90f,
                         sweepAngle = 360f * progress,
                         useCenter = false,
@@ -126,7 +147,7 @@ fun MiniPlayer(
                         size = Size(r * 2f, r * 2f),
                         style = Stroke(width = stroke, cap = StrokeCap.Round),
                     )
-                    drawCircle(colors.accent, radius = r + stroke * 2f, alpha = 0.10f * pulse.level, style = Stroke(width = stroke * 2f))
+                    if (jarvis || reggae) drawCircle(colors.accent, radius = r + stroke * 2f, alpha = 0.10f * pulse.level, style = Stroke(width = stroke * 2f))
                 }
                 Box(Modifier.size(40.dp).sharedArt(NOW_ART_KEY)) {
                     AnimatedContent(song, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = { it.id }, label = "miniArt") { s ->
@@ -135,13 +156,13 @@ fun MiniPlayer(
                             Modifier
                                 .size(40.dp)
                                 .graphicsLayer {
-                                    if (motion.enabled) rotationZ = (motion.phase * 24f) % 360f
+                                    if (motion.enabled && !light) rotationZ = (motion.phase * 24f) % 360f
                                     // Restrained: at most 4% larger at full loudness.
                                     val k = 1f + 0.04f * pulse.level
                                     scaleX = k
                                     scaleY = k
                                 },
-                            corner = 20.dp,
+                            corner = if (light) 10.dp else 20.dp,
                             sizeHint = 48.dp,
                         )
                     }
@@ -163,7 +184,7 @@ fun MiniPlayer(
                     val h = (2.dp.toPx() + (size.height - 2.dp.toPx()) * (v * a).coerceIn(0f, 1f))
                     val x = step * i + step / 2f
                     drawLine(
-                        colors.accent,
+                        if (reggae) tri[i % 3] else if (light) colors.textPrimary else if (jarvis) colors.accent else colors.textPrimary,
                         Offset(x, size.height),
                         Offset(x, size.height - h),
                         strokeWidth = step * 0.5f,
@@ -186,13 +207,14 @@ fun MiniPlayer(
                     Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(colors.accent),
+                        .background(if (jarvis) colors.accent else if (reggae) colors.surfaceHigh else colors.inverse)
+                        .then(if (reggae) Modifier.border(1.5.dp, colors.accent, CircleShape) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         if (state.isPlaying) NmIcons.Pause else NmIcons.Play,
                         if (state.isPlaying) "Pause" else "Play",
-                        tint = colors.onAccent,
+                        tint = if (jarvis) colors.onAccent else if (reggae) colors.accent else colors.onInverse,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -210,8 +232,15 @@ fun MiniPlayer(
             val y = size.height / 2f
             drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
             if (progress > 0f) {
-                drawLine(colors.accent, Offset(0f, y), Offset(size.width * progress, y), strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round, alpha = 0.18f)
-                drawLine(colors.accent, Offset(0f, y), Offset(size.width * progress, y), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+                val end = Offset(size.width * progress, y)
+                when {
+                    reggae -> drawLine(Brush.horizontalGradient(tri, endX = size.width), Offset(0f, y), end, strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                    jarvis -> {
+                        drawLine(colors.accent, Offset(0f, y), end, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round, alpha = 0.18f)
+                        drawLine(colors.accent, Offset(0f, y), end, strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+                    }
+                    else -> drawLine(colors.textPrimary, Offset(0f, y), end, strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+                }
             }
         }
     }

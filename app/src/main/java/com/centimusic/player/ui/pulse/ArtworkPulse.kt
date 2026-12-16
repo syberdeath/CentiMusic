@@ -89,18 +89,25 @@ fun rememberArtworkPulse(playing: Boolean, trackKey: Any?, historySize: Int = 1)
     )
     LaunchedEffect(pulse, trackKey) { pulse.reset() }
 
-    val running = playing && visible && motionEnabled
+    val settings = LocalPulseSettings.current
+    // Visualizer off: no frame loop and no audio metering at all.
+    val running = playing && visible && motionEnabled && settings.enabled
+    val halfRate = settings.batterySaver
     DisposableEffect(running) {
         if (running) AudioLevelMeter.acquire()
         onDispose { if (running) AudioLevelMeter.release() }
     }
-    LaunchedEffect(pulse, running) {
+    LaunchedEffect(pulse, running, halfRate) {
         if (!running) return@LaunchedEffect
         var last = withFrameNanos { it }
+        var frame = 0
         while (true) {
             withFrameNanos { now ->
-                pulse.step(((now - last) / 1_000_000_000f).coerceIn(0f, 0.1f))
-                last = now
+                // Battery-friendly mode updates every other frame (~30 fps).
+                if (!halfRate || frame++ % 2 == 0) {
+                    pulse.step(((now - last) / 1_000_000_000f).coerceIn(0f, 0.1f))
+                    last = now
+                }
             }
         }
     }

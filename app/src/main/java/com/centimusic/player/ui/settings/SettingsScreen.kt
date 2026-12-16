@@ -120,8 +120,20 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setFadeSeconds(seconds: Int) {
         viewModelScope.launch { prefs.setFadeSeconds(seconds) }
     }
-    fun setPulseStyle(style: PulseStyle) {
+    fun setPulseStyle(style: PulseStyle?) {
         viewModelScope.launch { prefs.setPulseStyle(style) }
+    }
+    fun setPulseEnabled(v: Boolean) {
+        viewModelScope.launch { prefs.setPulseEnabled(v) }
+    }
+    fun setPulseIntensity(v: Float) {
+        viewModelScope.launch { prefs.setPulseIntensity(v) }
+    }
+    fun setPulseSensitivity(v: Float) {
+        viewModelScope.launch { prefs.setPulseSensitivity(v) }
+    }
+    fun setPulseBatterySaver(v: Boolean) {
+        viewModelScope.launch { prefs.setPulseBatterySaver(v) }
     }
     fun setHideDuplicates(v: Boolean) {
         viewModelScope.launch { prefs.setHideDuplicates(v) }
@@ -188,9 +200,9 @@ fun SettingsScreen() {
         item {
             GroupLabel("Appearance")
             SettingsCard {
-                NavigationRow(NmIcons.Appearance, "Theme", { dialog = SettingsDialog.Theme }, value = prefs.themeMode.label, iconSize = 40.dp)
+                NavigationRow(NmIcons.Appearance, "Theme", navigator::themes, value = prefs.themeMode.label, iconSize = 40.dp)
                 SettingsDivider()
-                NavigationRow(NmIcons.Waveform, "Visualizer style", { dialog = SettingsDialog.Pulse }, value = prefs.pulseStyle.label, iconSize = 40.dp)
+                NavigationRow(NmIcons.Waveform, "Pulse visualizer", navigator::visualizer, value = if (!prefs.pulseEnabled) "Off" else prefs.pulseStyle?.label ?: "Theme default", iconSize = 40.dp)
                 SettingsDivider()
                 NavigationRow(NmIcons.Disc, "Splash animation", { dialog = SettingsDialog.Splash }, value = prefs.splashChoice.label, iconSize = 40.dp)
                 SettingsDivider()
@@ -282,28 +294,6 @@ fun SettingsScreen() {
     }
 
     when (dialog) {
-        SettingsDialog.Theme -> ChoiceDialog(
-            title = "Theme",
-            options = ThemeMode.entries,
-            selected = prefs.themeMode,
-            label = { it.label },
-            onSelect = {
-                vm.setTheme(it)
-                dialog = null
-            },
-            onDismiss = { dialog = null },
-        )
-        SettingsDialog.Pulse -> ChoiceDialog(
-            title = "Visualizer style",
-            options = PulseStyle.entries,
-            selected = prefs.pulseStyle,
-            label = { it.label },
-            onSelect = {
-                vm.setPulseStyle(it)
-                dialog = null
-            },
-            onDismiss = { dialog = null },
-        )
         SettingsDialog.Fade -> ChoiceDialog(
             title = "Fade between songs",
             options = listOf(0, 2, 4, 6, 8),
@@ -348,15 +338,15 @@ fun SettingsScreen() {
     }
 }
 
-private enum class SettingsDialog { Theme, Pulse, Fade, Splash, Greeting, Privacy, About }
+private enum class SettingsDialog { Fade, Splash, Greeting, Privacy, About }
 
 @Composable
-private fun GroupLabel(text: String) {
+internal fun GroupLabel(text: String) {
     Kicker(text, Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.xxl, bottom = Spacing.s))
 }
 
 @Composable
-private fun ToggleRow(icon: ImageVector, title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun ToggleRow(icon: ImageVector, title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     val colors = NmTheme.colors
     Row(
         Modifier
@@ -379,7 +369,7 @@ private fun ToggleRow(icon: ImageVector, title: String, subtitle: String?, check
 
 /** Minimal pill switch: hollow when off, red with a white dot when on. */
 @Composable
-private fun DotSwitch(checked: Boolean) {
+internal fun DotSwitch(checked: Boolean) {
     val colors = NmTheme.colors
     val track by animateColorAsState(if (checked) colors.accent else colors.surfaceHigh, label = "track")
     val thumbColor by animateColorAsState(if (checked) colors.onAccent else colors.textSecondary, label = "thumb")
@@ -466,7 +456,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
 
 /** Nothing OS-style grouped card for settings rows. */
 @Composable
-private fun SettingsCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+internal fun SettingsCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
         Modifier
             .padding(horizontal = Spacing.l)

@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -15,10 +16,26 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
+/** The four CentiMusic personalities. Each has its own UI, layouts and visualizers. */
+enum class ThemeMode(val label: String, val description: String) {
+    DARK("Dark", "Nothing OS minimalism: black, white and dots"),
+    LIGHT("Light", "Elegant premium minimalism in warm white"),
+    JARVIS("JARVIS", "Futuristic AI reactor with red neon HUD"),
+    REGGAE("Reggae", "Roots, dub and vinyl in red, gold and green");
+
+    companion object {
+        val DEFAULT = JARVIS
+
+        /** Older versions saved SYSTEM/DARK/LIGHT; SYSTEM showed the red HUD look, now JARVIS. */
+        fun fromSaved(name: String?): ThemeMode = when (name) {
+            null, "SYSTEM" -> DEFAULT
+            else -> entries.firstOrNull { it.name == name } ?: DEFAULT
+        }
+    }
+}
 
 data class UserPreferences(
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themeMode: ThemeMode = ThemeMode.DEFAULT,
     val songSort: SongSort = SongSort.TITLE,
     /** Restore shuffle/repeat between sessions; otherwise start every session with both off. */
     val rememberPlaybackModes: Boolean = true,
@@ -32,7 +49,15 @@ data class UserPreferences(
     val ignoreShortTracks: Boolean = true,
     /** Collapse the same song stored more than once into a single entry. */
     val hideDuplicates: Boolean = true,
-    val pulseStyle: PulseStyle = PulseStyle.DEFAULT,
+    /** Visualizer picked by the user; null follows the theme's own visualizer. */
+    val pulseStyle: PulseStyle? = null,
+    val pulseEnabled: Boolean = true,
+    /** Animation intensity, 0.5..1.5 (speed and size of motion). */
+    val pulseIntensity: Float = 1f,
+    /** How strongly the visualizer reacts to the audio, 0.5..2. */
+    val pulseSensitivity: Float = 1f,
+    /** Battery-friendly mode: 30 fps and lighter particle effects. */
+    val pulseBatterySaver: Boolean = false,
     /** Folders (relative paths) left out of the library, e.g. WhatsApp audio or recordings. */
     val hiddenFolders: Set<String> = emptySet(),
     val splashChoice: SplashChoice = SplashChoice.SURPRISE,
@@ -65,6 +90,10 @@ class PreferencesRepository(private val context: Context) {
         val ignoreShort = booleanPreferencesKey("ignore_short_tracks")
         val hideDuplicates = booleanPreferencesKey("hide_duplicates")
         val pulseStyle = stringPreferencesKey("pulse_style")
+        val pulseEnabled = booleanPreferencesKey("pulse_enabled")
+        val pulseIntensity = floatPreferencesKey("pulse_intensity")
+        val pulseSensitivity = floatPreferencesKey("pulse_sensitivity")
+        val pulseBattery = booleanPreferencesKey("pulse_battery_saver")
         val hiddenFolders = stringSetPreferencesKey("hidden_folders")
         val splashChoice = stringPreferencesKey("splash_choice")
         val greetingName = stringPreferencesKey("greeting_name")
@@ -77,7 +106,7 @@ class PreferencesRepository(private val context: Context) {
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { p ->
         UserPreferences(
-            themeMode = p[Keys.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+            themeMode = ThemeMode.fromSaved(p[Keys.theme]),
             songSort = p[Keys.sort]?.let { runCatching { SongSort.valueOf(it) }.getOrNull() } ?: SongSort.TITLE,
             rememberPlaybackModes = p[Keys.rememberModes] ?: true,
             shuffleEnabled = p[Keys.shuffle] ?: false,
@@ -88,7 +117,11 @@ class PreferencesRepository(private val context: Context) {
             fadeSeconds = p[Keys.fadeSeconds] ?: 0,
             ignoreShortTracks = p[Keys.ignoreShort] ?: true,
             hideDuplicates = p[Keys.hideDuplicates] ?: true,
-            pulseStyle = PulseStyle.fromSaved(p[Keys.pulseStyle]) ?: PulseStyle.DEFAULT,
+            pulseStyle = PulseStyle.fromSaved(p[Keys.pulseStyle]),
+            pulseEnabled = p[Keys.pulseEnabled] ?: true,
+            pulseIntensity = p[Keys.pulseIntensity] ?: 1f,
+            pulseSensitivity = p[Keys.pulseSensitivity] ?: 1f,
+            pulseBatterySaver = p[Keys.pulseBattery] ?: false,
             hiddenFolders = p[Keys.hiddenFolders] ?: emptySet(),
             splashChoice = p[Keys.splashChoice]?.let { runCatching { SplashChoice.valueOf(it) }.getOrNull() } ?: SplashChoice.SURPRISE,
             greetingName = p[Keys.greetingName] ?: "Vincent",
@@ -109,7 +142,12 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setFadeSeconds(value: Int) = context.dataStore.edit { it[Keys.fadeSeconds] = value }
     suspend fun setIgnoreShortTracks(value: Boolean) = context.dataStore.edit { it[Keys.ignoreShort] = value }
     suspend fun setHideDuplicates(value: Boolean) = context.dataStore.edit { it[Keys.hideDuplicates] = value }
-    suspend fun setPulseStyle(style: PulseStyle) = context.dataStore.edit { it[Keys.pulseStyle] = style.name }
+    /** null = follow the theme. */
+    suspend fun setPulseStyle(style: PulseStyle?) = context.dataStore.edit { it[Keys.pulseStyle] = style?.name ?: PulseStyle.FOLLOW_THEME }
+    suspend fun setPulseEnabled(value: Boolean) = context.dataStore.edit { it[Keys.pulseEnabled] = value }
+    suspend fun setPulseIntensity(value: Float) = context.dataStore.edit { it[Keys.pulseIntensity] = value.coerceIn(0.5f, 1.5f) }
+    suspend fun setPulseSensitivity(value: Float) = context.dataStore.edit { it[Keys.pulseSensitivity] = value.coerceIn(0.5f, 2f) }
+    suspend fun setPulseBatterySaver(value: Boolean) = context.dataStore.edit { it[Keys.pulseBattery] = value }
     suspend fun setSplashChoice(value: SplashChoice) = context.dataStore.edit { it[Keys.splashChoice] = value.name }
     suspend fun setGreetingName(value: String) = context.dataStore.edit { it[Keys.greetingName] = value.trim() }
     suspend fun setLastFullSplashDay(value: String) = context.dataStore.edit { it[Keys.lastFullSplashDay] = value }

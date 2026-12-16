@@ -27,13 +27,18 @@ fun rememberArtworkMotion(playing: Boolean): ArtworkMotion {
     val enabled = rememberMotionEnabled()
     val visible = rememberIsVisible()
     val motion = remember(enabled) { ArtworkMotion(enabled) }
-    LaunchedEffect(motion, playing, visible) {
+    val halfRate = com.centimusic.player.ui.pulse.LocalPulseSettings.current.batterySaver
+    LaunchedEffect(motion, playing, visible, halfRate) {
         if (!playing || !enabled || !visible) return@LaunchedEffect
         var last = withFrameNanos { it }
+        var frame = 0
         while (true) {
             withFrameNanos { now ->
-                motion.phase += (now - last) / 1_000_000_000f
-                last = now
+                // Battery-friendly mode: ~30 fps.
+                if (!halfRate || frame++ % 2 == 0) {
+                    motion.phase += (now - last) / 1_000_000_000f
+                    last = now
+                }
             }
         }
     }

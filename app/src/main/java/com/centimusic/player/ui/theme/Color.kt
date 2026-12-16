@@ -24,6 +24,10 @@ data class NmColors(
     /** Strong contrast fill (the big play button): black on light, white on dark. */
     val inverse: Color,
     val onInverse: Color,
+    /** Second accent: orange for JARVIS, green for Reggae; [accent] elsewhere. */
+    val accent2: Color = accent,
+    /** Third accent: Reggae's red; [accent] elsewhere. */
+    val accent3: Color = accent,
 )
 
 val DarkNmColors = NmColors(

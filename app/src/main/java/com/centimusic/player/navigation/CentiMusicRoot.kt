@@ -110,6 +110,14 @@ import kotlinx.coroutines.launch
 fun CentiMusicRoot(container: AppContainer, launchSplash: Boolean = true, startRoute: String = Routes.HOME) {
     val prefs by container.preferences.preferences.collectAsStateWithLifecycle(initialValue = UserPreferences())
     CentiMusicTheme(prefs.themeMode) {
+      val pulseSettings = com.centimusic.player.ui.pulse.PulseSettings(
+          style = prefs.pulseStyle ?: com.centimusic.player.data.preferences.PulseStyle.defaultFor(prefs.themeMode),
+          enabled = prefs.pulseEnabled,
+          intensity = prefs.pulseIntensity,
+          sensitivity = prefs.pulseSensitivity,
+          batterySaver = prefs.pulseBatterySaver,
+      )
+      CompositionLocalProvider(com.centimusic.player.ui.pulse.LocalPulseSettings provides pulseSettings) {
         val navController = rememberNavController()
         val navigator = remember(navController) { Navigator(navController) }
         val snackbar = remember { SnackbarHostState() }
@@ -190,6 +198,7 @@ fun CentiMusicRoot(container: AppContainer, launchSplash: Boolean = true, startR
                 }
             }
         }
+      }
     }
 }
 
@@ -217,11 +226,10 @@ private fun AppScaffold(
     Box(
         Modifier
             .fillMaxSize()
-            .background(colors.background)
-            .then(if (colors.isDark) Modifier else Modifier.dotGrid(colors.textPrimary, alpha = 0.09f)),
+            .background(colors.background),
     ) {
-      // The CentiSuite backdrop: charcoal armour plates with faint red seams (dark only).
-      com.centi.kit.components.SuiteBackdrop()
+      // Each theme paints its own backdrop (JARVIS armour plates, Nothing dots, Light gradient, Reggae earth).
+      com.centimusic.player.ui.theme.LocalThemeUi.current.Backdrop()
       SharedTransitionLayout(Modifier.fillMaxSize()) {
        CompositionLocalProvider(LocalSharedScope provides this) {
         Box(Modifier.fillMaxSize()) {
@@ -269,6 +277,8 @@ private fun AppScaffold(
                     AddSongsScreen(it.arguments?.getLong("id") ?: 0L)
                 }
                 dest(Routes.SETTINGS) { SettingsScreen() }
+                dest(Routes.THEMES) { com.centimusic.player.ui.settings.ThemeSelectionScreen() }
+                dest(Routes.VISUALIZER) { com.centimusic.player.ui.settings.VisualizerSettingsScreen() }
                 dest(
                     Routes.PLAYER,
                     enterTransition = { slideInVertically(tween(320)) { it } + fadeIn(tween(200)) },
@@ -309,7 +319,7 @@ private fun AppScaffold(
                         MiniPlayer(playback, container.player, onOpen = navigator::player)
                         Spacer(Modifier.height(Spacing.s))
                     }
-                    BottomNavBar(selectedTab, onSelect = navigator::tab)
+                    com.centimusic.player.ui.theme.LocalThemeUi.current.NavBar(selectedTab, navigator::tab, Modifier)
                 }
               }
             }
