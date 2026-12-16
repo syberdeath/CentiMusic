@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -145,38 +146,118 @@ fun NeonSeekBar(
     }
 }
 
+/** Per-strip memory for the analyzer: peak-hold markers and the adaptive range. Not snapshot state. */
+private class AnalyzerState(columns: Int) {
+    val peaks = FloatArray(columns)
+    val hold = FloatArray(columns)
+    var lo = 0f
+    var hi = 1f
+    var lastNanos = 0L
+}
+
 /**
- * Mirrored waveform of the recently heard audio (newest on the right), with a scan line. Reads
- * the pulse only in the draw phase, so it animates without recomposing.
+ * Dot-matrix spectrum analyzer: bass on the left, treble on the right, from the frequency bands
+ * measured in the player's audio sink. Each column is a stack of dots (white, turning red in the
+ * top rows), with a red peak-hold marker that hangs and then falls. A HUD frame with corner
+ * brackets and BASS / MID / TREBLE readouts sits around it. The range adapts to the song, so
+ * quiet and loud tracks both use the full height. Reads the pulse only while drawing.
  */
 @Composable
-fun WaveformStrip(pulse: ArtworkPulse, modifier: Modifier = Modifier, bars: Int = 56) {
+fun WaveformStrip(pulse: ArtworkPulse, modifier: Modifier = Modifier, columns: Int = 28) {
     val colors = NmTheme.colors
-    Canvas(modifier.fillMaxWidth().height(34.dp)) {
-        val history = pulse.history
+    val state = remember(columns) { AnalyzerState(columns) }
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val labelStyle = NmTheme.type.dotCaption.copy(fontSize = androidx.compose.ui.unit.TextUnit(8f, androidx.compose.ui.unit.TextUnitType.Sp), color = colors.textTertiary)
+    val labels = remember(labelStyle) { listOf("BASS", "MID", "TREBLE").map { measurer.measure(it, labelStyle) } }
+    Canvas(modifier.fillMaxWidth().height(58.dp)) {
+        val px = density
         val bands = pulse.bands
         val a = pulse.activity
-        val mid = size.height / 2f
-        val step = size.width / bars
-        val w = step * 0.42f
-        for (i in 0 until bars) {
-            val h = if (history.isEmpty()) 0f else history[(i * history.size / bars).coerceIn(0, history.lastIndex)]
-            // Newest bars also carry a little texture from the bands so the edge feels alive.
-            val tex = if (bands.isEmpty()) 0f else bands[i % bands.size] * 0.25f * (i.toFloat() / bars)
-            val v = ((h + tex) * a).coerceIn(0f, 1f)
-            val half = (1.5f * density + v * (mid - 2f * density))
-            val x = step * i + step / 2f
-            val recent = i > bars * 0.8f
-            drawLine(
-                if (recent) colors.accent else colors.textPrimary,
-                Offset(x, mid - half),
-                Offset(x, mid + half),
-                strokeWidth = w,
-                cap = StrokeCap.Round,
-                alpha = (if (recent) 0.55f + 0.45f * v else 0.18f + 0.5f * v).coerceIn(0f, 1f),
-            )
+        pulse.level // subscribe to per-frame ticks
+
+        val now = System.nanoTime()
+        val dt = if (state.lastNanos == 0L) 0.016f else ((now - state.lastNanos) / 1e9f).coerceIn(0f, 0.1f)
+        state.lastNanos = now
+
+        // Adaptive range: follow the quietest and loudest band, quick to widen, slow to narrow.
+        var bMin = 1f
+        var bMax = 0f
+        for (v in bands) { if (v < bMin) bMin = v; if (v > bMax) bMax = v }
+        if (bands.isNotEmpty() && a > 0.05f) {
+            state.lo += (bMin - state.lo) * (dt * (if (bMin < state.lo) 6f else 1f)).coerceAtMost(1f)
+            state.hi += (bMax - state.hi) * (dt * (if (bMax > state.hi) 8f else 1.2f)).coerceAtMost(1f)
         }
-        drawLine(colors.accent, Offset(size.width - step / 2f, 0f), Offset(size.width - step / 2f, size.height), strokeWidth = 1f * density, alpha = 0.6f * a)
+        val range = (state.hi - state.lo).coerceAtLeast(0.28f)
+
+        val labelH = 12f * px
+        val top = 4f * px
+        val bottom = size.height - labelH - 4f * px
+        val inset = 10f * px
+        val left = inset
+        val right = size.width - inset
+        val rows = 8
+        val stepX = (right - left) / columns
+        val stepY = (bottom - top) / rows
+        val dot = minOf(stepX, stepY) * 0.30f
+
+        for (c in 0 until columns) {
+            // Bands are log-spaced already, so a linear walk across them is a log frequency axis.
+            val raw = if (bands.isEmpty()) 0f else {
+                val x = c.toFloat() / (columns - 1) * (bands.size - 1)
+                val i0 = x.toInt().coerceIn(0, bands.size - 1)
+                val i1 = (i0 + 1).coerceAtMost(bands.size - 1)
+                bands[i0] + (bands[i1] - bands[i0]) * (x - i0)
+            }
+            val norm = ((raw - state.lo) / range).coerceIn(0f, 1f)
+            val v = (norm * norm * 0.35f + norm * 0.65f) * a
+            val lit = v * rows
+
+            // Peak hold: hangs for half a second, then drops.
+            if (lit >= state.peaks[c]) { state.peaks[c] = lit; state.hold[c] = 0.5f }
+            else if (state.hold[c] > 0f) state.hold[c] -= dt
+            else state.peaks[c] = (state.peaks[c] - dt * 6f).coerceAtLeast(0f)
+
+            val cx = left + stepX * (c + 0.5f)
+            for (r in 0 until rows) {
+                val cy = bottom - stepY * (r + 0.5f)
+                val on = (lit - r).coerceIn(0f, 1f)
+                val hot = r >= rows - 3
+                if (on <= 0f) {
+                    drawCircle(colors.textPrimary, radius = dot * 0.8f, center = Offset(cx, cy), alpha = 0.07f)
+                } else {
+                    val color = if (hot) colors.accent else colors.textPrimary
+                    if (hot) drawCircle(colors.accent, radius = dot * 2.4f, center = Offset(cx, cy), alpha = 0.14f * on)
+                    drawCircle(color, radius = dot, center = Offset(cx, cy), alpha = 0.25f + 0.75f * on)
+                }
+            }
+            val pk = state.peaks[c]
+            if (pk > 0.6f) {
+                val py = bottom - stepY * (pk.coerceAtMost(rows - 0.01f)) - stepY * 0.1f
+                drawLine(colors.accent, Offset(cx - stepX * 0.3f, py), Offset(cx + stepX * 0.3f, py), strokeWidth = 1.6f * px, cap = StrokeCap.Round, alpha = a)
+            }
+        }
+
+        // HUD frame: baseline with ticks and red corner brackets.
+        val base = bottom + 2f * px
+        drawLine(colors.divider, Offset(left, base), Offset(right, base), strokeWidth = 1f * px)
+        for (t in 0..8) {
+            val x = left + (right - left) * t / 8f
+            drawLine(colors.textTertiary, Offset(x, base), Offset(x, base + (if (t % 4 == 0) 4f else 2f) * px), strokeWidth = 1f * px, alpha = 0.6f)
+        }
+        val br = 8f * px
+        val w = 1.5f * px
+        listOf(0f to top, size.width to top).forEachIndexed { i, (x, y) ->
+            val dir = if (i == 0) 1f else -1f
+            drawLine(colors.accent, Offset(x, y), Offset(x + dir * br, y), strokeWidth = w, cap = StrokeCap.Round)
+            drawLine(colors.accent, Offset(x, y), Offset(x, y + br), strokeWidth = w, cap = StrokeCap.Round)
+            drawLine(colors.divider, Offset(x, base), Offset(x, base - br), strokeWidth = w, cap = StrokeCap.Round)
+        }
+
+        // Readouts under the axis.
+        val ly = size.height - labelH + 1f * px
+        drawText(labels[0], topLeft = Offset(left, ly))
+        drawText(labels[1], topLeft = Offset((left + right) / 2f - labels[1].size.width / 2f, ly))
+        drawText(labels[2], topLeft = Offset(right - labels[2].size.width, ly))
     }
 }
 
