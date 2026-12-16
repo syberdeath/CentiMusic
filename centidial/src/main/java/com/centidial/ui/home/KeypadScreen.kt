@@ -61,6 +61,7 @@ import com.centidial.ui.components.ContactAvatar
 import com.centidial.ui.components.Keypad
 import com.centidial.ui.components.LocalPrefs
 import com.centi.kit.components.NmDivider
+import com.centi.kit.components.Kicker
 import com.centi.kit.components.PillButton
 import com.centidial.ui.components.rememberKeyTones
 import com.centi.kit.theme.DialIcons
@@ -111,8 +112,11 @@ fun DialerPad(
         val keySize = ((maxHeight - DockClearance - 64.dp - 108.dp - 150.dp) / 4.4f).coerceIn(46.dp, 66.dp)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                // The top bar already names the app, so the space above the pad only shows matches.
-                LazyColumn(Modifier.fillMaxSize(), reverseLayout = true) {
+                // Nothing typed: favourites and recent calls. Typing: matching contacts.
+                if (typed.isEmpty()) {
+                    QuickDial(contacts, recents, actions, onFill = onTypedChange)
+                }
+                if (typed.isNotEmpty()) LazyColumn(Modifier.fillMaxSize(), reverseLayout = true) {
                     items(matches, key = { (c, n) -> "${c.id}-${n.number}" }) { (contact, number) ->
                         Row(
                             Modifier
@@ -296,5 +300,141 @@ private fun PadSideButton(
             tint = if (active) colors.textPrimary else colors.textSecondary.copy(alpha = 0.6f),
             modifier = Modifier.size(24.dp),
         )
+    }
+}
+
+/**
+ * What the empty dialer shows above the pad: recent calls closest to the keys (tap to put the
+ * number on the pad, the phone to call straight away) and starred contacts above them.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun QuickDial(contacts: List<Contact>, recents: List<RecentCall>, actions: DialerActions, onFill: (String) -> Unit) {
+    val colors = NmTheme.colors
+    val index = remember(contacts) { contactIndex(contacts) }
+    val favourites = remember(contacts) { contacts.filter { it.starred && it.numbers.isNotEmpty() }.take(12) }
+    val latest = remember(recents) {
+        recents.asSequence()
+            .filter { it.number.isNotBlank() }
+            .distinctBy { PhoneText.normalize(it.number).takeLast(9) }
+            .take(8)
+            .toList()
+    }
+    val now = remember(recents) { System.currentTimeMillis() }
+    if (favourites.isEmpty() && latest.isEmpty()) {
+        Box(Modifier.fillMaxSize().padding(Spacing.gutter), contentAlignment = Alignment.BottomCenter) {
+            Text(
+                "Your favourites and recent calls will show here.",
+                style = NmTheme.type.bodySmall,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(bottom = Spacing.l),
+            )
+        }
+        return
+    }
+    // Reversed so the newest call sits right above the keypad.
+    LazyColumn(Modifier.fillMaxSize(), reverseLayout = true) {
+        item(key = "gap") { Spacer(Modifier.height(Spacing.s)) }
+        items(latest, key = { "r-${it.id}" }) { call ->
+            val contact = index.forNumber(call.number)
+            val name = contact?.name ?: call.name
+            val number = actions.formatter.format(call.number)
+            val missed = call.kind == CallKind.Missed || call.kind == CallKind.Rejected
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(
+                        onClickLabel = "Put number on the keypad",
+                        onClick = { onFill(call.number) },
+                        onLongClick = { actions.openNumberInContacts(call.number) },
+                    )
+                    .padding(start = Spacing.gutter, end = Spacing.s, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ContactAvatar(name, contact?.photoUri ?: call.photoUri, 40.dp)
+                Spacer(Modifier.width(Spacing.m))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        name ?: number,
+                        style = NmTheme.type.title,
+                        color = if (missed) colors.accent else colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(kindIcon(call.kind), kindLabel(call.kind), tint = if (missed) colors.accent else colors.textSecondary, modifier = Modifier.size(13.dp))
+                        Spacer(Modifier.width(Spacing.xs))
+                        Text(
+                            listOfNotNull(
+                                number.takeIf { name != null },
+                                android.text.format.DateUtils.getRelativeTimeSpanString(
+                                    call.date, now, android.text.format.DateUtils.MINUTE_IN_MILLIS,
+                                    android.text.format.DateUtils.FORMAT_ABBREV_RELATIVE,
+                                ).toString(),
+                            ).joinToString(" · "),
+                            style = NmTheme.type.bodySmall,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Box(
+                    Modifier
+                        .size(Spacing.touchTarget)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClickLabel = "Call") { actions.call(call.number) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier.size(36.dp).clip(CircleShape).background(colors.surfaceHigh).border(1.dp, colors.divider, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(DialIcons.PhoneOutline, "Call ${name ?: number}", tint = colors.accent, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+        }
+        if (latest.isNotEmpty()) {
+            item(key = "recent-h") {
+                Kicker("Recent", Modifier.padding(start = Spacing.gutter, top = Spacing.m, bottom = Spacing.xs))
+            }
+        }
+        if (favourites.isNotEmpty()) {
+            item(key = "fav") {
+                androidx.compose.foundation.lazy.LazyRow(
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Spacing.l),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
+                    items(favourites, key = { it.id }) { contact ->
+                        Column(
+                            Modifier
+                                .width(68.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .combinedClickable(
+                                    onClick = { contact.numbers.firstOrNull()?.let { actions.call(it.number) } },
+                                    onLongClick = { actions.openContact(contact) },
+                                )
+                                .padding(vertical = Spacing.xs),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            ContactAvatar(contact.name, contact.photoUri, 48.dp)
+                            Spacer(Modifier.height(Spacing.xs))
+                            Text(
+                                contact.name.substringBefore(' '),
+                                style = NmTheme.type.bodySmall,
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+            item(key = "fav-h") {
+                Kicker("Favourites", Modifier.padding(start = Spacing.gutter, top = Spacing.s, bottom = Spacing.xs))
+            }
+        }
     }
 }
