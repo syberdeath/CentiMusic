@@ -124,6 +124,19 @@ internal class Geometry(
 ) {
     val level: Float = (rawLevel * sensitivity).coerceIn(0f, 1f)
 
+    /**
+     * Beat strength 0..1: how far the current loudness jumps above its recent average (the last
+     * dozen measured slices). Zero between hits, high on a kick or snare.
+     */
+    val onset: Float = run {
+        if (history.size < 4) return@run 0f
+        val n = minOf(12, history.size - 1)
+        var sum = 0f
+        for (k in 1..n) sum += history[history.lastIndex - k]
+        val avg = (sum / n * sensitivity).coerceIn(0f, 1f)
+        ((level - avg) * 3f).coerceIn(0f, 1f)
+    }
+
     /** Radial room between the artwork and the canvas edge. */
     val bandStart get() = artHalf * 1.06f
     val bandEnd get() = half * 0.99f

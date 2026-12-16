@@ -304,7 +304,7 @@ fun VisualizerSettingsScreen() {
             TopBar(onBack = navigator::back)
             Text("Pulse", style = type.screenTitle, color = colors.textPrimary, modifier = Modifier.padding(horizontal = Spacing.gutter))
             Text(
-                "The visualizer reacts to the music itself, measured inside the player. It's independent of the theme.",
+                "${prefs.themeMode.label} visualizers. They react to the music itself, measured inside the player; each theme remembers its own choice.",
                 style = type.bodySmall,
                 color = colors.textSecondary,
                 modifier = Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.xs),
@@ -363,14 +363,15 @@ fun VisualizerSettingsScreen() {
                 preview = { PulsePreview(PulseStyle.defaultFor(prefs.themeMode), pulse, Modifier.size(64.dp), artworkFraction = 0.5f) },
             ) {
                 haptics.confirm()
-                vm.setPulseStyle(null)
+                vm.setPulseStyle(prefs.themeMode, null)
             }
         }
-        val families = listOf(prefs.themeMode) + ThemeMode.entries.filter { it != prefs.themeMode }
+        // Only the current theme's pulses: each theme keeps its own set and its own choice.
+        val families = listOf(prefs.themeMode)
         families.forEach { family ->
             item(key = "h-$family") {
                 Text(
-                    family.label.uppercase() + if (family == prefs.themeMode) "  ·  THIS THEME" else "",
+                    family.label.uppercase() + " PULSE",
                     style = type.dotCaption,
                     color = if (family == prefs.themeMode) colors.accent else colors.textTertiary,
                     modifier = Modifier.padding(start = Spacing.gutter, top = Spacing.l, bottom = Spacing.xs),
@@ -385,7 +386,7 @@ fun VisualizerSettingsScreen() {
                     preview = { PulsePreview(style, pulse, Modifier.size(64.dp), artworkFraction = 0.5f) },
                 ) {
                     haptics.confirm()
-                    vm.setPulseStyle(style)
+                    vm.setPulseStyle(prefs.themeMode, style)
                 }
             }
         }

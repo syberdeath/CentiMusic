@@ -59,7 +59,8 @@ fun PulsePickerSheet(
 ) {
     val colors = NmTheme.colors
     val theme = LocalThemeMode.current
-    val families = listOf(theme) + ThemeMode.entries.filter { it != theme }
+    // Each theme has its own pulses; the others appear once you switch theme.
+    val families = listOf(theme)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -79,7 +80,7 @@ fun PulsePickerSheet(
             Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Pulse", style = NmTheme.type.screenTitle, color = colors.textPrimary)
-                    Text("Driven by the music that is playing", style = NmTheme.type.bodySmall, color = colors.textSecondary)
+                    Text("${theme.label} visualizers, driven by the music that is playing", style = NmTheme.type.bodySmall, color = colors.textSecondary)
                 }
                 Text(
                     "Settings",
@@ -119,7 +120,7 @@ fun PulsePickerSheet(
                 families.forEach { family ->
                     item(key = "h-$family", span = { GridItemSpan(maxLineSpan) }) {
                         Text(
-                            family.label.uppercase() + if (family == theme) "  ·  THIS THEME" else "",
+                            family.label.uppercase() + " PULSE",
                             style = NmTheme.type.dotCaption,
                             color = if (family == theme) colors.accent else colors.textTertiary,
                             modifier = Modifier.padding(top = Spacing.s),

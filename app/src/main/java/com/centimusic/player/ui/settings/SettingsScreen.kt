@@ -120,8 +120,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setFadeSeconds(seconds: Int) {
         viewModelScope.launch { prefs.setFadeSeconds(seconds) }
     }
-    fun setPulseStyle(style: PulseStyle?) {
-        viewModelScope.launch { prefs.setPulseStyle(style) }
+    fun setPulseStyle(theme: ThemeMode, style: PulseStyle?) {
+        viewModelScope.launch { prefs.setPulseStyle(theme, style) }
     }
     fun setPulseEnabled(v: Boolean) {
         viewModelScope.launch { prefs.setPulseEnabled(v) }

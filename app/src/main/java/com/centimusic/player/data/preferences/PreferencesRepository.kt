@@ -49,8 +49,11 @@ data class UserPreferences(
     val ignoreShortTracks: Boolean = true,
     /** Collapse the same song stored more than once into a single entry. */
     val hideDuplicates: Boolean = true,
-    /** Visualizer picked by the user; null follows the theme's own visualizer. */
-    val pulseStyle: PulseStyle? = null,
+    /**
+     * Visualizer picked for each theme (only that theme's own styles); a theme missing here uses
+     * its default visualizer.
+     */
+    val pulseStyles: Map<ThemeMode, PulseStyle> = emptyMap(),
     val pulseEnabled: Boolean = true,
     /** Animation intensity, 0.5..1.5 (speed and size of motion). */
     val pulseIntensity: Float = 1f,
@@ -69,7 +72,10 @@ data class UserPreferences(
     val alwaysFullSplash: Boolean = false,
     /** Now Playing shows the artwork as a round Glyph-style dot matrix instead of the photo. */
     val glyphArtwork: Boolean = false,
-)
+) {
+    /** The current theme's chosen visualizer, or null for its default. */
+    val pulseStyle: PulseStyle? get() = pulseStyles[themeMode]
+}
 
 /** Playback position bookkeeping for queue restoration. */
 data class ResumePoint(val index: Int, val positionMs: Long)
@@ -90,6 +96,7 @@ class PreferencesRepository(private val context: Context) {
         val ignoreShort = booleanPreferencesKey("ignore_short_tracks")
         val hideDuplicates = booleanPreferencesKey("hide_duplicates")
         val pulseStyle = stringPreferencesKey("pulse_style")
+        fun pulseStyleFor(theme: ThemeMode) = stringPreferencesKey("pulse_style_${theme.name}")
         val pulseEnabled = booleanPreferencesKey("pulse_enabled")
         val pulseIntensity = floatPreferencesKey("pulse_intensity")
         val pulseSensitivity = floatPreferencesKey("pulse_sensitivity")
@@ -117,7 +124,12 @@ class PreferencesRepository(private val context: Context) {
             fadeSeconds = p[Keys.fadeSeconds] ?: 0,
             ignoreShortTracks = p[Keys.ignoreShort] ?: true,
             hideDuplicates = p[Keys.hideDuplicates] ?: true,
-            pulseStyle = PulseStyle.fromSaved(p[Keys.pulseStyle]),
+            pulseStyles = ThemeMode.entries.mapNotNull { theme ->
+                val raw = p[Keys.pulseStyleFor(theme)]
+                // Before per-theme choices there was one shared one: keep it for its own theme.
+                val style = if (raw != null) PulseStyle.fromSaved(raw) else PulseStyle.fromSaved(p[Keys.pulseStyle])
+                style?.takeIf { it.family == theme }?.let { theme to it }
+            }.toMap(),
             pulseEnabled = p[Keys.pulseEnabled] ?: true,
             pulseIntensity = p[Keys.pulseIntensity] ?: 1f,
             pulseSensitivity = p[Keys.pulseSensitivity] ?: 1f,
@@ -143,7 +155,10 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setIgnoreShortTracks(value: Boolean) = context.dataStore.edit { it[Keys.ignoreShort] = value }
     suspend fun setHideDuplicates(value: Boolean) = context.dataStore.edit { it[Keys.hideDuplicates] = value }
     /** null = follow the theme. */
-    suspend fun setPulseStyle(style: PulseStyle?) = context.dataStore.edit { it[Keys.pulseStyle] = style?.name ?: PulseStyle.FOLLOW_THEME }
+    /** Saves [theme]'s visualizer; null (or a style from another theme) means the theme's default. */
+    suspend fun setPulseStyle(theme: ThemeMode, style: PulseStyle?) = context.dataStore.edit {
+        it[Keys.pulseStyleFor(theme)] = style?.takeIf { s -> s.family == theme }?.name ?: PulseStyle.FOLLOW_THEME
+    }
     suspend fun setPulseEnabled(value: Boolean) = context.dataStore.edit { it[Keys.pulseEnabled] = value }
     suspend fun setPulseIntensity(value: Float) = context.dataStore.edit { it[Keys.pulseIntensity] = value.coerceIn(0.5f, 1.5f) }
     suspend fun setPulseSensitivity(value: Float) = context.dataStore.edit { it[Keys.pulseSensitivity] = value.coerceIn(0.5f, 2f) }

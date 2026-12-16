@@ -232,7 +232,7 @@ fun NowPlayingScreen() {
             timeSec = { motion.phase },
             onSelect = {
                 haptics.confirm()
-                scope.launch { container.preferences.setPulseStyle(it) }
+                scope.launch { container.preferences.setPulseStyle(prefs.themeMode, it) }
             },
             onMoreSettings = { showPulsePicker = false; navigator.visualizer() },
             onDismiss = { showPulsePicker = false },
