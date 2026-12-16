@@ -36,7 +36,12 @@ The choice is saved and applies at once.
 | Dark | Nothing OS: pure black, white dot-matrix type, one red element per screen | Square-tiled art (optional black-and-white), dot-matrix progress and digits, white play button, white toggles |
 | Light | Warm paper white with fine grain, Playfair Display titles, Inter body, terracotta accent | Floating rounded-square art with a shadow tinted by the cover, frosted controls card, "Up next" strip |
 | JARVIS (default) | Black with red neon HUD, Chakra Petch and Share Tech Mono | Three-layer reactor with a boot-up animation and a scan line on track change; live readouts: source format and bitrate, level in dBFS, ≈BPM, sample rate |
-| Reggae | Earthy browns, red/gold/green, DM Serif Display and Nunito Sans | Cover sleeve with the record half pulled out (it slides back in on pause) and the title printed round the label, two needle VU meters, knurled metal knobs, wood-grain deck keys, rolling tape-counter times |
+| Reggae | Earthy browns, red/gold/green, DM Serif Display and Nunito Sans | Walnut turntable: the cover is the record label, strobe-dotted platter, and a tonearm that lowers on play and tracks the song from the lead-in groove to the run-out; an amplifier faceplate with two backlit stereo VU meters (real left/right levels), groove seek bar and rolling tape counters; knurled knobs and wood-grain deck keys |
+
+The Reggae VU meters read the RMS level of the left and right channels of the audio being heard
+(measured in the player, no microphone permission) and move with standard VU ballistics: a needle
+reaches 99% of a step in 300 ms with a slight overshoot. 0 VU is calibrated to −12 dBFS RMS, the
+scale runs from −20 to +3 VU, and the PEAK lamp lights when a channel goes past +3 VU.
 
 Shared across themes: accent colours taken from the current cover, springy press feedback on controls,
 and slide transitions when the track changes. The ≈BPM readout is an estimate from beat onsets.
