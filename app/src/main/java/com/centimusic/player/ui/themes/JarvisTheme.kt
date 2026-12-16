@@ -208,7 +208,7 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
                 Text(
                     model.status.ifEmpty { if (model.trackLabel.isNotEmpty()) "TRK ${model.trackLabel}" else "" },
                     style = type.caption,
-                    color = if (model.status.isEmpty()) colors.accent2 else colors.accent,
+                    color = colors.accent,
                     maxLines = 1,
                 )
             }
@@ -263,28 +263,18 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
         }
 
         Column(Modifier.padding(horizontal = 24.dp)) {
-            // HUD-style song information: corner brackets around title and artist.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .hudBrackets(colors.accent)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                ) {
-                    Column {
-                        MarqueeText(song.title.uppercase(), style = type.trackTitle, color = colors.textPrimary)
-                        Text(song.artist, style = type.title, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+            // HUD-style song information: corner brackets around title and artist, the same width
+            // as the analyzer below it.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .hudBrackets(colors.accent)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Column {
+                    MarqueeText(song.title.uppercase(), style = type.trackTitle, color = colors.textPrimary)
+                    Text(song.artist, style = type.title, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Spacer(Modifier.width(Spacing.s))
-                HudButton(
-                    if (model.isLiked) NmIcons.HeartFilled else NmIcons.Heart,
-                    if (model.isLiked) "Remove from Liked Songs" else "Add to Liked Songs",
-                    model.actions.toggleLike,
-                    active = model.isLiked,
-                    size = 44.dp,
-                    iconSize = 20.dp,
-                )
             }
             Spacer(Modifier.height(Spacing.s))
             WaveformStrip(model.pulse)
@@ -308,6 +298,14 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s),
             ) {
+                HudButton(
+                    if (model.isLiked) NmIcons.HeartFilled else NmIcons.Heart,
+                    if (model.isLiked) "Remove from Liked Songs" else "Add to Liked Songs",
+                    model.actions.toggleLike,
+                    active = model.isLiked,
+                    size = 40.dp,
+                    iconSize = 18.dp,
+                )
                 HudButton(NmIcons.PlaylistAdd, "Add to playlist", model.actions.addToPlaylist, size = 40.dp, iconSize = 18.dp)
                 Row(
                     Modifier
@@ -320,7 +318,7 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(outputIcon(model.output.kind), null, tint = colors.accent2, modifier = Modifier.size(16.dp))
+                    Icon(outputIcon(model.output.kind), null, tint = colors.accent, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(Spacing.s))
                     Text(model.output.name.uppercase(), style = type.caption, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
