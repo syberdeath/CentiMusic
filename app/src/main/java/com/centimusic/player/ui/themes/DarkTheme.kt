@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -217,7 +218,7 @@ object DarkTheme : ThemeUi {
 private fun frac01(x: Float) = ((x % 1f) + 1f) % 1f
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.petalAt(at: Offset, len: Float, deg: Float, color: Color, alpha: Float) {
-    androidx.compose.ui.graphics.drawscope.rotate(deg, at) {
+    rotate(deg, at) {
         drawOval(color, topLeft = Offset(at.x - len / 2f, at.y - len * 0.28f), size = Size(len, len * 0.56f), alpha = alpha.coerceIn(0f, 1f))
     }
 }

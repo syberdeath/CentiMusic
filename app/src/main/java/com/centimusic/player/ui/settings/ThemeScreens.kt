@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import com.centimusic.player.ui.themes.drawReggaeScene
 import com.centimusic.player.ui.themes.reggaeGlowBorder
 import com.centimusic.player.ui.themes.emoGlowBorder
+import com.centimusic.player.ui.themes.drawEmoScene
+import com.centimusic.player.ui.themes.drawZenScene
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.centimusic.player.data.preferences.PulseStyle
 import com.centimusic.player.data.preferences.ThemeMode
@@ -181,11 +183,11 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
     ) {
         if (mode == ThemeMode.DARK) {
             // Emo: red moon, smoke, spires and petals.
-            Canvas(Modifier.fillMaxSize()) { com.centimusic.player.ui.themes.drawEmoScene(Offset(size.width * 0.78f, size.height * 0.16f), size.width * 0.12f, skyline = true, petals = 8) }
+            Canvas(Modifier.fillMaxSize()) { drawEmoScene(Offset(size.width * 0.78f, size.height * 0.16f), size.width * 0.12f, skyline = true, petals = 8) }
         }
         if (mode == ThemeMode.LIGHT) {
             // Zen: pale sun, mountains and a cherry branch.
-            Canvas(Modifier.fillMaxSize()) { com.centimusic.player.ui.themes.drawZenScene(Offset(size.width * 0.22f, size.height * 0.7f), size.width * 0.1f, petals = 6) }
+            Canvas(Modifier.fillMaxSize()) { drawZenScene(Offset(size.width * 0.22f, size.height * 0.7f), size.width * 0.1f, petals = 6) }
         }
         if (mode == ThemeMode.REGGAE) {
             // Night scene: sunset glow and palms.
