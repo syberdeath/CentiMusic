@@ -1,5 +1,10 @@
 package com.centimusic.player.ui.themes
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -399,8 +404,13 @@ fun ReggaeSpeakerArt(icon: ImageVector, modifier: Modifier = Modifier) {
 /** Loader: the three colours bouncing like a skank. */
 @Composable
 fun ReggaeLoader(modifier: Modifier = Modifier) {
-    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "skank")
-    val phase = t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)), label = "p")
+    val t = rememberInfiniteTransition(label = "skank")
+    val phase = t.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
+        label = "p",
+    )
     Canvas(modifier.size(44.dp)) {
         val w = size.width / 5f
         for (k in 0 until 3) {
