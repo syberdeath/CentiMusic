@@ -1,5 +1,8 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.components.DancingRobot
+import com.centimusic.player.ui.components.HeroBrand
+import com.centimusic.player.ui.components.RobotColors
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -208,9 +211,11 @@ object ReggaeTheme : ThemeUi {
                 }
             }
             HeroHeader(onSettings) {
-                ReggaeMark(24.dp)
+                ReggaeMark(28.dp)
                 Spacer(Modifier.width(Spacing.m))
-                Text("CentiMusic", style = type.brand, color = colors.textPrimary)
+                HeroBrand("CentiMusic", base = Rg.White, accent = Rg.Yellow, style = type.brand, accents = Rg.tri)
+                Spacer(Modifier.width(Spacing.s))
+                DancingRobot(RobotColors(body = Rg.CardHigh, panel = Rg.Black, outline = Rg.Green, eye = Rg.Yellow, light = Rg.Red))
             }
             Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, bottom = Spacing.xxl)) {
                 Text("ROOTS · DUB · CULTURE", style = type.dotCaption, color = Rg.Yellow)

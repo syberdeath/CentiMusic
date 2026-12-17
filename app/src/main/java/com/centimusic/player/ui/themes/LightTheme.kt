@@ -1,5 +1,8 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.components.DancingRobot
+import com.centimusic.player.ui.components.HeroBrand
+import com.centimusic.player.ui.components.RobotColors
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -190,9 +193,11 @@ object LightTheme : ThemeUi {
                 drawRect(Brush.verticalGradient(listOf(Color.Transparent, Zn.Paper), startY = size.height * 0.62f, endY = size.height))
             }
             HeroHeader(onSettings) {
-                ZenSeal(20.dp)
+                ZenSeal(26.dp)
                 Spacer(Modifier.width(Spacing.m))
-                Text("CentiMusic", style = type.brand, color = Zn.Ink)
+                HeroBrand("CentiMusic", base = Zn.Ink, accent = Zn.Sakura, style = type.brand)
+                Spacer(Modifier.width(Spacing.s))
+                DancingRobot(RobotColors(body = Color.White, panel = Zn.Ink, outline = Zn.Ink, eye = Zn.Blossom, light = Zn.Sakura))
             }
             Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.xl)) {
                 val lines = greeting.split("\n")
