@@ -101,7 +101,7 @@ private class SplashLook(
 private fun splashLook(mode: ThemeMode): SplashLook = when (mode) {
     ThemeMode.JARVIS -> SplashLook(SplashBlack, Color.White, AccentRed, null, Color.White, Color(0xFFA0A0A0), false, null)
     ThemeMode.DARK -> SplashLook(Em.Black, Color.White, Em.Red, null, Em.White, Color(0xFFBDBDBD), false) {
-        drawEmoScene(Offset(size.width * 0.5f, size.height * 0.15f), size.width * 0.17f, skyline = true, petals = 18)
+        drawEmoScene(Offset(size.width * 0.5f, size.height * 0.15f), size.width * 0.17f, skyline = false, petals = 18)
     }
     ThemeMode.LIGHT -> SplashLook(Zn.Paper, Zn.Ink, Zn.Sakura, null, Zn.Ink, Zn.Muted, true) {
         drawZenScene(Offset(size.width * 0.5f, size.height * 0.16f), size.width * 0.13f, mountains = true, branch = true, petals = 14)
