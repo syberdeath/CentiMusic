@@ -291,6 +291,8 @@ fun ContactsApp(request: ContactRequest?) {
             SuiteNavBar(
                 current = SuiteTab.CONTACTS,
                 modifier = Modifier.align(Alignment.BottomCenter),
+                // CentiContact links only to CentiDial; no Messages or Music tabs.
+                tabs = listOf(SuiteTab.DIALER, SuiteTab.RECENTS, SuiteTab.CONTACTS),
                 onLocal = { target ->
                     if (target == SuiteTab.CONTACTS) {
                         stack.clear()
