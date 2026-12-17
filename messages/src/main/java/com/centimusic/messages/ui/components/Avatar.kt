@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.centi.kit.theme.NmTheme
+import com.centi.kit.theme.Scene
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
@@ -76,7 +78,8 @@ fun Avatar(
     val words = name.split(' ', '-', '_').filter { w -> w.firstOrNull()?.isLetter() == true }
     val initials = if (words.isEmpty()) "#" else words.take(2).joinToString("") { it.first().uppercase() }
     val cells = 7 + (name.hashCode().mod(3))
-    val motion = LocalMotion.current
+    // Only JARVIS keeps the spinning HUD ring; the other themes show a still ring.
+    val motion = LocalMotion.current && c.scene == Scene.SUITE
     val spin by if (active && motion) {
         rememberInfiniteTransition(label = "ring").animateFloat(
             0f, 360f, infiniteRepeatable(tween(2_400, easing = LinearEasing), RepeatMode.Restart), label = "spin",
@@ -112,8 +115,14 @@ fun Avatar(
                 val r = this.size.minDimension / 2 - w
                 val tl = Offset(this.size.width / 2 - r, this.size.height / 2 - r)
                 val s = Size(r * 2, r * 2)
-                drawCircle(c.accent.copy(alpha = 0.18f), r, style = Stroke(w))
-                drawArc(c.accent, spin, 220f, false, tl, s, style = Stroke(w, cap = StrokeCap.Round))
+                when (c.scene) {
+                    Scene.SUITE -> {
+                        drawCircle(c.accent.copy(alpha = 0.18f), r, style = Stroke(w))
+                        drawArc(c.accent, spin, 220f, false, tl, s, style = Stroke(w, cap = StrokeCap.Round))
+                    }
+                    Scene.REGGAE -> drawCircle(Brush.sweepGradient(listOf(RgRed, RgGold, RgGreen, RgRed)), r, style = Stroke(w))
+                    else -> drawCircle(c.accent, r, style = Stroke(w))
+                }
             }
         }
     }

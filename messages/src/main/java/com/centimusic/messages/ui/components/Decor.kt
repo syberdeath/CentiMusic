@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.centi.kit.theme.NmTheme
+import com.centi.kit.theme.Scene
 
 /** Clickable that shrinks a little while pressed: the app's button feel. */
 fun Modifier.pressable(enabled: Boolean = true, label: String? = null, onClick: () -> Unit): Modifier = composed {
@@ -106,6 +107,23 @@ fun TechLines(modifier: Modifier = Modifier, height: Dp = 10.dp) {
         val h = size.height
         val stroke = 1.6.dp.toPx()
         val y = h - stroke
+        // CentiMusic's other themes: a plain rule in their own colours, no HUD brackets.
+        when (c.scene) {
+            Scene.EMO -> {
+                drawLine(Brush.horizontalGradient(listOf(Color.Transparent, c.accent.copy(alpha = 0.7f), Color.Transparent)), Offset(0f, y), Offset(w, y), 1.dp.toPx())
+                return@Canvas
+            }
+            Scene.ZEN -> {
+                drawLine(c.divider, Offset(w * 0.1f, y), Offset(w * 0.9f, y), 1.dp.toPx())
+                drawCircle(c.accent.copy(alpha = 0.7f), 2.dp.toPx(), Offset(w / 2f, y))
+                return@Canvas
+            }
+            Scene.REGGAE -> {
+                drawLine(Brush.horizontalGradient(listOf(RgRed, RgGold, RgGreen)), Offset(0f, y), Offset(w, y), stroke, alpha = 0.8f)
+                return@Canvas
+            }
+            Scene.SUITE -> Unit
+        }
         // Red corner runs, each with a slanted end.
         drawLine(c.accent.copy(alpha = 0.8f), Offset(0f, y), Offset(w * 0.16f, y), stroke)
         drawLine(c.accent.copy(alpha = 0.8f), Offset(w * 0.16f, y), Offset(w * 0.19f, h * 0.35f), stroke)

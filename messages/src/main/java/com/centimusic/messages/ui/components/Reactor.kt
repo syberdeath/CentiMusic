@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.centi.kit.theme.NmTheme
+import com.centi.kit.theme.Scene
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -61,7 +62,15 @@ fun Reactor(
     val spin = if (spinning) turn * 360f else 0f
     val pulse = if (spinning) 0.55f + 0.45f * breath else 1f
 
+    val scene = c.scene
     Canvas(modifier.size(size)) {
+        // CentiMusic's Dark, Light and Reggae themes get their own emblem instead of the power cell.
+        when (scene) {
+            Scene.EMO -> { emoEmblem(color, charge, pulse, spin); return@Canvas }
+            Scene.ZEN -> { zenEmblem(color, charge, pulse, spin); return@Canvas }
+            Scene.REGGAE -> { reggaeEmblem(charge, pulse, spin); return@Canvas }
+            Scene.SUITE -> Unit
+        }
         val r = this.size.minDimension / 2
         val center = Offset(this.size.width / 2, this.size.height / 2)
         val w = r * 0.07f

@@ -116,6 +116,17 @@ class ScreenshotTest {
     @Test fun chatEmo() = shot("13_chat_dark_emo", Palette.EMO) {
         ChatScreen("+46701234567", "Ava Lindqvist", personal, canReply = true, onBack = {}, onSend = { true })
     }
+    @Test fun loadingEmo() = shot("14_loading_dark_emo", Palette.EMO, content = inbox(null))
+    @Test fun loadingZen() = shot("15_loading_light_zen", Palette.ZEN, content = inbox(null))
+    @Test fun loadingReggae() = shot("16_loading_reggae", Palette.REGGAE, content = inbox(null))
+    @Test fun permissionEmo() = shot("17_permission_dark_emo", Palette.EMO) { PermissionScreen(onResult = {}) }
+    @Test fun profileReggae() = shot("18_profile_reggae", Palette.REGGAE) {
+        ProfileScreen(
+            address = "+46701234567", name = "Ava Lindqvist", info = ContactInfo("Ava Lindqvist", null, "content://x"),
+            messages = personal, starred = setOf(21L), muted = false, blocked = false,
+            onBack = {}, onSearch = {}, onMute = {}, onBlock = {}, onTheme = {}, onChatSettings = {},
+        )
+    }
     @Test fun inboxLoading() = shot("04_inbox_loading", content = inbox(null))
 
     @Test fun personalChat() = shot("05_chat_personal_ironman") {
