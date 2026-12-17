@@ -99,14 +99,13 @@ class ScreenshotTest {
         }
     }
 
-    /** The chats tab as the app shows it, with the bottom bar. */
+    /** The chats screen as the app shows it. */
     private fun inbox(list: List<Thread>? = threads) = @Composable {
         Box(Modifier.fillMaxSize()) {
             InboxScreen(
                 list, onOpen = {}, onProfile = {}, onTogglePin = {}, onMarkRead = {}, loadContacts = { emptyList() },
                 settings = Settings(), onMarkAllRead = {}, onSettings = {}, now = now, bottomInset = 80.dp,
             )
-            BottomBar(Tab.CHATS, unread = 3, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
 
@@ -152,7 +151,6 @@ class ScreenshotTest {
     @Test fun calls() = shot("11_calls_ironman") {
         Box(Modifier.fillMaxSize()) {
             CallsScreen(threads, onOpen = {}, onProfile = {}, onSettings = {}, bottomInset = 80.dp)
-            BottomBar(Tab.CALLS, unread = 3, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
 
@@ -164,7 +162,6 @@ class ScreenshotTest {
                 onSettings = {},
                 bottomInset = 80.dp,
             )
-            BottomBar(Tab.CONTACTS, unread = 3, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
 

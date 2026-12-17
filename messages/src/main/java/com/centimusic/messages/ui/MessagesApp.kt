@@ -48,7 +48,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -73,10 +72,6 @@ import com.centimusic.messages.ui.profile.ProfileScreen
 import com.centimusic.messages.ui.settings.SettingsScreen
 import com.centimusic.messages.ui.theme.NmIcons
 import com.centi.kit.components.SuiteBackdrop
-import com.centi.kit.components.SuiteDockClearance
-import com.centi.kit.components.SuiteLinks
-import com.centi.kit.components.SuiteNavBar
-import com.centi.kit.components.SuiteTab
 import com.centi.kit.theme.NmTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -123,8 +118,8 @@ fun MessagesApp(openRequests: MutableStateFlow<String?>, vm: MessagesViewModel =
     BackHandler(enabled = stack.isNotEmpty()) { pop() }
     BackHandler(enabled = stack.isEmpty() && tab != Tab.CHATS) { tab = Tab.CHATS }
 
-    val unread = threads.orEmpty().filter { !it.blocked }.sumOf { it.unread }
-    val bottomInset = SuiteDockClearance
+    // No bottom bar: CentiMessage is just your chats. Keep clear of the system navigation bar.
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(Modifier.fillMaxSize().background(NmTheme.colors.background)) {
         SuiteBackdrop()
@@ -178,7 +173,6 @@ fun MessagesApp(openRequests: MutableStateFlow<String?>, vm: MessagesViewModel =
                             )
                         }
                     }
-                    BottomBar(tab, unread, { tab = it }, Modifier.align(Alignment.BottomCenter))
                 }
                 route == Route.SETTINGS -> SettingsPage(vm, settings, threads, onBack = ::pop)
                 kind == "profile" -> {
@@ -260,35 +254,6 @@ private fun SettingsPage(
     )
 }
 
-/**
- * The CentiSuite bar: Dialer · Recents · Contacts · Messages, identical in all three apps.
- * Recents and Contacts open CentiDial and CentiContact when they're installed; otherwise the
- * built-in Calls and Contacts tabs answer, so nothing is lost on a phone with CentiMessage alone.
- */
-@Composable
-internal fun BottomBar(tab: Tab, unread: Int, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val current = when (tab) {
-        Tab.CHATS -> SuiteTab.MESSAGES
-        Tab.CALLS -> SuiteTab.RECENTS
-        Tab.CONTACTS -> SuiteTab.CONTACTS
-    }
-    SuiteNavBar(
-        current = current,
-        modifier = modifier,
-        badge = { if (it == SuiteTab.MESSAGES) unread else 0 },
-        onLocal = { t ->
-            when (t) {
-                SuiteTab.MESSAGES -> { onSelect(Tab.CHATS); true }
-                SuiteTab.DIALER, SuiteTab.MUSIC -> false
-                SuiteTab.RECENTS ->
-                    if (SuiteLinks.isInstalled(context, SuiteLinks.DIAL)) false else { onSelect(Tab.CALLS); true }
-                SuiteTab.CONTACTS ->
-                    if (SuiteLinks.isInstalled(context, SuiteLinks.CONTACT)) false else { onSelect(Tab.CONTACTS); true }
-            }
-        },
-    )
-}
 
 /** A second-long start-up: the cell charges segment by segment, then the name fades in. Tap to skip. */
 @Composable
