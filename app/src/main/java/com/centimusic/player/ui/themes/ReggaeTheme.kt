@@ -217,9 +217,8 @@ object ReggaeTheme : ThemeUi {
             }
             HeroHeader(onSettings) {
                 HeroTitle(
-                    mark = { ReggaeMark(28.dp) },
-                    title = { HeroBrand("CentiMusic", base = Rg.White, accent = Rg.Yellow, style = type.brand, accents = Rg.tri) },
                     mascot = { Mascot { reggaeDrumMascot(it, Rg.tri) } },
+                    title = { HeroBrand("CentiMusic", base = Rg.White, accent = Rg.Yellow, style = type.brand, accents = Rg.tri) },
                 )
             }
             Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, bottom = Spacing.xxl)) {

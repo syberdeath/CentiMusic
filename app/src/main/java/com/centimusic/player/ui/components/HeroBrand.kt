@@ -105,24 +105,19 @@ fun HeroBrand(
     }
 }
 
-/**
- * The home header's mark and title, with a little animated [mascot] centred under the title.
- */
+/** The home header: an animated mascot in place of the app icon, then the title. */
 @Composable
-fun HeroTitle(mark: @Composable () -> Unit, title: @Composable () -> Unit, mascot: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.Top) {
-        Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) { mark() }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) { title() }
-            mascot()
-        }
+fun HeroTitle(mascot: @Composable () -> Unit, title: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        mascot()
+        Spacer(Modifier.width(10.dp))
+        title()
     }
 }
 
 /** A canvas mascot driven by the header clock; it moves faster while music plays. */
 @Composable
-fun Mascot(modifier: Modifier = Modifier, size: Dp = 56.dp, draw: DrawScope.(t: Float) -> Unit) {
+fun Mascot(modifier: Modifier = Modifier, size: Dp = 52.dp, draw: DrawScope.(t: Float) -> Unit) {
     val playing by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
     val time = rememberBrandTime(if (playing.isPlaying) 1.6f else 1f)
     Canvas(modifier.size(size)) { draw(time()) }
@@ -270,7 +265,7 @@ data class RobotColors(
  * blinks, and dances faster while music plays. Original design.
  */
 @Composable
-fun DancingRobot(colors: RobotColors, modifier: Modifier = Modifier, size: Dp = 56.dp) {
+fun DancingRobot(colors: RobotColors, modifier: Modifier = Modifier, size: Dp = 52.dp) {
     val playing by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
     val time = rememberBrandTime(if (playing.isPlaying) 1.6f else 1f)
     Canvas(modifier.size(size)) { drawRobot(time(), colors) }

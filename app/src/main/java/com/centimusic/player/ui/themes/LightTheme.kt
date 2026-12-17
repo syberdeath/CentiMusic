@@ -199,9 +199,8 @@ object LightTheme : ThemeUi {
             }
             HeroHeader(onSettings) {
                 HeroTitle(
-                    mark = { ZenSeal(26.dp) },
-                    title = { HeroBrand("CentiMusic", base = Zn.Ink, accent = Zn.Sakura, style = type.brand) },
                     mascot = { Mascot { zenDarumaMascot(it, Zn.Sakura, Zn.Ink) } },
+                    title = { HeroBrand("CentiMusic", base = Zn.Ink, accent = Zn.Sakura, style = type.brand) },
                 )
             }
             Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.xl)) {

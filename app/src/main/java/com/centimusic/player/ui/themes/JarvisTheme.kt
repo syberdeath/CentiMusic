@@ -172,9 +172,8 @@ object JarvisTheme : ThemeUi {
             HeroOrb(Modifier.fillMaxSize(), clock = clock, level = { if (pulse.mode == PulseMode.LIVE) pulse.level else 0f })
             HeroHeader(onSettings) {
                 HeroTitle(
-                    mark = { com.centi.kit.components.SuiteMark(com.centi.kit.components.SuiteApp.MUSIC, Modifier.size(30.dp)) },
-                    title = { HeroBrand("CENTIMUSIC", base = colors.textPrimary, accent = colors.accent, style = type.brand, fontSize = 23f) },
                     mascot = { DancingRobot(RobotColors(body = Color(0xFF2A2A2E), panel = Color.Black, outline = colors.textSecondary, eye = colors.accent, light = colors.accent)) },
+                    title = { HeroBrand("CENTIMUSIC", base = colors.textPrimary, accent = colors.accent, style = type.brand, fontSize = 23f) },
                 )
             }
             Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, bottom = Spacing.xxl)) {

@@ -210,9 +210,8 @@ object DarkTheme : ThemeUi {
             }
             HeroHeader(onSettings) {
                 HeroTitle(
-                    mark = { EmoMark(26.dp) },
-                    title = { HeroBrand("CentiMusic", base = Em.White, accent = Em.Red, style = type.brand) },
                     mascot = { Mascot { emoCrowMascot(it, Em.Red) } },
+                    title = { HeroBrand("CentiMusic", base = Em.White, accent = Em.Red, style = type.brand) },
                 )
             }
             Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.xl)) {
