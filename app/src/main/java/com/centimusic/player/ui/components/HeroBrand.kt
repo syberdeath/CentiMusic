@@ -200,11 +200,14 @@ fun DrawScope.zenDarumaMascot(t: Float, red: Color, ink: Color) {
         // Brows and eyes; it blinks now and then.
         val blink = if ((t % 3.4f) < 0.14f) 0.2f else 1f
         for (side in listOf(-1f, 1f)) {
-            drawLine(ink, Offset(f.x + side * r * 0.12f, f.y - r * 0.3f), Offset(f.x + side * r * 0.42f, f.y - r * 0.18f), r * 0.08f, StrokeCap.Round)
+            // Happy arched brows.
+            drawArc(ink, 200f, 140f, false, Offset(f.x + side * r * 0.26f - r * 0.16f, f.y - r * 0.36f), Size(r * 0.32f, r * 0.2f), style = Stroke(r * 0.07f, cap = StrokeCap.Round))
             drawOval(ink, topLeft = Offset(f.x + side * r * 0.26f - r * 0.09f, f.y - r * 0.08f * blink), size = Size(r * 0.18f, r * 0.18f * blink))
         }
         // Moustache and a small smile.
-        drawArc(ink, 200f, 140f, false, Offset(f.x - r * 0.28f, f.y + r * 0.08f), Size(r * 0.56f, r * 0.3f), style = Stroke(r * 0.06f, cap = StrokeCap.Round))
+        drawArc(ink, 20f, 140f, false, Offset(f.x - r * 0.22f, f.y + r * 0.0f), Size(r * 0.44f, r * 0.3f), style = Stroke(r * 0.06f, cap = StrokeCap.Round))
+        // Rosy cheeks.
+        for (side in listOf(-1f, 1f)) drawCircle(Color(0xFFF4A7B0), r * 0.08f, Offset(f.x + side * r * 0.38f, f.y + r * 0.12f), alpha = 0.8f)
         // Gold mark on the belly.
         drawCircle(Color(0xFFE2B04A), r * 0.12f, Offset(c.x, c.y + r * 0.6f))
     }
