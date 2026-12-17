@@ -204,6 +204,8 @@ fun AnimatedSplash(
         exit.animateTo(0f, tween(600))
         finish()
     }
+    val look = remember(config.theme) { splashLook(config.theme) }
+    val type = if (config.theme == ThemeMode.JARVIS) DefaultNmType else themeUi(config.theme).type
     LightBars(dark = !look.lightBars)
 
     // The clock is only read inside draw / graphicsLayer blocks (and a derived wordmark), so each
@@ -212,8 +214,6 @@ fun AnimatedSplash(
         derivedStateOf { scrambledWordmark((clock.value / 45f).toInt() * 45f, tl) }
     }
     val grid = remember { DotGridCache() }
-    val look = remember(config.theme) { splashLook(config.theme) }
-    val type = if (config.theme == ThemeMode.JARVIS) DefaultNmType else themeUi(config.theme).type
 
     Box(
         modifier
