@@ -99,6 +99,23 @@ class AppScreensTest {
         }.onFailure { System.err.println("Screenshot $name skipped: $it"); it.printStackTrace() }
     }
 
+    /** The launch splash in [theme], caught [atMs] in (after the wordmark and greeting are in). */
+    private fun splash(name: String, theme: com.centimusic.player.data.preferences.ThemeMode, atMs: Int = 6200) {
+        runCatching {
+            seed()
+            runBlocking { app.container.preferences.setThemeMode(theme) }
+            compose.mainClock.autoAdvance = false
+            compose.setContent { CentiMusicRoot(app.container, launchSplash = true, startRoute = Routes.HOME) }
+            settle(atMs / 100)
+            compose.onRoot().captureRoboImage("build/screenshots/$name.png")
+        }.onFailure { System.err.println("Screenshot $name skipped: $it"); it.printStackTrace() }
+    }
+
+    @Test fun splashJarvis() = splash("50_splash_jarvis", com.centimusic.player.data.preferences.ThemeMode.JARVIS)
+    @Test fun splashDark() = splash("51_splash_dark", com.centimusic.player.data.preferences.ThemeMode.DARK)
+    @Test fun splashLight() = splash("52_splash_light", com.centimusic.player.data.preferences.ThemeMode.LIGHT)
+    @Test fun splashReggae() = splash("53_splash_reggae", com.centimusic.player.data.preferences.ThemeMode.REGGAE)
+
     @Test fun home() = screen("10_app_home", Routes.HOME)
     @Test fun search() = screen("11_app_search", Routes.SEARCH)
     @Test fun library() = screen("12_app_library", Routes.LIBRARY)

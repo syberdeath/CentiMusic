@@ -154,7 +154,7 @@ fun CentiMusicRoot(container: AppContainer, launchSplash: Boolean = true, startR
                 SplashChoice.PULSE -> SplashStyle.PULSE
                 SplashChoice.VINYL -> SplashStyle.VINYL
             }
-            splashConfig = SplashConfig(style, full, p.greetingName)
+            splashConfig = SplashConfig(style, full, p.greetingName, p.themeMode)
             forceFullSplash = false
             if (full) container.preferences.setLastFullSplashDay(today)
         }

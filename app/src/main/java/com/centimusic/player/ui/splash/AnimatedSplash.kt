@@ -49,7 +49,21 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import com.centimusic.player.data.preferences.ThemeMode
+import com.centimusic.player.ui.components.DancingRobot
+import com.centimusic.player.ui.components.Mascot
+import com.centimusic.player.ui.components.RobotColors
+import com.centimusic.player.ui.components.emoCrowMascot
+import com.centimusic.player.ui.components.reggaeDrumMascot
 import com.centimusic.player.ui.components.rememberHaptics
+import com.centimusic.player.ui.components.zenDarumaMascot
+import com.centimusic.player.ui.themes.Em
+import com.centimusic.player.ui.themes.Rg
+import com.centimusic.player.ui.themes.Zn
+import com.centimusic.player.ui.themes.drawEmoScene
+import com.centimusic.player.ui.themes.drawReggaeScene
+import com.centimusic.player.ui.themes.drawZenScene
+import com.centimusic.player.ui.themes.themeUi
 import com.centimusic.player.ui.theme.AccentRed
 import com.centimusic.player.ui.theme.DefaultNmType
 import com.centimusic.player.ui.theme.NmIcons
@@ -67,7 +81,35 @@ import kotlin.math.sin
 enum class SplashStyle { BOOT, GLYPH, PULSE, VINYL }
 
 /** What to play: the intro [style], the full or quick version, and the name to greet. */
-data class SplashConfig(val style: SplashStyle, val full: Boolean, val name: String)
+data class SplashConfig(val style: SplashStyle, val full: Boolean, val name: String, val theme: ThemeMode = ThemeMode.JARVIS)
+
+/**
+ * How the splash looks in each theme: its scenery, the mark's dot colours ([columns] colours each
+ * bar), and the text colours. JARVIS keeps the original black splash.
+ */
+private class SplashLook(
+    val base: Color,
+    val ink: Color,
+    val accent: Color,
+    val columns: List<Color>?,
+    val title: Color,
+    val muted: Color,
+    val lightBars: Boolean,
+    val scene: (DrawScope.() -> Unit)?,
+)
+
+private fun splashLook(mode: ThemeMode): SplashLook = when (mode) {
+    ThemeMode.JARVIS -> SplashLook(SplashBlack, Color.White, AccentRed, null, Color.White, Color(0xFFA0A0A0), false, null)
+    ThemeMode.DARK -> SplashLook(Em.Black, Color.White, Em.Red, null, Em.White, Color(0xFFBDBDBD), false) {
+        drawEmoScene(Offset(size.width * 0.5f, size.height * 0.15f), size.width * 0.17f, skyline = true, petals = 18)
+    }
+    ThemeMode.LIGHT -> SplashLook(Zn.Paper, Zn.Ink, Zn.Sakura, null, Zn.Ink, Zn.Muted, true) {
+        drawZenScene(Offset(size.width * 0.5f, size.height * 0.16f), size.width * 0.13f, mountains = true, branch = true, petals = 14)
+    }
+    ThemeMode.REGGAE -> SplashLook(Rg.Black, Rg.White, Rg.Yellow, listOf(Rg.Red, Rg.Red, Rg.Yellow, Rg.Green, Rg.Green), Rg.White, Rg.Muted, false) {
+        drawReggaeScene(Offset(size.width * 0.5f, size.height * 0.2f), size.width * 0.95f)
+    }
+}
 
 private val SplashBlack = Color(0xFF080808)
 private const val APP_NAME = "CentiMusic"
@@ -162,7 +204,7 @@ fun AnimatedSplash(
         exit.animateTo(0f, tween(600))
         finish()
     }
-    LightBars()
+    LightBars(dark = !look.lightBars)
 
     // The clock is only read inside draw / graphicsLayer blocks (and a derived wordmark), so each
     // frame just redraws instead of recomposing the whole screen.
@@ -170,12 +212,14 @@ fun AnimatedSplash(
         derivedStateOf { scrambledWordmark((clock.value / 45f).toInt() * 45f, tl) }
     }
     val grid = remember { DotGridCache() }
+    val look = remember(config.theme) { splashLook(config.theme) }
+    val type = if (config.theme == ThemeMode.JARVIS) DefaultNmType else themeUi(config.theme).type
 
     Box(
         modifier
             .fillMaxSize()
             .graphicsLayer { alpha = exit.value }
-            .background(SplashBlack)
+            .background(look.base)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { reveal(); finish() }
             .semantics { contentDescription = "CentiMusic, made by Vincent with love" },
         contentAlignment = Alignment.Center,
@@ -187,7 +231,15 @@ fun AnimatedSplash(
             val lift = easeInOut((t - tl.liftStart) / tl.liftDur)
             val unit = 288.dp.toPx() / 108f * (1f - 0.28f * lift)
             val center = Offset(size.width / 2f, size.height / 2f - 64.dp.toPx() * lift)
-            val logo = Logo(center, unit)
+            val logo = Logo(center, unit, look.ink, look.accent, look.columns)
+            // The theme's scenery fades in behind the mark, with a soft pool of its base colour
+            // around the mark so it stays clear.
+            look.scene?.let { scene ->
+                scene()
+                drawRect(look.base, alpha = 1f - 0.85f * easeOutCubic(introP * 1.4f))
+                val pool = 190.dp.toPx()
+                drawCircle(Brush.radialGradient(listOf(look.base.copy(alpha = 0.75f), Color.Transparent), center, pool), pool, center)
+            }
             if (config.full) {
                 when (config.style) {
                     SplashStyle.BOOT -> boot(logo, introP, outro, grid)
@@ -205,20 +257,40 @@ fun AnimatedSplash(
         Column(Modifier.offset(y = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 wordmark,
-                style = DefaultNmType.screenTitle.copy(fontSize = 38.sp, letterSpacing = 1.sp),
-                color = Color.White,
+                style = type.screenTitle.copy(fontSize = 38.sp, letterSpacing = 1.sp),
+                color = look.title,
             )
             Spacer(Modifier.height(10.dp))
             Text(
                 greeting(config.name),
-                style = DefaultNmType.dotCaption.copy(fontSize = 14.sp),
-                color = Color(0xFFA0A0A0),
+                style = type.dotCaption.copy(fontSize = 14.sp),
+                color = look.muted,
                 modifier = Modifier.graphicsLayer {
                     val greet = easeOutCubic((clock.value - tl.greetStart) / 700f)
                     alpha = greet
                     translationY = 8.dp.toPx() * (1f - greet)
                 },
             )
+        }
+        // The theme's mascot dances in above the signature.
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 76.dp)
+                .graphicsLayer {
+                    val m = easeOutBack((clock.value - tl.greetStart) / 700f)
+                    alpha = clamp01(m)
+                    scaleX = m
+                    scaleY = m
+                },
+        ) {
+            when (config.theme) {
+                ThemeMode.JARVIS -> DancingRobot(RobotColors(body = Color(0xFF2A2A2E), panel = Color.Black, outline = Color(0xFFA0A0A0), eye = AccentRed, light = AccentRed), size = 72.dp)
+                ThemeMode.DARK -> Mascot(size = 72.dp) { emoCrowMascot(it, Em.Red) }
+                ThemeMode.LIGHT -> Mascot(size = 72.dp) { zenDarumaMascot(it, Zn.Sakura, Zn.Ink) }
+                ThemeMode.REGGAE -> Mascot(size = 72.dp) { reggaeDrumMascot(it, Rg.tri) }
+            }
         }
         // Signature sits at the bottom of the screen.
         Row(
@@ -233,12 +305,12 @@ fun AnimatedSplash(
                 },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Made by Vincent with", style = DefaultNmType.bodySmall, color = Color(0xFF8A8A8A))
+            Text("Made by Vincent with", style = type.bodySmall, color = look.muted)
             Spacer(Modifier.width(6.dp))
             Icon(
                 NmIcons.HeartFilled,
                 contentDescription = null,
-                tint = AccentRed,
+                tint = look.accent,
                 modifier = Modifier
                     .size(16.dp)
                     .graphicsLayer {
@@ -276,7 +348,8 @@ private fun heartbeat(sinceStart: Float): Float {
 
 // region Drawing
 
-private class Logo(val center: Offset, val unit: Float) {
+private class Logo(val center: Offset, val unit: Float, val ink: Color = Color.White, val accent: Color = AccentRed, val columns: List<Color>? = null) {
+    fun colorOf(c: Int) = columns?.get(c) ?: ink
     fun dot(c: Int, i: Int) = Offset(
         center.x + (columnX[c] - 54f) * unit,
         center.y + (BASELINE - i * STEP - 54f) * unit,
@@ -294,7 +367,7 @@ private fun DrawScope.drawLogo(logo: Logo, includeAccent: Boolean = true, appear
         if (accent && !includeAccent) return@forEachLogoDot
         val a = appear(c, i)
         if (a <= 0f) return@forEachLogoDot
-        drawCircle(if (accent) AccentRed else Color.White, radius = logo.radius * (0.35f + 0.65f * a.coerceAtMost(1.2f)), center = logo.dot(c, i), alpha = clamp01(a))
+        drawCircle(if (accent) logo.accent else logo.colorOf(c), radius = logo.radius * (0.35f + 0.65f * a.coerceAtMost(1.2f)), center = logo.dot(c, i), alpha = clamp01(a))
     }
 }
 
@@ -303,7 +376,7 @@ private fun DrawScope.dropAccent(logo: Logo, q: Float) {
     if (q <= 0f) return
     val target = logo.dot(ACCENT_COLUMN, restHeights[ACCENT_COLUMN] - 1)
     val y = target.y - 70.dp.toPx() * (1f - bounce(q))
-    drawCircle(AccentRed, radius = logo.radius, center = Offset(target.x, y), alpha = clamp01(q * 3f))
+    drawCircle(logo.accent, radius = logo.radius, center = Offset(target.x, y), alpha = clamp01(q * 3f))
 }
 
 /** Background dot positions, computed once per screen size. */
@@ -350,7 +423,7 @@ private fun DrawScope.boot(logo: Logo, p: Float, outro: Float, grid: DotGridCach
     grid.buckets.forEachIndexed { level, points ->
         if (points.isEmpty()) return@forEachIndexed
         val alpha = (0.025f + level * 0.67f / (BUCKETS - 1)).coerceAtMost(1f)
-        drawPoints(points, PointMode.Points, Color.White, strokeWidth = dot, cap = StrokeCap.Round, alpha = alpha)
+        drawPoints(points, PointMode.Points, logo.ink, strokeWidth = dot, cap = StrokeCap.Round, alpha = alpha)
     }
     drawLogo(logo, includeAccent = false) { c, i ->
         val d = hypot(logo.dot(c, i).x - logo.center.x, logo.dot(c, i).y - logo.center.y)
@@ -368,7 +441,7 @@ private fun DrawScope.glyph(logo: Logo, p: Float, outro: Float) {
         val on = clamp01((p * 1.15f - k.toFloat() / n) * n / 2f)
         if (on <= 0f) continue
         drawArc(
-            color = if (k == n - 1) AccentRed else Color.White,
+            color = if (k == n - 1) logo.accent else logo.ink,
             startAngle = -90f + k * 360f / n + gap / 2f,
             sweepAngle = 360f / n - gap,
             useCenter = false,
@@ -392,7 +465,7 @@ private fun DrawScope.pulse(logo: Logo, p: Float, outro: Float) {
         val r = easeOutCubic(q) * maxR
         if (k == 0) firstRipple = r
         drawCircle(
-            if (k == 0) AccentRed else Color.White,
+            if (k == 0) logo.accent else logo.ink,
             radius = r,
             center = logo.center,
             alpha = (1f - q).pow(1.5f) * 0.7f * (1f - outro),
@@ -409,7 +482,7 @@ private fun DrawScope.pulse(logo: Logo, p: Float, outro: Float) {
     val travel = easeInOut((p - 0.74f) / 0.26f)
     val target = logo.dot(ACCENT_COLUMN, restHeights[ACCENT_COLUMN] - 1)
     val pos = Offset(logo.center.x + (target.x - logo.center.x) * travel, logo.center.y + (target.y - logo.center.y) * travel)
-    drawCircle(AccentRed, radius = logo.radius * (1f + 1.2f * (1f - travel)) * easeOutBack(appear), center = pos, alpha = appear)
+    drawCircle(logo.accent, radius = logo.radius * (1f + 1.2f * (1f - travel)) * easeOutBack(appear), center = pos, alpha = appear)
 }
 
 /** 4 · Vinyl: the record spins up and slows, then the equalizer bars pop out of it. */
@@ -438,7 +511,7 @@ private fun DrawScope.vinyl(logo: Logo, p: Float, outro: Float) {
         style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
     )
     drawCircle(Color(0xFF151515), radius = r * 0.33f, center = logo.center, alpha = fade)
-    drawCircle(AccentRed, radius = 4.dp.toPx(), center = Offset(logo.center.x + cos(angle) * r * 0.2f, logo.center.y + sin(angle) * r * 0.2f), alpha = fade * (1f - easeInOut((p - 0.5f) / 0.2f)))
+    drawCircle(logo.accent, radius = 4.dp.toPx(), center = Offset(logo.center.x + cos(angle) * r * 0.2f, logo.center.y + sin(angle) * r * 0.2f), alpha = fade * (1f - easeInOut((p - 0.5f) / 0.2f)))
     // Bars pop up column by column from the baseline.
     drawLogo(logo, includeAccent = false) { c, i ->
         val h = easeOutBack((p - 0.52f - c * 0.06f) / 0.24f) * restHeights[c]
@@ -449,17 +522,17 @@ private fun DrawScope.vinyl(logo: Logo, p: Float, outro: Float) {
 
 // endregion
 
-/** The splash is always black, so system bar icons must be light whatever the app theme. */
+/** Light system bar icons over the dark splashes, dark ones over Light's paper ([dark] false). */
 @Composable
-private fun LightBars() {
+private fun LightBars(dark: Boolean = true) {
     val view = LocalView.current
     DisposableEffect(Unit) {
         val window = (view.context as? Activity)?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         val status = controller?.isAppearanceLightStatusBars
         val nav = controller?.isAppearanceLightNavigationBars
-        controller?.isAppearanceLightStatusBars = false
-        controller?.isAppearanceLightNavigationBars = false
+        controller?.isAppearanceLightStatusBars = !dark
+        controller?.isAppearanceLightNavigationBars = !dark
         onDispose {
             status?.let { controller.isAppearanceLightStatusBars = it }
             nav?.let { controller.isAppearanceLightNavigationBars = it }
