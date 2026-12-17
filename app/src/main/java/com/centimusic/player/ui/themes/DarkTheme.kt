@@ -214,16 +214,16 @@ object DarkTheme : ThemeUi {
                     title = { HeroBrand("CentiMusic", base = Em.White, accent = Em.Red, style = type.brand) },
                 )
             }
-            Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.xl)) {
+            Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.xxl)) {
                 val lines = greeting.split("\n")
                 Text(
                     lines.first().trimEnd(','),
-                    style = type.hero.copy(fontSize = if (compact) 30.sp else 34.sp, fontWeight = FontWeight.Bold),
+                    style = type.hero.copy(fontSize = if (compact) 30.sp else 34.sp, lineHeight = if (compact) 36.sp else 40.sp, fontWeight = FontWeight.Bold),
                     color = Em.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(Spacing.xs))
+                Spacer(Modifier.height(Spacing.s))
                 Text(
                     if (lines.size > 1) "${lines.drop(1).joinToString(" ")} · Feel the Music… \u266A" else "Feel the Music… \u266A",
                     style = type.body,

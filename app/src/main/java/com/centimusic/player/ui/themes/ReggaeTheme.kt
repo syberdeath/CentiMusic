@@ -56,7 +56,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -221,15 +224,29 @@ object ReggaeTheme : ThemeUi {
                     title = { HeroBrand("CentiMusic", base = Rg.White, accent = Rg.Yellow, style = type.brand, accents = Rg.tri) },
                 )
             }
-            Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, bottom = Spacing.xxl)) {
+            Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.xxl)) {
+                val lines = greeting.split("\n")
                 Text("ROOTS · DUB · CULTURE", style = type.dotCaption, color = Rg.Yellow)
                 Spacer(Modifier.height(Spacing.s))
-                if (compact) {
-                    Text(greeting, style = type.hero.copy(fontSize = 30.sp, lineHeight = 36.sp), color = Rg.White)
-                } else {
-                    Text("Feel the", style = type.hero, color = Rg.White)
-                    Text("vibe", style = type.hero.copy(brush = Brush.horizontalGradient(Rg.tri)))
-                }
+                Text(
+                    lines.first().trimEnd(','),
+                    style = type.hero.copy(fontSize = if (compact) 30.sp else 34.sp, lineHeight = if (compact) 36.sp else 40.sp),
+                    color = Rg.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(Spacing.s))
+                Text(
+                    buildAnnotatedString {
+                        if (lines.size > 1) append("${lines.drop(1).joinToString(" ")} · ")
+                        append("Feel the ")
+                        withStyle(SpanStyle(brush = Brush.horizontalGradient(Rg.tri))) { append("vibe") }
+                    },
+                    style = type.body,
+                    color = Rg.Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Spacer(Modifier.height(Spacing.m))
                 Box(Modifier.width(84.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(tricolor()))
             }

@@ -176,13 +176,24 @@ object JarvisTheme : ThemeUi {
                     title = { HeroBrand("CENTIMUSIC", base = colors.textPrimary, accent = colors.accent, style = type.brand, fontSize = 23f) },
                 )
             }
-            Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, bottom = Spacing.xxl)) {
+            Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.xxl)) {
+                val lines = greeting.split("\n")
                 Text("// SYSTEM ONLINE", style = type.dotCaption, color = colors.accent2)
                 Spacer(Modifier.height(Spacing.s))
                 Text(
-                    (if (compact) greeting else "MUSIC\nSYSTEMS\nREADY").uppercase(),
-                    style = type.hero.copy(fontSize = if (compact) 26.sp else 32.sp),
+                    lines.first().trimEnd(',').uppercase(),
+                    style = type.hero.copy(fontSize = if (compact) 26.sp else 30.sp, lineHeight = if (compact) 32.sp else 36.sp),
                     color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(Spacing.s))
+                Text(
+                    (if (lines.size > 1) "${lines.drop(1).joinToString(" ")} · music systems ready" else "Music systems ready").uppercase(),
+                    style = type.dotCaption,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(Spacing.l))
                 Box(Modifier.size(width = 56.dp, height = 3.dp).background(Brush.horizontalGradient(listOf(colors.accent, colors.accent2))))

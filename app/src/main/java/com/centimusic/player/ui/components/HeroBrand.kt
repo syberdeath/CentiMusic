@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -109,15 +110,17 @@ fun HeroBrand(
 @Composable
 fun HeroTitle(mascot: @Composable () -> Unit, title: @Composable () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        mascot()
-        Spacer(Modifier.width(10.dp))
+        // The mascots leave a little air inside their box; shift it so its drawing starts on the
+        // screen gutter, in line with the greeting below.
+        Box(Modifier.offset(x = (-6).dp)) { mascot() }
+        Spacer(Modifier.width(2.dp))
         title()
     }
 }
 
 /** A canvas mascot driven by the header clock; it moves faster while music plays. */
 @Composable
-fun Mascot(modifier: Modifier = Modifier, size: Dp = 52.dp, draw: DrawScope.(t: Float) -> Unit) {
+fun Mascot(modifier: Modifier = Modifier, size: Dp = 48.dp, draw: DrawScope.(t: Float) -> Unit) {
     val playing by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
     val time = rememberBrandTime(if (playing.isPlaying) 1.6f else 1f)
     Canvas(modifier.size(size)) { draw(time()) }
@@ -265,7 +268,7 @@ data class RobotColors(
  * blinks, and dances faster while music plays. Original design.
  */
 @Composable
-fun DancingRobot(colors: RobotColors, modifier: Modifier = Modifier, size: Dp = 52.dp) {
+fun DancingRobot(colors: RobotColors, modifier: Modifier = Modifier, size: Dp = 48.dp) {
     val playing by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
     val time = rememberBrandTime(if (playing.isPlaying) 1.6f else 1f)
     Canvas(modifier.size(size)) { drawRobot(time(), colors) }

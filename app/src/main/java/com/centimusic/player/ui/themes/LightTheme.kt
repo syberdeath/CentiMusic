@@ -203,10 +203,10 @@ object LightTheme : ThemeUi {
                     title = { HeroBrand("CentiMusic", base = Zn.Ink, accent = Zn.Sakura, style = type.brand) },
                 )
             }
-            Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.xl)) {
+            Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.xxl)) {
                 val lines = greeting.split("\n")
-                Text(lines.first().trimEnd(','), style = type.hero.copy(fontSize = if (compact) 30.sp else 36.sp), color = Zn.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(Spacing.xs))
+                Text(lines.first().trimEnd(','), style = type.hero.copy(fontSize = if (compact) 30.sp else 34.sp, lineHeight = if (compact) 36.sp else 40.sp), color = Zn.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(Spacing.s))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(18.dp).height(1.dp).background(Zn.Sakura))
                     Spacer(Modifier.width(Spacing.s))
