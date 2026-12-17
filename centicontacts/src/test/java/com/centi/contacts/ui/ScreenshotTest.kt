@@ -114,7 +114,7 @@ class ScreenshotTest {
                 }
             }
             SuiteFab(DialIcons.Plus, "New contact", {}, Modifier.align(Alignment.BottomEnd).padding(end = Spacing.xl, bottom = 80.dp))
-            SuiteNavBar(SuiteTab.CONTACTS, { true }, Modifier.align(Alignment.BottomCenter))
+            SuiteNavBar(SuiteTab.CONTACTS, { true }, Modifier.align(Alignment.BottomCenter), tabs = listOf(SuiteTab.DIALER, SuiteTab.RECENTS, SuiteTab.CONTACTS))
         }
     }
 
