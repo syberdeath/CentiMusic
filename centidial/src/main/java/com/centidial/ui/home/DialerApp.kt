@@ -352,6 +352,8 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
             current = if (tab == Tab.Dialer) SuiteTab.DIALER else SuiteTab.RECENTS,
             modifier = Modifier.align(Alignment.BottomCenter),
             badge = { if (it == SuiteTab.RECENTS) unseenMissed else 0 },
+            // CentiDial links only to Contacts; no Messages or Music tabs.
+            tabs = listOf(SuiteTab.DIALER, SuiteTab.RECENTS, SuiteTab.CONTACTS),
             onLocal = { target ->
                 when (target) {
                     SuiteTab.DIALER, SuiteTab.RECENTS -> {
@@ -365,7 +367,8 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
                         contactsResult(ExternalContacts.openApp(context))
                         true
                     }
-                    SuiteTab.MESSAGES, SuiteTab.MUSIC -> false
+                    // Not shown in CentiDial.
+                    SuiteTab.MESSAGES, SuiteTab.MUSIC -> true
                 }
             },
         )

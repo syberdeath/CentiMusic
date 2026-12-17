@@ -149,11 +149,13 @@ fun SuiteNavBar(
     onLocal: (SuiteTab) -> Boolean,
     modifier: Modifier = Modifier,
     badge: (SuiteTab) -> Int = { 0 },
+    /** The tabs this app shows; an app can leave out siblings it doesn't link to. */
+    tabs: List<SuiteTab> = SuiteTab.entries,
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     Dock(modifier) {
-        SuiteTab.entries.forEach { tab ->
+        tabs.forEach { tab ->
             DockItem(
                 tab.label,
                 selected = tab == current,
