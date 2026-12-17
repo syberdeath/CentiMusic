@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
@@ -57,7 +58,7 @@ internal fun HeroHeader(onSettings: () -> Unit, tint: Color = NmTheme.colors.tex
             .padding(start = Spacing.gutter, end = Spacing.xs, top = Spacing.l),
         verticalAlignment = Alignment.Top,
     ) {
-        Row(Modifier.weight(1f).height(48.dp), verticalAlignment = Alignment.CenterVertically, content = brand)
+        Row(Modifier.weight(1f).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, content = brand)
         NmIconButton(NmIcons.MoreVertical, "Settings", onSettings, tint = tint)
     }
 }

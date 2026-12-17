@@ -1,7 +1,14 @@
 package com.centimusic.player.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -97,6 +105,154 @@ fun HeroBrand(
     }
 }
 
+/**
+ * The home header's mark and title, with a little animated [mascot] centred under the title.
+ */
+@Composable
+fun HeroTitle(mark: @Composable () -> Unit, title: @Composable () -> Unit, mascot: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.Top) {
+        Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) { mark() }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) { title() }
+            mascot()
+        }
+    }
+}
+
+/** A canvas mascot driven by the header clock; it moves faster while music plays. */
+@Composable
+fun Mascot(modifier: Modifier = Modifier, size: Dp = 56.dp, draw: DrawScope.(t: Float) -> Unit) {
+    val playing by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
+    val time = rememberBrandTime(if (playing.isPlaying) 1.6f else 1f)
+    Canvas(modifier.size(size)) { draw(time()) }
+}
+
+/** Dark (Emo): a crow hovering on beating wings, its red eye glinting, a petal falling past. */
+fun DrawScope.emoCrowMascot(t: Float, red: Color) {
+    val w = size.width
+    val h = size.height
+    val flap = sin(t * 2f * PI.toFloat() * 1.6f)
+    val bob = sin(t * 2f * PI.toFloat() * 0.8f) * h * 0.06f
+    val c = Offset(w / 2f, h * 0.5f + bob)
+    val ink = Color(0xFF050505)
+    // Soft red glow behind it.
+    drawCircle(Brush.radialGradient(listOf(red.copy(alpha = 0.28f), Color.Transparent), c, w * 0.5f), w * 0.5f, c)
+    // Wings: tips swing up and down.
+    for (side in listOf(-1f, 1f)) {
+        val tip = Offset(c.x + side * w * 0.46f, c.y - h * 0.26f * flap)
+        val mid = Offset(c.x + side * w * 0.22f, c.y - h * 0.18f * flap - h * 0.06f)
+        val wing = Path().apply {
+            moveTo(c.x + side * w * 0.04f, c.y - h * 0.04f)
+            quadraticTo(mid.x, mid.y, tip.x, tip.y)
+            quadraticTo(c.x + side * w * 0.26f, c.y + h * 0.02f - h * 0.08f * flap, c.x + side * w * 0.05f, c.y + h * 0.08f)
+            close()
+        }
+        drawPath(wing, ink)
+        // Feather tips.
+        for (k in 0 until 3) {
+            val f = Offset(tip.x - side * w * 0.05f * k, tip.y + h * 0.04f * k + h * 0.02f)
+            drawLine(ink, f, Offset(f.x + side * w * 0.04f, f.y + h * 0.06f), w * 0.03f, StrokeCap.Round)
+        }
+    }
+    // Body, head, beak, tail.
+    drawOval(ink, topLeft = Offset(c.x - w * 0.09f, c.y - h * 0.1f), size = Size(w * 0.18f, h * 0.28f))
+    val head = Offset(c.x, c.y - h * 0.14f)
+    drawCircle(ink, w * 0.09f, head)
+    val beak = Path().apply {
+        moveTo(head.x + w * 0.06f, head.y - h * 0.02f)
+        lineTo(head.x + w * 0.2f, head.y + h * 0.01f)
+        lineTo(head.x + w * 0.06f, head.y + h * 0.04f)
+        close()
+    }
+    drawPath(beak, Color(0xFF2A2A2A))
+    drawCircle(red, w * 0.025f, Offset(head.x + w * 0.03f, head.y - h * 0.01f))
+    val tail = Path().apply {
+        moveTo(c.x - w * 0.05f, c.y + h * 0.15f)
+        lineTo(c.x, c.y + h * 0.32f)
+        lineTo(c.x + w * 0.05f, c.y + h * 0.15f)
+        close()
+    }
+    drawPath(tail, ink)
+    // A petal drifting down beside it.
+    val py = (t * 0.35f % 1f) * h
+    rotate(t * 120f, Offset(w * 0.86f, py)) {
+        drawOval(red, topLeft = Offset(w * 0.86f - w * 0.05f, py - h * 0.02f), size = Size(w * 0.1f, h * 0.045f), alpha = 0.8f)
+    }
+}
+
+/** Light (Zen): a round daruma doll rocking side to side, a cherry petal circling it. */
+fun DrawScope.zenDarumaMascot(t: Float, red: Color, ink: Color) {
+    val w = size.width
+    val h = size.height
+    val rock = sin(t * 2f * PI.toFloat() * 0.9f) * 14f
+    val base = Offset(w / 2f, h * 0.92f)
+    drawOval(Color.Black.copy(alpha = 0.10f), topLeft = Offset(w * 0.28f, h * 0.9f), size = Size(w * 0.44f, h * 0.06f))
+    rotate(rock, base) {
+        val c = Offset(w / 2f, h * 0.56f)
+        val r = w * 0.34f
+        // Body: red, a little egg-shaped.
+        drawOval(red, topLeft = Offset(c.x - r, c.y - r * 1.05f), size = Size(r * 2f, r * 2.1f))
+        drawOval(Color.White.copy(alpha = 0.18f), topLeft = Offset(c.x - r * 0.75f, c.y - r * 0.9f), size = Size(r * 0.5f, r * 0.8f))
+        // Face.
+        val f = Offset(c.x, c.y - r * 0.2f)
+        drawOval(Color(0xFFFFF8F0), topLeft = Offset(f.x - r * 0.55f, f.y - r * 0.45f), size = Size(r * 1.1f, r * 0.9f))
+        // Brows and eyes; it blinks now and then.
+        val blink = if ((t % 3.4f) < 0.14f) 0.2f else 1f
+        for (side in listOf(-1f, 1f)) {
+            drawLine(ink, Offset(f.x + side * r * 0.12f, f.y - r * 0.3f), Offset(f.x + side * r * 0.42f, f.y - r * 0.18f), r * 0.08f, StrokeCap.Round)
+            drawOval(ink, topLeft = Offset(f.x + side * r * 0.26f - r * 0.09f, f.y - r * 0.08f * blink), size = Size(r * 0.18f, r * 0.18f * blink))
+        }
+        // Moustache and a small smile.
+        drawArc(ink, 200f, 140f, false, Offset(f.x - r * 0.28f, f.y + r * 0.08f), Size(r * 0.56f, r * 0.3f), style = Stroke(r * 0.06f, cap = StrokeCap.Round))
+        // Gold mark on the belly.
+        drawCircle(Color(0xFFE2B04A), r * 0.12f, Offset(c.x, c.y + r * 0.6f))
+    }
+    // A petal circling.
+    val a = t * 2f * PI.toFloat() * 0.4f
+    val p = Offset(w / 2f + kotlin.math.cos(a) * w * 0.44f, h * 0.5f + sin(a) * h * 0.18f)
+    rotate(t * 90f, p) {
+        drawOval(Color(0xFFF4A7B0), topLeft = Offset(p.x - w * 0.05f, p.y - h * 0.025f), size = Size(w * 0.1f, h * 0.05f))
+    }
+}
+
+/** Reggae: two bongo drums, sticks hitting in turn, notes in red, gold and green rising. */
+fun DrawScope.reggaeDrumMascot(t: Float, tri: List<Color>) {
+    val w = size.width
+    val h = size.height
+    val beat = t * 2f * PI.toFloat() * 1.4f
+    val dark = Color(0xFF16261A)
+    val skin = Color(0xFFF3E3C3)
+    val drums = listOf(Triple(w * 0.32f, w * 0.17f, h * 0.36f), Triple(w * 0.68f, w * 0.15f, h * 0.30f))
+    for ((i, d) in drums.withIndex()) {
+        val (cx, r, dh) = d
+        val top = h * 0.98f - dh
+        val hit = ((sin(beat + i * PI.toFloat()) + 1f) / 2f)
+        // Shell with tricolor bands.
+        drawRoundRect(dark, topLeft = Offset(cx - r, top), size = Size(r * 2f, dh), cornerRadius = CornerRadius(r * 0.3f))
+        for ((k, col) in tri.withIndex()) {
+            drawRect(col, topLeft = Offset(cx - r, top + dh * (0.3f + 0.16f * k)), size = Size(r * 2f, dh * 0.1f))
+        }
+        // Drum head flexes on the hit.
+        drawOval(skin, topLeft = Offset(cx - r, top - h * 0.04f + h * 0.01f * (1f - hit)), size = Size(r * 2f, h * 0.08f))
+        // Stick: lifts and drops.
+        val tip = Offset(cx + r * 0.2f, top - h * 0.02f - h * 0.2f * hit)
+        drawLine(Color(0xFFB98A4E), Offset(cx + r * 1.1f, tip.y - h * 0.18f), tip, w * 0.035f, StrokeCap.Round)
+        drawCircle(Color(0xFFB98A4E), w * 0.03f, tip)
+    }
+    // Notes rising from the drums.
+    for (k in 0 until 3) {
+        val life = ((t * 0.6f + k / 3f) % 1f)
+        val x = w * (0.2f + 0.3f * k) + sin(life * 6f + k) * w * 0.05f
+        val y = h * 0.55f - life * h * 0.55f
+        val col = tri[k % tri.size]
+        val a = (1f - life).coerceIn(0f, 1f)
+        drawOval(col, topLeft = Offset(x - w * 0.045f, y - h * 0.03f), size = Size(w * 0.09f, h * 0.06f), alpha = a)
+        drawLine(col, Offset(x + w * 0.04f, y), Offset(x + w * 0.04f, y - h * 0.14f), w * 0.022f, alpha = a)
+        drawLine(col, Offset(x + w * 0.04f, y - h * 0.14f), Offset(x + w * 0.1f, y - h * 0.1f), w * 0.022f, alpha = a)
+    }
+}
+
 /** How the robot is coloured in each theme. */
 data class RobotColors(
     val body: Color,
@@ -111,7 +267,7 @@ data class RobotColors(
  * blinks, and dances faster while music plays. Original design.
  */
 @Composable
-fun DancingRobot(colors: RobotColors, modifier: Modifier = Modifier, size: Dp = 44.dp) {
+fun DancingRobot(colors: RobotColors, modifier: Modifier = Modifier, size: Dp = 56.dp) {
     val playing by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
     val time = rememberBrandTime(if (playing.isPlaying) 1.6f else 1f)
     Canvas(modifier.size(size)) { drawRobot(time(), colors) }

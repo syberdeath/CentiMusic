@@ -2,7 +2,12 @@ package com.centimusic.player.ui.themes
 
 import com.centimusic.player.ui.components.DancingRobot
 import com.centimusic.player.ui.components.HeroBrand
+import com.centimusic.player.ui.components.HeroTitle
+import com.centimusic.player.ui.components.Mascot
 import com.centimusic.player.ui.components.RobotColors
+import com.centimusic.player.ui.components.emoCrowMascot
+import com.centimusic.player.ui.components.reggaeDrumMascot
+import com.centimusic.player.ui.components.zenDarumaMascot
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.Font
 import androidx.compose.foundation.Canvas
@@ -166,11 +171,11 @@ object JarvisTheme : ThemeUi {
         Box(modifier.fillMaxWidth().height(if (compact) 320.dp else 460.dp)) {
             HeroOrb(Modifier.fillMaxSize(), clock = clock, level = { if (pulse.mode == PulseMode.LIVE) pulse.level else 0f })
             HeroHeader(onSettings) {
-                com.centi.kit.components.SuiteMark(com.centi.kit.components.SuiteApp.MUSIC, Modifier.size(30.dp))
-                Spacer(Modifier.width(Spacing.m))
-                HeroBrand("CENTIMUSIC", base = colors.textPrimary, accent = colors.accent, style = type.brand, fontSize = 21f)
-                Spacer(Modifier.width(Spacing.s))
-                DancingRobot(RobotColors(body = Color(0xFF2A2A2E), panel = Color.Black, outline = colors.textSecondary, eye = colors.accent, light = colors.accent))
+                HeroTitle(
+                    mark = { com.centi.kit.components.SuiteMark(com.centi.kit.components.SuiteApp.MUSIC, Modifier.size(30.dp)) },
+                    title = { HeroBrand("CENTIMUSIC", base = colors.textPrimary, accent = colors.accent, style = type.brand, fontSize = 23f) },
+                    mascot = { DancingRobot(RobotColors(body = Color(0xFF2A2A2E), panel = Color.Black, outline = colors.textSecondary, eye = colors.accent, light = colors.accent)) },
+                )
             }
             Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, bottom = Spacing.xxl)) {
                 Text("// SYSTEM ONLINE", style = type.dotCaption, color = colors.accent2)

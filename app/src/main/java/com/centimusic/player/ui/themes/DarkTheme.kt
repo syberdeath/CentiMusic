@@ -2,7 +2,12 @@ package com.centimusic.player.ui.themes
 
 import com.centimusic.player.ui.components.DancingRobot
 import com.centimusic.player.ui.components.HeroBrand
+import com.centimusic.player.ui.components.HeroTitle
+import com.centimusic.player.ui.components.Mascot
 import com.centimusic.player.ui.components.RobotColors
+import com.centimusic.player.ui.components.emoCrowMascot
+import com.centimusic.player.ui.components.reggaeDrumMascot
+import com.centimusic.player.ui.components.zenDarumaMascot
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -204,11 +209,11 @@ object DarkTheme : ThemeUi {
                 drawRect(Brush.horizontalGradient(listOf(Em.Black.copy(alpha = 0.55f), Color.Transparent), endX = size.width * 0.6f))
             }
             HeroHeader(onSettings) {
-                EmoMark(26.dp)
-                Spacer(Modifier.width(Spacing.m))
-                HeroBrand("CentiMusic", base = Em.White, accent = Em.Red, style = type.brand)
-                Spacer(Modifier.width(Spacing.s))
-                DancingRobot(RobotColors(body = Color(0xFF1E1E1E), panel = Em.Black, outline = Em.Muted, eye = Em.Red, light = Em.Red))
+                HeroTitle(
+                    mark = { EmoMark(26.dp) },
+                    title = { HeroBrand("CentiMusic", base = Em.White, accent = Em.Red, style = type.brand) },
+                    mascot = { Mascot { emoCrowMascot(it, Em.Red) } },
+                )
             }
             Column(Modifier.align(Alignment.BottomStart).padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.xl)) {
                 val lines = greeting.split("\n")
