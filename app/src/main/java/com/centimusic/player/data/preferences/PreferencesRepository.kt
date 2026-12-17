@@ -177,14 +177,15 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[Keys.theme] = mode.name }
-        shareTheme(mode, chosen = true)
+        shareTheme(mode)
     }
 
     /**
      * Hands CentiMusic's theme to CentiDial, CentiContact and CentiMessage, which wear the same
-     * four themes. [chosen] false only fills in a look when none was ever picked.
+     * four themes. Only a change (or the first share) is stamped, so a theme picked later in one
+     * of those apps stands until CentiMusic's theme changes again.
      */
-    fun shareTheme(mode: ThemeMode, chosen: Boolean) {
+    fun shareTheme(mode: ThemeMode) {
         runCatching {
             val store = com.centi.kit.look.LookStore.get(context)
             val kit = when (mode) {
@@ -193,7 +194,7 @@ class PreferencesRepository(private val context: Context) {
                 ThemeMode.JARVIS -> com.centi.kit.look.ThemeMode.IRON_MAN
                 ThemeMode.REGGAE -> com.centi.kit.look.ThemeMode.REGGAE
             }
-            if (chosen) store.update { it.copy(theme = kit) } else store.seedIfUnset(com.centi.kit.look.Look(theme = kit))
+            store.share(kit)
         }
     }
     suspend fun setSongSort(sort: SongSort) = context.dataStore.edit { it[Keys.sort] = sort.name }

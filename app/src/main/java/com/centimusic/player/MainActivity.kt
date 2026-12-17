@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
         // Let the suite apps start in the theme CentiMusic is wearing.
         lifecycleScope.launch {
             val prefs = container.preferences
-            runCatching { prefs.shareTheme(prefs.preferences.first().themeMode, chosen = false) }
+            runCatching { prefs.shareTheme(prefs.preferences.first().themeMode) }
         }
     }
 

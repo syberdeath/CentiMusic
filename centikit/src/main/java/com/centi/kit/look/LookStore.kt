@@ -47,6 +47,16 @@ class LookStore private constructor(context: Context) {
      * Seeds the look from an app's own older setting, once, without beating a look chosen in one
      * of the other apps (stamp 0 loses to any real choice).
      */
+    /**
+     * Makes this app's look [theme] and stamps it now when it differs, or when nothing was ever
+     * chosen here, so the other Centi apps take it on their next sync.
+     */
+    fun share(theme: ThemeMode) {
+        val next = _look.value.copy(theme = theme.suiteTheme())
+        if (next == _look.value && stamp > 0L) return
+        write(next, System.currentTimeMillis())
+    }
+
     fun seedIfUnset(look: Look) {
         if (prefs.contains(KEY_THEME)) return
         write(look, 0L)
