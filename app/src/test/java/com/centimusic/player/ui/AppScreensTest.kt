@@ -103,7 +103,10 @@ class AppScreensTest {
     private fun splash(name: String, theme: com.centimusic.player.data.preferences.ThemeMode, atMs: Int = 6200) {
         runCatching {
             seed()
-            runBlocking { app.container.preferences.setThemeMode(theme) }
+            runBlocking {
+                app.container.preferences.setThemeMode(theme)
+                app.container.preferences.setAlwaysFullSplash(true)
+            }
             compose.mainClock.autoAdvance = false
             compose.setContent { CentiMusicRoot(app.container, launchSplash = true, startRoute = Routes.HOME) }
             settle(atMs / 100)
