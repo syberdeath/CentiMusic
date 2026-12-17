@@ -35,6 +35,77 @@ data class NmColors(
     val positive: Color,
     /** CentiSuite's second red: deep, for armour lines, pressed fills and glow falloff. */
     val accentDeep: Color = Color(0xFF8B0000),
+    /** Which scenery the backdrop and a few controls draw (CentiMusic's themes). */
+    val scene: Scene = Scene.SUITE,
+)
+
+/** The backdrop and control styling: the original CentiSuite look, or one of CentiMusic's themes. */
+enum class Scene { SUITE, EMO, ZEN, REGGAE }
+
+/** Dark (Emo / Gothic): near-black, red #FF1744 with blood red, glowing outlines. */
+val EmoNmColors = NmColors(
+    isDark = true,
+    background = Color(0xFF050505),
+    surface = Color(0xFF151515),
+    surfaceHigh = Color(0xFF1E1E1E),
+    textPrimary = Color(0xFFFFFFFF),
+    textSecondary = Color(0xFF999999),
+    textTertiary = Color(0xFF7A7A7A),
+    accent = Color(0xFFFF1744),
+    onAccent = Color.White,
+    divider = Color(0xFF292929),
+    inverse = Color(0xFFFF1744),
+    onInverse = Color.White,
+    gold = Color(0xFFFF1744),
+    cardBorder = Color(0xFF292929),
+    hud = Color(0xFFFF1744),
+    positive = Color(0xFF2BD46F),
+    accentDeep = Color(0xFF8B0000),
+    scene = Scene.EMO,
+)
+
+/** Light (Japanese minimalism): paper white, ink black and sakura pink. */
+val ZenNmColors = NmColors(
+    isDark = false,
+    background = Color(0xFFFAFAFA),
+    surface = Color(0xFFFFFFFF),
+    surfaceHigh = Color(0xFFF0F0F0),
+    textPrimary = Color(0xFF171717),
+    textSecondary = Color(0xFF6E6E6E),
+    textTertiary = Color(0xFF737373),
+    accent = Color(0xFFE85B68),
+    onAccent = Color.White,
+    divider = Color(0xFFE5E5E5),
+    inverse = Color(0xFF171717),
+    onInverse = Color(0xFFFAFAFA),
+    gold = Color(0xFFC94A55),
+    cardBorder = Color(0xFFE5E5E5),
+    hud = Color(0xFF171717),
+    positive = Color(0xFF128A43),
+    accentDeep = Color(0xFFF4A7B0),
+    scene = Scene.ZEN,
+)
+
+/** Reggae: black to forest green, gold, with red and green. */
+val ReggaeNmColors = NmColors(
+    isDark = true,
+    background = Color(0xFF080A08),
+    surface = Color(0xFF0F1A11),
+    surfaceHigh = Color(0xFF16261A),
+    textPrimary = Color(0xFFFFFFFF),
+    textSecondary = Color(0xFFA9B5AB),
+    textTertiary = Color(0xFF7D8B80),
+    accent = Color(0xFFFFD600),
+    onAccent = Color(0xFF080A08),
+    divider = Color(0xFF1E3323),
+    inverse = Color(0xFFFFD600),
+    onInverse = Color(0xFF080A08),
+    gold = Color(0xFF00C853),
+    cardBorder = Color(0xFF1E3323),
+    hud = Color(0xFFFFD600),
+    positive = Color(0xFF00C853),
+    accentDeep = Color(0xFF0B5D2A),
+    scene = Scene.REGGAE,
 )
 
 /**
@@ -109,6 +180,9 @@ fun nmColors(palette: Palette, accent: Accent = Accent.RED, pureBlack: Boolean =
         Palette.IRON_MAN -> IronManNmColors
         Palette.NOTHING_DARK -> DarkNmColors
         Palette.NOTHING_LIGHT -> LightNmColors
+        Palette.EMO -> EmoNmColors
+        Palette.ZEN -> ZenNmColors
+        Palette.REGGAE -> ReggaeNmColors
     }
     if (pureBlack && c.isDark) c = c.copy(background = Color.Black, onInverse = if (c.onInverse == c.background) Color.Black else c.onInverse)
     c = when (accent) {

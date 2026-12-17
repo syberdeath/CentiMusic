@@ -111,8 +111,12 @@ class ScreenshotTest {
     }
 
     @Test fun inboxIronMan() = shot("01_inbox_ironman", content = inbox())
-    @Test fun inboxNothingDark() = shot("02_inbox_nothing_dark", Palette.NOTHING_DARK, content = inbox())
-    @Test fun inboxNothingLight() = shot("03_inbox_nothing_light", Palette.NOTHING_LIGHT, content = inbox())
+    @Test fun inboxNothingDark() = shot("02_inbox_dark_emo", Palette.EMO, content = inbox())
+    @Test fun inboxNothingLight() = shot("03_inbox_light_zen", Palette.ZEN, content = inbox())
+    @Test fun inboxReggae() = shot("12_inbox_reggae", Palette.REGGAE, content = inbox())
+    @Test fun chatEmo() = shot("13_chat_dark_emo", Palette.EMO) {
+        ChatScreen("+46701234567", "Ava Lindqvist", personal, canReply = true, onBack = {}, onSend = { true })
+    }
     @Test fun inboxLoading() = shot("04_inbox_loading", content = inbox(null))
 
     @Test fun personalChat() = shot("05_chat_personal_ironman") {
@@ -123,7 +127,7 @@ class ScreenshotTest {
         ChatScreen("VM-HDFCBK-S", "HDFCBK", chat, canReply = false, onBack = {}, onSend = { true })
     }
 
-    @Test fun personalChatLightSolid() = shot("07_chat_light_solid", Palette.NOTHING_LIGHT, BubbleStyle.SOLID) {
+    @Test fun personalChatLightSolid() = shot("07_chat_light_solid", Palette.ZEN, BubbleStyle.SOLID) {
         ChatScreen("+46701234567", "Ava Lindqvist", personal, canReply = true, onBack = {}, onSend = { true })
     }
 
@@ -141,7 +145,7 @@ class ScreenshotTest {
         }
     }
 
-    @Test fun settingsLight() = shot("10_settings_nothing_light", Palette.NOTHING_LIGHT) {
+    @Test fun settingsLight() = shot("10_settings_light_zen", Palette.ZEN) {
         SettingsScreen(Settings(), unread = 0, onChange = {}, onMarkAllRead = {}, onBack = {})
     }
 

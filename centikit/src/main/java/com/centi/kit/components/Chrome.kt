@@ -107,7 +107,17 @@ fun Dock(modifier: Modifier = Modifier, @Suppress("UNUSED_PARAMETER") maxWidth: 
             .fillMaxWidth()
             .background(Brush.verticalGradient(listOf(colors.background.copy(alpha = 0.92f), colors.background))),
     ) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
+        when (colors.scene) {
+            com.centi.kit.theme.Scene.EMO -> Box(
+                Modifier.fillMaxWidth().height(1.dp)
+                    .background(Brush.horizontalGradient(listOf(Color.Transparent, colors.accent.copy(alpha = 0.7f), Color.Transparent))),
+            )
+            com.centi.kit.theme.Scene.REGGAE -> Box(
+                Modifier.fillMaxWidth().height(2.dp)
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF3030), Color(0xFFFFD600), Color(0xFF00C853)))),
+            )
+            else -> Box(Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
+        }
         Row(
             Modifier
                 .fillMaxWidth()

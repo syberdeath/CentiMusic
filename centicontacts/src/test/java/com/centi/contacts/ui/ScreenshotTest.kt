@@ -122,7 +122,10 @@ class ScreenshotTest {
     @Test fun favouritesIronMan() = shot("02_favourites_suite") { Home(Tab.Favourites) }
     @Test fun groups() = shot("03_groups_suite") { Home(Tab.Groups) }
     @Test fun groupOpen() = shot("04_group_open_suite") { Home(Tab.Groups, openGroup = 2) }
-    @Test fun contactsNothingLight() = shot("06_contacts_nothing_light", ThemeMode.NOTHING_LIGHT) { Home(Tab.Contacts) }
+    @Test fun contactsNothingLight() = shot("06_contacts_light_zen", ThemeMode.ZEN) { Home(Tab.Contacts) }
+    @Test fun contactsEmo() = shot("07_contacts_dark_emo", ThemeMode.EMO) { Home(Tab.Contacts) }
+    @Test fun contactsReggae() = shot("08_contacts_reggae", ThemeMode.REGGAE) { Home(Tab.Contacts) }
+    @Test fun favouritesEmo() = shot("09_favourites_dark_emo", ThemeMode.EMO) { Home(Tab.Favourites) }
     @Test fun settings() = shot("05_settings_ironman") {
         SettingsScreen(state, ContactsViewModel(RuntimeEnvironment.getApplication()), nav)
     }

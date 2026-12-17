@@ -2,26 +2,50 @@ package com.centi.kit.look
 
 import androidx.compose.runtime.Immutable
 
-/** The theme the Centi apps wear. [SYSTEM] follows the phone: Nothing Dark or Nothing Light. */
+/**
+ * The theme the Centi apps wear: the same four as CentiMusic (Dark, Light, JARVIS, Reggae).
+ * [SYSTEM] follows the phone: Dark or Light. NOTHING_DARK / NOTHING_LIGHT are older themes, kept
+ * so CentiMusic's own pieces and stored settings still resolve; the suite apps show them as Dark
+ * and Light ([suiteTheme]).
+ */
 enum class ThemeMode(val label: String, val description: String) {
-    IRON_MAN("CentiSuite", "Black, charcoal and metallic red"),
+    EMO("Dark", "Emo / Gothic: a red moon, smoke and glowing red"),
+    ZEN("Light", "Japanese calm: sakura, mountains and white"),
+    IRON_MAN("JARVIS", "Black, charcoal and metallic red HUD"),
+    REGGAE("Reggae", "Palms, a sunset and red, gold and green"),
     NOTHING_DARK("Nothing Dark", "Black, white and grey"),
     NOTHING_LIGHT("Nothing Light", "White, grey and red"),
-    SYSTEM("Follow system", "Nothing Dark or Light to match your phone"),
+    SYSTEM("Follow system", "Dark or Light to match your phone"),
 }
 
-/** The three palettes behind the themes. */
+/** The themes the suite apps offer, in CentiMusic's order. */
+val SuiteThemes = listOf(ThemeMode.EMO, ThemeMode.ZEN, ThemeMode.IRON_MAN, ThemeMode.REGGAE)
+
+/** Older Nothing themes become CentiMusic's Dark and Light in the suite apps. */
+fun ThemeMode.suiteTheme(): ThemeMode = when (this) {
+    ThemeMode.NOTHING_DARK -> ThemeMode.EMO
+    ThemeMode.NOTHING_LIGHT -> ThemeMode.ZEN
+    else -> this
+}
+
+/** The palettes behind the themes. */
 enum class Palette(val label: String) {
-    IRON_MAN("CentiSuite"),
+    IRON_MAN("JARVIS"),
     NOTHING_DARK("Nothing Dark"),
     NOTHING_LIGHT("Nothing Light"),
+    EMO("Dark"),
+    ZEN("Light"),
+    REGGAE("Reggae"),
 }
 
 fun ThemeMode.palette(systemDark: Boolean): Palette = when (this) {
     ThemeMode.IRON_MAN -> Palette.IRON_MAN
     ThemeMode.NOTHING_DARK -> Palette.NOTHING_DARK
     ThemeMode.NOTHING_LIGHT -> Palette.NOTHING_LIGHT
-    ThemeMode.SYSTEM -> if (systemDark) Palette.NOTHING_DARK else Palette.NOTHING_LIGHT
+    ThemeMode.EMO -> Palette.EMO
+    ThemeMode.ZEN -> Palette.ZEN
+    ThemeMode.REGGAE -> Palette.REGGAE
+    ThemeMode.SYSTEM -> if (systemDark) Palette.EMO else Palette.ZEN
 }
 
 /**

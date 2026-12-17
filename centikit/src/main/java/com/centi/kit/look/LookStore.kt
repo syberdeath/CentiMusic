@@ -24,11 +24,14 @@ class LookStore private constructor(context: Context) {
     val look: StateFlow<Look> = _look.asStateFlow()
     val current: Look get() = _look.value
 
+    /** True once a look has been chosen here (not just the default). */
+    val hasChoice: Boolean get() = prefs.contains(KEY_THEME) && stamp > 0L
+
     /** When the look was last chosen, in ms since the epoch; 0 = never chosen (a default). */
     val stamp: Long get() = prefs.getLong(KEY_STAMP, 0L)
 
     private fun read() = Look(
-        theme = enumOr(prefs.getString(KEY_THEME, null), Look().theme),
+        theme = enumOr(prefs.getString(KEY_THEME, null), Look().theme).suiteTheme(),
         accent = enumOr(prefs.getString(KEY_ACCENT, null), Look().accent),
         pureBlack = prefs.getBoolean(KEY_PURE_BLACK, false),
     )
@@ -49,7 +52,8 @@ class LookStore private constructor(context: Context) {
         write(look, 0L)
     }
 
-    private fun write(look: Look, stamp: Long) {
+    private fun write(raw: Look, stamp: Long) {
+        val look = raw.copy(theme = raw.theme.suiteTheme())
         prefs.edit()
             .putString(KEY_THEME, look.theme.name)
             .putString(KEY_ACCENT, look.accent.name)
@@ -74,7 +78,7 @@ class LookStore private constructor(context: Context) {
         app.contentResolver.query(uriFor(pkg), null, null, null, null)?.use { c ->
             if (!c.moveToFirst()) return@use null
             val look = Look(
-                theme = enumOr(c.getString(c.getColumnIndexOrThrow(COL_THEME)), Look().theme),
+                theme = enumOr(c.getString(c.getColumnIndexOrThrow(COL_THEME)), Look().theme).suiteTheme(),
                 accent = enumOr(c.getString(c.getColumnIndexOrThrow(COL_ACCENT)), Look().accent),
                 pureBlack = c.getInt(c.getColumnIndexOrThrow(COL_PURE_BLACK)) != 0,
             )
@@ -83,8 +87,8 @@ class LookStore private constructor(context: Context) {
     }.getOrNull() // Not installed, older build without the provider, or a different signing key.
 
     companion object {
-        /** The apps that share the look. */
-        val PACKAGES = listOf("com.centidial", "com.centi.contacts", "com.centimusic.messages")
+        /** The apps that share the look. CentiMusic shares the theme it is wearing. */
+        val PACKAGES = listOf("com.centidial", "com.centi.contacts", "com.centimusic.messages", "com.centimusic.player")
 
         internal const val COL_THEME = "theme"
         internal const val COL_ACCENT = "accent"

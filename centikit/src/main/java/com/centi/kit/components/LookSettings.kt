@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -36,11 +37,12 @@ import com.centi.kit.look.ThemeMode
 import com.centi.kit.theme.DialIcons
 import com.centi.kit.theme.NmColors
 import com.centi.kit.theme.NmTheme
+import com.centi.kit.theme.Scene
 import com.centi.kit.theme.Spacing
 import com.centi.kit.theme.nmColors
 
 /**
- * The look section every Centi app shows first in Settings: three theme cards, follow system,
+ * The look section every Centi app shows first in Settings: CentiMusic's four theme cards, follow system,
  * accent and pure black. Whatever is chosen here applies to CentiDial, CentiContact and
  * CentiMessage together.
  *
@@ -50,26 +52,29 @@ import com.centi.kit.theme.nmColors
 fun LookSection(look: Look, onChange: ((Look) -> Look) -> Unit, extra: (@Composable () -> Unit)? = null) {
     val colors = NmTheme.colors
     GroupLabel("Theme")
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Spacing.l),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        listOf(
-            ThemeMode.IRON_MAN to Palette.IRON_MAN,
-            ThemeMode.NOTHING_DARK to Palette.NOTHING_DARK,
-            ThemeMode.NOTHING_LIGHT to Palette.NOTHING_LIGHT,
-        ).forEach { (mode, palette) ->
-            ThemeCard(mode, palette, look.accent, mode == look.theme, Modifier.weight(1f)) {
-                onChange { it.copy(theme = mode) }
+    // The same four themes as CentiMusic, two by two.
+    listOf(
+        listOf(ThemeMode.EMO to Palette.EMO, ThemeMode.ZEN to Palette.ZEN),
+        listOf(ThemeMode.IRON_MAN to Palette.IRON_MAN, ThemeMode.REGGAE to Palette.REGGAE),
+    ).forEachIndexed { i, pair ->
+        if (i > 0) Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.l),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            pair.forEach { (mode, palette) ->
+                ThemeCard(mode, palette, look.accent, mode == look.theme, Modifier.weight(1f)) {
+                    onChange { it.copy(theme = mode) }
+                }
             }
         }
     }
     Spacer(Modifier.height(Spacing.m))
     SettingsCard {
         ToggleRow(DialIcons.Sync, "Follow system", ThemeMode.SYSTEM.description, look.theme == ThemeMode.SYSTEM) { on ->
-            onChange { it.copy(theme = if (on) ThemeMode.SYSTEM else ThemeMode.IRON_MAN) }
+            onChange { it.copy(theme = if (on) ThemeMode.SYSTEM else ThemeMode.EMO) }
         }
         CardDivider()
         AccentRow(look.accent) { a -> onChange { it.copy(accent = a) } }
@@ -112,6 +117,14 @@ private fun ThemeCard(mode: ThemeMode, palette: Palette, accent: Accent, on: Boo
                 .height(104.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(p.background)
+                .drawBehind {
+                    when (p.scene) {
+                        Scene.EMO -> emoScene(0.9f)
+                        Scene.ZEN -> zenScene(0.9f)
+                        Scene.REGGAE -> reggaeScene(0.9f)
+                        Scene.SUITE -> Unit
+                    }
+                }
                 .padding(horizontal = 8.dp, vertical = 7.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -179,7 +192,12 @@ private fun AccentRow(selected: Accent, onSelect: (Accent) -> Unit) {
             Accent.entries.forEach { a ->
                 val swatch = when (a) {
                     Accent.MONO -> c.textPrimary
-                    Accent.RED -> nmColors(if (c.isDark) Palette.NOTHING_DARK else Palette.NOTHING_LIGHT).accent
+                    Accent.RED -> when (c.scene) {
+                        Scene.EMO -> nmColors(Palette.EMO).accent
+                        Scene.ZEN -> nmColors(Palette.ZEN).accent
+                        Scene.REGGAE -> nmColors(Palette.REGGAE).accent
+                        Scene.SUITE -> nmColors(if (c.isDark) Palette.NOTHING_DARK else Palette.NOTHING_LIGHT).accent
+                    }
                     else -> Color(if (c.isDark) a.argb else a.lightArgb)
                 }
                 val on = a == selected

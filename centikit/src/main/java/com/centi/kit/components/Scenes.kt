@@ -1,0 +1,265 @@
+package com.centi.kit.components
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+/*
+ * The CentiMusic theme scenes, drawn for the suite apps (CentiDial, CentiContact, CentiMessage).
+ * They follow CentiMusic's Dark (Emo), Light (Zen) and Reggae backdrops, kept to the corners and
+ * the bottom edge and softened so lists and the keypad stay easy to read. All original line art.
+ */
+
+private fun seed(k: Int, salt: Int): Float {
+    var h = k * 374761393 + salt * 668265263
+    h = (h xor (h ushr 13)) * 1274126177
+    h = h xor (h ushr 16)
+    return (h and 0xFFFF) / 65535f
+}
+
+// ---- Emo (Dark) ----
+
+private val EmoRed = Color(0xFFFF1744)
+private val EmoBlood = Color(0xFF8B0000)
+
+internal fun DrawScope.emoScene(intensity: Float) {
+    val w = size.width
+    val h = size.height
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF0B0B0B), Color(0xFF110C0D), Color(0xFF0A0606), Color(0xFF050505))))
+    val moon = Offset(w * 0.84f, h * 0.085f)
+    val r = w * 0.10f
+    // Smoke.
+    for (k in 0 until 16) {
+        val c = Offset(w * (seed(k, 11) * 1.2f - 0.1f), h * seed(k, 12))
+        val rad = w * (0.14f + 0.3f * seed(k, 13))
+        val warm = (c - moon).getDistance() < w * 0.55f && k % 3 == 0
+        val tint = if (warm) Color(0xFF4A1418) else if (k % 2 == 0) Color(0xFF3A3A3A) else Color(0xFF2A2A2A)
+        val a = (0.08f + 0.12f * seed(k, 14)) * intensity
+        drawCircle(Brush.radialGradient(listOf(tint.copy(alpha = a), tint.copy(alpha = a * 0.4f), Color.Transparent), center = c, radius = rad), radius = rad, center = c)
+    }
+    // Red moon with a glow and a few craters.
+    drawCircle(Brush.radialGradient(listOf(EmoRed.copy(alpha = 0.32f * intensity), EmoBlood.copy(alpha = 0.14f * intensity), Color.Transparent), center = moon, radius = r * 3.2f), radius = r * 3.2f, center = moon)
+    drawCircle(
+        Brush.radialGradient(listOf(Color(0xFFFF4D63), Color(0xFFD0102E), Color(0xFF6A0014)), center = moon - Offset(r * 0.3f, r * 0.3f), radius = r * 1.4f),
+        radius = r, center = moon, alpha = 0.9f * intensity,
+    )
+    for ((x, y, cr) in listOf(Triple(-0.35f, -0.2f, 0.16f), Triple(0.25f, 0.1f, 0.22f), Triple(-0.05f, 0.45f, 0.12f))) {
+        drawCircle(Color(0xFF5A0012), radius = r * cr, center = moon + Offset(r * x, r * y), alpha = 0.35f * intensity)
+    }
+    // A grey cloud across the moon.
+    drawOval(Color(0xFF231F1F), topLeft = Offset(moon.x - r * 1.4f, moon.y + r * 0.35f), size = Size(r * 2.4f, r * 0.32f), alpha = 0.8f)
+    crow(moon + Offset(-r * 1.6f, -r * 0.5f), r * 0.2f)
+    crow(moon + Offset(-r * 1.1f, -r * 0.9f), r * 0.13f)
+    crow(moon + Offset(r * 1.3f, r * 0.9f), r * 0.15f)
+    // Pines and gothic spires along the bottom edge.
+    pineForest(h * 0.985f, h * 0.075f, Color(0xFF0B0909), 0.95f * intensity)
+    gothicSkyline(h * 0.99f, Color(0xFF040404), 0.95f * intensity)
+    // Petals.
+    for (k in 0 until 10) {
+        val x = w * seed(k, 1)
+        val y = h * seed(k, 2)
+        val len = (4f + 5f * seed(k, 3)) * density
+        rotate(seed(k, 4) * 360f, Offset(x, y)) {
+            drawOval(if (k % 5 == 0) EmoBlood else EmoRed, topLeft = Offset(x - len / 2f, y - len * 0.28f), size = Size(len, len * 0.56f), alpha = 0.4f * intensity * (0.4f + 0.6f * seed(k, 5)))
+        }
+    }
+}
+
+private fun DrawScope.crow(at: Offset, span: Float) {
+    val p = Path().apply {
+        moveTo(at.x - span, at.y - span * 0.15f)
+        quadraticTo(at.x - span * 0.45f, at.y - span * 0.5f, at.x, at.y)
+        quadraticTo(at.x + span * 0.45f, at.y - span * 0.5f, at.x + span, at.y - span * 0.15f)
+        quadraticTo(at.x + span * 0.45f, at.y - span * 0.25f, at.x, at.y + span * 0.12f)
+        quadraticTo(at.x - span * 0.45f, at.y - span * 0.25f, at.x - span, at.y - span * 0.15f)
+        close()
+    }
+    drawPath(p, Color.Black, alpha = 0.9f)
+}
+
+private fun DrawScope.pineForest(baseY: Float, height: Float, color: Color, alpha: Float) {
+    val p = Path().apply {
+        moveTo(0f, size.height)
+        lineTo(0f, baseY)
+        var x = -size.width * 0.02f
+        var k = 0
+        while (x < size.width * 1.04f) {
+            val tw = size.width * (0.035f + 0.03f * seed(k, 21))
+            val th = height * (0.45f + 0.55f * seed(k, 22))
+            lineTo(x, baseY)
+            lineTo(x + tw * 0.1f, baseY - th * 0.35f)
+            lineTo(x - tw * 0.05f, baseY - th * 0.35f)
+            lineTo(x + tw * 0.2f, baseY - th * 0.65f)
+            lineTo(x + tw * 0.08f, baseY - th * 0.65f)
+            lineTo(x + tw * 0.5f, baseY - th)
+            lineTo(x + tw * 0.92f, baseY - th * 0.65f)
+            lineTo(x + tw * 0.8f, baseY - th * 0.65f)
+            lineTo(x + tw * 1.05f, baseY - th * 0.35f)
+            lineTo(x + tw * 0.9f, baseY - th * 0.35f)
+            lineTo(x + tw, baseY)
+            x += tw * (0.7f + 0.3f * seed(k, 23))
+            k++
+        }
+        lineTo(size.width, baseY)
+        lineTo(size.width, size.height)
+        close()
+    }
+    drawPath(p, color, alpha = alpha)
+}
+
+private fun DrawScope.gothicSkyline(baseY: Float, color: Color, alpha: Float) {
+    val w = size.width
+    val s = 0.55f
+    val p = Path().apply {
+        moveTo(0f, size.height)
+        lineTo(0f, baseY)
+        fun tower(x: Float, tw: Float, th: Float, spire: Float) {
+            lineTo(x, baseY)
+            lineTo(x, baseY - th * s)
+            lineTo(x + tw / 2f, baseY - (th + spire) * s)
+            lineTo(x + tw, baseY - th * s)
+            lineTo(x + tw, baseY)
+        }
+        tower(w * 0.04f, w * 0.05f, w * 0.10f, w * 0.08f)
+        tower(w * 0.12f, w * 0.08f, w * 0.16f, w * 0.14f)
+        tower(w * 0.70f, w * 0.10f, w * 0.22f, w * 0.18f)
+        tower(w * 0.82f, w * 0.06f, w * 0.13f, w * 0.10f)
+        lineTo(w, baseY)
+        lineTo(w, size.height)
+        close()
+    }
+    drawPath(p, color, alpha = alpha)
+}
+
+// ---- Zen (Light) ----
+
+private val Blossom = Color(0xFFF4A7B0)
+private val Pale = Color(0xFFF9D3D8)
+private val Sakura = Color(0xFFE85B68)
+private val Bark = Color(0xFF5B4A45)
+private val ZenSun = Color(0xFFF3A59A)
+
+internal fun DrawScope.zenScene(intensity: Float) {
+    val w = size.width
+    val h = size.height
+    drawRect(Brush.verticalGradient(listOf(Color(0xFFFAFAFA), Color(0xFFFBF4F2), Color(0xFFFAFAFA))))
+    val sun = Offset(w * 0.22f, h * 0.10f)
+    val sr = w * 0.08f
+    drawCircle(Brush.radialGradient(listOf(ZenSun.copy(alpha = 0.28f * intensity), Color.Transparent), center = sun, radius = sr * 3f), radius = sr * 3f, center = sun)
+    drawCircle(Brush.verticalGradient(listOf(Color(0xFFF7B9AE), ZenSun), startY = sun.y - sr, endY = sun.y + sr), radius = sr, center = sun, alpha = 0.6f * intensity)
+    // Faint ranges along the bottom.
+    range(h * 0.97f, h * 0.10f, listOf(0.18f, 0.42f, 0.7f, 0.9f), Color(0xFFDADBE0), 0.5f * intensity)
+    range(h * 1.0f, h * 0.07f, listOf(0.1f, 0.33f, 0.58f, 0.82f), Color(0xFFC9CACF), 0.45f * intensity)
+    // A cherry branch reaching in from the top-right corner.
+    sakuraBranch(Offset(w * 1.02f, h * 0.0f), w * 0.55f, 158f, 0.85f * intensity)
+    for (k in 0 until 10) {
+        val x = w * seed(k, 41)
+        val y = h * seed(k, 42)
+        val len = (5f + 4f * seed(k, 43)) * density
+        rotate(seed(k, 44) * 360f, Offset(x, y)) {
+            drawOval(if (k % 3 == 0) Pale else Blossom, topLeft = Offset(x - len / 2f, y - len * 0.3f), size = Size(len, len * 0.6f), alpha = 0.6f * intensity * (0.5f + 0.5f * seed(k, 45)))
+        }
+    }
+}
+
+private fun DrawScope.sakura(at: Offset, r: Float, alpha: Float, turn: Float) {
+    for (p in 0 until 5) {
+        val a = turn + p * 2f * PI.toFloat() / 5f
+        drawCircle(if (p % 2 == 0) Blossom else Pale, radius = r * 0.52f, center = Offset(at.x + cos(a) * r * 0.55f, at.y + sin(a) * r * 0.55f), alpha = alpha)
+    }
+    drawCircle(Sakura, radius = r * 0.2f, center = at, alpha = alpha)
+}
+
+private fun DrawScope.sakuraBranch(from: Offset, length: Float, deg: Float, alpha: Float) {
+    fun branch(start: Offset, len: Float, d: Float, bw: Float, depth: Int, k: Int) {
+        val a = (d * PI / 180f).toFloat()
+        val end = Offset(start.x + cos(a) * len, start.y + sin(a) * len)
+        val mid = Offset((start.x + end.x) / 2f + sin(a) * len * 0.08f, (start.y + end.y) / 2f - cos(a) * len * 0.08f)
+        val p = Path().apply { moveTo(start.x, start.y); quadraticTo(mid.x, mid.y, end.x, end.y) }
+        drawPath(p, Bark, alpha = alpha * 0.8f, style = Stroke(width = bw, cap = StrokeCap.Round))
+        if (depth == 0) {
+            sakura(end, len * 0.32f, alpha, k.toFloat())
+            return
+        }
+        sakura(mid, len * 0.16f, alpha * 0.9f, k * 1.3f)
+        branch(end, len * 0.7f, d - 22f, bw * 0.62f, depth - 1, k * 2 + 1)
+        branch(end, len * 0.6f, d + 26f, bw * 0.58f, depth - 1, k * 2 + 2)
+    }
+    branch(from, length * 0.4f, deg, 4f * density, 3, 1)
+}
+
+private fun DrawScope.range(baseY: Float, height: Float, peaks: List<Float>, color: Color, alpha: Float) {
+    val p = Path().apply {
+        moveTo(0f, size.height)
+        lineTo(0f, baseY)
+        var lastX = 0f
+        for ((i, px) in peaks.withIndex()) {
+            val x = size.width * px
+            val ph = height * (0.65f + 0.35f * seed(i, 51))
+            quadraticTo((lastX + x) / 2f, baseY - ph * 0.35f, x, baseY - ph)
+            lastX = x
+        }
+        quadraticTo((lastX + size.width) / 2f, baseY - height * 0.2f, size.width, baseY)
+        lineTo(size.width, size.height)
+        close()
+    }
+    drawPath(p, color, alpha = alpha)
+}
+
+// ---- Reggae ----
+
+private val RgBlack = Color(0xFF080A08)
+private val RgForest = Color(0xFF102A16)
+private val RgOrange = Color(0xFFFF9800)
+private val RgRed = Color(0xFFFF3030)
+private val RgYellow = Color(0xFFFFD600)
+
+internal fun DrawScope.reggaeScene(intensity: Float) {
+    val w = size.width
+    val h = size.height
+    drawRect(Brush.verticalGradient(listOf(RgBlack, Color(0xFF0A140C), RgForest.copy(alpha = 0.9f), RgBlack)))
+    val sun = Offset(w * 0.88f, h * 0.06f)
+    val sr = w * 0.75f
+    drawCircle(Brush.radialGradient(listOf(RgOrange.copy(alpha = 0.40f * intensity), RgRed.copy(alpha = 0.16f * intensity), Color.Transparent), center = sun, radius = sr), radius = sr, center = sun)
+    drawCircle(Brush.radialGradient(listOf(RgYellow.copy(alpha = 0.28f * intensity), Color.Transparent), center = sun, radius = sr * 0.35f), radius = sr * 0.35f, center = sun)
+    val ink = Color(0xFF030503)
+    palm(Offset(-w * 0.04f, h * 1.02f), h * 0.30f, 0.55f, ink, 0.9f * intensity)
+    palm(Offset(w * 1.04f, h * 1.02f), h * 0.26f, -0.5f, ink, 0.9f * intensity)
+}
+
+private fun DrawScope.palm(base: Offset, height: Float, lean: Float, color: Color, alpha: Float) {
+    val top = Offset(base.x + lean * height * 0.35f, base.y - height)
+    val trunk = Path().apply {
+        val w0 = height * 0.045f
+        val w1 = height * 0.018f
+        moveTo(base.x - w0, base.y)
+        quadraticTo(base.x + lean * height * 0.25f - w0, base.y - height * 0.55f, top.x - w1, top.y)
+        lineTo(top.x + w1, top.y)
+        quadraticTo(base.x + lean * height * 0.25f + w0, base.y - height * 0.55f, base.x + w0, base.y)
+        close()
+    }
+    drawPath(trunk, color, alpha = alpha)
+    val angles = floatArrayOf(-170f, -140f, -110f, -75f, -40f, -10f, 20f)
+    for ((i, deg) in angles.withIndex()) {
+        val a = (deg * PI / 180f).toFloat()
+        val len = height * (0.42f + 0.08f * ((i * 37) % 3))
+        val tip = Offset(top.x + cos(a) * len, top.y + sin(a) * len * 0.55f + len * 0.35f)
+        val ctrl = Offset(top.x + cos(a) * len * 0.55f, top.y + sin(a) * len * 0.7f - len * 0.12f)
+        val leaf = Path().apply {
+            moveTo(top.x, top.y)
+            quadraticTo(ctrl.x, ctrl.y - height * 0.05f, tip.x, tip.y)
+            quadraticTo(ctrl.x, ctrl.y + height * 0.03f, top.x, top.y)
+            close()
+        }
+        drawPath(leaf, color, alpha = alpha)
+    }
+}

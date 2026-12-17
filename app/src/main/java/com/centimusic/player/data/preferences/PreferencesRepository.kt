@@ -175,7 +175,27 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun current(): UserPreferences = preferences.first()
 
-    suspend fun setThemeMode(mode: ThemeMode) = context.dataStore.edit { it[Keys.theme] = mode.name }
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.dataStore.edit { it[Keys.theme] = mode.name }
+        shareTheme(mode, chosen = true)
+    }
+
+    /**
+     * Hands CentiMusic's theme to CentiDial, CentiContact and CentiMessage, which wear the same
+     * four themes. [chosen] false only fills in a look when none was ever picked.
+     */
+    fun shareTheme(mode: ThemeMode, chosen: Boolean) {
+        runCatching {
+            val store = com.centi.kit.look.LookStore.get(context)
+            val kit = when (mode) {
+                ThemeMode.DARK -> com.centi.kit.look.ThemeMode.EMO
+                ThemeMode.LIGHT -> com.centi.kit.look.ThemeMode.ZEN
+                ThemeMode.JARVIS -> com.centi.kit.look.ThemeMode.IRON_MAN
+                ThemeMode.REGGAE -> com.centi.kit.look.ThemeMode.REGGAE
+            }
+            if (chosen) store.update { it.copy(theme = kit) } else store.seedIfUnset(com.centi.kit.look.Look(theme = kit))
+        }
+    }
     suspend fun setSongSort(sort: SongSort) = context.dataStore.edit { it[Keys.sort] = sort.name }
     suspend fun setRememberPlaybackModes(value: Boolean) = context.dataStore.edit { it[Keys.rememberModes] = value }
     suspend fun setResumeLastQueue(value: Boolean) = context.dataStore.edit { it[Keys.resume] = value }

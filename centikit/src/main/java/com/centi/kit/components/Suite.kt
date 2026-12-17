@@ -222,12 +222,19 @@ fun GlowCallButton(
         Box(
             Modifier
                 .size(size + 14.dp)
-                .border(1.dp, colors.accentDeep, CircleShape),
+                .then(
+                    if (colors.scene == com.centi.kit.theme.Scene.REGGAE) {
+                        Modifier.border(2.dp, Brush.sweepGradient(listOf(Color(0xFFFF3030), Color(0xFFFFD600), Color(0xFF00C853), Color(0xFFFF3030))), CircleShape)
+                    } else {
+                        Modifier.border(1.dp, colors.accentDeep, CircleShape)
+                    },
+                ),
         )
+        val glowScale = if (colors.scene == com.centi.kit.theme.Scene.ZEN) 0.45f else 1f
         Box(
             Modifier
                 .size(size)
-                .glow(colors.accent, 26.dp, if (enabled) breathe else 0.15f)
+                .glow(colors.accent, 26.dp, (if (enabled) breathe else 0.15f) * glowScale)
                 .clip(CircleShape)
                 .background(
                     Brush.radialGradient(
@@ -264,6 +271,12 @@ fun SuiteWordmark(name: String, tagline: String, modifier: Modifier = Modifier) 
 fun SuiteBackdrop(modifier: Modifier = Modifier, intensity: Float = 1f) {
     val colors = NmTheme.colors
     Canvas(modifier.fillMaxSize()) {
+        when (colors.scene) {
+            com.centi.kit.theme.Scene.EMO -> { emoScene(intensity); return@Canvas }
+            com.centi.kit.theme.Scene.ZEN -> { zenScene(intensity); return@Canvas }
+            com.centi.kit.theme.Scene.REGGAE -> { reggaeScene(intensity); return@Canvas }
+            com.centi.kit.theme.Scene.SUITE -> Unit
+        }
         drawRect(colors.background)
         if (!colors.isDark) return@Canvas
         val w = size.width

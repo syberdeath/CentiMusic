@@ -179,19 +179,39 @@ class ScreenshotTest {
         SettingsScreen(actions())
     }
 
-    @Test fun nothingDarkDialer() = shot("14_nothing_dark_dialer", theme = ThemeMode.NOTHING_DARK) {
+    @Test fun nothingDarkDialer() = shot("14_dark_emo_dialer", theme = ThemeMode.EMO) {
         DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer, typed = "97154"))
     }
 
-    @Test fun nothingDarkCall() = shot("15_nothing_dark_call", theme = ThemeMode.NOTHING_DARK) {
+    @Test fun nothingDarkCall() = shot("15_dark_emo_call", theme = ThemeMode.EMO) {
         CallContent(call(CallPhase.Dialing), null, earpiece)
     }
 
-    @Test fun nothingLightRecents() = shot("16_nothing_light_recents", theme = ThemeMode.NOTHING_LIGHT) {
+    @Test fun nothingLightRecents() = shot("16_light_zen_recents", theme = ThemeMode.ZEN) {
         DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Recents))
     }
 
-    @Test fun nothingLightCall() = shot("17_nothing_light_call", theme = ThemeMode.NOTHING_LIGHT) {
+    @Test fun nothingLightCall() = shot("17_light_zen_call", theme = ThemeMode.ZEN) {
         CallContent(call(CallPhase.Active, connectedAgoMs = 9_000), null, earpiece)
+    }
+
+    @Test fun reggaeDialer() = shot("18_reggae_dialer", theme = ThemeMode.REGGAE) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun emoKeypad() = shot("19_dark_emo_keypad", theme = ThemeMode.EMO) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun zenDialer() = shot("20_light_zen_dialer", theme = ThemeMode.ZEN) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun reggaeCall() = shot("21_reggae_call", theme = ThemeMode.REGGAE) {
+        CallContent(call(CallPhase.Active, connectedAgoMs = 9_000), null, earpiece)
+    }
+
+    @Test fun emoSettings() = shot("22_dark_emo_settings", theme = ThemeMode.EMO) {
+        SettingsScreen(actions())
     }
 }

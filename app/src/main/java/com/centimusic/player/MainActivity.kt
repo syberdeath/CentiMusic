@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.centimusic.player.navigation.CentiMusicRoot
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -20,6 +21,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handleViewIntent(intent)
         setContent { CentiMusicRoot(container) }
+        // Let the suite apps start in the theme CentiMusic is wearing.
+        lifecycleScope.launch {
+            val prefs = container.preferences
+            runCatching { prefs.shareTheme(prefs.preferences.first().themeMode, chosen = false) }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

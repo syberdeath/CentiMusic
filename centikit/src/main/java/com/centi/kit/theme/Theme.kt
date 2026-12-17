@@ -49,6 +49,7 @@ private fun animated(target: NmColors): NmColors {
         hud = a(target.hud),
         positive = a(target.positive),
         accentDeep = a(target.accentDeep),
+        scene = target.scene,
     )
 }
 
