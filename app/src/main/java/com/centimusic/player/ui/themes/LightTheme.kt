@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -182,7 +183,7 @@ object LightTheme : ThemeUi {
         val playback by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
         val clock = rememberEmissionClock(playing = playback.isPlaying)
         val pulse = rememberArtworkPulse(playing = playback.isPlaying, trackKey = playback.current?.id)
-        Box(modifier.fillMaxWidth().height(if (compact) 280.dp else 360.dp)) {
+        Box(modifier.fillMaxWidth().clipToBounds().height(if (compact) 250.dp else 290.dp)) {
             // Mountains and a pale sun, a cherry branch above; a few petals drift while music plays.
             Canvas(Modifier.fillMaxSize()) {
                 val level = if (pulse.mode == PulseMode.LIVE) pulse.level else 0f

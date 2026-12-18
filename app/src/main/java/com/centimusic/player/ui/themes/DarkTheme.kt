@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -188,13 +189,13 @@ object DarkTheme : ThemeUi {
         val playback by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
         val clock = rememberEmissionClock(playing = playback.isPlaying)
         val pulse = rememberArtworkPulse(playing = playback.isPlaying, trackKey = playback.current?.id)
-        Box(modifier.fillMaxWidth().height(if (compact) 300.dp else 380.dp)) {
+        Box(modifier.fillMaxWidth().clipToBounds().height(if (compact) 250.dp else 290.dp)) {
             // The scene: a lone swordsman before the red moon, smoke, crows; petals drift with the music.
             Canvas(Modifier.fillMaxSize()) {
                 val level = if (pulse.mode == PulseMode.LIVE) pulse.level else 0f
                 drawEmoScene(
                     Offset(size.width * 0.72f, size.height * 0.4f),
-                    size.width * (0.2f + 0.008f * level),
+                    minOf(size.width * 0.2f, size.height * 0.2f) * (1f + 0.04f * level),
                     skyline = false,
                     petals = 0,
                     figure = true,
