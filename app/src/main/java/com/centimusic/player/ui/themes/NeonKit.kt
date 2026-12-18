@@ -75,7 +75,7 @@ private fun nrnd(k: Int, salt: Int): Float {
  * horizon at [horizonY], glowing cyan mountains and a magenta grid floor that scrolls towards
  * the viewer with [t]. [level] swells the sun's glow.
  */
-fun DrawScope.drawNeonScene(sunX: Float, horizonY: Float, sunR: Float, t: Float, level: Float = 0f, stars: Int = 40, grid: Boolean = true) {
+fun DrawScope.drawNeonScene(sunX: Float, horizonY: Float, sunR: Float, t: Float, level: Float = 0f, stars: Int = 40, grid: Boolean = true, sun: Boolean = true) {
     val w = size.width
     val h = size.height
     drawRect(Brush.verticalGradient(listOf(Nn.Night, Nn.Dusk, Color(0xFF3A0F4F)), startY = 0f, endY = horizonY))
@@ -86,6 +86,14 @@ fun DrawScope.drawNeonScene(sunX: Float, horizonY: Float, sunR: Float, t: Float,
         val tw = 0.35f + 0.65f * (0.5f + 0.5f * sin(t * (1.2f + nrnd(k, 3) * 2f) + k))
         drawCircle(if (k % 5 == 0) Nn.Cyan else Color.White, (0.6f + nrnd(k, 4) * 1.1f) * density, Offset(x, y), alpha = 0.7f * tw)
     }
+    if (sun) drawNeonSun(sunX, horizonY, sunR, level)
+    if (grid) drawNeonGrid(sunX, horizonY, t)
+}
+
+/** The striped sunset sun and the cyan-rimmed mountain ridge on the horizon. */
+private fun DrawScope.drawNeonSun(sunX: Float, horizonY: Float, sunR: Float, level: Float) {
+    val w = size.width
+    val h = size.height
     // Sun: glow, then a gold-to-magenta disc whose lower half is cut by widening stripes.
     val sc = Offset(sunX, horizonY - sunR * 0.35f)
     drawCircle(Brush.radialGradient(listOf(Nn.Magenta.copy(alpha = 0.35f + 0.25f * level), Color.Transparent), sc, sunR * 2.1f), sunR * 2.1f, sc)
@@ -109,7 +117,12 @@ fun DrawScope.drawNeonScene(sunX: Float, horizonY: Float, sunR: Float, t: Float,
         val peaks = listOf(0f to 0f, 0.08f to 0.07f, 0.16f to 0.03f, 0.27f to 0.12f, 0.36f to 0.05f, 0.45f to 0.02f, 0.62f to 0.0f, 0.7f to 0.06f, 0.8f to 0.13f, 0.9f to 0.05f, 1f to 0.09f)
         for ((i, p) in peaks.withIndex()) if (i == 0) moveTo(p.first * w, horizonY - p.second * h) else lineTo(p.first * w, horizonY - p.second * h)
     }, 1.2f * density, 0.7f)
-    if (!grid) return
+}
+
+/** The magenta grid floor below [horizonY], scrolling towards the viewer with [t]. */
+private fun DrawScope.drawNeonGrid(sunX: Float, horizonY: Float, t: Float) {
+    val w = size.width
+    val h = size.height
     // Grid floor.
     drawRect(Brush.verticalGradient(listOf(Color(0xFF14082A), Nn.Night), startY = horizonY, endY = h), topLeft = Offset(0f, horizonY), size = Size(w, h - horizonY))
     val depth = h - horizonY

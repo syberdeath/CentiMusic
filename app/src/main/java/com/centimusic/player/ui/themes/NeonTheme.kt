@@ -135,7 +135,7 @@ object NeonTheme : ThemeUi {
     @Composable
     override fun Backdrop() {
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-            drawNeonScene(size.width * 0.5f, size.height * 0.8f, size.width * 0.16f, t = 0f, stars = 50)
+            drawNeonScene(size.width * 0.5f, size.height * 0.84f, size.width * 0.16f, t = 0f, stars = 50, sun = false)
             // Night wash so lists stay readable.
             drawRect(Nn.Night.copy(alpha = 0.6f))
         }
@@ -239,7 +239,7 @@ private fun NeonNowPlaying(model: NowPlayingModel) {
     val haptics = rememberHaptics()
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-            drawNeonScene(size.width * 0.5f, size.height * 0.86f, size.width * 0.14f, t = model.motion.phase, stars = 60)
+            drawNeonScene(size.width * 0.5f, size.height * 0.88f, size.width * 0.14f, t = model.motion.phase, stars = 60, sun = false)
             drawRect(Nn.Night.copy(alpha = 0.45f))
         }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {

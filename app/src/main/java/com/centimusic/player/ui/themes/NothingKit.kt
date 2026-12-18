@@ -88,7 +88,7 @@ fun DrawScope.drawNothingScene(
             } else if (halftone && d < radius) {
                 // Printed halftone: dots grow towards the lower left of the disc.
                 val f = ((c.x - x) + (y - c.y)) / (radius * 2f) + 0.5f
-                drawCircle(ink, dot * (0.6f + 1.8f * f.coerceIn(0f, 1f)), Offset(x, y), alpha = 0.55f)
+                drawCircle(ink, dot * (0.6f + 1.6f * f.coerceIn(0f, 1f)), Offset(x, y), alpha = 0.4f)
             } else if (d < radius) {
                 lit.add(Offset(x, y))
             } else {
@@ -106,7 +106,7 @@ fun DrawScope.drawNothingScene(
         val breathe = 0.35f + 0.65f * (0.5f + 0.5f * sin(t * 1.8f - k * 1.2f))
         drawArc(
             ink,
-            startAngle = 200f + k * 34f,
+            startAngle = 10f + k * 34f,
             sweepAngle = 24f,
             useCenter = false,
             topLeft = Offset(c.x - stripR, c.y - stripR),

@@ -304,9 +304,10 @@ internal fun DrawScope.neonScene(intensity: Float) {
     for (k in 0 until 40) {
         drawCircle(if (k % 5 == 0) NeonCyan else Color.White, (0.6f + seed(k, 61)) * density, Offset(w * seed(k, 62), h * seed(k, 63) * 0.8f), alpha = 0.5f * intensity * seed(k, 64))
     }
-    // Sun.
-    val sun = Offset(w * 0.82f, h * 0.09f)
-    val sr = w * 0.11f
+    // A small sun setting on the horizon, low on the right.
+    val horizon = h * 0.86f
+    val sr = w * 0.09f
+    val sun = Offset(w * 0.8f, horizon - sr * 0.3f)
     drawCircle(Brush.radialGradient(listOf(NeonMagenta.copy(alpha = 0.35f * intensity), Color.Transparent), sun, sr * 2.4f), sr * 2.4f, sun)
     drawCircle(Brush.verticalGradient(listOf(Color(0xFFFFC94A), Color(0xFFFF6A5C), NeonMagenta), startY = sun.y - sr, endY = sun.y + sr), sr, sun, alpha = 0.85f * intensity)
     for (k in 0 until 4) {
@@ -314,7 +315,6 @@ internal fun DrawScope.neonScene(intensity: Float) {
         drawRect(Color(0xFF0B0518), topLeft = Offset(sun.x - sr, y), size = Size(sr * 2f, sr * (0.04f + 0.03f * k)))
     }
     // Grid floor along the bottom.
-    val horizon = h * 0.86f
     drawLine(NeonMagenta, Offset(0f, horizon), Offset(w, horizon), 1.5f * density, alpha = 0.8f * intensity)
     for (k in 1..6) {
         val z = k / 6f
