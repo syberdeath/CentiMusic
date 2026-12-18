@@ -267,17 +267,13 @@ private fun DarkNowPlaying(model: NowPlayingModel) {
             drawCrow(Offset(size.width * 0.86f, size.height * 0.08f), size.width * 0.028f, Color.Black, 0.85f)
         }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs, vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                NmIconButton(NmIcons.ChevronDown, "Close player", model.actions.close)
-                EmoMark(18.dp)
-                Spacer(Modifier.width(Spacing.s))
-                Text("CentiMusic", style = type.brand, color = Em.White, modifier = Modifier.weight(1f))
+            NowPlayingTopBar(model, closeTint = Em.White, title = {
+                Text("NOW PLAYING", style = type.dotCaption, color = Em.Red)
+                if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Em.Red, maxLines = 1)
+            }) {
                 NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = Em.Muted, iconSize = 20.dp)
                 NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = Em.White, iconSize = 22.dp)
                 NowPlayingMoreButton(model)
-            }
-            if (model.status.isNotEmpty()) {
-                Text(model.status, style = type.caption, color = Em.Red, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
 
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {

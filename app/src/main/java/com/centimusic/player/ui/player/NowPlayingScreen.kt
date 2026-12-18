@@ -213,7 +213,7 @@ fun NowPlayingScreen() {
         output = output,
         status = status,
         cardScale = cardScale,
-        glyphArtwork = prefs.glyphArtwork,
+        glyphArtwork = false,
         swipeX = swipeX,
         swipeY = swipeY,
         actions = actions,
@@ -252,11 +252,10 @@ fun NowPlayingScreen() {
 }
 
 /**
- * Swipe the artwork left/right to change track and down to close; tap to switch between the
- * photo and the Glyph Matrix. The artwork follows the finger with resistance.
+ * Swipe the artwork left/right to change track and down to close. The artwork follows the
+ * finger with resistance.
  */
 fun Modifier.nowPlayingGestures(model: NowPlayingModel, scope: kotlinx.coroutines.CoroutineScope, onGesture: () -> Unit): Modifier = this
-    .pointerInput(Unit) { detectTapGestures(onTap = { model.actions.toggleGlyph() }) }
     .pointerInput(Unit) {
         val threshold = 72.dp.toPx()
         detectDragGestures(
@@ -288,7 +287,7 @@ fun Modifier.nowPlayingGestures(model: NowPlayingModel, scope: kotlinx.coroutine
     }
 
 /**
- * The current song's cover (or Glyph Matrix), cross-fading between tracks. Circular when
+ * The current song's cover, cross-fading between tracks. Circular when
  * [corner] is half of [side]; turns slowly while playing when [rotate].
  */
 @Composable
@@ -318,15 +317,7 @@ fun NowPlayingArtwork(
                 contentKey = { it.id },
                 label = "artwork",
             ) { current ->
-                if (model.glyphArtwork) {
-                    GlyphMatrixArt(
-                        song = current,
-                        level = { model.pulse.level },
-                        progress = { model.progress },
-                        timeSec = { model.motion.phase },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
+                run {
                     Artwork(
                         current,
                         Modifier
@@ -345,7 +336,7 @@ fun NowPlayingArtwork(
     }
 }
 
-/** The ⋮ menu shared by every theme: song options, sleep & speed, visualizer, Glyph Matrix. */
+/** The ⋮ menu shared by every theme: song options, sleep & speed, visualizer and equalizer. */
 @Composable
 fun NowPlayingMenu(model: NowPlayingModel, expanded: Boolean, onDismiss: () -> Unit) {
     val colors = NmTheme.colors
@@ -374,11 +365,6 @@ fun NowPlayingMenu(model: NowPlayingModel, expanded: Boolean, onDismiss: () -> U
             text = { Text("Equalizer", color = colors.textPrimary) },
             leadingIcon = { Icon(NmIcons.Waveform, null, tint = colors.textPrimary) },
             onClick = { onDismiss(); model.actions.equalizer() },
-        )
-        DropdownMenuItem(
-            text = { Text(if (model.glyphArtwork) "Show artwork" else "Show Glyph Matrix", color = colors.textPrimary) },
-            leadingIcon = { Icon(NmIcons.Waveform, null, tint = colors.textPrimary) },
-            onClick = { onDismiss(); model.actions.toggleGlyph() },
         )
         if (NmTheme.mode == com.centimusic.player.data.preferences.ThemeMode.DARK) {
             DropdownMenuItem(

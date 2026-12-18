@@ -244,12 +244,10 @@ private fun LightNowPlaying(model: NowPlayingModel) {
             drawRect(Zn.Paper.copy(alpha = 0.35f))
         }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                NmIconButton(NmIcons.ChevronDown, "Close player", model.actions.close, tint = Zn.Ink)
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("NOW PLAYING", style = type.dotCaption, color = Zn.Muted)
-                    if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Zn.Sakura)
-                }
+            NowPlayingTopBar(model, closeTint = Zn.Ink, title = {
+                Text("NOW PLAYING", style = type.dotCaption, color = Zn.Muted)
+                if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Zn.Sakura)
+            }) {
                 NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = Zn.Muted, iconSize = 20.dp)
                 NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = Zn.Ink, iconSize = 20.dp)
                 NowPlayingMoreButton(model, tint = Zn.Ink)

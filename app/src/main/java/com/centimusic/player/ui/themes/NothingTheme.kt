@@ -221,16 +221,14 @@ private fun NothingNowPlaying(model: NowPlayingModel, t: NothingTheme) {
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize().graphicsLayer()) { drawDotGrid(ink, 18f * density, 1f * density, 0.10f) }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                NmIconButton(NmIcons.ChevronDown, "Close player", model.actions.close, tint = ink)
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(5.dp).clip(CircleShape).background(if (model.playback.isPlaying) red else muted))
-                        Spacer(Modifier.width(6.dp))
-                        Text("NOW PLAYING", style = type.dotCaption, color = ink)
-                    }
-                    if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = red)
+            NowPlayingTopBar(model, closeTint = ink, title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(5.dp).clip(CircleShape).background(if (model.playback.isPlaying) red else muted))
+                Spacer(Modifier.width(6.dp))
+                Text("NOW PLAYING", style = type.dotCaption, color = ink)
                 }
+                if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = red)
+            }) {
                 NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = muted, iconSize = 20.dp)
                 NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = ink, iconSize = 20.dp)
                 NowPlayingMoreButton(model, tint = ink)

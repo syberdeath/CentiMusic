@@ -245,17 +245,15 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
             }
             .systemBarsPadding(),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs, vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-            NmIconButton(NmIcons.ChevronDown, "Close player", model.actions.close)
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("[ NOW PLAYING ]", style = type.dotCaption, color = colors.textSecondary)
-                Text(
-                    model.status.ifEmpty { if (model.trackLabel.isNotEmpty()) "TRK ${model.trackLabel}" else "" },
-                    style = type.caption,
-                    color = colors.accent,
-                    maxLines = 1,
-                )
-            }
+        NowPlayingTopBar(model, closeTint = NmTheme.colors.textPrimary, title = {
+            Text("[ NOW PLAYING ]", style = type.dotCaption, color = colors.textSecondary)
+            Text(
+            model.status.ifEmpty { if (model.trackLabel.isNotEmpty()) "TRK ${model.trackLabel}" else "" },
+            style = type.caption,
+            color = colors.accent,
+            maxLines = 1,
+            )
+        }) {
             NmIconButton(NmIcons.Pulse, "Visualizer", model.actions.visualizer, tint = colors.accent)
             NowPlayingMoreButton(model)
         }

@@ -236,3 +236,31 @@ internal fun Modifier.fadeBottom(length: androidx.compose.ui.unit.Dp): Modifier 
                 blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
             )
         }
+
+/**
+ * The Now Playing top bar every theme uses: close on the left, the theme's actions on the right and
+ * [title] centred on the whole screen width (not between the buttons, which would pull it left).
+ */
+@Composable
+internal fun NowPlayingTopBar(
+    model: com.centimusic.player.ui.player.NowPlayingModel,
+    closeTint: Color,
+    title: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(Spacing.xs)
+            .heightIn(min = Spacing.touchTarget),
+    ) {
+        NmIconButton(NmIcons.ChevronDown, "Close player", model.actions.close, Modifier.align(Alignment.CenterStart), tint = closeTint)
+        // Kept clear of up to three buttons on either side so it never runs under them.
+        androidx.compose.foundation.layout.Column(
+            Modifier.align(Alignment.Center).padding(horizontal = 100.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = title,
+        )
+        Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically, content = actions)
+    }
+}

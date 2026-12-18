@@ -283,18 +283,12 @@ private fun ReggaeNowPlaying(model: NowPlayingModel) {
             drawReggaeScene(Offset(size.width * 0.5f, size.height * 0.36f), size.width * 0.9f)
         }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs, vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                NmIconButton(NmIcons.ChevronDown, "Close player", model.actions.close)
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    ReggaeMark(20.dp)
-                    Spacer(Modifier.width(Spacing.s))
-                    Text("CentiMusic", style = type.brand.copy(fontSize = 17.sp), color = Rg.White)
-                }
+            NowPlayingTopBar(model, closeTint = Rg.White, title = {
+                Text("NOW SPINNING", style = type.dotCaption, color = Rg.Yellow)
+                if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Rg.Orange, maxLines = 1)
+            }) {
                 NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = Rg.Yellow, iconSize = 22.dp)
                 NowPlayingMoreButton(model)
-            }
-            if (model.status.isNotEmpty()) {
-                Text(model.status, style = type.caption, color = Rg.Orange, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
 
             // Artwork: the cover as a turning record, the Reggae Pulse around it, three neon rings.

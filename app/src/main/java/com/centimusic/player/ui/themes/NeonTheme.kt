@@ -243,12 +243,10 @@ private fun NeonNowPlaying(model: NowPlayingModel) {
             drawRect(Nn.Night.copy(alpha = 0.45f))
         }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                NmIconButton(NmIcons.ChevronDown, "Close player", model.actions.close, tint = Nn.White)
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("NOW PLAYING", style = type.dotCaption, color = Nn.Cyan)
-                    if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Nn.Magenta)
-                }
+            NowPlayingTopBar(model, closeTint = Nn.White, title = {
+                Text("NOW PLAYING", style = type.dotCaption, color = Nn.Cyan)
+                if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Nn.Magenta)
+            }) {
                 NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = Nn.Muted, iconSize = 20.dp)
                 NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = Nn.White, iconSize = 20.dp)
                 NowPlayingMoreButton(model, tint = Nn.White)
