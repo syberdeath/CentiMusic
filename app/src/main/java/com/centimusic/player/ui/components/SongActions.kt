@@ -58,6 +58,8 @@ fun SongActionsHost(controller: SongMenuController) {
     val scope = rememberCoroutineScope()
     val colors = NmTheme.colors
     val liked by container.favorites.likedIds.collectAsStateWithLifecycle()
+    // Observed (not read once) so the heart follows library rescans while the sheet is open.
+    val library by container.music.library.collectAsStateWithLifecycle()
 
     val request = controller.request
     if (request != null) {
@@ -110,7 +112,7 @@ fun SongActionsHost(controller: SongMenuController) {
                 SheetAction(NmIcons.PlaylistAdd, "Add to playlist") {
                     close { controller.pickPlaylistFor(listOf(song)) }
                 }
-                val isLiked = song.id in container.favorites.likedSongIds(liked, container.music.library.value)
+                val isLiked = song.id in container.favorites.likedSongIds(liked, library)
                 SheetAction(if (isLiked) NmIcons.HeartFilled else NmIcons.Heart, if (isLiked) "Remove from Liked Songs" else "Add to Liked Songs") {
                     scope.launch { container.favorites.setLiked(song, !isLiked, container.music.library.value) }
                     close()

@@ -22,6 +22,7 @@ import kotlin.math.sqrt
  *
  * Writes happen on ExoPlayer's playback thread; reads on the main thread.
  */
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 object AudioLevelMeter {
     const val FRAME_US = 25_000L
     private const val CAPACITY = 512 // ~12.8 s of history
