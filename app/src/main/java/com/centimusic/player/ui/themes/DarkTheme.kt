@@ -268,7 +268,7 @@ private fun DarkNowPlaying(model: NowPlayingModel) {
         }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             NowPlayingTopBar(model, closeTint = Em.White, title = {
-                Text("NOW PLAYING", style = type.dotCaption, color = Em.Red)
+                Text("NOW PLAYING", style = type.dotCaption.copy(fontSize = 16.sp, lineHeight = 20.sp), maxLines = 1, color = Em.Red)
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Em.Red, maxLines = 1)
             }) {
                 NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = Em.Muted, iconSize = 20.dp)

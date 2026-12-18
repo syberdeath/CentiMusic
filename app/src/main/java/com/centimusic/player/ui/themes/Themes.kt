@@ -238,8 +238,8 @@ internal fun Modifier.fadeBottom(length: androidx.compose.ui.unit.Dp): Modifier 
         }
 
 /**
- * The Now Playing top bar every theme uses: close on the left, the theme's actions on the right and
- * [title] centred on the whole screen width (not between the buttons, which would pull it left).
+ * The Now Playing top bar every theme uses: the minimize arrow with the [title] right beside it,
+ * and the theme's actions on the right.
  */
 @Composable
 internal fun NowPlayingTopBar(
@@ -248,19 +248,19 @@ internal fun NowPlayingTopBar(
     title: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
     actions: @Composable RowScope.() -> Unit,
 ) {
-    androidx.compose.foundation.layout.Box(
+    Row(
         Modifier
             .fillMaxWidth()
             .padding(Spacing.xs)
             .heightIn(min = Spacing.touchTarget),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        NmIconButton(NmIcons.ChevronDown, "Close player", model.actions.close, Modifier.align(Alignment.CenterStart), tint = closeTint)
-        // Kept clear of up to three buttons on either side so it never runs under them.
+        NmIconButton(NmIcons.ChevronDown, "Close player", model.actions.close, tint = closeTint)
         androidx.compose.foundation.layout.Column(
-            Modifier.align(Alignment.Center).padding(horizontal = 100.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier.weight(1f).padding(start = 2.dp, end = Spacing.xs),
+            horizontalAlignment = Alignment.Start,
             content = title,
         )
-        Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically, content = actions)
+        actions()
     }
 }

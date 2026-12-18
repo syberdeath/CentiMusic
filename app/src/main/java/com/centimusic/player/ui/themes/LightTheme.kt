@@ -245,7 +245,7 @@ private fun LightNowPlaying(model: NowPlayingModel) {
         }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             NowPlayingTopBar(model, closeTint = Zn.Ink, title = {
-                Text("NOW PLAYING", style = type.dotCaption, color = Zn.Muted)
+                Text("NOW PLAYING", style = type.dotCaption.copy(fontSize = 16.sp, lineHeight = 20.sp), maxLines = 1, color = Zn.Muted)
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Zn.Sakura)
             }) {
                 NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = Zn.Muted, iconSize = 20.dp)

@@ -244,7 +244,7 @@ private fun NeonNowPlaying(model: NowPlayingModel) {
         }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             NowPlayingTopBar(model, closeTint = Nn.White, title = {
-                Text("NOW PLAYING", style = type.dotCaption, color = Nn.Cyan)
+                Text("NOW PLAYING", style = type.dotCaption.copy(fontSize = 16.sp, lineHeight = 20.sp), maxLines = 1, color = Nn.Cyan)
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Nn.Magenta)
             }) {
                 NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = Nn.Muted, iconSize = 20.dp)

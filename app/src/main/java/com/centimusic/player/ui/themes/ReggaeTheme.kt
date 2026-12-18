@@ -284,7 +284,7 @@ private fun ReggaeNowPlaying(model: NowPlayingModel) {
         }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             NowPlayingTopBar(model, closeTint = Rg.White, title = {
-                Text("NOW SPINNING", style = type.dotCaption, color = Rg.Yellow)
+                Text("NOW SPINNING", style = type.dotCaption.copy(fontSize = 16.sp, lineHeight = 20.sp), maxLines = 1, color = Rg.Yellow)
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Rg.Orange, maxLines = 1)
             }) {
                 NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = Rg.Yellow, iconSize = 22.dp)

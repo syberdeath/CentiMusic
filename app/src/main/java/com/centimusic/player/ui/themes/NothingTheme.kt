@@ -225,7 +225,7 @@ private fun NothingNowPlaying(model: NowPlayingModel, t: NothingTheme) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(5.dp).clip(CircleShape).background(if (model.playback.isPlaying) red else muted))
                 Spacer(Modifier.width(6.dp))
-                Text("NOW PLAYING", style = type.dotCaption, color = ink)
+                Text("NOW PLAYING", style = type.dotCaption.copy(fontSize = 16.sp, lineHeight = 20.sp), maxLines = 1, color = ink)
                 }
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = red)
             }) {
