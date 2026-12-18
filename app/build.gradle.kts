@@ -65,9 +65,8 @@ android {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
     lint {
-        // Print every issue into the CI log (not only the first) so they can all be fixed.
+        // Plain-text report too; CI prints it into the log so every issue can be seen and fixed.
         textReport = true
-        textOutput = file("stdout")
         abortOnError = false
     }
 

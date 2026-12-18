@@ -53,7 +53,10 @@ jobs:
         run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*AppScreensTest*'
 
       - name: Android lint
-        run: ./gradlew --no-daemon lintDebug
+        run: |
+          ./gradlew --no-daemon lintDebug
+          grep -h -B1 -A3 ": Error: " */build/reports/lint-results-debug.txt || true
+          grep -h "errors, .* warnings\|No issues found" */build/reports/lint-results-debug.txt || true
         continue-on-error: true
 
       # Uploaded as plain .apk files (not zipped) so they install straight from the download.
