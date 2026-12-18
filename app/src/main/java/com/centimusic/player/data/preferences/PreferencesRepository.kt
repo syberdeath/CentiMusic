@@ -16,22 +16,24 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** The four CentiMusic personalities. Each has its own UI, layouts and visualizers. */
+/** The seven CentiMusic personalities, Nothing first. Each has its own UI, layouts and visualizers. */
 enum class ThemeMode(val label: String, val description: String) {
+    NOTHING_DARK("Nothing Dark", "Dot-matrix type, pure black, white dots and one red light"),
+    NOTHING_LIGHT("Nothing Light", "Dot-matrix type on clean white paper with a red dot"),
     DARK("Dark", "Emo / Gothic: a red moon, falling petals and glowing red"),
     LIGHT("Light", "Japanese minimalism: sakura, mountains and calm white"),
     JARVIS("JARVIS", "Futuristic AI reactor with red neon HUD"),
     REGGAE("Reggae", "Roots, dub and vinyl in red, gold and green"),
-    NOTHING_DARK("Nothing Dark", "Dot-matrix type, pure black, white dots and one red light"),
-    NOTHING_LIGHT("Nothing Light", "Dot-matrix type on clean white paper with a red dot"),
     NEON("Neon", "Synthwave nights: magenta and cyan glow over a retro grid");
 
     companion object {
-        val DEFAULT = JARVIS
+        /** New installs start on Nothing Dark; saved choices are kept. */
+        val DEFAULT = NOTHING_DARK
 
         /** Older versions saved SYSTEM/DARK/LIGHT; SYSTEM showed the red HUD look, now JARVIS. */
         fun fromSaved(name: String?): ThemeMode = when (name) {
-            null, "SYSTEM" -> DEFAULT
+            null -> DEFAULT
+            "SYSTEM" -> JARVIS
             else -> entries.firstOrNull { it.name == name } ?: DEFAULT
         }
     }

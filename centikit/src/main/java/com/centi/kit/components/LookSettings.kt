@@ -54,9 +54,9 @@ fun LookSection(look: Look, onChange: ((Look) -> Look) -> Unit, extra: (@Composa
     GroupLabel("Theme")
     // The same seven themes as CentiMusic, two by two.
     listOf(
+        listOf(ThemeMode.NOTHING_DARK to Palette.NOTHING_DARK, ThemeMode.NOTHING_LIGHT to Palette.NOTHING_LIGHT),
         listOf(ThemeMode.EMO to Palette.EMO, ThemeMode.ZEN to Palette.ZEN),
         listOf(ThemeMode.IRON_MAN to Palette.IRON_MAN, ThemeMode.REGGAE to Palette.REGGAE),
-        listOf(ThemeMode.NOTHING_DARK to Palette.NOTHING_DARK, ThemeMode.NOTHING_LIGHT to Palette.NOTHING_LIGHT),
         listOf(ThemeMode.NEON to Palette.NEON),
     ).forEachIndexed { i, pair ->
         if (i > 0) Spacer(Modifier.height(10.dp))
@@ -78,7 +78,7 @@ fun LookSection(look: Look, onChange: ((Look) -> Look) -> Unit, extra: (@Composa
     Spacer(Modifier.height(Spacing.m))
     SettingsCard {
         ToggleRow(DialIcons.Sync, "Follow system", ThemeMode.SYSTEM.description, look.theme == ThemeMode.SYSTEM) { on ->
-            onChange { it.copy(theme = if (on) ThemeMode.SYSTEM else ThemeMode.EMO) }
+            onChange { it.copy(theme = if (on) ThemeMode.SYSTEM else ThemeMode.NOTHING_DARK) }
         }
         CardDivider()
         AccentRow(look.accent) { a -> onChange { it.copy(accent = a) } }

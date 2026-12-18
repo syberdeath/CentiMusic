@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -285,7 +286,8 @@ fun StatTile(
     val colors = NmTheme.colors
     Column(
         modifier
-            .height(height)
+            // At least [height]; taller when a theme's fonts need it, so the label never clips.
+            .heightIn(min = height)
             .clip(RoundedCornerShape(24.dp))
             .background(colors.surface)
             .border(1.dp, colors.divider, RoundedCornerShape(24.dp))

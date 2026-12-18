@@ -1,5 +1,6 @@
 package com.centimusic.player.data.media
 
+import androidx.annotation.RequiresApi
 import android.Manifest
 import android.app.RecoverableSecurityException
 import android.content.Context
@@ -280,6 +281,7 @@ class MusicRepository(
     }
 
     /** Android 11+: one system dialog to delete several MediaStore files at once. */
+    @RequiresApi(Build.VERSION_CODES.R)
     fun batchDeleteRequest(songs: List<Song>): IntentSender {
         check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
         return MediaStore.createDeleteRequest(context.contentResolver, songs.map { it.uri }).intentSender

@@ -238,8 +238,9 @@ private fun NeonNowPlaying(model: NowPlayingModel) {
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
     Box(Modifier.fillMaxSize()) {
+        // Drawn once: a still backdrop doesn't need redrawing every frame while the cover spins.
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-            drawNeonScene(size.width * 0.5f, size.height * 0.88f, size.width * 0.14f, t = model.motion.phase, stars = 60, sun = false)
+            drawNeonScene(size.width * 0.5f, size.height * 0.88f, size.width * 0.14f, t = 0f, stars = 60, sun = false)
             drawRect(Nn.Night.copy(alpha = 0.45f))
         }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {

@@ -14,13 +14,13 @@ enum class ThemeMode(val label: String, val description: String) {
     NOTHING_DARK("Nothing Dark", "Dot-matrix black and white, one red light"),
     NOTHING_LIGHT("Nothing Light", "Dot-matrix ink on white paper, one red dot"),
     NEON("Neon", "Synthwave nights in magenta and cyan"),
-    SYSTEM("Follow system", "Dark or Light to match your phone"),
+    SYSTEM("Follow system", "Nothing Dark or Nothing Light to match your phone"),
 }
 
 /** The themes the suite apps offer, in CentiMusic's order. */
 val SuiteThemes = listOf(
-    ThemeMode.EMO, ThemeMode.ZEN, ThemeMode.IRON_MAN, ThemeMode.REGGAE,
-    ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT, ThemeMode.NEON,
+    ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT,
+    ThemeMode.EMO, ThemeMode.ZEN, ThemeMode.IRON_MAN, ThemeMode.REGGAE, ThemeMode.NEON,
 )
 
 /** Every stored theme is now one the suite apps offer, Nothing Dark and Light included. */
@@ -45,7 +45,7 @@ fun ThemeMode.palette(systemDark: Boolean): Palette = when (this) {
     ThemeMode.ZEN -> Palette.ZEN
     ThemeMode.REGGAE -> Palette.REGGAE
     ThemeMode.NEON -> Palette.NEON
-    ThemeMode.SYSTEM -> if (systemDark) Palette.EMO else Palette.ZEN
+    ThemeMode.SYSTEM -> if (systemDark) Palette.NOTHING_DARK else Palette.NOTHING_LIGHT
 }
 
 /**

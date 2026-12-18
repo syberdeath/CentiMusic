@@ -64,11 +64,22 @@ android {
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
+    lint {
+        // Print every issue into the CI log (not only the first) so they can all be fixed.
+        textReport = true
+        textOutput = file("stdout")
+        abortOnError = false
+    }
+
     testOptions {
         // Screenshot tests render the home screen's HUD and suite bar under Robolectric.
         unitTests {
             isIncludeAndroidResources = true
-            all { it.systemProperty("roborazzi.test.record", "true") }
+            all {
+                it.systemProperty("roborazzi.test.record", "true")
+                // Dozens of Robolectric screenshot renders in one JVM: the 512 MB default ran out.
+                it.maxHeapSize = "3g"
+            }
         }
     }
 }

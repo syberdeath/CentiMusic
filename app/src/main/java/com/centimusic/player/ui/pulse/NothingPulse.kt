@@ -38,34 +38,76 @@ internal object NothingLightPulse {
     }
 }
 
+/**
+ * Dots on a square grid inside the ring between the cover and the canvas edge. Positions, their
+ * distance from the centre and their angle slot only change with the canvas size, so they are
+ * worked out once and reused every frame; the lists handed to drawPoints are reused too.
+ */
+private class RingGrid {
+    private var key = Float.NaN
+    var count = 0
+    var pos = arrayOfNulls<Offset>(0)
+    var dist = FloatArray(0)
+    var slot = IntArray(0)
+    val a = ArrayList<Offset>()
+    val b = ArrayList<Offset>()
+    val c = ArrayList<Offset>()
+
+    fun prepare(cx: Float, cy: Float, half: Float, inner: Float, outer: Float, step: Float, slots: Int) {
+        val k = cx * 31f + cy * 17f + half * 7f + inner * 3f + outer + step * 0.5f
+        if (k == key) return
+        key = k
+        val p = ArrayList<Offset>()
+        val d = ArrayList<Float>()
+        val sl = ArrayList<Int>()
+        var y = cy - half + step / 2f
+        while (y < cy + half) {
+            var x = cx - half + step / 2f
+            while (x < cx + half) {
+                val r = hypot(x - cx, y - cy)
+                if (r > inner && r < outer) {
+                    p.add(Offset(x, y))
+                    d.add(r)
+                    val f = frac((atan2(y - cy, x - cx) + Math.PI.toFloat() / 2f) / TAU)
+                    sl.add((f * slots).toInt())
+                }
+                x += step
+            }
+            y += step
+        }
+        count = p.size
+        pos = p.toTypedArray()
+        dist = d.toFloatArray()
+        slot = sl.toIntArray()
+    }
+}
+
+private val matrixGrid = RingGrid()
+private val halftoneGrid = RingGrid()
+
 /** Dot Matrix: a square grid of dots round the cover; each lights up to its angle's frequency. */
 internal fun DrawScope.ndDotMatrix(g: Geometry, ink: Color, red: Color) {
     val a = g.activity
     val step = 7f * density
     val dot = step * 0.2f
     val room = g.bandEnd - g.bandStart
-    val dim = ArrayList<Offset>()
-    val lit = ArrayList<Offset>()
-    val hot = ArrayList<Offset>()
-    var y = center.y - g.half + step / 2f
-    while (y < center.y + g.half) {
-        var x = center.x - g.half + step / 2f
-        while (x < center.x + g.half) {
-            val d = hypot(x - center.x, y - center.y)
-            if (d > g.bandStart && d < g.bandEnd) {
-                // Angle from 12 o'clock, clockwise, 0..1.
-                val p = frac((atan2(y - center.y, x - center.x) + Math.PI.toFloat() / 2f) / TAU)
-                val v = g.band((p * 96).toInt(), 96)
-                val reach = g.bandStart + room * (0.12f + 0.88f * v)
-                when {
-                    d > reach -> dim.add(Offset(x, y))
-                    d > reach - step * 1.2f && v > 0.55f -> hot.add(Offset(x, y))
-                    else -> lit.add(Offset(x, y))
-                }
-            }
-            x += step
+    val grid = matrixGrid
+    grid.prepare(center.x, center.y, g.half, g.bandStart, g.bandEnd, step, 96)
+    // One band value per angle slot, not per dot.
+    val levels = FloatArray(96) { g.band(it, 96) }
+    val dim = grid.a.apply { clear() }
+    val lit = grid.b.apply { clear() }
+    val hot = grid.c.apply { clear() }
+    for (i in 0 until grid.count) {
+        val v = levels[grid.slot[i]]
+        val d = grid.dist[i]
+        val reach = g.bandStart + room * (0.12f + 0.88f * v)
+        val p = grid.pos[i]!!
+        when {
+            d > reach -> dim.add(p)
+            d > reach - step * 1.2f && v > 0.55f -> hot.add(p)
+            else -> lit.add(p)
         }
-        y += step
     }
     drawPoints(dim, PointMode.Points, ink, strokeWidth = dot * 2f, cap = StrokeCap.Round, alpha = a * 0.12f)
     drawPoints(lit, PointMode.Points, ink, strokeWidth = dot * 2.6f, cap = StrokeCap.Round, alpha = a * 0.9f)
@@ -172,21 +214,14 @@ internal fun DrawScope.nlHalftone(g: Geometry, ink: Color, red: Color) {
     val a = g.activity
     val step = 8f * density
     val room = g.bandEnd - g.bandStart
-    var y = center.y - g.half + step / 2f
-    while (y < center.y + g.half) {
-        var x = center.x - g.half + step / 2f
-        while (x < center.x + g.half) {
-            val d = hypot(x - center.x, y - center.y)
-            if (d > g.bandStart && d < g.bandEnd) {
-                val p = frac((atan2(y - center.y, x - center.x) + Math.PI.toFloat() / 2f) / TAU)
-                val v = g.band((p * 96).toInt(), 96)
-                val fall = 1f - (d - g.bandStart) / room
-                val r = step * 0.48f * (v * (0.35f + 0.65f * fall)).coerceIn(0.08f, 1f)
-                drawCircle(if (v > 0.8f && fall > 0.7f) red else ink, r, Offset(x, y), alpha = a * 0.85f)
-            }
-            x += step
-        }
-        y += step
+    val grid = halftoneGrid
+    grid.prepare(center.x, center.y, g.half, g.bandStart, g.bandEnd, step, 96)
+    val levels = FloatArray(96) { g.band(it, 96) }
+    for (i in 0 until grid.count) {
+        val v = levels[grid.slot[i]]
+        val fall = 1f - (grid.dist[i] - g.bandStart) / room
+        val r = step * 0.48f * (v * (0.35f + 0.65f * fall)).coerceIn(0.08f, 1f)
+        drawCircle(if (v > 0.8f && fall > 0.7f) red else ink, r, grid.pos[i]!!, alpha = a * 0.85f)
     }
 }
 
