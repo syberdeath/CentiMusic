@@ -247,8 +247,9 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
     ) {
         NowPlayingTopBar(model, closeTint = NmTheme.colors.textPrimary, title = {
             Text("[ NOW PLAYING ]", style = type.dotCaption.copy(fontSize = 16.sp, lineHeight = 20.sp), maxLines = 1, color = colors.textSecondary)
-            Text(
-            model.status.ifEmpty { if (model.trackLabel.isNotEmpty()) "TRK ${model.trackLabel}" else "" },
+            val sub = model.status.ifEmpty { if (model.trackLabel.isNotEmpty()) "TRK ${model.trackLabel}" else "" }
+            if (sub.isNotEmpty()) Text(
+            sub,
             style = type.caption,
             color = colors.accent,
             maxLines = 1,
