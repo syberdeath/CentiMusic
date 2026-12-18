@@ -184,8 +184,9 @@ object LightTheme : ThemeUi {
         val clock = rememberEmissionClock(playing = playback.isPlaying)
         val pulse = rememberArtworkPulse(playing = playback.isPlaying, trackKey = playback.current?.id)
         Box(modifier.fillMaxWidth().clipToBounds().height(if (compact) 250.dp else 290.dp)) {
+            Box(Modifier.fillMaxSize().fadeBottom(56.dp)) {
             // Mountains and a pale sun, a cherry branch above; a few petals drift while music plays.
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(Modifier.heroScene(if (compact) 280.dp else 360.dp)) {
                 val level = if (pulse.mode == PulseMode.LIVE) pulse.level else 0f
                 drawZenScene(Offset(size.width * 0.7f, size.height * 0.48f), size.width * (0.12f + 0.005f * level), mountains = true, branch = true, petals = 0)
                 for (k in 0 until 8) {
@@ -197,6 +198,7 @@ object LightTheme : ThemeUi {
                     }
                 }
                 drawRect(Brush.verticalGradient(listOf(Color.Transparent, Zn.Paper), startY = size.height * 0.62f, endY = size.height))
+            }
             }
             HeroHeader(onSettings) {
                 HeroTitle(

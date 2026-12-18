@@ -190,12 +190,13 @@ object DarkTheme : ThemeUi {
         val clock = rememberEmissionClock(playing = playback.isPlaying)
         val pulse = rememberArtworkPulse(playing = playback.isPlaying, trackKey = playback.current?.id)
         Box(modifier.fillMaxWidth().clipToBounds().height(if (compact) 250.dp else 290.dp)) {
+            Box(Modifier.fillMaxSize().fadeBottom(56.dp)) {
             // The scene: a lone swordsman before the red moon, smoke, crows; petals drift with the music.
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(Modifier.heroScene(if (compact) 300.dp else 380.dp)) {
                 val level = if (pulse.mode == PulseMode.LIVE) pulse.level else 0f
                 drawEmoScene(
                     Offset(size.width * 0.72f, size.height * 0.4f),
-                    minOf(size.width * 0.2f, size.height * 0.2f) * (1f + 0.04f * level),
+                    size.width * (0.2f + 0.008f * level),
                     skyline = false,
                     petals = 0,
                     figure = true,
@@ -208,6 +209,7 @@ object DarkTheme : ThemeUi {
                 }
                 drawRect(Brush.verticalGradient(listOf(Color.Transparent, Em.Black.copy(alpha = 0.9f)), startY = size.height * 0.6f, endY = size.height))
                 drawRect(Brush.horizontalGradient(listOf(Em.Black.copy(alpha = 0.55f), Color.Transparent), endX = size.width * 0.6f))
+            }
             }
             HeroHeader(onSettings) {
                 HeroTitle(

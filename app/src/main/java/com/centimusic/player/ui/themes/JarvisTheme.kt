@@ -170,7 +170,9 @@ object JarvisTheme : ThemeUi {
         val clock = rememberEmissionClock(playing = playback.isPlaying)
         val pulse = rememberArtworkPulse(playing = playback.isPlaying, trackKey = playback.current?.id)
         Box(modifier.fillMaxWidth().clipToBounds().height(if (compact) 250.dp else 290.dp)) {
-            HeroOrb(Modifier.fillMaxSize(), clock = clock, level = { if (pulse.mode == PulseMode.LIVE) pulse.level else 0f })
+            Box(Modifier.fillMaxSize().fadeBottom(64.dp)) {
+                HeroOrb(Modifier.heroScene(if (compact) 320.dp else 460.dp), clock = clock, level = { if (pulse.mode == PulseMode.LIVE) pulse.level else 0f })
+            }
             HeroHeader(onSettings) {
                 HeroTitle(
                     mascot = { DancingRobot(RobotColors(body = Color(0xFF2A2A2E), panel = Color.Black, outline = colors.textSecondary, eye = colors.accent, light = colors.accent)) },

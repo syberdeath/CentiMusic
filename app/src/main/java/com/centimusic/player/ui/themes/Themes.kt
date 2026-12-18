@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -211,3 +214,22 @@ internal fun BandBars(
         }
     }
 }
+
+/**
+ * Lets the home hero's scenery keep the size it had when the hero was taller: the scene is laid
+ * out [height] tall from the top and the shorter hero crops its bottom.
+ */
+internal fun Modifier.heroScene(height: androidx.compose.ui.unit.Dp): Modifier =
+    this.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).height(height)
+
+/** Fades the bottom [length] of this element out, so cropped scenery doesn't end on a hard edge. */
+internal fun Modifier.fadeBottom(length: androidx.compose.ui.unit.Dp): Modifier =
+    this.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val start = size.height - length.toPx()
+            drawRect(
+                androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = start, endY = size.height),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+            )
+        }

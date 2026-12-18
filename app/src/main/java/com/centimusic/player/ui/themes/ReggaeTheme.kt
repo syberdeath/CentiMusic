@@ -191,12 +191,13 @@ object ReggaeTheme : ThemeUi {
         val clock = rememberEmissionClock(playing = playback.isPlaying)
         val pulse = rememberArtworkPulse(playing = playback.isPlaying, trackKey = playback.current?.id)
         Box(modifier.fillMaxWidth().clipToBounds().height(if (compact) 250.dp else 290.dp)) {
-            val record = if (compact) 190.dp else 220.dp
+            val record = if (compact) 220.dp else 270.dp
+            val oldHeight = if (compact) 300.dp else 380.dp
             // A record turning in the sunset, ringed red-yellow-green, half off the right edge.
             Box(
                 Modifier
-                    .align(Alignment.CenterEnd)
-                    .offset(x = record * 0.3f, y = record * 0.06f)
+                    .align(Alignment.TopEnd)
+                    .offset(x = record * 0.3f, y = (oldHeight - record) / 2 + record * 0.06f)
                     .size(record),
             ) {
                 Canvas(Modifier.fillMaxSize()) {
