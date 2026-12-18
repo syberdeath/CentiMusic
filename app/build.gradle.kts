@@ -75,11 +75,7 @@ android {
         // Screenshot tests render the home screen's HUD and suite bar under Robolectric.
         unitTests {
             isIncludeAndroidResources = true
-            all {
-                it.systemProperty("roborazzi.test.record", "true")
-                // Dozens of Robolectric screenshot renders in one JVM: the 512 MB default ran out.
-                it.maxHeapSize = "3g"
-            }
+            all { it.systemProperty("roborazzi.test.record", "true") }
         }
     }
 }
