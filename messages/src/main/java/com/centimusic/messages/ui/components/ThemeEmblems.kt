@@ -120,3 +120,64 @@ internal fun DrawScope.reggaeEmblem(charge: Float, pulse: Float, spin: Float) {
     }
     drawCircle(Color(0xFF0B0D0B), r * 0.05f, c)
 }
+
+/**
+ * Nothing: a dot-matrix speech bubble inside a dotted ring; the dots fill in with [charge] and one
+ * red dot travels round the ring.
+ */
+internal fun DrawScope.nothingEmblem(ink: Color, red: Color, charge: Float, pulse: Float, spin: Float) {
+    val r = size.minDimension / 2f
+    val c = Offset(size.width / 2f, size.height / 2f)
+    val n = 48
+    for (i in 0 until n) {
+        val a = i * 2f * PI.toFloat() / n
+        val lit = i < (charge * n).toInt() || charge >= 1f
+        drawCircle(ink, r * 0.028f, Offset(c.x + cos(a) * r * 0.88f, c.y + sin(a) * r * 0.88f), alpha = if (lit) 0.75f else 0.18f)
+    }
+    // A 7×5 dot bubble with a tail, three "typing" dots inside.
+    val cell = r * 0.17f
+    val ox = c.x - cell * 3f
+    val oy = c.y - cell * 2.3f
+    for (row in 0 until 5) for (col in 0 until 7) {
+        val edge = row == 0 || row == 4 || col == 0 || col == 6
+        val corner = (row == 0 || row == 4) && (col == 0 || col == 6)
+        if (!edge || corner) continue
+        drawCircle(ink, cell * 0.26f, Offset(ox + col * cell, oy + row * cell))
+    }
+    drawCircle(ink, cell * 0.26f, Offset(ox + cell, oy + 5f * cell))
+    for (k in 0 until 3) {
+        val on = ((spin / 120f).toInt() % 3) == k
+        drawCircle(if (on) red else ink, cell * (if (on) 0.34f else 0.26f), Offset(ox + (2 + k) * cell, oy + 2f * cell), alpha = if (on) 1f else 0.6f)
+    }
+    val a = spin * PI.toFloat() / 180f - PI.toFloat() / 2f
+    drawCircle(red, r * 0.06f * (0.85f + 0.15f * pulse), Offset(c.x + cos(a) * r * 0.88f, c.y + sin(a) * r * 0.88f))
+}
+
+/** Neon: concentric glowing rings in magenta, violet and cyan around a neon speech bubble. */
+internal fun DrawScope.neonEmblem(charge: Float, pulse: Float, spin: Float) {
+    val r = size.minDimension / 2f
+    val c = Offset(size.width / 2f, size.height / 2f)
+    val magenta = Color(0xFFFF2BD6)
+    val violet = Color(0xFF8A5CFF)
+    val cyan = Color(0xFF21E6FF)
+    drawCircle(Brush.radialGradient(listOf(magenta.copy(alpha = 0.3f * pulse), Color.Transparent), c, r), r, c)
+    val rings = listOf(magenta to 0.86f, violet to 0.72f, cyan to 0.58f)
+    for ((k, ring) in rings.withIndex()) {
+        val (col, f) = ring
+        val sweep = 360f * charge.coerceIn(0.05f, 1f)
+        val start = spin * (if (k % 2 == 0) 1f else -1.4f) - 90f
+        val tl = Offset(c.x - r * f, c.y - r * f)
+        val sz = Size(r * f * 2f, r * f * 2f)
+        drawArc(col, start, sweep, false, tl, sz, alpha = 0.18f, style = Stroke(r * 0.09f, cap = StrokeCap.Round))
+        drawArc(col, start, sweep, false, tl, sz, style = Stroke(r * 0.03f, cap = StrokeCap.Round))
+    }
+    // Bubble.
+    val bubble = Path().apply {
+        addRoundRect(androidx.compose.ui.geometry.RoundRect(c.x - r * 0.3f, c.y - r * 0.22f, c.x + r * 0.3f, c.y + r * 0.16f, androidx.compose.ui.geometry.CornerRadius(r * 0.12f)))
+        moveTo(c.x - r * 0.12f, c.y + r * 0.16f)
+        lineTo(c.x - r * 0.2f, c.y + r * 0.3f)
+        lineTo(c.x - r * 0.02f, c.y + r * 0.16f)
+    }
+    drawPath(bubble, magenta, alpha = 0.25f, style = Stroke(r * 0.08f))
+    drawPath(bubble, Color.White, style = Stroke(r * 0.025f))
+}

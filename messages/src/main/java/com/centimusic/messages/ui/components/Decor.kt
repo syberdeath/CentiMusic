@@ -122,6 +122,23 @@ fun TechLines(modifier: Modifier = Modifier, height: Dp = 10.dp) {
                 drawLine(Brush.horizontalGradient(listOf(RgRed, RgGold, RgGreen)), Offset(0f, y), Offset(w, y), stroke, alpha = 0.8f)
                 return@Canvas
             }
+            Scene.NOTHING -> {
+                // A dotted rule with one red dot.
+                var x = 0f
+                val step = 6.dp.toPx()
+                while (x <= w) {
+                    drawCircle(c.textPrimary.copy(alpha = 0.35f), 1.dp.toPx(), Offset(x, y))
+                    x += step
+                }
+                drawCircle(c.accent, 2.5.dp.toPx(), Offset(w / 2f, y))
+                return@Canvas
+            }
+            Scene.NEON -> {
+                val b = Brush.horizontalGradient(listOf(Color(0xFFFF2BD6), Color(0xFF8A5CFF), Color(0xFF21E6FF)))
+                drawLine(b, Offset(0f, y), Offset(w, y), stroke * 3f, alpha = 0.2f)
+                drawLine(b, Offset(0f, y), Offset(w, y), stroke)
+                return@Canvas
+            }
             Scene.SUITE -> Unit
         }
         // Red corner runs, each with a slanted end.

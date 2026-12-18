@@ -77,6 +77,10 @@ import com.centimusic.player.ui.theme.NmTheme
 import com.centimusic.player.ui.theme.Spacing
 import com.centimusic.player.ui.themes.ReggaeTheme
 import com.centimusic.player.ui.themes.themeUi
+import com.centimusic.player.ui.themes.Nn
+import com.centimusic.player.ui.themes.drawDotGrid
+import com.centimusic.player.ui.themes.drawNeonScene
+import com.centimusic.player.ui.themes.neonBorder
 
 /** The live audio pulse of whatever is playing, for previews on these screens. */
 @Composable
@@ -178,6 +182,8 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                 ThemeMode.REGGAE -> Brush.verticalGradient(listOf(Color(0xFF241A0F), colors.background))
                 ThemeMode.JARVIS -> Brush.radialGradient(listOf(colors.accent.copy(alpha = 0.16f), colors.background))
                 ThemeMode.DARK -> Brush.verticalGradient(listOf(colors.background, colors.background))
+                ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT -> Brush.verticalGradient(listOf(colors.background, colors.background))
+                ThemeMode.NEON -> Brush.verticalGradient(listOf(Nn.Night, Nn.Dusk))
             },
         ),
     ) {
@@ -193,6 +199,14 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
             // Night scene: sunset glow and palms.
             Canvas(Modifier.fillMaxSize()) { drawReggaeScene(Offset(size.width * 0.5f, size.height * 0.4f), size.maxDimension * 0.6f) }
         }
+        if (mode == ThemeMode.NOTHING_DARK || mode == ThemeMode.NOTHING_LIGHT) {
+            // Nothing: a dot grid.
+            Canvas(Modifier.fillMaxSize()) { drawDotGrid(colors.textPrimary, 10.dp.toPx(), 0.8.dp.toPx(), 0.16f) }
+        }
+        if (mode == ThemeMode.NEON) {
+            // Neon: sunset over the grid.
+            Canvas(Modifier.fillMaxSize()) { drawNeonScene(size.width * 0.5f, size.height * 0.72f, size.width * 0.2f, t = 0f, stars = 20) }
+        }
         Column(Modifier.fillMaxSize().padding(Spacing.m), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 when (mode) {
@@ -200,9 +214,16 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                     ThemeMode.DARK -> "NOW PLAYING"
                     ThemeMode.LIGHT -> "Now playing"
                     ThemeMode.REGGAE -> "NOW SPINNING"
+                    ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT -> "NOW PLAYING"
+                    ThemeMode.NEON -> "NOW PLAYING"
                 },
                 style = type.dotCaption,
-                color = if (mode == ThemeMode.JARVIS || mode == ThemeMode.REGGAE || mode == ThemeMode.DARK) colors.accent else colors.textSecondary,
+                color = when (mode) {
+                    ThemeMode.JARVIS, ThemeMode.REGGAE, ThemeMode.DARK -> colors.accent
+                    ThemeMode.NEON -> colors.accent2
+                    ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT -> colors.textPrimary
+                    else -> colors.textSecondary
+                },
                 maxLines = 1,
             )
             Spacer(Modifier.height(Spacing.xs))
@@ -225,6 +246,9 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                                 ThemeMode.JARVIS -> Brush.radialGradient(listOf(colors.accent2, colors.accent, Color.Black))
                                 ThemeMode.LIGHT -> Brush.linearGradient(listOf(Color(0xFFF9D3D8), Color(0xFFE85B68)))
                                 ThemeMode.DARK -> Brush.radialGradient(listOf(Color(0xFFFF4D63), Color(0xFF8B0000), Color(0xFF111111)))
+                                ThemeMode.NOTHING_DARK -> Brush.linearGradient(listOf(Color(0xFF3A3A3A), Color(0xFF0A0A0A)))
+                                ThemeMode.NOTHING_LIGHT -> Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFCFCFCB)))
+                                ThemeMode.NEON -> Brush.linearGradient(listOf(Nn.Magenta, Nn.Violet, Nn.Cyan))
                             },
                         ),
                 )
@@ -250,6 +274,22 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                         drawLine(Brush.horizontalGradient(listOf(colors.accent, colors.accent2)), Offset(0f, y), Offset(size.width * 0.4f, y), 2.dp.toPx())
                         drawCircle(colors.accent2, 4.dp.toPx(), Offset(size.width * 0.4f, y), style = Stroke(1.dp.toPx()))
                     }
+                    ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT -> {
+                        // A dotted progress line.
+                        var x = 0f
+                        val step = 5.dp.toPx()
+                        while (x <= size.width) {
+                            drawCircle(if (x <= size.width * 0.4f) colors.textPrimary else colors.divider, 1.4.dp.toPx(), Offset(x, y))
+                            x += step
+                        }
+                        drawCircle(colors.accent, 3.dp.toPx(), Offset(size.width * 0.4f, y))
+                    }
+                    ThemeMode.NEON -> {
+                        drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(Brush.horizontalGradient(listOf(Nn.Magenta, Nn.Cyan)), Offset(0f, y), Offset(size.width * 0.4f, y), 7.dp.toPx(), alpha = 0.25f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(Brush.horizontalGradient(listOf(Nn.Magenta, Nn.Cyan)), Offset(0f, y), Offset(size.width * 0.4f, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawCircle(Color.White, 3.5.dp.toPx(), Offset(size.width * 0.4f, y))
+                    }
                     ThemeMode.REGGAE -> {
                         drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), 4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         drawLine(Brush.horizontalGradient(listOf(ReggaeTheme.Red, ReggaeTheme.Gold, ReggaeTheme.Green)), Offset(0f, y), Offset(size.width * 0.4f, y), 4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
@@ -261,7 +301,7 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
             Box(
                 Modifier
                     .size(30.dp)
-                    .then(if (mode == ThemeMode.REGGAE) Modifier.reggaeGlowBorder(CircleShape, 1.5.dp) else if (mode == ThemeMode.DARK) Modifier.emoGlowBorder(CircleShape, 1.5.dp) else Modifier)
+                    .then(if (mode == ThemeMode.REGGAE) Modifier.reggaeGlowBorder(CircleShape, 1.5.dp) else if (mode == ThemeMode.DARK) Modifier.emoGlowBorder(CircleShape, 1.5.dp) else if (mode == ThemeMode.NEON) Modifier.neonBorder(CircleShape, Nn.Cyan, 1.2.dp) else Modifier)
                     .clip(playShape)
                     .background(
                         when (mode) {
@@ -269,6 +309,8 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                             ThemeMode.LIGHT -> Brush.linearGradient(listOf(colors.inverse, colors.inverse))
                             ThemeMode.JARVIS -> Brush.radialGradient(listOf(colors.accent, colors.accent.copy(alpha = 0.4f)))
                             ThemeMode.REGGAE -> Brush.verticalGradient(listOf(Color(0xFF0B0F0B), Color(0xFF0B0F0B)))
+                            ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT -> Brush.linearGradient(listOf(colors.inverse, colors.inverse))
+                            ThemeMode.NEON -> Brush.linearGradient(listOf(Nn.Magenta, Nn.Violet))
                         },
                     ),
                 contentAlignment = Alignment.Center,
@@ -281,6 +323,8 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                         ThemeMode.LIGHT -> colors.onInverse
                         ThemeMode.JARVIS -> Color.White
                         ThemeMode.REGGAE -> Color.White
+                        ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT -> colors.onInverse
+                        ThemeMode.NEON -> Color.White
                     },
                     modifier = Modifier.size(14.dp),
                 )

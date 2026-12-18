@@ -211,6 +211,22 @@ class ScreenshotTest {
         CallContent(call(CallPhase.Active, connectedAgoMs = 9_000), null, earpiece)
     }
 
+    @Test fun nothingDarkDialer() = shot("23_nothing_dark_dialer", theme = ThemeMode.NOTHING_DARK) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun nothingLightDialer() = shot("24_nothing_light_dialer", theme = ThemeMode.NOTHING_LIGHT) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun neonDialer() = shot("25_neon_dialer", theme = ThemeMode.NEON) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun neonSettings() = shot("26_neon_settings", theme = ThemeMode.NEON) {
+        SettingsScreen(actions())
+    }
+
     @Test fun emoSettings() = shot("22_dark_emo_settings", theme = ThemeMode.EMO) {
         SettingsScreen(actions())
     }

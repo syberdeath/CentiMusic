@@ -358,6 +358,17 @@ fun SectionHeader(
                 }
             }
             com.centimusic.player.data.preferences.ThemeMode.LIGHT -> Unit
+            com.centimusic.player.data.preferences.ThemeMode.NOTHING_DARK,
+            com.centimusic.player.data.preferences.ThemeMode.NOTHING_LIGHT -> Box(
+                Modifier.padding(end = Spacing.s).size(6.dp).clip(CircleShape).background(NmTheme.colors.accent),
+            )
+            com.centimusic.player.data.preferences.ThemeMode.NEON -> Box(
+                Modifier
+                    .padding(end = Spacing.s)
+                    .size(width = 3.dp, height = 16.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(NmTheme.colors.accent, NmTheme.colors.accent2))),
+            )
         }
         if (number != null) {
             Text(
@@ -645,4 +656,5 @@ fun Modifier.hudCorner(color: Color): Modifier = this.drawWithContent {
 
 /** Nothing Dark and Light use a flat black/white play button rather than an accent one. */
 internal val com.centimusic.player.data.preferences.ThemeMode.flatPlay: Boolean
-    get() = this == com.centimusic.player.data.preferences.ThemeMode.DARK || this == com.centimusic.player.data.preferences.ThemeMode.LIGHT
+    get() = this == com.centimusic.player.data.preferences.ThemeMode.DARK || this == com.centimusic.player.data.preferences.ThemeMode.LIGHT ||
+        this == com.centimusic.player.data.preferences.ThemeMode.NOTHING_DARK || this == com.centimusic.player.data.preferences.ThemeMode.NOTHING_LIGHT

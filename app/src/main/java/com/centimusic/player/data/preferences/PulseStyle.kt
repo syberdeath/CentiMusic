@@ -41,7 +41,31 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
     TROPICAL(ThemeMode.REGGAE, "Tropical Energy", "Organic colour waves and rings that pulse outward with the beat"),
     RIDDIM(ThemeMode.REGGAE, "Riddim Rings", "Pulsating coloured rings with organic particles"),
     SUNRISE(ThemeMode.REGGAE, "Sunrise Rays", "Red, gold and green rays that stretch with each frequency"),
-    STEPPERS(ThemeMode.REGGAE, "Steppers Drum", "Kick, snare and hi-hat pads that fire on the beat");
+    STEPPERS(ThemeMode.REGGAE, "Steppers Drum", "Kick, snare and hi-hat pads that fire on the beat"),
+
+    // Nothing Dark: dot-matrix, white on black with one red light.
+    DOT_MATRIX(ThemeMode.NOTHING_DARK, "Dot Matrix", "A ring of grid-aligned dots that light up with each frequency"),
+    LIGHT_STRIPS(ThemeMode.NOTHING_DARK, "Light Strips", "Rounded light strips round the cover that glow with the music"),
+    DOT_WAVE(ThemeMode.NOTHING_DARK, "Dot Wave", "A dotted waveform that ripples round the cover"),
+    RED_DOT(ThemeMode.NOTHING_DARK, "Red Dot", "A red dot orbiting dotted rings that open on the beat"),
+    SEGMENT_METER(ThemeMode.NOTHING_DARK, "Segment Meter", "Radial dotted meters with a red peak"),
+    SCANLINE(ThemeMode.NOTHING_DARK, "Scanline", "A dotted dial swept by a red scan line"),
+
+    // Nothing Light: the same language in ink on white paper.
+    HALFTONE(ThemeMode.NOTHING_LIGHT, "Halftone", "Halftone dots that grow with each frequency"),
+    PAPER_DOTS(ThemeMode.NOTHING_LIGHT, "Paper Dots", "Concentric dotted circles that swell with bass, mids and treble"),
+    LEVEL_ARCS(ThemeMode.NOTHING_LIGHT, "Level Arcs", "Two rounded arcs that fill like level meters"),
+    INK_BARS(ThemeMode.NOTHING_LIGHT, "Ink Bars", "Fine ink bars round the cover, the loudest in red"),
+    DOT_ORBIT(ThemeMode.NOTHING_LIGHT, "Dot Orbit", "Dots orbiting at three speeds for bass, mids and treble"),
+    TICK_DIAL(ThemeMode.NOTHING_LIGHT, "Tick Dial", "Clock ticks that stretch with the music and a red hand"),
+
+    // Neon: synthwave glow in magenta, cyan and violet.
+    NEON_SPECTRUM(ThemeMode.NEON, "Neon Spectrum", "Glowing bars that fade from magenta to cyan"),
+    LASER_RINGS(ThemeMode.NEON, "Laser Rings", "Neon rings for bass, mids and treble"),
+    NEON_WAVE(ThemeMode.NEON, "Neon Wave", "Two glowing waves, magenta and cyan, wrapped round the cover"),
+    RETRO_GRID(ThemeMode.NEON, "Retro Grid", "A polar synthwave grid that warps with the bass"),
+    LASER_BEAMS(ThemeMode.NEON, "Laser Beams", "Rotating laser beams that stretch with each frequency"),
+    STARFIELD(ThemeMode.NEON, "Starfield", "Neon stars that stream outward on every beat");
 
     companion object {
         /** Saved value meaning "use the theme's own visualizer". */
@@ -53,6 +77,9 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
             ThemeMode.LIGHT -> ZEN_DOTS
             ThemeMode.JARVIS -> SPECTRUM
             ThemeMode.REGGAE -> ROOTS
+            ThemeMode.NOTHING_DARK -> DOT_MATRIX
+            ThemeMode.NOTHING_LIGHT -> HALFTONE
+            ThemeMode.NEON -> NEON_SPECTRUM
         }
 
         fun forTheme(theme: ThemeMode): List<PulseStyle> = entries.filter { it.family == theme }

@@ -263,3 +263,65 @@ private fun DrawScope.palm(base: Offset, height: Float, lean: Float, color: Colo
         drawPath(leaf, color, alpha = alpha)
     }
 }
+
+// ---- Nothing (Dark and Light) ----
+
+/** A dot grid over [paper], with a dotted ring in the top-right corner and one red dot on it. */
+internal fun DrawScope.nothingScene(intensity: Float, ink: Color, paper: Color, red: Color) {
+    val w = size.width
+    val h = size.height
+    drawRect(paper)
+    val step = 18f * density
+    val pts = ArrayList<Offset>()
+    var y = step / 2f
+    while (y < h) {
+        var x = (w % step) / 2f + step / 2f
+        while (x < w) { pts.add(Offset(x, y)); x += step }
+        y += step
+    }
+    drawPoints(pts, androidx.compose.ui.graphics.PointMode.Points, ink, strokeWidth = 2f * density, cap = StrokeCap.Round, alpha = 0.10f * intensity)
+    // Dotted ring peeking in from the corner.
+    val c = Offset(w * 0.92f, h * 0.06f)
+    val r = w * 0.26f
+    val n = 56
+    for (i in 0 until n) {
+        val a = i * 2f * PI.toFloat() / n
+        drawCircle(ink, 1.6f * density, Offset(c.x + cos(a) * r, c.y + sin(a) * r), alpha = 0.35f * intensity)
+    }
+    drawCircle(red, 4f * density, Offset(c.x + cos(2.3f) * r, c.y + sin(2.3f) * r), alpha = intensity)
+}
+
+// ---- Neon ----
+
+private val NeonMagenta = Color(0xFFFF2BD6)
+private val NeonCyan = Color(0xFF21E6FF)
+
+/** Violet night: stars, a striped sunset sun in the top corner and a magenta grid along the bottom. */
+internal fun DrawScope.neonScene(intensity: Float) {
+    val w = size.width
+    val h = size.height
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF07040F), Color(0xFF12082A), Color(0xFF07040F))))
+    for (k in 0 until 40) {
+        drawCircle(if (k % 5 == 0) NeonCyan else Color.White, (0.6f + seed(k, 61)) * density, Offset(w * seed(k, 62), h * seed(k, 63) * 0.8f), alpha = 0.5f * intensity * seed(k, 64))
+    }
+    // Sun.
+    val sun = Offset(w * 0.82f, h * 0.09f)
+    val sr = w * 0.11f
+    drawCircle(Brush.radialGradient(listOf(NeonMagenta.copy(alpha = 0.35f * intensity), Color.Transparent), sun, sr * 2.4f), sr * 2.4f, sun)
+    drawCircle(Brush.verticalGradient(listOf(Color(0xFFFFC94A), Color(0xFFFF6A5C), NeonMagenta), startY = sun.y - sr, endY = sun.y + sr), sr, sun, alpha = 0.85f * intensity)
+    for (k in 0 until 4) {
+        val y = sun.y + sr * (0.1f + 0.22f * k)
+        drawRect(Color(0xFF0B0518), topLeft = Offset(sun.x - sr, y), size = Size(sr * 2f, sr * (0.04f + 0.03f * k)))
+    }
+    // Grid floor along the bottom.
+    val horizon = h * 0.86f
+    drawLine(NeonMagenta, Offset(0f, horizon), Offset(w, horizon), 1.5f * density, alpha = 0.8f * intensity)
+    for (k in 1..6) {
+        val z = k / 6f
+        val y = horizon + (h - horizon) * z * z
+        drawLine(NeonMagenta, Offset(0f, y), Offset(w, y), 1f * density, alpha = (0.15f + 0.4f * z) * intensity)
+    }
+    for (i in -10..10) {
+        drawLine(NeonMagenta, Offset(w / 2f + i * w * 0.03f, horizon), Offset(w / 2f + i * w * 0.2f, h), 1f * density, alpha = 0.35f * intensity)
+    }
+}

@@ -3,30 +3,28 @@ package com.centi.kit.look
 import androidx.compose.runtime.Immutable
 
 /**
- * The theme the Centi apps wear: the same four as CentiMusic (Dark, Light, JARVIS, Reggae).
- * [SYSTEM] follows the phone: Dark or Light. NOTHING_DARK / NOTHING_LIGHT are older themes, kept
- * so CentiMusic's own pieces and stored settings still resolve; the suite apps show them as Dark
- * and Light ([suiteTheme]).
+ * The theme the Centi apps wear: the same seven as CentiMusic (Dark, Light, JARVIS, Reggae,
+ * Nothing Dark, Nothing Light and Neon). [SYSTEM] follows the phone: Dark or Light.
  */
 enum class ThemeMode(val label: String, val description: String) {
     EMO("Dark", "Emo / Gothic: a red moon, smoke and glowing red"),
     ZEN("Light", "Japanese calm: sakura, mountains and white"),
     IRON_MAN("JARVIS", "Black, charcoal and metallic red HUD"),
     REGGAE("Reggae", "Palms, a sunset and red, gold and green"),
-    NOTHING_DARK("Nothing Dark", "Black, white and grey"),
-    NOTHING_LIGHT("Nothing Light", "White, grey and red"),
+    NOTHING_DARK("Nothing Dark", "Dot-matrix black and white, one red light"),
+    NOTHING_LIGHT("Nothing Light", "Dot-matrix ink on white paper, one red dot"),
+    NEON("Neon", "Synthwave nights in magenta and cyan"),
     SYSTEM("Follow system", "Dark or Light to match your phone"),
 }
 
 /** The themes the suite apps offer, in CentiMusic's order. */
-val SuiteThemes = listOf(ThemeMode.EMO, ThemeMode.ZEN, ThemeMode.IRON_MAN, ThemeMode.REGGAE)
+val SuiteThemes = listOf(
+    ThemeMode.EMO, ThemeMode.ZEN, ThemeMode.IRON_MAN, ThemeMode.REGGAE,
+    ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT, ThemeMode.NEON,
+)
 
-/** Older Nothing themes become CentiMusic's Dark and Light in the suite apps. */
-fun ThemeMode.suiteTheme(): ThemeMode = when (this) {
-    ThemeMode.NOTHING_DARK -> ThemeMode.EMO
-    ThemeMode.NOTHING_LIGHT -> ThemeMode.ZEN
-    else -> this
-}
+/** Every stored theme is now one the suite apps offer, Nothing Dark and Light included. */
+fun ThemeMode.suiteTheme(): ThemeMode = this
 
 /** The palettes behind the themes. */
 enum class Palette(val label: String) {
@@ -36,6 +34,7 @@ enum class Palette(val label: String) {
     EMO("Dark"),
     ZEN("Light"),
     REGGAE("Reggae"),
+    NEON("Neon"),
 }
 
 fun ThemeMode.palette(systemDark: Boolean): Palette = when (this) {
@@ -45,6 +44,7 @@ fun ThemeMode.palette(systemDark: Boolean): Palette = when (this) {
     ThemeMode.EMO -> Palette.EMO
     ThemeMode.ZEN -> Palette.ZEN
     ThemeMode.REGGAE -> Palette.REGGAE
+    ThemeMode.NEON -> Palette.NEON
     ThemeMode.SYSTEM -> if (systemDark) Palette.EMO else Palette.ZEN
 }
 

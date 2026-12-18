@@ -116,6 +116,10 @@ fun Dock(modifier: Modifier = Modifier, @Suppress("UNUSED_PARAMETER") maxWidth: 
                 Modifier.fillMaxWidth().height(2.dp)
                     .background(Brush.horizontalGradient(listOf(Color(0xFFFF3030), Color(0xFFFFD600), Color(0xFF00C853)))),
             )
+            com.centi.kit.theme.Scene.NEON -> Box(
+                Modifier.fillMaxWidth().height(1.5.dp)
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF2BD6), Color(0xFF8A5CFF), Color(0xFF21E6FF)))),
+            )
             else -> Box(Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
         }
         Row(

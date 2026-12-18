@@ -64,6 +64,13 @@ import com.centimusic.player.ui.themes.drawEmoScene
 import com.centimusic.player.ui.themes.drawReggaeScene
 import com.centimusic.player.ui.themes.drawZenScene
 import com.centimusic.player.ui.themes.themeUi
+import com.centimusic.player.ui.themes.Nd
+import com.centimusic.player.ui.themes.Nl
+import com.centimusic.player.ui.themes.Nn
+import com.centimusic.player.ui.themes.drawNeonScene
+import com.centimusic.player.ui.themes.drawNothingScene
+import com.centimusic.player.ui.themes.neonCassetteMascot
+import com.centimusic.player.ui.themes.nothingDotBotMascot
 import com.centimusic.player.ui.theme.AccentRed
 import com.centimusic.player.ui.theme.DefaultNmType
 import com.centimusic.player.ui.theme.NmIcons
@@ -108,6 +115,15 @@ private fun splashLook(mode: ThemeMode): SplashLook = when (mode) {
     }
     ThemeMode.REGGAE -> SplashLook(Rg.Black, Rg.White, Rg.Yellow, listOf(Rg.Red, Rg.Red, Rg.Yellow, Rg.Green, Rg.Green), Rg.White, Rg.Muted, false) {
         drawReggaeScene(Offset(size.width * 0.5f, size.height * 0.2f), size.width * 0.95f)
+    }
+    ThemeMode.NOTHING_DARK -> SplashLook(Nd.Black, Nd.White, Nd.Red, null, Nd.White, Nd.Muted, false) {
+        drawNothingScene(Offset(size.width * 0.5f, size.height * 0.18f), size.width * 0.3f, Nd.White, Nd.Red, t = 2f)
+    }
+    ThemeMode.NOTHING_LIGHT -> SplashLook(Nl.Paper, Nl.Ink, Nl.Red, null, Nl.Ink, Nl.Muted, true) {
+        drawNothingScene(Offset(size.width * 0.5f, size.height * 0.18f), size.width * 0.3f, Nl.Ink, Nl.Red, t = 2f, halftone = true)
+    }
+    ThemeMode.NEON -> SplashLook(Nn.Night, Nn.White, Nn.Cyan, listOf(Nn.Magenta, Nn.Magenta, Nn.Violet, Nn.Cyan, Nn.Cyan), Nn.White, Nn.Muted, false) {
+        drawNeonScene(size.width * 0.5f, size.height * 0.3f, size.width * 0.24f, t = 0f, stars = 60)
     }
 }
 
@@ -290,6 +306,9 @@ fun AnimatedSplash(
                 ThemeMode.DARK -> Mascot(size = 72.dp) { emoCrowMascot(it, Em.Red) }
                 ThemeMode.LIGHT -> Mascot(size = 72.dp) { zenDarumaMascot(it, Zn.Sakura, Zn.Ink) }
                 ThemeMode.REGGAE -> Mascot(size = 72.dp) { reggaeDrumMascot(it, Rg.tri) }
+                ThemeMode.NOTHING_DARK -> Mascot(size = 72.dp) { nothingDotBotMascot(it, Nd.White, Nd.Red, Nd.Card) }
+                ThemeMode.NOTHING_LIGHT -> Mascot(size = 72.dp) { nothingDotBotMascot(it, Nl.Ink, Nl.Red, Nl.Card) }
+                ThemeMode.NEON -> Mascot(size = 72.dp) { neonCassetteMascot(it) }
             }
         }
         // Signature sits at the bottom of the screen.

@@ -40,7 +40,7 @@ data class NmColors(
 )
 
 /** The backdrop and control styling: the original CentiSuite look, or one of CentiMusic's themes. */
-enum class Scene { SUITE, EMO, ZEN, REGGAE }
+enum class Scene { SUITE, EMO, ZEN, REGGAE, NOTHING, NEON }
 
 /** Dark (Emo / Gothic): near-black, red #FF1744 with blood red, glowing outlines. */
 val EmoNmColors = NmColors(
@@ -151,6 +151,7 @@ val DarkNmColors = NmColors(
     hud = Color(0xFFFFFFFF),
     positive = Color(0xFF2BD46F),
     accentDeep = Color(0xFF5A0A0E),
+    scene = Scene.NOTHING,
 )
 
 /** Nothing Light: white, grey and red. */
@@ -172,6 +173,29 @@ val LightNmColors = NmColors(
     hud = Color(0xFF111111),
     positive = Color(0xFF128A43),
     accentDeep = Color(0xFFF3C9CB),
+    scene = Scene.NOTHING,
+)
+
+/** Neon: violet-black, hot magenta and electric cyan. */
+val NeonNmColors = NmColors(
+    isDark = true,
+    background = Color(0xFF07040F),
+    surface = Color(0xFF120A22),
+    surfaceHigh = Color(0xFF1D1033),
+    textPrimary = Color(0xFFFFFFFF),
+    textSecondary = Color(0xFFB8AAD8),
+    textTertiary = Color(0xFF8E80B4),
+    accent = Color(0xFFFF2BD6),
+    onAccent = Color.White,
+    divider = Color(0xFF2C1C4A),
+    inverse = Color(0xFFFF2BD6),
+    onInverse = Color.White,
+    gold = Color(0xFF21E6FF),
+    cardBorder = Color(0xFF2C1C4A),
+    hud = Color(0xFF21E6FF),
+    positive = Color(0xFF21E6FF),
+    accentDeep = Color(0xFF5A1E8C),
+    scene = Scene.NEON,
 )
 
 /** The palette with the chosen accent and, for dark themes, a true-black background. */
@@ -183,6 +207,7 @@ fun nmColors(palette: Palette, accent: Accent = Accent.RED, pureBlack: Boolean =
         Palette.EMO -> EmoNmColors
         Palette.ZEN -> ZenNmColors
         Palette.REGGAE -> ReggaeNmColors
+        Palette.NEON -> NeonNmColors
     }
     if (pureBlack && c.isDark) c = c.copy(background = Color.Black, onInverse = if (c.onInverse == c.background) Color.Black else c.onInverse)
     c = when (accent) {

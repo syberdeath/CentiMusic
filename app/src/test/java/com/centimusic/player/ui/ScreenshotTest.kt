@@ -119,6 +119,9 @@ class ScreenshotTest {
     @Test fun pulsesDark() = pulses("05_pulses_dark", ThemeMode.DARK, time = 5.1f, level = 0.7f)
     @Test fun pulsesLight() = pulses("05_pulses_light", ThemeMode.LIGHT, time = 3.1f, level = 0.6f)
     @Test fun pulsesReggae() = pulses("05_pulses_reggae", ThemeMode.REGGAE, time = 4.4f, level = 0.8f)
+    @Test fun pulsesNothingDark() = pulses("06_pulses_nothing_dark", ThemeMode.NOTHING_DARK, time = 4.2f, level = 0.75f)
+    @Test fun pulsesNothingLight() = pulses("06_pulses_nothing_light", ThemeMode.NOTHING_LIGHT, time = 3.6f, level = 0.7f)
+    @Test fun pulsesNeon() = pulses("06_pulses_neon", ThemeMode.NEON, time = 5.3f, level = 0.8f)
 
     /** Each theme's own Now Playing layout, with fake audio and no player behind it. */
     private fun nowPlaying(name: String, mode: ThemeMode) {
@@ -160,6 +163,9 @@ class ScreenshotTest {
     @Test fun nowPlayingDark() = nowPlaying("21_now_playing_dark", ThemeMode.DARK)
     @Test fun nowPlayingLight() = nowPlaying("22_now_playing_light", ThemeMode.LIGHT)
     @Test fun nowPlayingReggae() = nowPlaying("23_now_playing_reggae", ThemeMode.REGGAE)
+    @Test fun nowPlayingNothingDark() = nowPlaying("24_now_playing_nothing_dark", ThemeMode.NOTHING_DARK)
+    @Test fun nowPlayingNothingLight() = nowPlaying("25_now_playing_nothing_light", ThemeMode.NOTHING_LIGHT)
+    @Test fun nowPlayingNeon() = nowPlaying("26_now_playing_neon", ThemeMode.NEON)
 
     /** Each theme's navigation bar and backdrop. */
     @Test fun navBars() {

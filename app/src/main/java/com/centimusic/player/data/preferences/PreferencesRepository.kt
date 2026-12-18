@@ -21,7 +21,10 @@ enum class ThemeMode(val label: String, val description: String) {
     DARK("Dark", "Emo / Gothic: a red moon, falling petals and glowing red"),
     LIGHT("Light", "Japanese minimalism: sakura, mountains and calm white"),
     JARVIS("JARVIS", "Futuristic AI reactor with red neon HUD"),
-    REGGAE("Reggae", "Roots, dub and vinyl in red, gold and green");
+    REGGAE("Reggae", "Roots, dub and vinyl in red, gold and green"),
+    NOTHING_DARK("Nothing Dark", "Dot-matrix type, pure black, white dots and one red light"),
+    NOTHING_LIGHT("Nothing Light", "Dot-matrix type on clean white paper with a red dot"),
+    NEON("Neon", "Synthwave nights: magenta and cyan glow over a retro grid");
 
     companion object {
         val DEFAULT = JARVIS
@@ -193,6 +196,9 @@ class PreferencesRepository(private val context: Context) {
                 ThemeMode.LIGHT -> com.centi.kit.look.ThemeMode.ZEN
                 ThemeMode.JARVIS -> com.centi.kit.look.ThemeMode.IRON_MAN
                 ThemeMode.REGGAE -> com.centi.kit.look.ThemeMode.REGGAE
+                ThemeMode.NOTHING_DARK -> com.centi.kit.look.ThemeMode.NOTHING_DARK
+                ThemeMode.NOTHING_LIGHT -> com.centi.kit.look.ThemeMode.NOTHING_LIGHT
+                ThemeMode.NEON -> com.centi.kit.look.ThemeMode.NEON
             }
             store.share(kit)
         }

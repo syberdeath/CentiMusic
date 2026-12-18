@@ -104,6 +104,9 @@ internal fun DrawScope.drawPulse(
         ThemeMode.LIGHT -> with(LightPulse) { draw(style, g, dotColor, accent) }
         ThemeMode.JARVIS -> with(JarvisPulse) { draw(style, g, dotColor, accent) }
         ThemeMode.REGGAE -> with(ReggaePulse) { draw(style, g, dotColor, accent) }
+        ThemeMode.NOTHING_DARK -> with(NothingDarkPulse) { draw(style, g, dotColor, accent) }
+        ThemeMode.NOTHING_LIGHT -> with(NothingLightPulse) { draw(style, g, dotColor, accent) }
+        ThemeMode.NEON -> with(NeonPulse) { draw(style, g, dotColor, accent) }
     }
 }
 

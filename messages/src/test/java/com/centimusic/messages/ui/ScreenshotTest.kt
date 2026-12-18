@@ -119,6 +119,10 @@ class ScreenshotTest {
     @Test fun loadingEmo() = shot("14_loading_dark_emo", Palette.EMO, content = inbox(null))
     @Test fun loadingZen() = shot("15_loading_light_zen", Palette.ZEN, content = inbox(null))
     @Test fun loadingReggae() = shot("16_loading_reggae", Palette.REGGAE, content = inbox(null))
+    @Test fun inboxNothingDarkNew() = shot("20_inbox_nothing_dark", Palette.NOTHING_DARK, content = inbox())
+    @Test fun loadingNothingLight() = shot("21_loading_nothing_light", Palette.NOTHING_LIGHT, content = inbox(null))
+    @Test fun inboxNeon() = shot("22_inbox_neon", Palette.NEON, content = inbox())
+    @Test fun loadingNeon() = shot("23_loading_neon", Palette.NEON, content = inbox(null))
     @Test fun permissionEmo() = shot("17_permission_dark_emo", Palette.EMO) { PermissionScreen(onResult = {}) }
     @Test fun profileReggae() = shot("18_profile_reggae", Palette.REGGAE) {
         ProfileScreen(

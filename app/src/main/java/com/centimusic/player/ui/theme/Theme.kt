@@ -58,7 +58,7 @@ fun CentiMusicTheme(mode: ThemeMode, content: @Composable () -> Unit) {
         error = colors.accent,
     )
 
-    val look = Look(theme = ui.kitTheme, pureBlack = dark && mode != ThemeMode.REGGAE)
+    val look = Look(theme = ui.kitTheme, pureBlack = dark && mode != ThemeMode.REGGAE && mode != ThemeMode.NEON)
     CentiTheme(look) {
         CompositionLocalProvider(
             LocalNmColors provides colors,

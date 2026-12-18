@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -121,6 +122,7 @@ fun Avatar(
                         drawArc(c.accent, spin, 220f, false, tl, s, style = Stroke(w, cap = StrokeCap.Round))
                     }
                     Scene.REGGAE -> drawCircle(Brush.sweepGradient(listOf(RgRed, RgGold, RgGreen, RgRed)), r, style = Stroke(w))
+                    Scene.NEON -> drawCircle(Brush.sweepGradient(listOf(Color(0xFFFF2BD6), Color(0xFF8A5CFF), Color(0xFF21E6FF), Color(0xFFFF2BD6))), r, style = Stroke(w))
                     else -> drawCircle(c.accent, r, style = Stroke(w))
                 }
             }

@@ -52,10 +52,12 @@ import com.centi.kit.theme.nmColors
 fun LookSection(look: Look, onChange: ((Look) -> Look) -> Unit, extra: (@Composable () -> Unit)? = null) {
     val colors = NmTheme.colors
     GroupLabel("Theme")
-    // The same four themes as CentiMusic, two by two.
+    // The same seven themes as CentiMusic, two by two.
     listOf(
         listOf(ThemeMode.EMO to Palette.EMO, ThemeMode.ZEN to Palette.ZEN),
         listOf(ThemeMode.IRON_MAN to Palette.IRON_MAN, ThemeMode.REGGAE to Palette.REGGAE),
+        listOf(ThemeMode.NOTHING_DARK to Palette.NOTHING_DARK, ThemeMode.NOTHING_LIGHT to Palette.NOTHING_LIGHT),
+        listOf(ThemeMode.NEON to Palette.NEON),
     ).forEachIndexed { i, pair ->
         if (i > 0) Spacer(Modifier.height(10.dp))
         Row(
@@ -69,6 +71,8 @@ fun LookSection(look: Look, onChange: ((Look) -> Look) -> Unit, extra: (@Composa
                     onChange { it.copy(theme = mode) }
                 }
             }
+            // Keep a lone last card the same width as the others.
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
         }
     }
     Spacer(Modifier.height(Spacing.m))
@@ -122,6 +126,8 @@ private fun ThemeCard(mode: ThemeMode, palette: Palette, accent: Accent, on: Boo
                         Scene.EMO -> emoScene(0.9f)
                         Scene.ZEN -> zenScene(0.9f)
                         Scene.REGGAE -> reggaeScene(0.9f)
+                        Scene.NOTHING -> nothingScene(0.9f, p.textPrimary, p.background, p.accent)
+                        Scene.NEON -> neonScene(0.9f)
                         Scene.SUITE -> Unit
                     }
                 }
@@ -196,6 +202,8 @@ private fun AccentRow(selected: Accent, onSelect: (Accent) -> Unit) {
                         Scene.EMO -> nmColors(Palette.EMO).accent
                         Scene.ZEN -> nmColors(Palette.ZEN).accent
                         Scene.REGGAE -> nmColors(Palette.REGGAE).accent
+                        Scene.NOTHING -> nmColors(if (c.isDark) Palette.NOTHING_DARK else Palette.NOTHING_LIGHT).accent
+                        Scene.NEON -> nmColors(Palette.NEON).accent
                         Scene.SUITE -> nmColors(if (c.isDark) Palette.NOTHING_DARK else Palette.NOTHING_LIGHT).accent
                     }
                     else -> Color(if (c.isDark) a.argb else a.lightArgb)

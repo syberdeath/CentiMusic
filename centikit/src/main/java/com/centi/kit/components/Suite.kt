@@ -225,12 +225,20 @@ fun GlowCallButton(
                 .then(
                     if (colors.scene == com.centi.kit.theme.Scene.REGGAE) {
                         Modifier.border(2.dp, Brush.sweepGradient(listOf(Color(0xFFFF3030), Color(0xFFFFD600), Color(0xFF00C853), Color(0xFFFF3030))), CircleShape)
+                    } else if (colors.scene == com.centi.kit.theme.Scene.NEON) {
+                        Modifier.border(2.dp, Brush.sweepGradient(listOf(Color(0xFFFF2BD6), Color(0xFF8A5CFF), Color(0xFF21E6FF), Color(0xFFFF2BD6))), CircleShape)
+                    } else if (colors.scene == com.centi.kit.theme.Scene.NOTHING) {
+                        Modifier.border(1.dp, colors.textPrimary.copy(alpha = 0.35f), CircleShape)
                     } else {
                         Modifier.border(1.dp, colors.accentDeep, CircleShape)
                     },
                 ),
         )
-        val glowScale = if (colors.scene == com.centi.kit.theme.Scene.ZEN) 0.45f else 1f
+        val glowScale = when (colors.scene) {
+            com.centi.kit.theme.Scene.ZEN -> 0.45f
+            com.centi.kit.theme.Scene.NOTHING -> 0f
+            else -> 1f
+        }
         Box(
             Modifier
                 .size(size)
@@ -275,6 +283,8 @@ fun SuiteBackdrop(modifier: Modifier = Modifier, intensity: Float = 1f) {
             com.centi.kit.theme.Scene.EMO -> { emoScene(intensity); return@Canvas }
             com.centi.kit.theme.Scene.ZEN -> { zenScene(intensity); return@Canvas }
             com.centi.kit.theme.Scene.REGGAE -> { reggaeScene(intensity); return@Canvas }
+            com.centi.kit.theme.Scene.NOTHING -> { nothingScene(intensity, colors.textPrimary, colors.background, colors.accent); return@Canvas }
+            com.centi.kit.theme.Scene.NEON -> { neonScene(intensity); return@Canvas }
             com.centi.kit.theme.Scene.SUITE -> Unit
         }
         drawRect(colors.background)
