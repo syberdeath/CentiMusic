@@ -211,11 +211,11 @@ class ScreenshotTest {
         CallContent(call(CallPhase.Active, connectedAgoMs = 9_000), null, earpiece)
     }
 
-    @Test fun nothingDarkDialer() = shot("23_nothing_dark_dialer", theme = ThemeMode.NOTHING_DARK) {
+    @Test fun nothingDarkDialerNew() = shot("23_nothing_dark_dialer", theme = ThemeMode.NOTHING_DARK) {
         DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
     }
 
-    @Test fun nothingLightDialer() = shot("24_nothing_light_dialer", theme = ThemeMode.NOTHING_LIGHT) {
+    @Test fun nothingLightDialerNew() = shot("24_nothing_light_dialer", theme = ThemeMode.NOTHING_LIGHT) {
         DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
     }
 
