@@ -193,6 +193,7 @@ object ReggaeTheme : ThemeUi {
         Box(modifier.fillMaxWidth().clipToBounds().height(if (compact) 250.dp else 290.dp)) {
             val record = if (compact) 220.dp else 270.dp
             val oldHeight = if (compact) 300.dp else 380.dp
+            Box(Modifier.fillMaxSize().fadeBottom(56.dp)) {
             // A record turning in the sunset, ringed red-yellow-green, half off the right edge.
             Box(
                 Modifier
@@ -219,6 +220,7 @@ object ReggaeTheme : ThemeUi {
                     for (k in 0 until 3) drawArc(tri[k], k * 120f, 120f, true, Offset(center.x - r * 0.36f, center.y - r * 0.36f), Size(r * 0.72f, r * 0.72f))
                     drawCircle(Color(0xFF050605), radius = r * 0.05f)
                 }
+            }
             }
             HeroHeader(onSettings) {
                 HeroTitle(
