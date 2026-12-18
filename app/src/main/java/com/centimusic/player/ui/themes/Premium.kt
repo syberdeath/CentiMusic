@@ -27,7 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
@@ -173,10 +173,12 @@ fun rememberAudioReadout(pulse: ArtworkPulse, playing: Boolean, trackKey: Any?):
         var lastBeat = -1f
         var armed = true
         var clock = 0f
-        var last = withFrameNanos { it }
+        // An endless per-frame loop: marked as an infinite animation so idle checks (tests,
+        // accessibility tooling) don't wait on it forever. Runs exactly the same on the phone.
+        var last = withInfiniteAnimationFrameNanos { it }
         var publish = 0f
         while (true) {
-            withFrameNanos { now ->
+            withInfiniteAnimationFrameNanos { now ->
                 val dt = (now - last) / 1_000_000_000f
                 last = now
                 clock += dt
