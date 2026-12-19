@@ -55,10 +55,11 @@ fun DrawScope.drawDotGrid(color: Color, step: Float, radius: Float, alpha: Float
 }
 
 /**
- * The Nothing scenery: a dot grid with a large ring of grid-aligned dots around [c] (they light
- * up near the ring and swell with [level]), a breathing light strip on the ring and a red dot
- * orbiting it. [halftone] fills the disc with printed halftone dots instead (Nothing Light).
+ * The Nothing hero scene, kept quiet: one thin ring with a few ticks, an ink arc that grows with
+ * the music ([level]) and the red dot going slowly round it. [halftone] and [step] are unused,
+ * kept so older callers still compile.
  */
+@Suppress("UNUSED_PARAMETER")
 fun DrawScope.drawNothingScene(
     c: Offset,
     radius: Float,
@@ -69,102 +70,66 @@ fun DrawScope.drawNothingScene(
     halftone: Boolean = false,
     step: Float = 12f * density,
 ) {
-    val dot = step * 0.16f
-    val band = radius * (0.16f + 0.08f * level)
-    val lit = ArrayList<Offset>()
-    val dim = ArrayList<Offset>()
-    var y = step / 2f
-    while (y < size.height) {
-        var x = (size.width % step) / 2f + step / 2f
-        while (x < size.width) {
-            val d = hypot(x - c.x, y - c.y)
-            val near = 1f - abs(d - radius) / band
-            if (near > 0f) {
-                // Brighter towards the ring's centre line, with a slow travelling shimmer.
-                val ang = kotlin.math.atan2(y - c.y, x - c.x)
-                val shimmer = 0.5f + 0.5f * sin(ang * 3f - t * 1.4f)
-                val r = dot * (1.2f + 1.4f * near * (0.6f + 0.4f * shimmer))
-                drawCircle(ink, r, Offset(x, y), alpha = (0.25f + 0.7f * near) * (0.55f + 0.45f * shimmer))
-            } else if (halftone && d < radius) {
-                // Printed halftone: dots grow towards the lower left of the disc.
-                val f = ((c.x - x) + (y - c.y)) / (radius * 2f) + 0.5f
-                drawCircle(ink, dot * (0.6f + 1.6f * f.coerceIn(0f, 1f)), Offset(x, y), alpha = 0.4f)
-            } else if (d < radius) {
-                lit.add(Offset(x, y))
-            } else {
-                dim.add(Offset(x, y))
-            }
-            x += step
-        }
-        y += step
+    val hair = 1f * density
+    drawCircle(ink, radius, c, alpha = 0.22f, style = Stroke(hair))
+    drawCircle(ink, radius * 0.7f, c, alpha = 0.08f, style = Stroke(hair))
+    // Twelve short ticks outside the ring, like a watch face.
+    for (i in 0 until 12) {
+        val a = i * PI.toFloat() / 6f
+        val r0 = radius * 1.08f
+        val r1 = radius * (if (i % 3 == 0) 1.18f else 1.13f)
+        drawLine(ink, Offset(c.x + cos(a) * r0, c.y + sin(a) * r0), Offset(c.x + cos(a) * r1, c.y + sin(a) * r1), strokeWidth = hair, alpha = if (i % 3 == 0) 0.5f else 0.25f)
     }
-    drawPoints(dim, PointMode.Points, ink, strokeWidth = dot * 2f, cap = StrokeCap.Round, alpha = 0.10f)
-    drawPoints(lit, PointMode.Points, ink, strokeWidth = dot * 2f, cap = StrokeCap.Round, alpha = 0.22f)
-    // A light strip on the outside of the ring: three rounded segments that breathe in turn.
-    val stripR = radius + band + step * 0.9f
-    for (k in 0 until 3) {
-        val breathe = 0.35f + 0.65f * (0.5f + 0.5f * sin(t * 1.8f - k * 1.2f))
-        drawArc(
-            ink,
-            startAngle = 10f + k * 34f,
-            sweepAngle = 24f,
-            useCenter = false,
-            topLeft = Offset(c.x - stripR, c.y - stripR),
-            size = Size(stripR * 2f, stripR * 2f),
-            alpha = breathe,
-            style = Stroke(width = dot * 2.6f, cap = StrokeCap.Round),
-        )
-    }
-    // The red dot circling the ring.
-    val a = t * 0.5f
+    // The level arc from 12 o'clock.
+    val sweep = 36f + 220f * level.coerceIn(0f, 1f)
+    drawArc(ink, -90f, sweep, false, Offset(c.x - radius, c.y - radius), Size(radius * 2f, radius * 2f), style = Stroke(2.5f * density, cap = StrokeCap.Round))
+    // The red dot, once round every 12 s.
+    val a = (t / 12f) * 2f * PI.toFloat() - PI.toFloat() / 2f
     val rp = Offset(c.x + cos(a) * radius, c.y + sin(a) * radius)
-    drawCircle(red, dot * 5f, rp, alpha = 0.22f)
-    drawCircle(red, dot * 2.6f, rp)
+    drawCircle(red, 7f * density, rp, alpha = 0.18f)
+    drawCircle(red, 3.5f * density, rp)
 }
 
 /**
- * Nothing mascot: a little dot-matrix screen-face. Its eyes glance about and blink, its mouth is
- * a dotted equalizer bouncing to the beat and a red light blinks on its antenna.
+ * Nothing mascot, "Pip": a round little head in headphones, drawn in clean ink lines. Its pill
+ * eyes glance about and blink, its feet tap and a red light blinks on the right earcup.
  */
-fun DrawScope.nothingDotBotMascot(t: Float, ink: Color, red: Color, face: Color) {
+fun DrawScope.nothingMascot(t: Float, ink: Color, red: Color, face: Color) {
     val w = size.width
     val h = size.height
-    val tilt = sin(t * 2f * PI.toFloat() * 0.7f) * 7f
-    val bob = abs(sin(t * 2f * PI.toFloat() * 0.7f)) * h * 0.05f
-    rotate(tilt, Offset(w / 2f, h * 0.9f)) {
-        val side = w * 0.74f
-        val left = (w - side) / 2f
-        val top = h * 0.2f - bob
-        // Antenna with the red light.
-        val ax = left + side * 0.72f
-        drawLine(ink, Offset(ax, top), Offset(ax + w * 0.06f, top - h * 0.12f), w * 0.03f, StrokeCap.Round)
-        val blink = 0.4f + 0.6f * (0.5f + 0.5f * sin(t * 6f))
-        drawCircle(red, w * 0.075f, Offset(ax + w * 0.06f, top - h * 0.14f), alpha = 0.25f * blink)
-        drawCircle(red, w * 0.045f, Offset(ax + w * 0.06f, top - h * 0.14f), alpha = blink)
-        // Head: a rounded screen.
-        drawRoundRect(face, Offset(left, top), Size(side, side), CornerRadius(side * 0.26f))
-        drawRoundRect(ink, Offset(left, top), Size(side, side), CornerRadius(side * 0.26f), style = Stroke(w * 0.035f))
-        // A 7×7 dot matrix inside.
-        val n = 7
-        val cell = side * 0.78f / n
-        val ox = left + side * 0.11f + cell / 2f
-        val oy = top + side * 0.11f + cell / 2f
-        val look = when ((t / 1.3f).toInt() % 4) { 1 -> -1; 3 -> 1; else -> 0 }
-        val closed = (t % 3.1f) < 0.16f
-        val beat = t * 7f
-        for (row in 0 until n) for (col in 0 until n) {
-            val eyeCol = col - look
-            val isEye = (eyeCol == 1 || eyeCol == 2 || eyeCol == 4 || eyeCol == 5) &&
-                (if (closed) row == 2 else row in 1..2)
-            val mouthCol = col in 1..5
-            val bar = 1 + ((sin(beat + col * 1.7f) + 1f) * 1.1f).toInt().coerceAtMost(2)
-            val isMouth = mouthCol && row >= n - bar && row >= 4
-            val p = Offset(ox + col * cell, oy + row * cell)
-            if (isEye || isMouth) {
-                drawCircle(ink, cell * 0.36f, p)
-            } else {
-                drawCircle(ink, cell * 0.2f, p, alpha = 0.16f)
-            }
+    val tau = 2f * PI.toFloat()
+    val sway = sin(t * tau * 0.7f) * 5f
+    val bob = abs(sin(t * tau * 0.7f)) * h * 0.04f
+    val line = (w * 0.04f).coerceAtLeast(1f)
+    rotate(sway, Offset(w / 2f, h * 0.92f)) {
+        val c = Offset(w / 2f, h * 0.5f - bob)
+        val r = w * 0.3f
+        // Feet, tapping in turn.
+        for (side in listOf(-1f, 1f)) {
+            val lift = ((sin(t * tau * 1.4f + if (side < 0) 0f else PI.toFloat()) + 1f) / 2f) * h * 0.04f
+            val x = c.x + side * r * 0.42f
+            drawLine(ink, Offset(x, c.y + r * 0.95f), Offset(x + side * w * 0.03f, h * 0.93f - lift), line, StrokeCap.Round)
         }
+        // Head.
+        drawCircle(face, r, c)
+        drawCircle(ink, r, c, style = Stroke(line))
+        // Headphone band and earcups.
+        drawArc(ink, 200f, 140f, false, Offset(c.x - r * 1.18f, c.y - r * 1.18f), Size(r * 2.36f, r * 2.36f), style = Stroke(line, cap = StrokeCap.Round))
+        for (side in listOf(-1f, 1f)) {
+            val cup = Size(w * 0.11f, h * 0.2f)
+            drawRoundRect(ink, Offset(c.x + side * r * 1.05f - cup.width / 2f, c.y - cup.height * 0.55f), cup, CornerRadius(cup.width / 2f))
+        }
+        val blink = 0.35f + 0.65f * (0.5f + 0.5f * sin(t * 5f))
+        drawCircle(red, w * 0.03f, Offset(c.x + r * 1.05f, c.y - h * 0.15f), alpha = blink)
+        // Eyes: two upright pills that glance and blink.
+        val look = when ((t / 1.6f).toInt() % 4) { 1 -> -1f; 3 -> 1f; else -> 0f } * r * 0.12f
+        val closed = (t % 3.3f) < 0.14f
+        val eh = if (closed) line else r * 0.36f
+        for (side in listOf(-1f, 1f)) {
+            val ex = c.x + side * r * 0.32f + look
+            drawLine(ink, Offset(ex, c.y - eh / 2f), Offset(ex, c.y + eh / 2f), strokeWidth = line * 1.7f, cap = StrokeCap.Round)
+        }
+        // A small smile.
+        drawArc(ink, 20f, 140f, false, Offset(c.x - r * 0.22f + look * 0.5f, c.y + r * 0.18f), Size(r * 0.44f, r * 0.3f), style = Stroke(line * 0.9f, cap = StrokeCap.Round))
     }
 }

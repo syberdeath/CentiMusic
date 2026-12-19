@@ -58,7 +58,7 @@ import com.centimusic.player.ui.themes.drawReggaeScene
 import com.centimusic.player.ui.themes.drawZenScene
 import com.centimusic.player.ui.themes.neonBorder
 import com.centimusic.player.ui.themes.neonCassetteMascot
-import com.centimusic.player.ui.themes.nothingDotBotMascot
+import com.centimusic.player.ui.themes.nothingMascot
 import com.centimusic.player.ui.themes.tricolor
 
 /** What About wears in each theme: its scene, words and accents. */
@@ -89,7 +89,6 @@ private fun aboutLook(mode: ThemeMode): AboutLook = when (mode) {
         mascotAt = 0.5f to 0.5f,
     ) {
         drawRect(Nd.Black)
-        drawDotGrid(Nd.White, 10.dp.toPx(), 0.8.dp.toPx(), 0.14f)
         drawNothingScene(Offset(size.width / 2f, size.height / 2f), size.height * 0.38f, Nd.White, Nd.Red, t = 2f)
     }
     ThemeMode.NOTHING_LIGHT -> AboutLook(
@@ -103,7 +102,6 @@ private fun aboutLook(mode: ThemeMode): AboutLook = when (mode) {
         mascotAt = 0.5f to 0.5f,
     ) {
         drawRect(Nl.Paper)
-        drawDotGrid(Nl.Ink, 10.dp.toPx(), 0.8.dp.toPx(), 0.12f)
         drawNothingScene(Offset(size.width / 2f, size.height / 2f), size.height * 0.38f, Nl.Ink, Nl.Red, t = 2f, halftone = true)
     }
     ThemeMode.DARK -> AboutLook(
@@ -127,10 +125,10 @@ private fun aboutLook(mode: ThemeMode): AboutLook = when (mode) {
         accent = Zn.Sakura,
         accent2 = Zn.Bark,
         upperTitle = false,
-        mascotAt = 0.3f to 0.55f,
+        mascotAt = 0.5f to 0.5f,
     ) {
         drawRect(Zn.Paper)
-        drawZenScene(Offset(size.width * 0.74f, size.height * 0.36f), size.height * 0.17f, petals = 10)
+        drawZenScene(Offset(size.width * 0.5f, size.height * 0.46f), size.height * 0.24f, petals = 10)
     }
     ThemeMode.JARVIS -> AboutLook(
         kicker = "[ SYSTEM INFO ]",
@@ -207,8 +205,8 @@ private fun AboutMascot(mode: ThemeMode, modifier: Modifier) {
         ThemeMode.DARK -> Mascot(modifier, size = s, reactive = false) { emoCrowMascot(it, Em.Red) }
         ThemeMode.LIGHT -> Mascot(modifier, size = s, reactive = false) { zenDarumaMascot(it, Zn.Sakura, Zn.Ink) }
         ThemeMode.REGGAE -> Mascot(modifier, size = s, reactive = false) { reggaeDrumMascot(it, Rg.tri) }
-        ThemeMode.NOTHING_DARK -> Mascot(modifier, size = s, reactive = false) { nothingDotBotMascot(it, Nd.White, Nd.Red, Nd.Card) }
-        ThemeMode.NOTHING_LIGHT -> Mascot(modifier, size = s, reactive = false) { nothingDotBotMascot(it, Nl.Ink, Nl.Red, Nl.Card) }
+        ThemeMode.NOTHING_DARK -> Mascot(modifier, size = s, reactive = false) { nothingMascot(it, Nd.White, Nd.Red, Nd.Card) }
+        ThemeMode.NOTHING_LIGHT -> Mascot(modifier, size = s, reactive = false) { nothingMascot(it, Nl.Ink, Nl.Red, Nl.Card) }
         ThemeMode.NEON -> Mascot(modifier, size = s, reactive = false) { neonCassetteMascot(it) }
     }
 }

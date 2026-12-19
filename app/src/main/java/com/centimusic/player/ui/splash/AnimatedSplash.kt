@@ -70,7 +70,7 @@ import com.centimusic.player.ui.themes.Nn
 import com.centimusic.player.ui.themes.drawNeonScene
 import com.centimusic.player.ui.themes.drawNothingScene
 import com.centimusic.player.ui.themes.neonCassetteMascot
-import com.centimusic.player.ui.themes.nothingDotBotMascot
+import com.centimusic.player.ui.themes.nothingMascot
 import com.centimusic.player.ui.theme.AccentRed
 import com.centimusic.player.ui.theme.DefaultNmType
 import com.centimusic.player.ui.theme.NmIcons
@@ -306,8 +306,8 @@ fun AnimatedSplash(
                 ThemeMode.DARK -> Mascot(size = 72.dp, reactive = false) { emoCrowMascot(it, Em.Red) }
                 ThemeMode.LIGHT -> Mascot(size = 72.dp, reactive = false) { zenDarumaMascot(it, Zn.Sakura, Zn.Ink) }
                 ThemeMode.REGGAE -> Mascot(size = 72.dp, reactive = false) { reggaeDrumMascot(it, Rg.tri) }
-                ThemeMode.NOTHING_DARK -> Mascot(size = 72.dp, reactive = false) { nothingDotBotMascot(it, Nd.White, Nd.Red, Nd.Card) }
-                ThemeMode.NOTHING_LIGHT -> Mascot(size = 72.dp, reactive = false) { nothingDotBotMascot(it, Nl.Ink, Nl.Red, Nl.Card) }
+                ThemeMode.NOTHING_DARK -> Mascot(size = 72.dp, reactive = false) { nothingMascot(it, Nd.White, Nd.Red, Nd.Card) }
+                ThemeMode.NOTHING_LIGHT -> Mascot(size = 72.dp, reactive = false) { nothingMascot(it, Nl.Ink, Nl.Red, Nl.Card) }
                 ThemeMode.NEON -> Mascot(size = 72.dp, reactive = false) { neonCassetteMascot(it) }
             }
         }

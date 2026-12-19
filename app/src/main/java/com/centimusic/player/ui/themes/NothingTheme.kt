@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.centimusic.player.data.media.formatDuration
@@ -74,16 +75,16 @@ import com.centimusic.player.ui.theme.Spacing
 import com.centimusic.player.ui.theme.ThemeUi
 import com.centi.kit.look.ThemeMode as KitThemeMode
 
-/** Nothing Dark: dot-matrix type on pure black, white dots and one red light. */
+/** Nothing Dark: pure black, white type and one red light. */
 val NothingDarkTheme: ThemeUi = NothingTheme(dark = true)
 
-/** Nothing Light: the same dot-matrix language in ink on clean white paper. */
+/** Nothing Light: the same language in ink on clean white paper. */
 val NothingLightTheme: ThemeUi = NothingTheme(dark = false)
 
 /**
- * The Nothing themes: monochrome, a dot grid behind everything, Doto dot-matrix headings over a
- * plain sans, flat black/white controls and a single red accent. Dark and Light differ only in
- * their ink and paper.
+ * The Nothing themes: monochrome, plain paper, clean Inter type with the dot-matrix Doto saved for
+ * the big greeting, flat black/white controls and a single red accent. Dark and Light differ only
+ * in their ink and paper.
  */
 private class NothingTheme(private val dark: Boolean) : ThemeUi {
     override val mode = if (dark) ThemeMode.NOTHING_DARK else ThemeMode.NOTHING_LIGHT
@@ -115,14 +116,11 @@ private class NothingTheme(private val dark: Boolean) : ThemeUi {
         accent3 = red,
     )
 
-    override val type: NmType = DefaultNmType
+    override val type: NmType = NothingType
 
+    // Plain paper: no dot grid behind the lists, so the content does the talking.
     @Composable
-    override fun Backdrop() {
-        Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-            drawDotGrid(ink, 18f * density, 1f * density, if (dark) 0.10f else 0.13f)
-        }
-    }
+    override fun Backdrop() = Unit
 
     @Composable
     override fun NavBar(selectedTab: String?, onSelect: (String) -> Unit, modifier: Modifier) {
@@ -162,12 +160,12 @@ private class NothingTheme(private val dark: Boolean) : ThemeUi {
         val pulse = rememberArtworkPulse(playing = playback.isPlaying, trackKey = playback.current?.id)
         Box(modifier.fillMaxWidth().clipToBounds().height(if (compact) 250.dp else 290.dp)) {
             Box(Modifier.fillMaxSize().fadeBottom(64.dp)) {
-                // A dot-matrix ring off to the right, a light strip and the red dot circling.
+                // One thin ring off to the right with a level arc and the red dot going round.
                 Canvas(Modifier.heroScene(if (compact) 300.dp else 360.dp)) {
                     val level = if (pulse.mode == PulseMode.LIVE) pulse.level else 0f
                     drawNothingScene(
-                        Offset(size.width * 0.86f, size.height * 0.33f),
-                        size.width * 0.17f,
+                        Offset(size.width * 0.84f, size.height * 0.36f),
+                        size.width * 0.15f,
                         ink,
                         red,
                         t = clock.phase,
@@ -178,7 +176,7 @@ private class NothingTheme(private val dark: Boolean) : ThemeUi {
             }
             HeroHeader(onSettings, tint = ink) {
                 HeroTitle(
-                    mascot = { Mascot { nothingDotBotMascot(it, ink, red, card) } },
+                    mascot = { Mascot { nothingMascot(it, ink, red, card) } },
                     title = { HeroBrand("CentiMusic", base = ink, accent = red, style = type.brand) },
                 )
             }
@@ -219,24 +217,21 @@ private fun NothingNowPlaying(model: NowPlayingModel, t: NothingTheme) {
     val ink = t.ink
     val red = t.red
     val muted = t.muted
-    Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize().graphicsLayer()) { drawDotGrid(ink, 18f * density, 1f * density, 0.10f) }
-        // Light strips round the screen edges that flash with the music.
-        com.centimusic.player.ui.components.EdgeLights(model.pulse, ink, red, Modifier.systemBarsPadding())
+    Box(Modifier.fillMaxSize().background(t.paper)) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             NowPlayingTopBar(model, closeTint = ink, title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(5.dp).clip(CircleShape).background(if (model.playback.isPlaying) red else muted))
-                Spacer(Modifier.width(6.dp))
-                Text("NOW PLAYING", style = type.dotCaption.copy(fontSize = 16.sp, lineHeight = 20.sp), maxLines = 1, color = ink)
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(if (model.playback.isPlaying) red else muted))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Now playing", style = type.sectionTitle.copy(fontSize = 17.sp, lineHeight = 21.sp), maxLines = 1, color = ink)
                 }
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = red)
             }) {
                 NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = muted, iconSize = 20.dp)
-                NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = ink, iconSize = 20.dp)
                 NowPlayingMoreButton(model, tint = ink)
             }
 
+            // The cover, its pulse and nothing else.
             BoxWithConstraints(
                 Modifier.weight(1f).fillMaxWidth().padding(horizontal = Spacing.m).nowPlayingGestures(model, scope) { haptics.gesture() },
                 contentAlignment = Alignment.Center,
@@ -254,27 +249,28 @@ private fun NothingNowPlaying(model: NowPlayingModel, t: NothingTheme) {
                         restColor = ink,
                         accent2 = red,
                     )
-                    // Cover in a thin ink ring, the Nothing way: no glow, no shadow.
-                    Box(Modifier.size(side * 1.035f).clip(CircleShape).border(1.dp, ink.copy(alpha = 0.5f), CircleShape))
-                    Box(Modifier.size(side).clip(CircleShape)) {
+                    Box(Modifier.size(side).clip(CircleShape).border(1.dp, t.line, CircleShape)) {
                         NowPlayingArtwork(model, side, Modifier.fillMaxSize(), degreesPerSecond = 4f, breathe = false)
                     }
                 }
             }
 
-            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-                NmIconButton(NmIcons.PlaylistAdd, "Add to playlist", model.actions.addToPlaylist, tint = muted, iconSize = 21.dp)
+            // Title block, left-aligned like a Nothing widget: track number, title, artist, heart.
+            Row(Modifier.fillMaxWidth().padding(start = Spacing.gutter, end = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
                 AnimatedContent(
                     model.song,
-                    transitionSpec = { (fadeIn() + slideInVertically { it / 3 }) togetherWith (fadeOut() + slideOutVertically { -it / 3 }) },
+                    transitionSpec = { (fadeIn() + slideInVertically { it / 4 }) togetherWith (fadeOut() + slideOutVertically { -it / 4 }) },
                     contentKey = { it.id },
                     label = "nothingTitle",
                     modifier = Modifier.weight(1f),
                 ) { s ->
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        MarqueeText(s.title.uppercase(), style = type.trackTitle.copy(fontSize = 26.sp, lineHeight = 30.sp, textAlign = TextAlign.Center), color = ink)
-                        Spacer(Modifier.height(2.dp))
-                        Text(s.artist, style = type.body, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column(Modifier.fillMaxWidth()) {
+                        if (model.trackLabel.isNotEmpty()) {
+                            Text("TRACK ${model.trackLabel}", style = type.dotCaption, color = muted, maxLines = 1)
+                            Spacer(Modifier.height(4.dp))
+                        }
+                        MarqueeText(s.title, style = type.trackTitle, color = ink)
+                        Text(s.artist, style = type.body.copy(fontSize = 15.sp), color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 NmIconButton(
@@ -282,12 +278,12 @@ private fun NothingNowPlaying(model: NowPlayingModel, t: NothingTheme) {
                     if (model.isLiked) "Remove from favorites" else "Add to favorites",
                     model.actions.toggleLike,
                     modifier = Modifier.likeBurst(model.isLiked, model.song.id),
-                    tint = if (model.isLiked) red else muted,
-                    iconSize = 22.dp,
+                    tint = if (model.isLiked) red else ink,
+                    iconSize = 24.dp,
                 )
             }
             Spacer(Modifier.height(Spacing.l))
-            Column(Modifier.padding(horizontal = 28.dp)) {
+            Column(Modifier.padding(horizontal = Spacing.gutter)) {
                 LineSeekBar(model, track = t.line, played = ink, thumb = red, thickness = 2.dp, thumbRadius = 5.dp)
                 Row(Modifier.fillMaxWidth()) {
                     Text(model.shownPositionMs.formatDuration(), style = type.dotCaption, color = if (model.scrubbing) red else muted)
@@ -305,14 +301,14 @@ private fun NothingNowPlaying(model: NowPlayingModel, t: NothingTheme) {
                 NmIconButton(NmIcons.Previous, "Previous track", model.actions.previous, tint = ink, iconSize = 26.dp)
                 // Flat ink disc: white on black, black on white.
                 Box(
-                    Modifier.size(68.dp).springClick(onClick = model.actions.togglePlay).clip(CircleShape).background(ink),
+                    Modifier.size(72.dp).springClick(onClick = model.actions.togglePlay).clip(CircleShape).background(ink),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         if (model.playback.isPlaying) NmIcons.Pause else NmIcons.Play,
                         if (model.playback.isPlaying) "Pause" else "Play",
                         tint = t.paper,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(26.dp),
                     )
                 }
                 NmIconButton(NmIcons.Next, "Next track", model.actions.next, tint = ink, iconSize = 26.dp, enabled = model.playback.hasNext)
@@ -325,44 +321,60 @@ private fun NothingNowPlaying(model: NowPlayingModel, t: NothingTheme) {
                 )
             }
             Spacer(Modifier.height(Spacing.m))
-            // A dot-matrix meter: every bar is a column of dots, the top dots red when loud.
-            BandBars(
-                model.pulse,
-                Modifier.padding(horizontal = Spacing.gutter).height(34.dp),
-                bars = 28,
-                segments = 6,
-                rest = ink.copy(alpha = 0.10f),
-            ) { f -> if (f > 0.8f) red else ink }
-            Spacer(Modifier.height(Spacing.s))
             NothingUpNext(model, t)
         }
     }
 }
 
-/** The next song on a flat card with a dot-matrix kicker; tap to open the queue. */
+/** One quiet line at the bottom: what's next, the queue and add-to-playlist. */
 @Composable
 private fun NothingUpNext(model: NowPlayingModel, t: NothingTheme) {
-    val next = model.playback.upNext.firstOrNull()?.song ?: return
-    val shape = RoundedCornerShape(14.dp)
+    val next = model.playback.upNext.firstOrNull()?.song
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.s)
-            .clip(shape)
-            .background(t.card)
-            .border(1.dp, t.line, shape)
-            .springClick(onClick = model.actions.openQueue)
-            .padding(horizontal = Spacing.s, vertical = 6.dp),
+            .drawBehind { drawLine(t.line, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 1f * density) }
+            .padding(start = Spacing.gutter, end = Spacing.s, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        com.centimusic.player.ui.components.Artwork(next, Modifier.size(34.dp), corner = 6.dp, sizeHint = 48.dp)
-        Spacer(Modifier.width(Spacing.m))
-        Column(Modifier.weight(1f)) {
-            Text("UP NEXT", style = NmTheme.type.dotCaption.copy(fontSize = 10.sp), color = t.red)
-            Text("${next.title}  ·  ${next.artist}", style = NmTheme.type.bodySmall, color = t.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f).clickable(role = Role.Button, onClick = model.actions.openQueue).padding(vertical = 6.dp)) {
+            Text("Next", style = NmTheme.type.dotCaption, color = t.red)
+            Text(
+                next?.let { "${it.title}  ·  ${it.artist}" } ?: "Nothing queued",
+                style = NmTheme.type.bodySmall,
+                color = if (next != null) t.ink else t.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        Icon(NmIcons.Queue, null, tint = t.muted, modifier = Modifier.size(18.dp))
+        NmIconButton(NmIcons.PlaylistAdd, "Add to playlist", model.actions.addToPlaylist, tint = t.muted, iconSize = 21.dp)
+        NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = t.ink, iconSize = 20.dp)
     }
 }
 
-private const val NOTHING_ART = 0.68f
+/** Inter for everything; the dot-matrix Doto only for the big home greeting. */
+private val InterFamily = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(com.centimusic.player.R.font.inter_regular, androidx.compose.ui.text.font.FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(com.centimusic.player.R.font.inter_medium, androidx.compose.ui.text.font.FontWeight.Medium),
+    androidx.compose.ui.text.font.Font(com.centimusic.player.R.font.inter_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
+)
+
+private val NothingType: NmType = run {
+    val semi = androidx.compose.ui.text.font.FontWeight.SemiBold
+    val med = androidx.compose.ui.text.font.FontWeight.Medium
+    val em = 0.08.em
+    DefaultNmType.copy(
+        screenTitle = androidx.compose.ui.text.TextStyle(fontFamily = InterFamily, fontWeight = semi, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.5).sp),
+        trackTitle = androidx.compose.ui.text.TextStyle(fontFamily = InterFamily, fontWeight = semi, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.3).sp),
+        brand = androidx.compose.ui.text.TextStyle(fontFamily = InterFamily, fontWeight = semi, fontSize = 19.sp, lineHeight = 22.sp),
+        sectionTitle = androidx.compose.ui.text.TextStyle(fontFamily = InterFamily, fontWeight = semi, fontSize = 18.sp, lineHeight = 22.sp),
+        dotCaption = androidx.compose.ui.text.TextStyle(fontFamily = InterFamily, fontWeight = med, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = em),
+        title = androidx.compose.ui.text.TextStyle(fontFamily = InterFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal, fontSize = 16.sp, lineHeight = 21.sp),
+        body = androidx.compose.ui.text.TextStyle(fontFamily = InterFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.sp),
+        bodySmall = androidx.compose.ui.text.TextStyle(fontFamily = InterFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal, fontSize = 13.sp, lineHeight = 17.sp),
+        label = androidx.compose.ui.text.TextStyle(fontFamily = InterFamily, fontWeight = med, fontSize = 13.sp, lineHeight = 16.sp),
+        caption = androidx.compose.ui.text.TextStyle(fontFamily = InterFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal, fontSize = 11.sp, lineHeight = 14.sp),
+    )
+}
+
+private const val NOTHING_ART = 0.72f

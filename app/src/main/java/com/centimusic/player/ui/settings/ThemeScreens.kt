@@ -199,10 +199,7 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
             // Night scene: sunset glow and palms.
             Canvas(Modifier.fillMaxSize()) { drawReggaeScene(Offset(size.width * 0.5f, size.height * 0.4f), size.maxDimension * 0.6f) }
         }
-        if (mode == ThemeMode.NOTHING_DARK || mode == ThemeMode.NOTHING_LIGHT) {
-            // Nothing: a dot grid.
-            Canvas(Modifier.fillMaxSize()) { drawDotGrid(colors.textPrimary, 10.dp.toPx(), 0.8.dp.toPx(), 0.16f) }
-        }
+        // Nothing: plain paper, no scenery.
         if (mode == ThemeMode.NEON) {
             // Neon: sunset over the grid.
             Canvas(Modifier.fillMaxSize()) { drawNeonScene(size.width * 0.5f, size.height * 0.72f, size.width * 0.2f, t = 0f, stars = 20) }

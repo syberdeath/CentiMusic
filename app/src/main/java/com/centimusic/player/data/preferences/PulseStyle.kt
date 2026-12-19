@@ -77,8 +77,8 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
             ThemeMode.LIGHT -> ZEN_DOTS
             ThemeMode.JARVIS -> SPECTRUM
             ThemeMode.REGGAE -> ROOTS
-            ThemeMode.NOTHING_DARK -> DOT_MATRIX
-            ThemeMode.NOTHING_LIGHT -> HALFTONE
+            ThemeMode.NOTHING_DARK -> LIGHT_STRIPS
+            ThemeMode.NOTHING_LIGHT -> TICK_DIAL
             ThemeMode.NEON -> NEON_SPECTRUM
         }
 
