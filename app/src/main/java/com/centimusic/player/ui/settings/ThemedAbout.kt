@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -89,7 +90,7 @@ private fun aboutLook(mode: ThemeMode): AboutLook = when (mode) {
     ) {
         drawRect(Nd.Black)
         drawDotGrid(Nd.White, 10.dp.toPx(), 0.8.dp.toPx(), 0.14f)
-        drawNothingScene(Offset(size.width / 2f, size.height / 2f), size.height * 0.46f, Nd.White, Nd.Red, t = 2f)
+        drawNothingScene(Offset(size.width / 2f, size.height / 2f), size.height * 0.38f, Nd.White, Nd.Red, t = 2f)
     }
     ThemeMode.NOTHING_LIGHT -> AboutLook(
         kicker = "ABOUT · CENTIMUSIC",
@@ -103,7 +104,7 @@ private fun aboutLook(mode: ThemeMode): AboutLook = when (mode) {
     ) {
         drawRect(Nl.Paper)
         drawDotGrid(Nl.Ink, 10.dp.toPx(), 0.8.dp.toPx(), 0.12f)
-        drawNothingScene(Offset(size.width / 2f, size.height / 2f), size.height * 0.46f, Nl.Ink, Nl.Red, t = 2f, halftone = true)
+        drawNothingScene(Offset(size.width / 2f, size.height / 2f), size.height * 0.38f, Nl.Ink, Nl.Red, t = 2f, halftone = true)
     }
     ThemeMode.DARK -> AboutLook(
         kicker = "About",
@@ -239,7 +240,7 @@ internal fun ThemedAboutCard(mode: ThemeMode, onDismiss: () -> Unit, modifier: M
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Banner: the theme's own scene with its mascot.
-        Box(Modifier.fillMaxWidth().height(176.dp)) {
+        Box(Modifier.fillMaxWidth().height(176.dp).clipToBounds()) {
             Canvas(Modifier.fillMaxSize()) { look.scene(this) }
             // Fade into the card so the banner doesn't end on a hard edge.
             Canvas(Modifier.fillMaxSize()) {
