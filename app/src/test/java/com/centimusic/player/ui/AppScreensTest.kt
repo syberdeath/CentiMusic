@@ -16,6 +16,10 @@ import com.centimusic.player.navigation.CentiMusicRoot
 import com.centimusic.player.navigation.Routes
 import com.centimusic.player.playback.PlaybackService
 import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume
 import org.junit.Before
@@ -113,6 +117,33 @@ class AppScreensTest {
             compose.onRoot().captureRoboImage("build/screenshots/$name.png")
         }.onFailure { System.err.println("Screenshot $name skipped: $it"); it.printStackTrace() }
     }
+
+    /** Settings → About CentiMusic, dressed in [theme]. */
+    private fun about(name: String, theme: com.centimusic.player.data.preferences.ThemeMode) {
+        runCatching {
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                androidx.compose.runtime.CompositionLocalProvider(com.centimusic.player.navigation.LocalAppContainer provides app.container) {
+                    com.centimusic.player.ui.theme.CentiMusicTheme(theme) {
+                        androidx.compose.foundation.layout.Box(
+                            androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF3A3A3A)).padding(24.dp),
+                            contentAlignment = androidx.compose.ui.Alignment.Center,
+                        ) { com.centimusic.player.ui.settings.ThemedAboutCard(theme, {}) }
+                    }
+                }
+            }
+            settle(12)
+            compose.onRoot().captureRoboImage("build/screenshots/$name.png")
+        }.onFailure { System.err.println("Screenshot $name skipped: $it"); it.printStackTrace() }
+    }
+
+    @Test fun aboutNothingDark() = about("70_about_nothing_dark", com.centimusic.player.data.preferences.ThemeMode.NOTHING_DARK)
+    @Test fun aboutNothingLight() = about("71_about_nothing_light", com.centimusic.player.data.preferences.ThemeMode.NOTHING_LIGHT)
+    @Test fun aboutDark() = about("72_about_dark", com.centimusic.player.data.preferences.ThemeMode.DARK)
+    @Test fun aboutLight() = about("73_about_light", com.centimusic.player.data.preferences.ThemeMode.LIGHT)
+    @Test fun aboutJarvis() = about("74_about_jarvis", com.centimusic.player.data.preferences.ThemeMode.JARVIS)
+    @Test fun aboutReggae() = about("75_about_reggae", com.centimusic.player.data.preferences.ThemeMode.REGGAE)
+    @Test fun aboutNeon() = about("76_about_neon", com.centimusic.player.data.preferences.ThemeMode.NEON)
 
     @Test fun splashJarvis() = splash("50_splash_jarvis", com.centimusic.player.data.preferences.ThemeMode.JARVIS)
     @Test fun splashDark() = splash("51_splash_dark", com.centimusic.player.data.preferences.ThemeMode.DARK)
