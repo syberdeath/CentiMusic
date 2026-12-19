@@ -166,8 +166,8 @@ private class NothingTheme(private val dark: Boolean) : ThemeUi {
                 Canvas(Modifier.heroScene(if (compact) 300.dp else 360.dp)) {
                     val level = if (pulse.mode == PulseMode.LIVE) pulse.level else 0f
                     drawNothingScene(
-                        Offset(size.width * 0.84f, size.height * 0.36f),
-                        size.width * 0.15f,
+                        Offset(size.width * 0.8f, size.height * 0.36f),
+                        size.width * 0.13f,
                         ink,
                         red,
                         t = clock.phase,
