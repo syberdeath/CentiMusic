@@ -1,5 +1,6 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.components.likeBurst
 import com.centimusic.player.ui.components.DancingRobot
 import com.centimusic.player.ui.components.HeroBrand
 import com.centimusic.player.ui.components.HeroTitle
@@ -376,6 +377,7 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
                     if (model.isLiked) NmIcons.HeartFilled else NmIcons.Heart,
                     if (model.isLiked) "Remove from Liked Songs" else "Add to Liked Songs",
                     model.actions.toggleLike,
+                    modifier = Modifier.likeBurst(model.isLiked, model.song.id),
                     active = model.isLiked,
                     size = 40.dp,
                     iconSize = 18.dp,

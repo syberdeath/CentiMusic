@@ -202,13 +202,14 @@ private fun AboutMascot(mode: ThemeMode, modifier: Modifier) {
             RobotColors(body = Color(0xFF2A2A2E), panel = Color.Black, outline = Color(0xFFA0A0A0), eye = Color(0xFFFF3030), light = Color(0xFFFF3030)),
             modifier,
             size = s,
+            reactive = false,
         )
-        ThemeMode.DARK -> Mascot(modifier, size = s) { emoCrowMascot(it, Em.Red) }
-        ThemeMode.LIGHT -> Mascot(modifier, size = s) { zenDarumaMascot(it, Zn.Sakura, Zn.Ink) }
-        ThemeMode.REGGAE -> Mascot(modifier, size = s) { reggaeDrumMascot(it, Rg.tri) }
-        ThemeMode.NOTHING_DARK -> Mascot(modifier, size = s) { nothingDotBotMascot(it, Nd.White, Nd.Red, Nd.Card) }
-        ThemeMode.NOTHING_LIGHT -> Mascot(modifier, size = s) { nothingDotBotMascot(it, Nl.Ink, Nl.Red, Nl.Card) }
-        ThemeMode.NEON -> Mascot(modifier, size = s) { neonCassetteMascot(it) }
+        ThemeMode.DARK -> Mascot(modifier, size = s, reactive = false) { emoCrowMascot(it, Em.Red) }
+        ThemeMode.LIGHT -> Mascot(modifier, size = s, reactive = false) { zenDarumaMascot(it, Zn.Sakura, Zn.Ink) }
+        ThemeMode.REGGAE -> Mascot(modifier, size = s, reactive = false) { reggaeDrumMascot(it, Rg.tri) }
+        ThemeMode.NOTHING_DARK -> Mascot(modifier, size = s, reactive = false) { nothingDotBotMascot(it, Nd.White, Nd.Red, Nd.Card) }
+        ThemeMode.NOTHING_LIGHT -> Mascot(modifier, size = s, reactive = false) { nothingDotBotMascot(it, Nl.Ink, Nl.Red, Nl.Card) }
+        ThemeMode.NEON -> Mascot(modifier, size = s, reactive = false) { neonCassetteMascot(it) }
     }
 }
 

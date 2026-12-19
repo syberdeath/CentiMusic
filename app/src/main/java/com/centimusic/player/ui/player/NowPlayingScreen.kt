@@ -1,5 +1,6 @@
 package com.centimusic.player.ui.player
 
+import androidx.compose.ui.draw.clip
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
@@ -332,6 +333,12 @@ fun NowPlayingArtwork(
                     )
                 }
             }
+            // The theme's track-change transition plays over the cover when the song changes.
+            com.centimusic.player.ui.components.TrackChangeOverlay(
+                songKey = model.song.id,
+                enabled = model.motion.enabled,
+                modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(corner)),
+            )
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.components.likeBurst
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -297,6 +298,7 @@ private fun NeonNowPlaying(model: NowPlayingModel) {
                     if (model.isLiked) NmIcons.HeartFilled else NmIcons.Heart,
                     if (model.isLiked) "Remove from favorites" else "Add to favorites",
                     model.actions.toggleLike,
+                    modifier = Modifier.likeBurst(model.isLiked, model.song.id),
                     tint = if (model.isLiked) Nn.Magenta else Nn.Muted,
                     iconSize = 22.dp,
                 )

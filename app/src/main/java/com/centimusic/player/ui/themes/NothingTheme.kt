@@ -1,5 +1,6 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.components.likeBurst
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -220,6 +221,8 @@ private fun NothingNowPlaying(model: NowPlayingModel, t: NothingTheme) {
     val muted = t.muted
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize().graphicsLayer()) { drawDotGrid(ink, 18f * density, 1f * density, 0.10f) }
+        // Light strips round the screen edges that flash with the music.
+        com.centimusic.player.ui.components.EdgeLights(model.pulse, ink, red, Modifier.systemBarsPadding())
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             NowPlayingTopBar(model, closeTint = ink, title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -278,6 +281,7 @@ private fun NothingNowPlaying(model: NowPlayingModel, t: NothingTheme) {
                     if (model.isLiked) NmIcons.HeartFilled else NmIcons.Heart,
                     if (model.isLiked) "Remove from favorites" else "Add to favorites",
                     model.actions.toggleLike,
+                    modifier = Modifier.likeBurst(model.isLiked, model.song.id),
                     tint = if (model.isLiked) red else muted,
                     iconSize = 22.dp,
                 )

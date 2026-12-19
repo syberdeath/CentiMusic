@@ -1,5 +1,6 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.components.likeBurst
 import com.centimusic.player.ui.components.DancingRobot
 import com.centimusic.player.ui.components.HeroBrand
 import com.centimusic.player.ui.components.HeroTitle
@@ -345,6 +346,7 @@ private fun DarkNowPlaying(model: NowPlayingModel) {
                             if (model.isLiked) NmIcons.HeartFilled else NmIcons.Heart,
                             if (model.isLiked) "Remove from favorites" else "Add to favorites",
                             model.actions.toggleLike,
+                            modifier = Modifier.likeBurst(model.isLiked, model.song.id),
                             tint = Em.Red,
                             iconSize = 26.dp,
                         )

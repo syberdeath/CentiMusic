@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
@@ -120,10 +122,73 @@ fun HeroTitle(mascot: @Composable () -> Unit, title: @Composable () -> Unit) {
 
 /** A canvas mascot driven by the header clock; it moves faster while music plays. */
 @Composable
-fun Mascot(modifier: Modifier = Modifier, size: Dp = 48.dp, draw: DrawScope.(t: Float) -> Unit) {
-    val playing by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
-    val time = rememberBrandTime(if (playing.isPlaying) 1.6f else 1f)
-    Canvas(modifier.size(size)) { draw(time()) }
+fun Mascot(modifier: Modifier = Modifier, size: Dp = 48.dp, reactive: Boolean = true, draw: DrawScope.(t: Float) -> Unit) {
+    MascotMood(modifier.size(size), reactive) { t -> draw(t) }
+}
+
+/**
+ * Mascot moods: while music plays the mascot dances, bouncing on the real beat; when it's paused
+ * it slows, nods off and lets little Z's drift up. [reactive] = false (splash, About) keeps the
+ * plain always-dancing mascot.
+ */
+@Composable
+private fun MascotMood(modifier: Modifier, reactive: Boolean, draw: DrawScope.(t: Float) -> Unit) {
+    val playback by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
+    val playing = playback.isPlaying
+    val asleep = reactive && !playing
+    val time = rememberBrandTime(if (playing) 1.6f else if (asleep) 0.35f else 1f)
+    val sleep by androidx.compose.animation.core.animateFloatAsState(
+        if (asleep) 1f else 0f,
+        androidx.compose.animation.core.tween(900),
+        label = "mascotSleep",
+    )
+    // The beat comes from the same audio measurement as the visualizer (only runs while playing).
+    val pulse = com.centimusic.player.ui.pulse.rememberArtworkPulse(reactive && playing, playback.current?.id)
+    val zColor = com.centimusic.player.ui.theme.NmTheme.colors.accent
+    Box(modifier) {
+        Canvas(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer { alpha = 1f - 0.3f * sleep },
+        ) {
+            val beat = if (reactive) pulse.level else 0f
+            val w = size.width
+            val h = size.height
+            val lift = beat * h * 0.09f
+            val s = 1f + 0.07f * beat
+            val pivot = Offset(w / 2f, h)
+            translate(top = -lift + sleep * h * 0.05f) {
+                rotate(-9f * sleep, pivot) {
+                    scale(s, s, pivot) { draw(time()) }
+                }
+            }
+        }
+        if (sleep > 0.01f) {
+            Canvas(Modifier.matchParentSize()) { drawSleepyZs(time(), sleep, zColor) }
+        }
+    }
+}
+
+/** Three little Z's drifting up and fading from the mascot's top-right. */
+private fun DrawScope.drawSleepyZs(t: Float, sleep: Float, color: Color) {
+    val w = size.width
+    val h = size.height
+    for (k in 0 until 3) {
+        val phase = ((t * 0.9f + k / 3f) % 1f)
+        val zs = w * (0.09f + 0.07f * phase)
+        val x = w * (0.66f + 0.18f * phase)
+        val y = h * (0.34f - 0.34f * phase)
+        val a = sleep * sin(PI.toFloat() * phase)
+        if (a <= 0.02f) continue
+        val sw = (w * 0.03f).coerceAtLeast(1f)
+        val path = Path().apply {
+            moveTo(x, y)
+            lineTo(x + zs, y)
+            lineTo(x, y + zs)
+            lineTo(x + zs, y + zs)
+        }
+        drawPath(path, color, alpha = a, style = Stroke(sw, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    }
 }
 
 /** Dark (Emo): a crow hovering on beating wings, its red eye glinting, a petal falling past. */
@@ -268,10 +333,8 @@ data class RobotColors(
  * blinks, and dances faster while music plays. Original design.
  */
 @Composable
-fun DancingRobot(colors: RobotColors, modifier: Modifier = Modifier, size: Dp = 48.dp) {
-    val playing by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
-    val time = rememberBrandTime(if (playing.isPlaying) 1.6f else 1f)
-    Canvas(modifier.size(size)) { drawRobot(time(), colors) }
+fun DancingRobot(colors: RobotColors, modifier: Modifier = Modifier, size: Dp = 48.dp, reactive: Boolean = true) {
+    MascotMood(modifier.size(size), reactive) { t -> drawRobot(t, colors) }
 }
 
 private fun DrawScope.drawRobot(t: Float, c: RobotColors) {

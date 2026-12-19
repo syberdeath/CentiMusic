@@ -302,13 +302,13 @@ fun AnimatedSplash(
                 },
         ) {
             when (config.theme) {
-                ThemeMode.JARVIS -> DancingRobot(RobotColors(body = Color(0xFF2A2A2E), panel = Color.Black, outline = Color(0xFFA0A0A0), eye = AccentRed, light = AccentRed), size = 72.dp)
-                ThemeMode.DARK -> Mascot(size = 72.dp) { emoCrowMascot(it, Em.Red) }
-                ThemeMode.LIGHT -> Mascot(size = 72.dp) { zenDarumaMascot(it, Zn.Sakura, Zn.Ink) }
-                ThemeMode.REGGAE -> Mascot(size = 72.dp) { reggaeDrumMascot(it, Rg.tri) }
-                ThemeMode.NOTHING_DARK -> Mascot(size = 72.dp) { nothingDotBotMascot(it, Nd.White, Nd.Red, Nd.Card) }
-                ThemeMode.NOTHING_LIGHT -> Mascot(size = 72.dp) { nothingDotBotMascot(it, Nl.Ink, Nl.Red, Nl.Card) }
-                ThemeMode.NEON -> Mascot(size = 72.dp) { neonCassetteMascot(it) }
+                ThemeMode.JARVIS -> DancingRobot(RobotColors(body = Color(0xFF2A2A2E), panel = Color.Black, outline = Color(0xFFA0A0A0), eye = AccentRed, light = AccentRed), size = 72.dp, reactive = false)
+                ThemeMode.DARK -> Mascot(size = 72.dp, reactive = false) { emoCrowMascot(it, Em.Red) }
+                ThemeMode.LIGHT -> Mascot(size = 72.dp, reactive = false) { zenDarumaMascot(it, Zn.Sakura, Zn.Ink) }
+                ThemeMode.REGGAE -> Mascot(size = 72.dp, reactive = false) { reggaeDrumMascot(it, Rg.tri) }
+                ThemeMode.NOTHING_DARK -> Mascot(size = 72.dp, reactive = false) { nothingDotBotMascot(it, Nd.White, Nd.Red, Nd.Card) }
+                ThemeMode.NOTHING_LIGHT -> Mascot(size = 72.dp, reactive = false) { nothingDotBotMascot(it, Nl.Ink, Nl.Red, Nl.Card) }
+                ThemeMode.NEON -> Mascot(size = 72.dp, reactive = false) { neonCassetteMascot(it) }
             }
         }
         // Signature sits at the bottom of the screen.
