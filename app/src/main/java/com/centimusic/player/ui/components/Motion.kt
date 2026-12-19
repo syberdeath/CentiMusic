@@ -162,7 +162,6 @@ fun EdgeLights(pulse: ArtworkPulse, ink: Color, red: Color, modifier: Modifier =
         // (start, end, spectrum range, red?)
         val strips = listOf(
             Triple(Offset(inset, inset + h * 0.06f), Offset(inset, inset + h * 0.28f), 0f to 0.15f),
-            Triple(Offset(inset + w * 0.06f, inset), Offset(w * 0.40f, inset), 0.1f to 0.3f),
             Triple(Offset(w - inset, h * 0.22f), Offset(w - inset, h * 0.58f), 0f to 0.2f),
             Triple(Offset(inset, h * 0.52f), Offset(inset, h * 0.74f), 0.3f to 0.55f),
             Triple(Offset(w * 0.32f, h - inset), Offset(w * 0.68f, h - inset), 0f to 0.12f),
@@ -171,14 +170,10 @@ fun EdgeLights(pulse: ArtworkPulse, ink: Color, red: Color, modifier: Modifier =
         strips.forEachIndexed { i, (a, b, range) ->
             val v = band(range.first, range.second)
             val glow = (0.08f + 0.92f * v.pow(1.4f))
-            val color = if (i == 4) red else ink
+            val color = if (i == 3) red else ink
             drawLine(color, a, b, strokeWidth = thick * 3.2f, cap = StrokeCap.Round, alpha = 0.18f * glow)
             drawLine(color, a, b, strokeWidth = thick, cap = StrokeCap.Round, alpha = 0.15f + 0.85f * glow)
         }
-        // A small ring in the top-right corner, lit by the treble.
-        val v = band(0.6f, 1f)
-        val ringC = Offset(w - inset - 14f * density, inset + 14f * density)
-        drawCircle(ink, 9f * density, ringC, alpha = 0.15f + 0.85f * (0.08f + 0.92f * v), style = Stroke(thick * 0.8f))
     }
 }
 
