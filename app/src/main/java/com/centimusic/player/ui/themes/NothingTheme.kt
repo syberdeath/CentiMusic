@@ -116,7 +116,9 @@ private class NothingTheme(private val dark: Boolean) : ThemeUi {
         accent3 = red,
     )
 
-    override val type: NmType = NothingType
+    // A getter: NothingType is declared further down this file, so it is not ready yet when the
+    // theme objects at the top are built.
+    override val type: NmType get() = NothingType
 
     // Plain paper: no dot grid behind the lists, so the content does the talking.
     @Composable
