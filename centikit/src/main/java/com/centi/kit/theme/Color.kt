@@ -40,7 +40,7 @@ data class NmColors(
 )
 
 /** The backdrop and control styling: the original CentiSuite look, or one of CentiMusic's themes. */
-enum class Scene { SUITE, EMO, ZEN, REGGAE, NOTHING, NEON }
+enum class Scene { SUITE, EMO, ZEN, REGGAE, NOTHING, NEON, CAFE, GALAXY, JAZZ, OCEAN }
 
 /** Dark (Emo / Gothic): near-black, red #FF1744 with blood red, glowing outlines. */
 val EmoNmColors = NmColors(
@@ -198,6 +198,94 @@ val NeonNmColors = NmColors(
     scene = Scene.NEON,
 )
 
+/** Lo-fi Café: latte cream, espresso ink, caramel and sage. */
+val CafeNmColors = NmColors(
+    isDark = false,
+    background = Color(0xFFF4EADB),
+    surface = Color(0xFFFBF4EA),
+    surfaceHigh = Color(0xFFEBDDC9),
+    textPrimary = Color(0xFF3A2A21),
+    textSecondary = Color(0xFF6E5A4C),
+    textTertiary = Color(0xFF7D6A5C),
+    accent = Color(0xFFB8652B),
+    onAccent = Color.White,
+    divider = Color(0xFFE2D3BF),
+    inverse = Color(0xFF3A2A21),
+    onInverse = Color(0xFFF4EADB),
+    gold = Color(0xFF6F8F6A),
+    cardBorder = Color(0xFFE2D3BF),
+    hud = Color(0xFF3A2A21),
+    positive = Color(0xFF5E8A58),
+    accentDeep = Color(0xFFE8C9A8),
+    scene = Scene.CAFE,
+)
+
+/** Galaxy: deep space navy, nebula purple and star blue. */
+val GalaxyNmColors = NmColors(
+    isDark = true,
+    background = Color(0xFF070818),
+    surface = Color(0xFF111433),
+    surfaceHigh = Color(0xFF1A1E48),
+    textPrimary = Color(0xFFF2F0FF),
+    textSecondary = Color(0xFFA9A8D6),
+    textTertiary = Color(0xFF8584B8),
+    accent = Color(0xFFB65CFF),
+    onAccent = Color.White,
+    divider = Color(0xFF262A5C),
+    inverse = Color(0xFFB65CFF),
+    onInverse = Color.White,
+    gold = Color(0xFF5CC8FF),
+    cardBorder = Color(0xFF262A5C),
+    hud = Color(0xFF5CC8FF),
+    positive = Color(0xFF5CC8FF),
+    accentDeep = Color(0xFF3B1A78),
+    scene = Scene.GALAXY,
+)
+
+/** Jazz Noir: smoky black, brass gold and deep wine. */
+val JazzNmColors = NmColors(
+    isDark = true,
+    background = Color(0xFF0B0908),
+    surface = Color(0xFF17120F),
+    surfaceHigh = Color(0xFF231B15),
+    textPrimary = Color(0xFFF1E6CF),
+    textSecondary = Color(0xFFB5A68A),
+    textTertiary = Color(0xFF948670),
+    accent = Color(0xFFD4AF37),
+    onAccent = Color(0xFF140F08),
+    divider = Color(0xFF2E251C),
+    inverse = Color(0xFFD4AF37),
+    onInverse = Color(0xFF140F08),
+    gold = Color(0xFFD4AF37),
+    cardBorder = Color(0xFF3A2E20),
+    hud = Color(0xFFD4AF37),
+    positive = Color(0xFFD4AF37),
+    accentDeep = Color(0xFF7A1E2C),
+    scene = Scene.JAZZ,
+)
+
+/** Ocean: deep teal water, sea-foam, sand and a touch of coral. */
+val OceanNmColors = NmColors(
+    isDark = true,
+    background = Color(0xFF04212B),
+    surface = Color(0xFF0A3240),
+    surfaceHigh = Color(0xFF0F4253),
+    textPrimary = Color(0xFFEAF8F5),
+    textSecondary = Color(0xFF9CC8C6),
+    textTertiary = Color(0xFF7FB0B0),
+    accent = Color(0xFF2EC4B6),
+    onAccent = Color(0xFF032027),
+    divider = Color(0xFF165263),
+    inverse = Color(0xFF2EC4B6),
+    onInverse = Color(0xFF032027),
+    gold = Color(0xFFF2D6A2),
+    cardBorder = Color(0xFF165263),
+    hud = Color(0xFFF2D6A2),
+    positive = Color(0xFF2EC4B6),
+    accentDeep = Color(0xFF0B5C66),
+    scene = Scene.OCEAN,
+)
+
 /** The palette with the chosen accent and, for dark themes, a true-black background. */
 fun nmColors(palette: Palette, accent: Accent = Accent.RED, pureBlack: Boolean = false): NmColors {
     var c = when (palette) {
@@ -208,6 +296,10 @@ fun nmColors(palette: Palette, accent: Accent = Accent.RED, pureBlack: Boolean =
         Palette.ZEN -> ZenNmColors
         Palette.REGGAE -> ReggaeNmColors
         Palette.NEON -> NeonNmColors
+        Palette.CAFE -> CafeNmColors
+        Palette.GALAXY -> GalaxyNmColors
+        Palette.JAZZ -> JazzNmColors
+        Palette.OCEAN -> OceanNmColors
     }
     if (pureBlack && c.isDark) c = c.copy(background = Color.Black, onInverse = if (c.onInverse == c.background) Color.Black else c.onInverse)
     c = when (accent) {

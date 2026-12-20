@@ -126,6 +126,33 @@ private fun DrawScope.drawLikeBurst(mode: ThemeMode, p: Float, ink: Color, accen
                 drawLine(spark, tail, pos, strokeWidth = base * 0.2f, cap = StrokeCap.Round, alpha = 0.25f * fade)
                 drawLine(spark, tail, pos, strokeWidth = base * 0.07f, cap = StrokeCap.Round, alpha = fade)
             }
+            ThemeMode.CAFE -> {
+                // Coffee beans tumbling out.
+                rotate(a * 57.3f + p * 300f, pos) {
+                    drawOval(if (i % 3 == 0) accent else Color(0xFF6B4532), Offset(pos.x - base * 0.11f, pos.y - base * 0.075f), Size(base * 0.22f, base * 0.15f), alpha = fade)
+                    drawLine(Color(0xFFF4EADB), Offset(pos.x - base * 0.07f, pos.y), Offset(pos.x + base * 0.07f, pos.y), base * 0.03f, alpha = fade)
+                }
+            }
+            ThemeMode.GALAXY -> {
+                // Four-point stars.
+                val s = base * (if (i % 3 == 0) 0.2f else 0.13f) * (1f - 0.3f * p)
+                val col = when (i % 3) { 0 -> Color(0xFFFFD27A); 1 -> Color(0xFF5CC8FF); else -> Color.White }
+                drawLine(col, Offset(pos.x - s, pos.y), Offset(pos.x + s, pos.y), s * 0.3f, StrokeCap.Round, alpha = fade)
+                drawLine(col, Offset(pos.x, pos.y - s), Offset(pos.x, pos.y + s), s * 0.3f, StrokeCap.Round, alpha = fade)
+            }
+            ThemeMode.JAZZ -> {
+                // Gold notes.
+                val s = base * 0.12f
+                val col = if (i % 3 == 0) Color(0xFFF1E6CF) else accent
+                drawOval(col, Offset(pos.x - s * 0.5f, pos.y - s * 0.34f), Size(s, s * 0.68f), alpha = fade)
+                drawLine(col, Offset(pos.x + s * 0.44f, pos.y), Offset(pos.x + s * 0.44f, pos.y - s * 2f), s * 0.18f, alpha = fade)
+            }
+            ThemeMode.OCEAN -> {
+                // Bubbles.
+                val s = base * (0.07f + 0.06f * ((i * 5) % 3))
+                drawCircle(Color(0xFFEAF8F5), s, pos, alpha = fade, style = Stroke(base * 0.035f))
+                drawCircle(Color.White, s * 0.3f, Offset(pos.x - s * 0.35f, pos.y - s * 0.35f), alpha = fade)
+            }
         }
     }
 }
@@ -211,6 +238,10 @@ fun TrackChangeOverlay(songKey: Any?, enabled: Boolean, modifier: Modifier = Mod
             ThemeMode.LIGHT -> petalDrift(p, accent)
             ThemeMode.REGGAE -> triStripes(p)
             ThemeMode.NEON -> neonGlitch(p)
+            ThemeMode.CAFE -> latteSwirl(p)
+            ThemeMode.GALAXY -> warpJump(p)
+            ThemeMode.JAZZ -> curtainCall(p)
+            ThemeMode.OCEAN -> waveWash(p)
             ThemeMode.JARVIS -> Unit
         }
     }
@@ -286,4 +317,75 @@ private fun DrawScope.neonGlitch(p: Float) {
         drawRect(color, Offset(shift, i * h), Size(size.width * (0.3f + seed * 0.6f), h * 0.7f), alpha = 0.75f * strength)
     }
     drawRoundRect(Color.White, size = size, cornerRadius = CornerRadius(0f), alpha = 0.25f * bump(p / 0.2f))
+}
+
+/** Steamed milk pours in from the middle in a caramel swirl, then settles away. */
+private fun DrawScope.latteSwirl(p: Float) {
+    val maxR = hypot(size.width / 2f, size.height / 2f)
+    val grow = bump(p)
+    drawCircle(Color(0xFFF4EADB), maxR * grow, center, alpha = 0.95f)
+    val path = androidx.compose.ui.graphics.Path()
+    val steps = 90
+    for (s in 0..steps) {
+        val f = s / steps.toFloat()
+        val ang = f * 3f * 2f * PI.toFloat() + p * 6f
+        val r = maxR * grow * f
+        val x = center.x + cos(ang) * r
+        val y = center.y + sin(ang) * r
+        if (s == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    drawPath(path, Color(0xFFB8652B), alpha = 0.8f * grow, style = Stroke(size.minDimension * 0.03f, cap = StrokeCap.Round))
+}
+
+/** Stars streak out from the centre like a jump to light speed. */
+private fun DrawScope.warpJump(p: Float) {
+    val strength = bump(p)
+    drawRect(Color(0xFF070818), alpha = 0.85f * bump((p - 0.2f) / 0.6f))
+    val maxR = hypot(size.width / 2f, size.height / 2f)
+    for (k in 0 until 60) {
+        val a = (k * 137.5f) * PI.toFloat() / 180f
+        val seed = ((k * 53) % 17) / 17f
+        val r1 = maxR * (0.05f + 0.5f * seed) * (0.3f + p)
+        val r2 = r1 + maxR * 0.5f * strength
+        val col = if (k % 3 == 0) Color(0xFF5CC8FF) else if (k % 5 == 0) Color(0xFFB65CFF) else Color.White
+        drawLine(col, Offset(center.x + cos(a) * r1, center.y + sin(a) * r1), Offset(center.x + cos(a) * r2, center.y + sin(a) * r2), size.minDimension * 0.008f, StrokeCap.Round, alpha = strength)
+    }
+}
+
+/** Wine curtains sweep closed from both sides, then part again on the new cover. */
+private fun DrawScope.curtainCall(p: Float) {
+    val close = bump(p)
+    val half = size.width / 2f * close
+    val folds = 5
+    for (side in 0..1) {
+        val x0 = if (side == 0) 0f else size.width - half
+        for (k in 0 until folds) {
+            val fw = half / folds
+            drawRect(
+                Brush.horizontalGradient(listOf(Color(0xFF7A1E2C), Color(0xFF3A0C14), Color(0xFF7A1E2C)), startX = x0 + fw * k, endX = x0 + fw * (k + 1)),
+                Offset(x0 + fw * k, 0f), Size(fw + 1f, size.height),
+            )
+        }
+    }
+    drawLine(Color(0xFFD4AF37), Offset(half, 0f), Offset(half, size.height), size.minDimension * 0.006f, alpha = close)
+    drawLine(Color(0xFFD4AF37), Offset(size.width - half, 0f), Offset(size.width - half, size.height), size.minDimension * 0.006f, alpha = close)
+}
+
+/** A wave rolls up over the cover with a foamy crest and drains away. */
+private fun DrawScope.waveWash(p: Float) {
+    val rise = bump(p)
+    val top = size.height * (1.1f - 1.3f * rise)
+    val amp = size.height * 0.05f
+    val path = androidx.compose.ui.graphics.Path().apply {
+        moveTo(0f, size.height)
+        var x = 0f
+        while (x <= size.width + 1f) {
+            lineTo(x, top + sin(x / size.width * 4f * PI.toFloat() + p * 10f) * amp)
+            x += size.width / 30f
+        }
+        lineTo(size.width, size.height)
+        close()
+    }
+    drawPath(path, Brush.verticalGradient(listOf(Color(0xFF2EC4B6), Color(0xFF073B4C)), startY = top, endY = size.height), alpha = 0.95f)
+    drawPath(path, Color(0xFFEAF8F5), alpha = 0.7f, style = Stroke(size.minDimension * 0.015f))
 }

@@ -43,6 +43,10 @@ fun themeUi(mode: ThemeMode): ThemeUi = when (mode) {
     ThemeMode.NOTHING_DARK -> NothingDarkTheme
     ThemeMode.NOTHING_LIGHT -> NothingLightTheme
     ThemeMode.NEON -> NeonTheme
+    ThemeMode.CAFE -> CafeTheme
+    ThemeMode.GALAXY -> GalaxyTheme
+    ThemeMode.JAZZ -> JazzTheme
+    ThemeMode.OCEAN -> OceanTheme
 }
 
 data class AppTab(val route: String, val label: String, val icon: ImageVector)

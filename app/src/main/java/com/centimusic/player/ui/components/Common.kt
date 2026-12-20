@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -370,6 +371,34 @@ fun SectionHeader(
                     .size(width = 3.dp, height = 16.dp)
                     .clip(RoundedCornerShape(2.dp))
                     .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(NmTheme.colors.accent, NmTheme.colors.accent2))),
+            )
+            // Lo-fi Café: a caramel coffee bean.
+            com.centimusic.player.data.preferences.ThemeMode.CAFE -> Box(
+                Modifier.padding(end = Spacing.s).size(width = 9.dp, height = 6.dp).clip(CircleShape).background(NmTheme.colors.accent),
+            )
+            // Galaxy: a small glowing planet.
+            com.centimusic.player.data.preferences.ThemeMode.GALAXY -> Box(
+                Modifier
+                    .padding(end = Spacing.s)
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(NmTheme.colors.accent3, NmTheme.colors.accent))),
+            )
+            // Jazz Noir: a gold deco diamond.
+            com.centimusic.player.data.preferences.ThemeMode.JAZZ -> Box(
+                Modifier
+                    .padding(start = 2.dp, end = Spacing.s)
+                    .graphicsLayer { rotationZ = 45f }
+                    .size(7.dp)
+                    .background(NmTheme.colors.accent),
+            )
+            // Ocean: a teal wave bar.
+            com.centimusic.player.data.preferences.ThemeMode.OCEAN -> Box(
+                Modifier
+                    .padding(end = Spacing.s)
+                    .size(width = 3.dp, height = 16.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(NmTheme.colors.accent2, NmTheme.colors.accent))),
             )
         }
         if (number != null) {

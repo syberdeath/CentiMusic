@@ -58,7 +58,7 @@ fun CentiMusicTheme(mode: ThemeMode, content: @Composable () -> Unit) {
         error = colors.accent,
     )
 
-    val look = Look(theme = ui.kitTheme, pureBlack = dark && mode != ThemeMode.REGGAE && mode != ThemeMode.NEON)
+    val look = Look(theme = ui.kitTheme, pureBlack = dark && mode in PureBlackThemes)
     CentiTheme(look) {
         CompositionLocalProvider(
             LocalNmColors provides colors,
@@ -75,3 +75,6 @@ fun CentiMusicTheme(mode: ThemeMode, content: @Composable () -> Unit) {
         }
     }
 }
+
+/** Dark themes that sit on true black; the others keep their own tinted night colours. */
+private val PureBlackThemes = setOf(ThemeMode.NOTHING_DARK, ThemeMode.DARK, ThemeMode.JARVIS)

@@ -227,7 +227,13 @@ fun GlowCallButton(
                         Modifier.border(2.dp, Brush.sweepGradient(listOf(Color(0xFFFF3030), Color(0xFFFFD600), Color(0xFF00C853), Color(0xFFFF3030))), CircleShape)
                     } else if (colors.scene == com.centi.kit.theme.Scene.NEON) {
                         Modifier.border(2.dp, Brush.sweepGradient(listOf(Color(0xFFFF2BD6), Color(0xFF8A5CFF), Color(0xFF21E6FF), Color(0xFFFF2BD6))), CircleShape)
-                    } else if (colors.scene == com.centi.kit.theme.Scene.NOTHING) {
+                    } else if (colors.scene == com.centi.kit.theme.Scene.GALAXY) {
+                        Modifier.border(2.dp, Brush.sweepGradient(listOf(Color(0xFFB65CFF), Color(0xFF5CC8FF), Color(0xFFFF7AC8), Color(0xFFB65CFF))), CircleShape)
+                    } else if (colors.scene == com.centi.kit.theme.Scene.JAZZ) {
+                        Modifier.border(1.5.dp, Color(0xFFD4AF37), CircleShape)
+                    } else if (colors.scene == com.centi.kit.theme.Scene.OCEAN) {
+                        Modifier.border(1.5.dp, Color(0xFFF2D6A2).copy(alpha = 0.7f), CircleShape)
+                    } else if (colors.scene == com.centi.kit.theme.Scene.NOTHING || colors.scene == com.centi.kit.theme.Scene.CAFE) {
                         Modifier.border(1.dp, colors.textPrimary.copy(alpha = 0.35f), CircleShape)
                     } else {
                         Modifier.border(1.dp, colors.accentDeep, CircleShape)
@@ -285,6 +291,10 @@ fun SuiteBackdrop(modifier: Modifier = Modifier, intensity: Float = 1f) {
             com.centi.kit.theme.Scene.REGGAE -> { reggaeScene(intensity); return@Canvas }
             com.centi.kit.theme.Scene.NOTHING -> { nothingScene(intensity, colors.textPrimary, colors.background, colors.accent); return@Canvas }
             com.centi.kit.theme.Scene.NEON -> { neonScene(intensity); return@Canvas }
+            com.centi.kit.theme.Scene.CAFE -> { cafeScene(intensity); return@Canvas }
+            com.centi.kit.theme.Scene.GALAXY -> { galaxyScene(intensity); return@Canvas }
+            com.centi.kit.theme.Scene.JAZZ -> { jazzScene(intensity); return@Canvas }
+            com.centi.kit.theme.Scene.OCEAN -> { oceanScene(intensity); return@Canvas }
             com.centi.kit.theme.Scene.SUITE -> Unit
         }
         drawRect(colors.background)

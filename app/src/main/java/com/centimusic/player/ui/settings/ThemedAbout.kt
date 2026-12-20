@@ -53,6 +53,22 @@ import com.centimusic.player.ui.themes.Zn
 import com.centimusic.player.ui.themes.drawDotGrid
 import com.centimusic.player.ui.themes.drawEmoScene
 import com.centimusic.player.ui.themes.drawNeonScene
+import com.centimusic.player.ui.themes.Cf
+import com.centimusic.player.ui.themes.Gx
+import com.centimusic.player.ui.themes.Jz
+import com.centimusic.player.ui.themes.Oc
+import com.centimusic.player.ui.themes.cafeMugMascot
+import com.centimusic.player.ui.themes.drawCafeScene
+import com.centimusic.player.ui.themes.drawGalaxyPlanet
+import com.centimusic.player.ui.themes.drawGalaxySky
+import com.centimusic.player.ui.themes.drawJazzClub
+import com.centimusic.player.ui.themes.drawJazzRecord
+import com.centimusic.player.ui.themes.drawOceanSky
+import com.centimusic.player.ui.themes.drawOceanWaves
+import com.centimusic.player.ui.themes.galaxyAstronautMascot
+import com.centimusic.player.ui.themes.jazzCatMascot
+import com.centimusic.player.ui.themes.oceanWhaleMascot
+import androidx.compose.ui.geometry.Rect
 import com.centimusic.player.ui.themes.drawNothingScene
 import com.centimusic.player.ui.themes.drawReggaeScene
 import com.centimusic.player.ui.themes.drawZenScene
@@ -163,6 +179,60 @@ private fun aboutLook(mode: ThemeMode): AboutLook = when (mode) {
         drawRect(Brush.verticalGradient(listOf(Nn.Night, Nn.Dusk)))
         drawNeonScene(size.width * 0.5f, size.height * 0.74f, size.height * 0.36f, t = 0f, stars = 40)
     }
+    ThemeMode.CAFE -> AboutLook(
+        kicker = "About",
+        tagline = "Slow mornings, warm cups, good songs.",
+        quote = "\u201CMusic washes away from the soul the dust of everyday life.\u201D",
+        author = "BERTHOLD AUERBACH",
+        accent = Cf.Caramel,
+        accent2 = Cf.Sage,
+        upperTitle = false,
+        mascotAt = 0.3f to 0.56f,
+    ) {
+        val ww = size.height * 0.62f
+        drawCafeScene(Rect(Offset(size.width * 0.6f, size.height * 0.16f), Size(ww * 0.8f, ww)), t = 1f, lamp = Offset(size.width * 0.3f, size.height * 0.12f))
+    }
+    ThemeMode.GALAXY -> AboutLook(
+        kicker = "ABOUT",
+        tagline = "Music for the long way round.",
+        quote = "\u201CThere is geometry in the humming of the strings, there is music in the spacing of the spheres.\u201D",
+        author = "PYTHAGORAS",
+        accent = Gx.Star,
+        accent2 = Gx.Nebula,
+        upperTitle = true,
+        mascotAt = 0.3f to 0.5f,
+    ) {
+        drawGalaxySky(t = 0f, stars = 70)
+        drawGalaxyPlanet(Offset(size.width * 0.72f, size.height * 0.48f), size.height * 0.2f, t = 1.2f)
+    }
+    ThemeMode.JAZZ -> AboutLook(
+        kicker = "ABOUT",
+        tagline = "One more set before closing.",
+        quote = "\u201CIf you have to ask what jazz is, you'll never know.\u201D",
+        author = "LOUIS ARMSTRONG",
+        accent = Jz.Gold,
+        accent2 = Jz.WineHi,
+        upperTitle = false,
+        mascotAt = 0.28f to 0.56f,
+    ) {
+        val rc = Offset(size.width * 0.72f, size.height * 0.56f)
+        drawJazzClub(rc, size.height * 0.34f, t = 0f, curtains = false)
+        drawJazzRecord(rc, size.height * 0.34f, spin = 30f)
+    }
+    ThemeMode.OCEAN -> AboutLook(
+        kicker = "About",
+        tagline = "Calm seas, steady beats.",
+        quote = "\u201CThe sea, once it casts its spell, holds one in its net of wonder forever.\u201D",
+        author = "JACQUES COUSTEAU",
+        accent = Oc.Teal,
+        accent2 = Oc.Sand,
+        upperTitle = false,
+        mascotAt = 0.5f to 0.52f,
+    ) {
+        val horizon = size.height * 0.55f
+        drawOceanSky(horizon, size.width * 0.8f, size.height * 0.12f, t = 0f)
+        drawOceanWaves(horizon, t = 0f, sunX = size.width * 0.8f, bubbles = 8, layers = 4)
+    }
 }
 
 /** JARVIS banner: a dark HUD with arc-reactor rings and tick marks round the mascot. */
@@ -208,6 +278,10 @@ private fun AboutMascot(mode: ThemeMode, modifier: Modifier) {
         ThemeMode.NOTHING_DARK -> Mascot(modifier, size = s, reactive = false) { nothingMascot(it, Nd.White, Nd.Red, Nd.Card) }
         ThemeMode.NOTHING_LIGHT -> Mascot(modifier, size = s, reactive = false) { nothingMascot(it, Nl.Ink, Nl.Red, Nl.Card) }
         ThemeMode.NEON -> Mascot(modifier, size = s, reactive = false) { neonCassetteMascot(it) }
+        ThemeMode.CAFE -> Mascot(modifier, size = s, reactive = false) { cafeMugMascot(it) }
+        ThemeMode.GALAXY -> Mascot(modifier, size = s, reactive = false) { galaxyAstronautMascot(it) }
+        ThemeMode.JAZZ -> Mascot(modifier, size = s, reactive = false) { jazzCatMascot(it) }
+        ThemeMode.OCEAN -> Mascot(modifier, size = s, reactive = false) { oceanWhaleMascot(it) }
     }
 }
 
@@ -226,7 +300,7 @@ internal fun ThemedAboutCard(mode: ThemeMode, onDismiss: () -> Unit, modifier: M
     val shape = RoundedCornerShape(if (mode == ThemeMode.NOTHING_DARK || mode == ThemeMode.NOTHING_LIGHT) 28.dp else 24.dp)
     val frame = when (mode) {
         ThemeMode.NEON -> Modifier.neonBorder(shape, Nn.Magenta, strength = 0.8f)
-        ThemeMode.JARVIS, ThemeMode.DARK -> Modifier.border(1.dp, look.accent.copy(alpha = 0.45f), shape)
+        ThemeMode.JARVIS, ThemeMode.DARK, ThemeMode.JAZZ, ThemeMode.GALAXY -> Modifier.border(1.dp, look.accent.copy(alpha = 0.45f), shape)
         else -> Modifier.border(1.dp, colors.divider, shape)
     }
     Column(
@@ -306,7 +380,29 @@ private fun AboutRule(mode: ThemeMode, look: AboutLook) {
         ThemeMode.REGGAE -> Canvas(Modifier.width(160.dp).height(3.dp)) {
             drawRoundRect(tricolor(endX = size.width), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height))
         }
-        ThemeMode.NEON, ThemeMode.JARVIS, ThemeMode.DARK -> Canvas(Modifier.width(180.dp).height(2.dp)) {
+        ThemeMode.CAFE -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(48.dp).height(1.dp).background(colors.divider))
+            repeat(3) { Box(Modifier.size(width = 8.dp, height = 5.dp).clip(RoundedCornerShape(50)).background(look.accent)) }
+            Box(Modifier.width(48.dp).height(1.dp).background(colors.divider))
+        }
+        ThemeMode.JAZZ -> Canvas(Modifier.width(180.dp).height(8.dp)) {
+            val y = size.height / 2f
+            val d = size.height / 2f
+            drawLine(look.accent, Offset(0f, y), Offset(size.width / 2f - d * 2f, y), 1.dp.toPx())
+            drawLine(look.accent, Offset(size.width / 2f + d * 2f, y), Offset(size.width, y), 1.dp.toPx())
+            drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(size.width / 2f, 0f); lineTo(size.width / 2f + d, y); lineTo(size.width / 2f, size.height); lineTo(size.width / 2f - d, y); close() }, look.accent)
+        }
+        ThemeMode.OCEAN -> Canvas(Modifier.width(160.dp).height(8.dp)) {
+            val p = androidx.compose.ui.graphics.Path()
+            var x = 0f
+            while (x <= size.width) {
+                val yy = size.height / 2f + kotlin.math.sin(x / size.width * 6f * Math.PI.toFloat()) * size.height * 0.35f
+                if (x == 0f) p.moveTo(x, yy) else p.lineTo(x, yy)
+                x += 3f
+            }
+            drawPath(p, look.accent, style = Stroke(1.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        }
+        ThemeMode.NEON, ThemeMode.GALAXY, ThemeMode.JARVIS, ThemeMode.DARK -> Canvas(Modifier.width(180.dp).height(2.dp)) {
             drawRect(Brush.horizontalGradient(listOf(Color.Transparent, look.accent, look.accent2, Color.Transparent)))
         }
         ThemeMode.LIGHT -> Row(verticalAlignment = Alignment.CenterVertically) {

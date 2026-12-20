@@ -65,7 +65,39 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
     NEON_WAVE(ThemeMode.NEON, "Neon Wave", "Two glowing waves, magenta and cyan, wrapped round the cover"),
     RETRO_GRID(ThemeMode.NEON, "Retro Grid", "A polar synthwave grid that warps with the bass"),
     LASER_BEAMS(ThemeMode.NEON, "Laser Beams", "Rotating laser beams that stretch with each frequency"),
-    STARFIELD(ThemeMode.NEON, "Starfield", "Neon stars that stream outward on every beat");
+    STARFIELD(ThemeMode.NEON, "Starfield", "Neon stars that stream outward on every beat"),
+
+    // Lo-fi Café: warm, soft and hand-made.
+    LOFI_BARS(ThemeMode.CAFE, "Lo-fi Bars", "Chunky rounded bars in caramel and espresso"),
+    STEAM_RINGS(ThemeMode.CAFE, "Steam Rings", "Soft wavy rings that drift off the cover like steam"),
+    LATTE_SWIRL(ThemeMode.CAFE, "Latte Art", "A caramel and rose spiral that swirls with the music"),
+    RAINY_WINDOW(ThemeMode.CAFE, "Rainy Window", "Rain streaks past the cover; beats land as ripples"),
+    BEAN_RING(ThemeMode.CAFE, "Bean Ring", "Coffee beans that hop outward with their frequency"),
+    TAPE_WOBBLE(ThemeMode.CAFE, "Tape Wobble", "Two rings that warble like a worn cassette"),
+
+    // Galaxy: orbits, nebulae and stars.
+    PLANET_ORBITS(ThemeMode.GALAXY, "Planet Orbits", "Three moons on their orbits for bass, mids and treble"),
+    NEBULA_CLOUD(ThemeMode.GALAXY, "Nebula Cloud", "Purple, blue and pink clouds that billow with the sound"),
+    STAR_SPECTRUM(ThemeMode.GALAXY, "Star Spectrum", "Fine rays tipped with sparkling stars"),
+    COSMIC_WAVE(ThemeMode.GALAXY, "Cosmic Wave", "Glowing waves twisting round the cover"),
+    SUPERNOVA(ThemeMode.GALAXY, "Supernova", "Shockwaves and star dust thrown out on every beat"),
+    STAR_LINKS(ThemeMode.GALAXY, "Constellation", "Stars joined into a figure that stretches with the music"),
+
+    // Jazz Noir: gold deco, spotlights and smoke.
+    ART_DECO(ThemeMode.JAZZ, "Art Deco", "A gold sunburst of long and short rays"),
+    SPOTLIGHT(ThemeMode.JAZZ, "Spotlight", "Warm beams sweep round the cover through gold dust"),
+    FLOATING_NOTES(ThemeMode.JAZZ, "Floating Notes", "Gold notes drift up and away as the band swings"),
+    GOLD_GROOVE(ThemeMode.JAZZ, "Gold Groove", "Record grooves that ripple with each frequency"),
+    PIANO_KEYS(ThemeMode.JAZZ, "Piano Keys", "A ring of keys that sink and light up with their notes"),
+    SMOKE_RINGS(ThemeMode.JAZZ, "Smoke Rings", "Soft wine-tinted smoke rolling outward"),
+
+    // Ocean: waves, bubbles and coral.
+    ROLLING_WAVES(ThemeMode.OCEAN, "Rolling Waves", "Three sea rings that swell with bass, mids and treble"),
+    BUBBLES(ThemeMode.OCEAN, "Bubbles", "Bubbles rising past the cover, more when it's loud"),
+    TIDE_SPECTRUM(ThemeMode.OCEAN, "Tide Spectrum", "Water columns capped with foam"),
+    WHALE_SONG(ThemeMode.OCEAN, "Whale Song", "Slow ripples that warble with the melody"),
+    CORAL_BLOOM(ThemeMode.OCEAN, "Coral Bloom", "Coral branches that grow and fork with the music"),
+    JELLYFISH(ThemeMode.OCEAN, "Jellyfish", "A glowing bell with swaying tentacles");
 
     companion object {
         /** Saved value meaning "use the theme's own visualizer". */
@@ -80,6 +112,10 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
             ThemeMode.NOTHING_DARK -> LIGHT_STRIPS
             ThemeMode.NOTHING_LIGHT -> TICK_DIAL
             ThemeMode.NEON -> NEON_SPECTRUM
+            ThemeMode.CAFE -> LOFI_BARS
+            ThemeMode.GALAXY -> PLANET_ORBITS
+            ThemeMode.JAZZ -> ART_DECO
+            ThemeMode.OCEAN -> ROLLING_WAVES
         }
 
         fun forTheme(theme: ThemeMode): List<PulseStyle> = entries.filter { it.family == theme }

@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** The seven CentiMusic personalities, Nothing first. Each has its own UI, layouts and visualizers. */
+/** The eleven CentiMusic personalities, Nothing first. Each has its own UI, layouts and visualizers. */
 enum class ThemeMode(val label: String, val description: String) {
     NOTHING_DARK("Nothing Dark", "Dot-matrix type, pure black, white dots and one red light"),
     NOTHING_LIGHT("Nothing Light", "Dot-matrix type on clean white paper with a red dot"),
@@ -24,7 +24,11 @@ enum class ThemeMode(val label: String, val description: String) {
     LIGHT("Light", "Japanese minimalism: sakura, mountains and calm white"),
     JARVIS("JARVIS", "Futuristic AI reactor with red neon HUD"),
     REGGAE("Reggae", "Roots, dub and vinyl in red, gold and green"),
-    NEON("Neon", "Synthwave nights: magenta and cyan glow over a retro grid");
+    NEON("Neon", "Synthwave nights: magenta and cyan glow over a retro grid"),
+    CAFE("Lo-fi Café", "Coffee browns and cream, a rainy window and a steaming mug"),
+    GALAXY("Galaxy", "Nebula purples and star blues, planets and orbiting moons"),
+    JAZZ("Jazz Noir", "A smoky club in black, gold and deep wine, spinning vinyl"),
+    OCEAN("Ocean", "Teal sea and sand, waves that move with the music");
 
     companion object {
         /** New installs start on Nothing Dark; saved choices are kept. */
@@ -201,6 +205,10 @@ class PreferencesRepository(private val context: Context) {
                 ThemeMode.NOTHING_DARK -> com.centi.kit.look.ThemeMode.NOTHING_DARK
                 ThemeMode.NOTHING_LIGHT -> com.centi.kit.look.ThemeMode.NOTHING_LIGHT
                 ThemeMode.NEON -> com.centi.kit.look.ThemeMode.NEON
+                ThemeMode.CAFE -> com.centi.kit.look.ThemeMode.CAFE
+                ThemeMode.GALAXY -> com.centi.kit.look.ThemeMode.GALAXY
+                ThemeMode.JAZZ -> com.centi.kit.look.ThemeMode.JAZZ
+                ThemeMode.OCEAN -> com.centi.kit.look.ThemeMode.OCEAN
             }
             store.share(kit)
         }

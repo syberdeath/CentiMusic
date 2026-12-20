@@ -120,6 +120,14 @@ fun Dock(modifier: Modifier = Modifier, @Suppress("UNUSED_PARAMETER") maxWidth: 
                 Modifier.fillMaxWidth().height(1.5.dp)
                     .background(Brush.horizontalGradient(listOf(Color(0xFFFF2BD6), Color(0xFF8A5CFF), Color(0xFF21E6FF)))),
             )
+            com.centi.kit.theme.Scene.GALAXY -> Box(
+                Modifier.fillMaxWidth().height(1.5.dp)
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFB65CFF), Color(0xFF5CC8FF), Color(0xFFFF7AC8)))),
+            )
+            com.centi.kit.theme.Scene.JAZZ -> Box(
+                Modifier.fillMaxWidth().height(1.dp)
+                    .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFD4AF37), Color.Transparent))),
+            )
             else -> Box(Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
         }
         Row(

@@ -325,3 +325,119 @@ internal fun DrawScope.neonScene(intensity: Float) {
         drawLine(NeonMagenta, Offset(w / 2f + i * w * 0.03f, horizon), Offset(w / 2f + i * w * 0.2f, h), 1f * density, alpha = 0.35f * intensity)
     }
 }
+
+// ---- Lo-fi Café ----
+
+/** Latte cream with a rainy window in the top corner and a warm lamp glow low on the left. */
+internal fun DrawScope.cafeScene(intensity: Float) {
+    val w = size.width
+    val h = size.height
+    drawRect(Brush.verticalGradient(listOf(Color(0xFFF6EDE0), Color(0xFFF4EADB), Color(0xFFEFE2CF))))
+    // Lamp glow.
+    val lamp = Offset(w * 0.08f, h * 0.9f)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFF2B872).copy(alpha = 0.35f * intensity), Color.Transparent), lamp, w * 0.7f), w * 0.7f, lamp)
+    // A window with rain, top right.
+    val left = w * 0.62f
+    val top = h * 0.03f
+    val ww = w * 0.34f
+    val wh = h * 0.16f
+    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF8E9DB2), Color(0xFFB9C0C6)), startY = top, endY = top + wh), Offset(left, top), Size(ww, wh), androidx.compose.ui.geometry.CornerRadius(ww * 0.08f), alpha = 0.55f * intensity)
+    for (k in 0 until 18) {
+        val x = left + ww * seed(k, 71)
+        val y = top + wh * seed(k, 72)
+        drawLine(Color.White, Offset(x, y), Offset(x - 2f * density, y + wh * 0.12f), 1f * density, alpha = 0.6f * intensity)
+    }
+    drawRoundRect(Color(0xFF8A6A52), Offset(left, top), Size(ww, wh), androidx.compose.ui.geometry.CornerRadius(ww * 0.08f), alpha = 0.6f * intensity, style = Stroke(3f * density))
+    drawLine(Color(0xFF8A6A52), Offset(left + ww / 2f, top), Offset(left + ww / 2f, top + wh), 2f * density, alpha = 0.6f * intensity)
+    drawLine(Color(0xFF8A6A52), Offset(left, top + wh / 2f), Offset(left + ww, top + wh / 2f), 2f * density, alpha = 0.6f * intensity)
+    // Steam curls rising from the bottom edge.
+    for (k in 0 until 3) {
+        val x0 = w * (0.72f + 0.07f * k)
+        val p = Path().apply {
+            moveTo(x0, h)
+            cubicTo(x0 - w * 0.04f, h * 0.95f, x0 + w * 0.04f, h * 0.92f, x0, h * 0.88f)
+        }
+        drawPath(p, Color(0xFF6E5A4C), alpha = 0.18f * intensity, style = Stroke(2f * density, cap = StrokeCap.Round))
+    }
+}
+
+// ---- Galaxy ----
+
+/** Deep space: stars, two nebula clouds and a ringed planet peeking in from the top corner. */
+internal fun DrawScope.galaxyScene(intensity: Float) {
+    val w = size.width
+    val h = size.height
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF0B0C26), Color(0xFF070818), Color(0xFF0A0920))))
+    val n1 = Offset(w * 0.9f, h * 0.12f)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFB65CFF).copy(alpha = 0.32f * intensity), Color.Transparent), n1, w * 0.7f), w * 0.7f, n1)
+    val n2 = Offset(w * 0.05f, h * 0.85f)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFF5CC8FF).copy(alpha = 0.22f * intensity), Color.Transparent), n2, w * 0.6f), w * 0.6f, n2)
+    for (k in 0 until 60) {
+        drawCircle(if (k % 6 == 0) Color(0xFF5CC8FF) else Color.White, (0.5f + seed(k, 81) * 1.1f) * density, Offset(w * seed(k, 82), h * seed(k, 83)), alpha = 0.55f * intensity * seed(k, 84))
+    }
+    val pc = Offset(w * 0.86f, h * 0.07f)
+    val pr = w * 0.11f
+    drawCircle(Brush.linearGradient(listOf(Color(0xFFFF7AC8), Color(0xFF7A3CFF)), Offset(pc.x - pr, pc.y - pr), Offset(pc.x + pr, pc.y + pr)), pr, pc, alpha = 0.85f * intensity)
+    rotate(-18f, pc) {
+        drawOval(Color(0xFFF2F0FF), Offset(pc.x - pr * 1.8f, pc.y - pr * 0.36f), Size(pr * 3.6f, pr * 0.72f), alpha = 0.55f * intensity, style = Stroke(1.6f * density))
+    }
+}
+
+// ---- Jazz Noir ----
+
+/** A smoky club: a spotlight from the top, drifting smoke and a gold record edge in the corner. */
+internal fun DrawScope.jazzScene(intensity: Float) {
+    val w = size.width
+    val h = size.height
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF15100D), Color(0xFF0B0908), Color(0xFF120809))))
+    val cone = Path().apply {
+        moveTo(w * 0.7f, 0f)
+        lineTo(w * 0.82f, 0f)
+        lineTo(w * 1.05f, h * 0.45f)
+        lineTo(w * 0.35f, h * 0.45f)
+        close()
+    }
+    drawPath(cone, Brush.verticalGradient(listOf(Color(0xFFF1E6CF).copy(alpha = 0.12f * intensity), Color.Transparent), 0f, h * 0.45f))
+    for (k in 0 until 4) {
+        val c = Offset(w * (0.2f + 0.2f * k), h * (0.55f + 0.1f * seed(k, 91)))
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF7A1E2C).copy(alpha = 0.14f * intensity), Color.Transparent), c, w * 0.35f), w * 0.35f, c)
+    }
+    // A record peeking in from the bottom-right corner.
+    val rc = Offset(w * 1.02f, h * 1.0f)
+    val rr = w * 0.34f
+    drawCircle(Color(0xFF050404), rr, rc, alpha = intensity)
+    for (k in 1..5) drawCircle(Color(0xFFD4AF37), rr * (0.45f + 0.1f * k), rc, alpha = 0.12f * intensity, style = Stroke(0.8f * density))
+    drawCircle(Color(0xFF7A1E2C), rr * 0.3f, rc, alpha = 0.9f * intensity)
+    drawCircle(Color(0xFFD4AF37), rr, rc, alpha = 0.5f * intensity, style = Stroke(1.2f * density))
+}
+
+// ---- Ocean ----
+
+/** Deep teal water lit from above, a few rising bubbles and rolling waves along the bottom. */
+internal fun DrawScope.oceanScene(intensity: Float) {
+    val w = size.width
+    val h = size.height
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF0B4A5A), Color(0xFF062C38), Color(0xFF04212B))))
+    val light = Offset(w * 0.8f, -h * 0.05f)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFF7FF0E0).copy(alpha = 0.18f * intensity), Color.Transparent), light, w * 0.8f), w * 0.8f, light)
+    for (k in 0 until 14) {
+        val x = w * seed(k, 101)
+        val y = h * (0.2f + 0.7f * seed(k, 102))
+        drawCircle(Color(0xFFEAF8F5), (1.5f + 3f * seed(k, 103)) * density, Offset(x, y), alpha = 0.22f * intensity, style = Stroke(1f * density))
+    }
+    for (layer in 0 until 3) {
+        val base = h * (0.88f + 0.04f * layer)
+        val p = Path().apply {
+            moveTo(0f, h)
+            lineTo(0f, base)
+            var x = 0f
+            while (x <= w) {
+                lineTo(x, base + sin(x / w * 2f * PI.toFloat() * (1.5f + layer * 0.5f) + layer) * h * 0.012f)
+                x += w / 40f
+            }
+            lineTo(w, h)
+            close()
+        }
+        drawPath(p, listOf(Color(0xFF0E6B78), Color(0xFF0A5560), Color(0xFF073F4A))[layer], alpha = 0.7f * intensity)
+    }
+}

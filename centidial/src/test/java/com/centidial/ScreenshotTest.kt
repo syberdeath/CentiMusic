@@ -227,6 +227,26 @@ class ScreenshotTest {
         SettingsScreen(actions())
     }
 
+    @Test fun cafeDialer() = shot("27_cafe_dialer", theme = ThemeMode.CAFE) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun galaxyDialer() = shot("28_galaxy_dialer", theme = ThemeMode.GALAXY) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun jazzDialer() = shot("29_jazz_dialer", theme = ThemeMode.JAZZ) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun oceanDialer() = shot("30_ocean_dialer", theme = ThemeMode.OCEAN) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun oceanSettings() = shot("31_ocean_settings", theme = ThemeMode.OCEAN) {
+        SettingsScreen(actions())
+    }
+
     @Test fun emoSettings() = shot("22_dark_emo_settings", theme = ThemeMode.EMO) {
         SettingsScreen(actions())
     }

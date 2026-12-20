@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import kotlin.math.PI
 import kotlin.math.cos
@@ -180,4 +181,116 @@ internal fun DrawScope.neonEmblem(charge: Float, pulse: Float, spin: Float) {
     }
     drawPath(bubble, magenta, alpha = 0.25f, style = Stroke(r * 0.08f))
     drawPath(bubble, Color.White, style = Stroke(r * 0.025f))
+}
+
+/** Lo-fi Café: a coffee cup seen from the side, steam curling up, a ring of beans filling in. */
+internal fun DrawScope.cafeEmblem(charge: Float, pulse: Float, spin: Float) {
+    val r = size.minDimension / 2f
+    val c = Offset(size.width / 2f, size.height / 2f)
+    val ink = Color(0xFF3A2A21)
+    val caramel = Color(0xFFB8652B)
+    drawCircle(Color(0xFFEBDDC9), r * 0.92f, c)
+    val beans = 10
+    for (i in 0 until beans) {
+        val lit = i < (charge * beans).toInt() || charge >= 1f
+        val a = (i * 36f + spin * 0.3f) * PI.toFloat() / 180f
+        val p = Offset(c.x + cos(a) * r * 0.8f, c.y + sin(a) * r * 0.8f)
+        rotate(i * 36f + spin * 0.3f + 90f, p) {
+            drawOval(if (lit) caramel else Color(0xFFD9C7B0), Offset(p.x - r * 0.07f, p.y - r * 0.045f), Size(r * 0.14f, r * 0.09f))
+        }
+    }
+    // Cup.
+    val cup = Path().apply {
+        moveTo(c.x - r * 0.34f, c.y - r * 0.12f)
+        lineTo(c.x + r * 0.34f, c.y - r * 0.12f)
+        lineTo(c.x + r * 0.26f, c.y + r * 0.34f)
+        lineTo(c.x - r * 0.26f, c.y + r * 0.34f)
+        close()
+    }
+    drawPath(cup, Color(0xFFFBF4EA))
+    drawPath(cup, ink, style = Stroke(r * 0.05f))
+    drawArc(ink, -90f, 180f, false, Offset(c.x + r * 0.24f, c.y - r * 0.04f), Size(r * 0.24f, r * 0.24f), style = Stroke(r * 0.05f))
+    drawLine(caramel, Offset(c.x - r * 0.3f, c.y - r * 0.02f), Offset(c.x + r * 0.3f, c.y - r * 0.02f), r * 0.05f)
+    // Steam.
+    for (k in -1..1) {
+        val x0 = c.x + k * r * 0.14f
+        val steam = Path().apply {
+            moveTo(x0, c.y - r * 0.2f)
+            cubicTo(x0 - r * 0.08f, c.y - r * 0.3f, x0 + r * 0.08f, c.y - r * 0.38f, x0, c.y - r * 0.5f)
+        }
+        drawPath(steam, ink, alpha = 0.35f + 0.4f * pulse, style = Stroke(r * 0.035f, cap = StrokeCap.Round))
+    }
+}
+
+/** Galaxy: a ringed planet with a little moon orbiting it, stars filling in with the charge. */
+internal fun DrawScope.galaxyEmblem(charge: Float, pulse: Float, spin: Float) {
+    val r = size.minDimension / 2f
+    val c = Offset(size.width / 2f, size.height / 2f)
+    val purple = Color(0xFFB65CFF)
+    val blue = Color(0xFF5CC8FF)
+    drawCircle(Brush.radialGradient(listOf(purple.copy(alpha = 0.35f * pulse), Color.Transparent), c, r), r, c)
+    val stars = 12
+    for (i in 0 until stars) {
+        val lit = i < (charge * stars).toInt() || charge >= 1f
+        val a = i * 30f * PI.toFloat() / 180f
+        drawCircle(if (lit) Color.White else Color(0xFF3A3E70), r * (if (i % 3 == 0) 0.035f else 0.022f), Offset(c.x + cos(a) * r * 0.88f, c.y + sin(a) * r * 0.88f))
+    }
+    drawCircle(Brush.linearGradient(listOf(Color(0xFFFF7AC8), Color(0xFF7A3CFF)), Offset(c.x - r * 0.3f, c.y - r * 0.3f), Offset(c.x + r * 0.3f, c.y + r * 0.3f)), r * 0.3f, c)
+    rotate(-20f, c) {
+        drawOval(blue, Offset(c.x - r * 0.56f, c.y - r * 0.1f), Size(r * 1.12f, r * 0.2f), style = Stroke(r * 0.04f))
+    }
+    val a = spin * PI.toFloat() / 180f
+    drawCircle(Color.White, r * 0.07f, Offset(c.x + cos(a) * r * 0.62f, c.y + sin(a) * r * 0.62f * 0.55f))
+}
+
+/** Jazz Noir: a spinning record with a gold label and a gold ring that fills in with the charge. */
+internal fun DrawScope.jazzEmblem(charge: Float, pulse: Float, spin: Float) {
+    val r = size.minDimension / 2f
+    val c = Offset(size.width / 2f, size.height / 2f)
+    val gold = Color(0xFFD4AF37)
+    val wine = Color(0xFF7A1E2C)
+    drawCircle(Brush.radialGradient(listOf(gold.copy(alpha = 0.18f * pulse), Color.Transparent), c, r), r, c)
+    drawArc(gold, -90f, 360f * charge.coerceIn(0.05f, 1f), false, Offset(c.x - r * 0.9f, c.y - r * 0.9f), Size(r * 1.8f, r * 1.8f), style = Stroke(r * 0.04f, cap = StrokeCap.Round))
+    drawCircle(Color(0xFF0B0908), r * 0.76f, c)
+    for (k in 1..4) drawCircle(gold, r * (0.4f + 0.08f * k), c, alpha = 0.18f, style = Stroke(r * 0.012f))
+    rotate(spin, c) {
+        drawArc(Color.White, -40f, 50f, false, Offset(c.x - r * 0.66f, c.y - r * 0.66f), Size(r * 1.32f, r * 1.32f), alpha = 0.16f, style = Stroke(r * 0.04f))
+    }
+    drawCircle(wine, r * 0.28f, c)
+    drawCircle(gold, r * 0.28f, c, style = Stroke(r * 0.03f))
+    drawCircle(gold, r * 0.04f, c)
+}
+
+/** Ocean: a porthole of teal water with a wave line and bubbles that rise as it fills. */
+internal fun DrawScope.oceanEmblem(charge: Float, pulse: Float, spin: Float) {
+    val r = size.minDimension / 2f
+    val c = Offset(size.width / 2f, size.height / 2f)
+    val teal = Color(0xFF2EC4B6)
+    val sand = Color(0xFFF2D6A2)
+    drawCircle(Color(0xFF0A3240), r * 0.86f, c)
+    // Water level follows the charge.
+    val level = c.y + r * 0.86f - r * 1.72f * charge.coerceIn(0.1f, 0.62f)
+    val wave = Path().apply {
+        moveTo(c.x - r, c.y + r)
+        lineTo(c.x - r, level)
+        var x = -r
+        while (x <= r) {
+            lineTo(c.x + x, level + sin(x / r * 5f + spin * PI.toFloat() / 90f) * r * 0.05f)
+            x += r / 16f
+        }
+        lineTo(c.x + r, c.y + r)
+        close()
+    }
+    clipPath(Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, r * 0.86f)) }) {
+        drawPath(wave, teal, alpha = 0.85f)
+    }
+    for (k in 0 until 3) {
+        val life = ((spin / 360f) + k / 3f) % 1f
+        drawCircle(Color.White, r * (0.05f + 0.02f * k), Offset(c.x + (k - 1) * r * 0.25f, level + r * 0.5f - life * r * 0.6f), alpha = 0.5f * (1f - life) * pulse, style = Stroke(r * 0.02f))
+    }
+    drawCircle(sand, r * 0.86f, c, style = Stroke(r * 0.1f))
+    for (i in 0 until 8) {
+        val a = i * 45f * PI.toFloat() / 180f
+        drawCircle(Color(0xFF8C6E3E), r * 0.035f, Offset(c.x + cos(a) * r * 0.86f, c.y + sin(a) * r * 0.86f))
+    }
 }

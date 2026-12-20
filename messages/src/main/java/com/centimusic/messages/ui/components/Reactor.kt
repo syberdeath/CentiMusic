@@ -71,6 +71,10 @@ fun Reactor(
             Scene.REGGAE -> { reggaeEmblem(charge, pulse, spin); return@Canvas }
             Scene.NOTHING -> { nothingEmblem(c.textPrimary, color, charge, pulse, spin); return@Canvas }
             Scene.NEON -> { neonEmblem(charge, pulse, spin); return@Canvas }
+            Scene.CAFE -> { cafeEmblem(charge, pulse, spin); return@Canvas }
+            Scene.GALAXY -> { galaxyEmblem(charge, pulse, spin); return@Canvas }
+            Scene.JAZZ -> { jazzEmblem(charge, pulse, spin); return@Canvas }
+            Scene.OCEAN -> { oceanEmblem(charge, pulse, spin); return@Canvas }
             Scene.SUITE -> Unit
         }
         val r = this.size.minDimension / 2

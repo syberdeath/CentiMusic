@@ -123,6 +123,12 @@ class ScreenshotTest {
     @Test fun loadingNothingLight() = shot("21_loading_nothing_light", Palette.NOTHING_LIGHT, content = inbox(null))
     @Test fun inboxNeon() = shot("22_inbox_neon", Palette.NEON, content = inbox())
     @Test fun loadingNeon() = shot("23_loading_neon", Palette.NEON, content = inbox(null))
+    @Test fun inboxCafe() = shot("24_inbox_cafe", Palette.CAFE, content = inbox())
+    @Test fun inboxGalaxy() = shot("25_inbox_galaxy", Palette.GALAXY, content = inbox())
+    @Test fun inboxJazz() = shot("26_inbox_jazz", Palette.JAZZ, content = inbox())
+    @Test fun inboxOcean() = shot("27_inbox_ocean", Palette.OCEAN, content = inbox())
+    @Test fun loadingCafe() = shot("28_loading_cafe", Palette.CAFE, content = inbox(null))
+    @Test fun loadingJazz() = shot("28_loading_jazz", Palette.JAZZ, content = inbox(null))
     @Test fun permissionEmo() = shot("17_permission_dark_emo", Palette.EMO) { PermissionScreen(onResult = {}) }
     @Test fun profileReggae() = shot("18_profile_reggae", Palette.REGGAE) {
         ProfileScreen(

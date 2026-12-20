@@ -68,6 +68,22 @@ import com.centimusic.player.ui.themes.Nd
 import com.centimusic.player.ui.themes.Nl
 import com.centimusic.player.ui.themes.Nn
 import com.centimusic.player.ui.themes.drawNeonScene
+import com.centimusic.player.ui.themes.Cf
+import com.centimusic.player.ui.themes.Gx
+import com.centimusic.player.ui.themes.Jz
+import com.centimusic.player.ui.themes.Oc
+import com.centimusic.player.ui.themes.cafeMugMascot
+import com.centimusic.player.ui.themes.drawCafeScene
+import com.centimusic.player.ui.themes.drawGalaxyPlanet
+import com.centimusic.player.ui.themes.drawGalaxySky
+import com.centimusic.player.ui.themes.drawJazzClub
+import com.centimusic.player.ui.themes.drawJazzRecord
+import com.centimusic.player.ui.themes.drawOceanSky
+import com.centimusic.player.ui.themes.drawOceanWaves
+import com.centimusic.player.ui.themes.galaxyAstronautMascot
+import com.centimusic.player.ui.themes.jazzCatMascot
+import com.centimusic.player.ui.themes.oceanWhaleMascot
+import androidx.compose.ui.geometry.Rect
 import com.centimusic.player.ui.themes.drawNothingScene
 import com.centimusic.player.ui.themes.neonCassetteMascot
 import com.centimusic.player.ui.themes.nothingMascot
@@ -124,6 +140,24 @@ private fun splashLook(mode: ThemeMode): SplashLook = when (mode) {
     }
     ThemeMode.NEON -> SplashLook(Nn.Night, Nn.White, Nn.Cyan, listOf(Nn.Magenta, Nn.Magenta, Nn.Violet, Nn.Cyan, Nn.Cyan), Nn.White, Nn.Muted, false) {
         drawNeonScene(size.width * 0.5f, size.height * 0.3f, size.width * 0.24f, t = 0f, stars = 60)
+    }
+    ThemeMode.CAFE -> SplashLook(Cf.Paper, Cf.Ink, Cf.Caramel, listOf(Cf.Sage, Cf.Caramel, Cf.Caramel, Cf.Rose, Cf.Ink), Cf.Ink, Cf.Muted, true) {
+        val ww = size.width * 0.4f
+        drawCafeScene(Rect(Offset(size.width * 0.3f, size.height * 0.06f), Size(ww, ww * 1.2f)), t = 1f, lamp = Offset(size.width * 0.16f, size.height * 0.1f))
+    }
+    ThemeMode.GALAXY -> SplashLook(Gx.Space, Gx.White, Gx.Star, listOf(Gx.Nebula, Gx.Nebula, Gx.Pink, Gx.Star, Gx.Star), Gx.White, Gx.Muted, false) {
+        drawGalaxySky(t = 0f, stars = 140)
+        drawGalaxyPlanet(Offset(size.width * 0.5f, size.height * 0.18f), size.width * 0.14f, t = 1.2f)
+    }
+    ThemeMode.JAZZ -> SplashLook(Jz.Black, Jz.Cream, Jz.Gold, listOf(Jz.Brass, Jz.Gold, Jz.WineHi, Jz.Gold, Jz.Brass), Jz.Cream, Jz.Muted, false) {
+        val rc = Offset(size.width * 0.5f, size.height * 0.2f)
+        drawJazzClub(rc, size.width * 0.24f, t = 0f)
+        drawJazzRecord(rc, size.width * 0.24f, spin = 30f)
+    }
+    ThemeMode.OCEAN -> SplashLook(Oc.Abyss, Oc.Foam, Oc.Teal, listOf(Oc.Teal, Oc.Teal, Oc.Sand, Oc.Coral, Oc.Sand), Oc.Foam, Oc.Muted, false) {
+        val horizon = size.height * 0.3f
+        drawOceanSky(horizon, size.width * 0.5f, size.width * 0.12f, t = 0f)
+        drawOceanWaves(horizon, t = 0f, sunX = size.width * 0.5f, bubbles = 24)
     }
 }
 
@@ -309,6 +343,10 @@ fun AnimatedSplash(
                 ThemeMode.NOTHING_DARK -> Mascot(size = 72.dp, reactive = false) { nothingMascot(it, Nd.White, Nd.Red, Nd.Card) }
                 ThemeMode.NOTHING_LIGHT -> Mascot(size = 72.dp, reactive = false) { nothingMascot(it, Nl.Ink, Nl.Red, Nl.Card) }
                 ThemeMode.NEON -> Mascot(size = 72.dp, reactive = false) { neonCassetteMascot(it) }
+                ThemeMode.CAFE -> Mascot(size = 72.dp, reactive = false) { cafeMugMascot(it) }
+                ThemeMode.GALAXY -> Mascot(size = 72.dp, reactive = false) { galaxyAstronautMascot(it) }
+                ThemeMode.JAZZ -> Mascot(size = 72.dp, reactive = false) { jazzCatMascot(it) }
+                ThemeMode.OCEAN -> Mascot(size = 72.dp, reactive = false) { oceanWhaleMascot(it) }
             }
         }
         // Signature sits at the bottom of the screen.

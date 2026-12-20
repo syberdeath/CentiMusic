@@ -80,6 +80,12 @@ import com.centimusic.player.ui.themes.themeUi
 import com.centimusic.player.ui.themes.Nn
 import com.centimusic.player.ui.themes.drawDotGrid
 import com.centimusic.player.ui.themes.drawNeonScene
+import com.centimusic.player.ui.themes.drawCafeScene
+import com.centimusic.player.ui.themes.drawGalaxyPlanet
+import com.centimusic.player.ui.themes.drawGalaxySky
+import com.centimusic.player.ui.themes.drawJazzClub
+import com.centimusic.player.ui.themes.drawOceanSky
+import com.centimusic.player.ui.themes.drawOceanWaves
 import com.centimusic.player.ui.themes.neonBorder
 
 /** The live audio pulse of whatever is playing, for previews on these screens. */
@@ -184,6 +190,10 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                 ThemeMode.DARK -> Brush.verticalGradient(listOf(colors.background, colors.background))
                 ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT -> Brush.verticalGradient(listOf(colors.background, colors.background))
                 ThemeMode.NEON -> Brush.verticalGradient(listOf(Nn.Night, Nn.Dusk))
+                ThemeMode.CAFE -> Brush.verticalGradient(listOf(Color(0xFFF7EFE3), colors.background))
+                ThemeMode.GALAXY -> Brush.verticalGradient(listOf(Color(0xFF0B0C2A), colors.background))
+                ThemeMode.JAZZ -> Brush.verticalGradient(listOf(Color(0xFF15100D), colors.background))
+                ThemeMode.OCEAN -> Brush.verticalGradient(listOf(Color(0xFF0B4A5A), colors.background))
             },
         ),
     ) {
@@ -204,6 +214,22 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
             // Neon: sunset over the grid.
             Canvas(Modifier.fillMaxSize()) { drawNeonScene(size.width * 0.5f, size.height * 0.72f, size.width * 0.2f, t = 0f, stars = 20) }
         }
+        when (mode) {
+            ThemeMode.CAFE -> Canvas(Modifier.fillMaxSize()) {
+                val ww = size.width * 0.3f
+                drawCafeScene(androidx.compose.ui.geometry.Rect(Offset(size.width * 0.66f, size.height * 0.04f), androidx.compose.ui.geometry.Size(ww, ww * 1.2f)), t = 1f, plant = false)
+            }
+            ThemeMode.GALAXY -> Canvas(Modifier.fillMaxSize()) {
+                drawGalaxySky(t = 0f, stars = 40)
+                drawGalaxyPlanet(Offset(size.width * 0.84f, size.height * 0.12f), size.width * 0.08f, t = 1.2f, moon = false)
+            }
+            ThemeMode.JAZZ -> Canvas(Modifier.fillMaxSize()) { drawJazzClub(Offset(size.width * 0.5f, size.height * 0.45f), size.width * 0.3f, t = 0f) }
+            ThemeMode.OCEAN -> Canvas(Modifier.fillMaxSize()) {
+                drawOceanSky(size.height * 0.2f, size.width * 0.8f, size.width * 0.05f, t = 0f)
+                drawOceanWaves(size.height * 0.2f, t = 0f, bubbles = 6, layers = 3)
+            }
+            else -> Unit
+        }
         Column(Modifier.fillMaxSize().padding(Spacing.m), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 when (mode) {
@@ -213,11 +239,16 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                     ThemeMode.REGGAE -> "NOW SPINNING"
                     ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT -> "NOW PLAYING"
                     ThemeMode.NEON -> "NOW PLAYING"
+                    ThemeMode.CAFE -> "Now brewing"
+                    ThemeMode.GALAXY -> "NOW ORBITING"
+                    ThemeMode.JAZZ -> "Now spinning"
+                    ThemeMode.OCEAN -> "Now drifting"
                 },
                 style = type.dotCaption,
                 color = when (mode) {
                     ThemeMode.JARVIS, ThemeMode.REGGAE, ThemeMode.DARK -> colors.accent
-                    ThemeMode.NEON -> colors.accent2
+                    ThemeMode.NEON, ThemeMode.GALAXY -> colors.accent2
+                    ThemeMode.CAFE, ThemeMode.JAZZ, ThemeMode.OCEAN -> colors.accent
                     ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT -> colors.textPrimary
                     else -> colors.textSecondary
                 },
@@ -246,6 +277,10 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                                 ThemeMode.NOTHING_DARK -> Brush.linearGradient(listOf(Color(0xFF3A3A3A), Color(0xFF0A0A0A)))
                                 ThemeMode.NOTHING_LIGHT -> Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFCFCFCB)))
                                 ThemeMode.NEON -> Brush.linearGradient(listOf(Nn.Magenta, Nn.Violet, Nn.Cyan))
+                                ThemeMode.CAFE -> Brush.radialGradient(listOf(Color(0xFFE8C9A8), Color(0xFF8A5A3C), Color(0xFF3A2A21)))
+                                ThemeMode.GALAXY -> Brush.linearGradient(listOf(Color(0xFFFF7AC8), Color(0xFFB65CFF), Color(0xFF3B1A78)))
+                                ThemeMode.JAZZ -> Brush.radialGradient(listOf(Color(0xFF9B2638), Color(0xFF7A1E2C), Color(0xFF050404), Color(0xFF050404)))
+                                ThemeMode.OCEAN -> Brush.linearGradient(listOf(Color(0xFFF2D6A2), Color(0xFF2EC4B6), Color(0xFF073B4C)))
                             },
                         ),
                 )
@@ -287,6 +322,16 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                         drawLine(Brush.horizontalGradient(listOf(Nn.Magenta, Nn.Cyan)), Offset(0f, y), Offset(size.width * 0.4f, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         drawCircle(Color.White, 3.5.dp.toPx(), Offset(size.width * 0.4f, y))
                     }
+                    ThemeMode.CAFE, ThemeMode.JAZZ, ThemeMode.OCEAN -> {
+                        drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(colors.accent, Offset(0f, y), Offset(size.width * 0.4f, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawCircle(colors.textPrimary, 3.5.dp.toPx(), Offset(size.width * 0.4f, y))
+                    }
+                    ThemeMode.GALAXY -> {
+                        drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(Brush.horizontalGradient(listOf(colors.accent, colors.accent2)), Offset(0f, y), Offset(size.width * 0.4f, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawCircle(Color.White, 3.5.dp.toPx(), Offset(size.width * 0.4f, y))
+                    }
                     ThemeMode.REGGAE -> {
                         drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), 4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         drawLine(Brush.horizontalGradient(listOf(ReggaeTheme.Red, ReggaeTheme.Gold, ReggaeTheme.Green)), Offset(0f, y), Offset(size.width * 0.4f, y), 4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
@@ -308,6 +353,10 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                             ThemeMode.REGGAE -> Brush.verticalGradient(listOf(Color(0xFF0B0F0B), Color(0xFF0B0F0B)))
                             ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT -> Brush.linearGradient(listOf(colors.inverse, colors.inverse))
                             ThemeMode.NEON -> Brush.linearGradient(listOf(Nn.Magenta, Nn.Violet))
+                            ThemeMode.CAFE -> Brush.verticalGradient(listOf(Color(0xFF5A4134), colors.inverse))
+                            ThemeMode.GALAXY -> Brush.linearGradient(listOf(Color(0xFFFF7AC8), colors.accent))
+                            ThemeMode.JAZZ -> Brush.verticalGradient(listOf(Color(0xFFE8C766), colors.accent))
+                            ThemeMode.OCEAN -> Brush.linearGradient(listOf(colors.accent, colors.accent))
                         },
                     ),
                 contentAlignment = Alignment.Center,
@@ -322,6 +371,9 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                         ThemeMode.REGGAE -> Color.White
                         ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT -> colors.onInverse
                         ThemeMode.NEON -> Color.White
+                        ThemeMode.CAFE -> colors.onInverse
+                        ThemeMode.GALAXY -> Color.White
+                        ThemeMode.JAZZ, ThemeMode.OCEAN -> colors.onAccent
                     },
                     modifier = Modifier.size(14.dp),
                 )

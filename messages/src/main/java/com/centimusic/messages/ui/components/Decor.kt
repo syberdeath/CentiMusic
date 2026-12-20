@@ -139,6 +139,38 @@ fun TechLines(modifier: Modifier = Modifier, height: Dp = 10.dp) {
                 drawLine(b, Offset(0f, y), Offset(w, y), stroke)
                 return@Canvas
             }
+            Scene.CAFE -> {
+                // A row of coffee beans along a soft rule.
+                drawLine(c.divider, Offset(w * 0.08f, y), Offset(w * 0.92f, y), 1.dp.toPx())
+                for (k in -1..1) {
+                    val bx = w / 2f + k * 12.dp.toPx()
+                    drawOval(c.accent.copy(alpha = 0.8f), Offset(bx - 3.dp.toPx(), y - 2.dp.toPx()), androidx.compose.ui.geometry.Size(6.dp.toPx(), 4.dp.toPx()))
+                }
+                return@Canvas
+            }
+            Scene.GALAXY -> {
+                val b = Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFB65CFF), Color(0xFF5CC8FF), Color.Transparent))
+                drawLine(b, Offset(0f, y), Offset(w, y), stroke)
+                drawCircle(Color.White, 2.dp.toPx(), Offset(w / 2f, y))
+                return@Canvas
+            }
+            Scene.JAZZ -> {
+                // Art-deco: a gold double rule with a diamond in the middle.
+                drawLine(c.accent.copy(alpha = 0.7f), Offset(w * 0.1f, y), Offset(w * 0.9f, y), 1.dp.toPx())
+                drawLine(c.accent.copy(alpha = 0.35f), Offset(w * 0.2f, y - 3.dp.toPx()), Offset(w * 0.8f, y - 3.dp.toPx()), 1.dp.toPx())
+                val d = 3.dp.toPx()
+                drawPath(Path().apply { moveTo(w / 2f, y - d * 2f); lineTo(w / 2f + d, y - d); lineTo(w / 2f, y); lineTo(w / 2f - d, y - d); close() }, c.accent)
+                return@Canvas
+            }
+            Scene.OCEAN -> {
+                // A gentle wave.
+                val p = Path()
+                var x = 0f
+                p.moveTo(0f, y - 2.dp.toPx())
+                while (x <= w) { p.lineTo(x, y - 2.dp.toPx() + kotlin.math.sin(x / w * 12f * kotlin.math.PI.toFloat()) * 2.dp.toPx()); x += 4f }
+                drawPath(p, c.accent.copy(alpha = 0.75f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx()))
+                return@Canvas
+            }
             Scene.SUITE -> Unit
         }
         // Red corner runs, each with a slanted end.
