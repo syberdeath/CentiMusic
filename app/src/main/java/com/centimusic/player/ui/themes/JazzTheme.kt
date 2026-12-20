@@ -186,8 +186,8 @@ object JazzTheme : ThemeUi {
             Box(Modifier.fillMaxSize().fadeBottom(64.dp)) {
                 Canvas(Modifier.heroScene(if (compact) 300.dp else 360.dp)) {
                     val level = if (pulse.mode == PulseMode.LIVE) pulse.level else 0f
-                    val rc = Offset(size.width * 0.78f, size.height * 0.5f)
-                    val rr = size.width * 0.2f
+                    val rc = Offset(size.width * 0.82f, size.height * 0.32f)
+                    val rr = size.width * 0.16f
                     drawJazzClub(rc, rr, t = clock.phase * 4f, level = level)
                     drawJazzRecord(rc, rr, spin = clock.phase * 120f)
                     for (k in 0 until 3) {
@@ -247,7 +247,7 @@ private fun JazzNowPlaying(model: NowPlayingModel) {
     val arm by animateFloatAsState(if (model.playback.isPlaying) 1f else 0f, tween(700), label = "tonearm")
     Box(Modifier.fillMaxSize().background(Jz.Black)) {
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-            drawJazzClub(Offset(size.width * 0.5f, size.height * 0.36f), size.width * 0.42f, t = 0f)
+            drawJazzClub(Offset(size.width * 0.5f, size.height * 0.36f), size.width * 0.42f, t = 0f, pelmet = false)
         }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             NowPlayingTopBar(model, closeTint = Jz.Cream, title = {
@@ -287,9 +287,10 @@ private fun JazzNowPlaying(model: NowPlayingModel) {
                         val pivot = Offset(center.x + rr * 1.02f, center.y - rr * 0.92f)
                         drawCircle(Jz.Raised, 14f * density, pivot)
                         drawCircle(Jz.Gold, 14f * density, pivot, style = Stroke(2f * density))
-                        rotate(8f + 22f * arm, pivot) {
-                            val elbow = Offset(pivot.x - rr * 0.08f, pivot.y + rr * 0.9f)
-                            val head = Offset(pivot.x - rr * 0.32f, pivot.y + rr * 1.18f)
+                        // Lifted off the record when paused; resting on the outer grooves when playing.
+                        rotate(-10f + 28f * arm, pivot) {
+                            val elbow = Offset(pivot.x - rr * 0.02f, pivot.y + rr * 0.5f)
+                            val head = Offset(pivot.x - rr * 0.1f, pivot.y + rr * 0.7f)
                             drawLine(Jz.Gold, pivot, elbow, 4f * density, StrokeCap.Round)
                             drawLine(Jz.Gold, elbow, head, 4f * density, StrokeCap.Round)
                             rotate(35f, head) {

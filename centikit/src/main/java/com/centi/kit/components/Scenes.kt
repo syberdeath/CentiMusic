@@ -328,28 +328,26 @@ internal fun DrawScope.neonScene(intensity: Float) {
 
 // ---- Lo-fi Café ----
 
-/** Latte cream with a rainy window in the top corner and a warm lamp glow low on the left. */
+/** Latte cream with a warm lamp glow, faint rain on the glass, a coffee ring and curling steam. */
 internal fun DrawScope.cafeScene(intensity: Float) {
     val w = size.width
     val h = size.height
     drawRect(Brush.verticalGradient(listOf(Color(0xFFF6EDE0), Color(0xFFF4EADB), Color(0xFFEFE2CF))))
-    // Lamp glow.
-    val lamp = Offset(w * 0.08f, h * 0.9f)
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFF2B872).copy(alpha = 0.35f * intensity), Color.Transparent), lamp, w * 0.7f), w * 0.7f, lamp)
-    // A window with rain, top right.
-    val left = w * 0.62f
-    val top = h * 0.03f
-    val ww = w * 0.34f
-    val wh = h * 0.16f
-    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF8E9DB2), Color(0xFFB9C0C6)), startY = top, endY = top + wh), Offset(left, top), Size(ww, wh), androidx.compose.ui.geometry.CornerRadius(ww * 0.08f), alpha = 0.55f * intensity)
-    for (k in 0 until 18) {
-        val x = left + ww * seed(k, 71)
-        val y = top + wh * seed(k, 72)
-        drawLine(Color.White, Offset(x, y), Offset(x - 2f * density, y + wh * 0.12f), 1f * density, alpha = 0.6f * intensity)
+    // Lamp glow, top right, and a softer one low on the left.
+    val lamp = Offset(w * 0.95f, h * 0.02f)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFF2B872).copy(alpha = 0.3f * intensity), Color.Transparent), lamp, w * 0.8f), w * 0.8f, lamp)
+    val low = Offset(w * 0.05f, h * 0.9f)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFF2B872).copy(alpha = 0.22f * intensity), Color.Transparent), low, w * 0.6f), w * 0.6f, low)
+    // Faint rain streaks, as if through a window behind you.
+    for (k in 0 until 26) {
+        val x = w * seed(k, 71)
+        val y = h * seed(k, 72)
+        drawLine(Color(0xFF7C8FA6), Offset(x, y), Offset(x - 2f * density, y + h * 0.025f), 1f * density, alpha = 0.12f * intensity)
     }
-    drawRoundRect(Color(0xFF8A6A52), Offset(left, top), Size(ww, wh), androidx.compose.ui.geometry.CornerRadius(ww * 0.08f), alpha = 0.6f * intensity, style = Stroke(3f * density))
-    drawLine(Color(0xFF8A6A52), Offset(left + ww / 2f, top), Offset(left + ww / 2f, top + wh), 2f * density, alpha = 0.6f * intensity)
-    drawLine(Color(0xFF8A6A52), Offset(left, top + wh / 2f), Offset(left + ww, top + wh / 2f), 2f * density, alpha = 0.6f * intensity)
+    // A coffee ring stain in the lower left.
+    val ring = Offset(w * 0.12f, h * 0.78f)
+    drawCircle(Color(0xFFB8652B), w * 0.13f, ring, alpha = 0.07f * intensity, style = Stroke(5f * density))
+    drawCircle(Color(0xFFB8652B), w * 0.12f, ring, alpha = 0.05f * intensity, style = Stroke(2f * density))
     // Steam curls rising from the bottom edge.
     for (k in 0 until 3) {
         val x0 = w * (0.72f + 0.07f * k)
@@ -357,7 +355,7 @@ internal fun DrawScope.cafeScene(intensity: Float) {
             moveTo(x0, h)
             cubicTo(x0 - w * 0.04f, h * 0.95f, x0 + w * 0.04f, h * 0.92f, x0, h * 0.88f)
         }
-        drawPath(p, Color(0xFF6E5A4C), alpha = 0.18f * intensity, style = Stroke(2f * density, cap = StrokeCap.Round))
+        drawPath(p, Color(0xFF6E5A4C), alpha = 0.16f * intensity, style = Stroke(2f * density, cap = StrokeCap.Round))
     }
 }
 
@@ -375,11 +373,12 @@ internal fun DrawScope.galaxyScene(intensity: Float) {
     for (k in 0 until 60) {
         drawCircle(if (k % 6 == 0) Color(0xFF5CC8FF) else Color.White, (0.5f + seed(k, 81) * 1.1f) * density, Offset(w * seed(k, 82), h * seed(k, 83)), alpha = 0.55f * intensity * seed(k, 84))
     }
-    val pc = Offset(w * 0.86f, h * 0.07f)
-    val pr = w * 0.11f
-    drawCircle(Brush.linearGradient(listOf(Color(0xFFFF7AC8), Color(0xFF7A3CFF)), Offset(pc.x - pr, pc.y - pr), Offset(pc.x + pr, pc.y + pr)), pr, pc, alpha = 0.85f * intensity)
+    // A ringed planet half off the right edge, low and faint so rows stay clear.
+    val pc = Offset(w * 1.0f, h * 0.62f)
+    val pr = w * 0.12f
+    drawCircle(Brush.linearGradient(listOf(Color(0xFFFF7AC8), Color(0xFF7A3CFF)), Offset(pc.x - pr, pc.y - pr), Offset(pc.x + pr, pc.y + pr)), pr, pc, alpha = 0.35f * intensity)
     rotate(-18f, pc) {
-        drawOval(Color(0xFFF2F0FF), Offset(pc.x - pr * 1.8f, pc.y - pr * 0.36f), Size(pr * 3.6f, pr * 0.72f), alpha = 0.55f * intensity, style = Stroke(1.6f * density))
+        drawOval(Color(0xFFF2F0FF), Offset(pc.x - pr * 1.8f, pc.y - pr * 0.36f), Size(pr * 3.6f, pr * 0.72f), alpha = 0.25f * intensity, style = Stroke(1.6f * density))
     }
 }
 

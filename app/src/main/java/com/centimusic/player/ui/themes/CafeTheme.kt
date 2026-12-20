@@ -189,12 +189,12 @@ object CafeTheme : ThemeUi {
             Box(Modifier.fillMaxSize().fadeBottom(64.dp)) {
                 Canvas(Modifier.heroScene(if (compact) 300.dp else 360.dp)) {
                     val level = if (pulse.mode == PulseMode.LIVE) pulse.level else 0f
-                    val ww = size.width * 0.34f
+                    val ww = size.width * 0.3f
                     drawCafeScene(
-                        Rect(Offset(size.width * 0.6f, size.height * 0.2f), Size(ww, ww * 1.15f)),
+                        Rect(Offset(size.width * 0.66f, size.height * 0.2f), Size(ww, ww * 1.1f)),
                         t = clock.phase * 4f,
                         level = level,
-                        lamp = Offset(size.width * 0.44f, size.height * 0.2f),
+                        lamp = Offset(size.width * 0.56f, size.height * 0.27f),
                     )
                 }
             }

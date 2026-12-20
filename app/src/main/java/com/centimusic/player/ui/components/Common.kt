@@ -550,6 +550,10 @@ fun EmptyState(
             com.centimusic.player.data.preferences.ThemeMode.REGGAE -> com.centimusic.player.ui.themes.ReggaeEmptyArt(icon)
             com.centimusic.player.data.preferences.ThemeMode.DARK -> com.centimusic.player.ui.themes.EmoEmptyArt(icon)
             com.centimusic.player.data.preferences.ThemeMode.LIGHT -> com.centimusic.player.ui.themes.ZenEmptyArt(icon)
+            com.centimusic.player.data.preferences.ThemeMode.CAFE,
+            com.centimusic.player.data.preferences.ThemeMode.GALAXY,
+            com.centimusic.player.data.preferences.ThemeMode.JAZZ,
+            com.centimusic.player.data.preferences.ThemeMode.OCEAN -> com.centimusic.player.ui.themes.MascotEmptyArt(NmTheme.mode)
             else -> DotMatrixIcon(icon)
         }
         Spacer(Modifier.height(Spacing.xl))

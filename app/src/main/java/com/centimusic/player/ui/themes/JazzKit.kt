@@ -41,7 +41,7 @@ private fun jrnd(k: Int, salt: Int): Float {
  * The club: black walls, wine curtains at the sides, smoke and a spotlight falling on [spot].
  * [curtains] draws the drapes; [level] brightens the spot.
  */
-fun DrawScope.drawJazzClub(spot: Offset, spotR: Float, t: Float, level: Float = 0f, curtains: Boolean = true, smoke: Boolean = true) {
+fun DrawScope.drawJazzClub(spot: Offset, spotR: Float, t: Float, level: Float = 0f, curtains: Boolean = true, smoke: Boolean = true, pelmet: Boolean = true) {
     val w = size.width
     val h = size.height
     drawRect(Brush.verticalGradient(listOf(Color(0xFF15100D), Jz.Black, Color(0xFF100A09))))
@@ -59,8 +59,8 @@ fun DrawScope.drawJazzClub(spot: Offset, spotR: Float, t: Float, level: Float = 
             drawLine(Jz.Gold, Offset(if (side == 0) w * 0.14f else w * 0.86f, 0f), Offset(if (side == 0) w * 0.14f else w * 0.86f, h), 1f * density, alpha = 0.45f)
         }
         // Gold pelmet with scallops.
-        drawRect(Color(0xFF2A0910), Offset.Zero, Size(w, h * 0.025f))
-        for (k in 0 until 12) {
+        if (pelmet) drawRect(Color(0xFF2A0910), Offset.Zero, Size(w, h * 0.025f))
+        if (pelmet) for (k in 0 until 12) {
             drawArc(Jz.Gold, 0f, 180f, false, Offset(w * k / 12f, h * 0.012f), Size(w / 12f, h * 0.025f), alpha = 0.55f, style = Stroke(1.2f * density))
         }
     }
@@ -128,8 +128,8 @@ fun DrawScope.jazzCatMascot(t: Float) {
     val px = density
     val bob = abs(sin(t * 2f * PI.toFloat() * 0.7f)) * h * 0.04f
     val sway = sin(t * 2f * PI.toFloat() * 0.35f) * 7f
-    val fur = Color(0xFF1E1814)
-    val rim = Jz.Cream.copy(alpha = 0.55f)
+    val fur = Color(0xFF2A221C)
+    val rim = Jz.Cream.copy(alpha = 0.85f)
     rotate(sway, Offset(w * 0.45f, h * 0.92f)) {
         // Tail.
         val tail = Path().apply {
