@@ -171,6 +171,12 @@ fun TechLines(modifier: Modifier = Modifier, height: Dp = 10.dp) {
                 drawPath(p, c.accent.copy(alpha = 0.75f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx()))
                 return@Canvas
             }
+            Scene.ARCADE, Scene.SYNTH, Scene.FOREST, Scene.WINTER, Scene.CASSETTE, Scene.ROCK, Scene.GRAFFITI, Scene.KAWAII, Scene.WESTERN, Scene.CLASSICAL -> {
+                // The theme's accent fading into its second colour, with a dot in the middle.
+                drawLine(Brush.horizontalGradient(listOf(Color.Transparent, c.accent, c.gold, Color.Transparent)), Offset(0f, y), Offset(w, y), 1.4.dp.toPx())
+                drawCircle(c.accent, 2.5.dp.toPx(), Offset(w / 2f, y))
+                return@Canvas
+            }
             Scene.SUITE -> Unit
         }
         // Red corner runs, each with a slanted end.

@@ -131,6 +131,11 @@ class ScreenshotTest {
     @Test fun contactsGalaxy() = shot("12_contacts_galaxy", ThemeMode.GALAXY) { Home(Tab.Contacts) }
     @Test fun contactsJazz() = shot("13_contacts_jazz", ThemeMode.JAZZ) { Home(Tab.Contacts) }
     @Test fun contactsOcean() = shot("14_contacts_ocean", ThemeMode.OCEAN) { Home(Tab.Contacts) }
+    @Test fun contactsRock() = shot("15_contacts_rock", ThemeMode.ROCK) { Home(Tab.Contacts) }
+    @Test fun contactsGraffiti() = shot("15_contacts_graffiti", ThemeMode.GRAFFITI) { Home(Tab.Contacts) }
+    @Test fun contactsKawaii() = shot("15_contacts_kawaii", ThemeMode.KAWAII) { Home(Tab.Contacts) }
+    @Test fun contactsWestern() = shot("15_contacts_western", ThemeMode.WESTERN) { Home(Tab.Contacts) }
+    @Test fun contactsClassical() = shot("15_contacts_classical", ThemeMode.CLASSICAL) { Home(Tab.Contacts) }
     @Test fun favouritesEmo() = shot("09_favourites_dark_emo", ThemeMode.EMO) { Home(Tab.Favourites) }
     @Test fun settings() = shot("05_settings_ironman") {
         SettingsScreen(state, ContactsViewModel(RuntimeEnvironment.getApplication()), nav)

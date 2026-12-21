@@ -75,6 +75,7 @@ fun Reactor(
             Scene.GALAXY -> { galaxyEmblem(charge, pulse, spin); return@Canvas }
             Scene.JAZZ -> { jazzEmblem(charge, pulse, spin); return@Canvas }
             Scene.OCEAN -> { oceanEmblem(charge, pulse, spin); return@Canvas }
+            Scene.ARCADE, Scene.SYNTH, Scene.FOREST, Scene.WINTER, Scene.CASSETTE, Scene.ROCK, Scene.GRAFFITI, Scene.KAWAII, Scene.WESTERN, Scene.CLASSICAL -> { moreEmblem(c, charge, pulse, spin); return@Canvas }
             Scene.SUITE -> Unit
         }
         val r = this.size.minDimension / 2

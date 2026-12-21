@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.centimusic.player.ui.themes.sceneTheme
 import com.centimusic.player.ui.themes.drawReggaeScene
 import com.centimusic.player.ui.themes.reggaeGlowBorder
 import com.centimusic.player.ui.themes.emoGlowBorder
@@ -194,6 +195,8 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                 ThemeMode.GALAXY -> Brush.verticalGradient(listOf(Color(0xFF0B0C2A), colors.background))
                 ThemeMode.JAZZ -> Brush.verticalGradient(listOf(Color(0xFF15100D), colors.background))
                 ThemeMode.OCEAN -> Brush.verticalGradient(listOf(Color(0xFF0B4A5A), colors.background))
+                ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL -> Brush.verticalGradient(listOf(colors.background, colors.background))
             },
         ),
     ) {
@@ -228,7 +231,12 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                 drawOceanSky(size.height * 0.2f, size.width * 0.8f, size.width * 0.05f, t = 0f)
                 drawOceanWaves(size.height * 0.2f, t = 0f, bubbles = 6, layers = 3)
             }
-            else -> Unit
+            else -> sceneTheme(mode)?.let { st ->
+                Canvas(Modifier.fillMaxSize()) {
+                    with(st) { npBackground(1f, 0f) }
+                    drawRect(Brush.verticalGradient(listOf(Color.Transparent, colors.background.copy(alpha = 0.7f))))
+                }
+            }
         }
         Column(Modifier.fillMaxSize().padding(Spacing.m), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -243,6 +251,8 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                     ThemeMode.GALAXY -> "NOW ORBITING"
                     ThemeMode.JAZZ -> "Now spinning"
                     ThemeMode.OCEAN -> "Now drifting"
+                    ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL -> sceneTheme(mode)!!.npTitle
                 },
                 style = type.dotCaption,
                 color = when (mode) {
@@ -281,6 +291,8 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                                 ThemeMode.GALAXY -> Brush.linearGradient(listOf(Color(0xFFFF7AC8), Color(0xFFB65CFF), Color(0xFF3B1A78)))
                                 ThemeMode.JAZZ -> Brush.radialGradient(listOf(Color(0xFF9B2638), Color(0xFF7A1E2C), Color(0xFF050404), Color(0xFF050404)))
                                 ThemeMode.OCEAN -> Brush.linearGradient(listOf(Color(0xFFF2D6A2), Color(0xFF2EC4B6), Color(0xFF073B4C)))
+                                ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL -> Brush.linearGradient(listOf(colors.accent2, colors.accent, colors.accent3))
                             },
                         ),
                 )
@@ -322,7 +334,8 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                         drawLine(Brush.horizontalGradient(listOf(Nn.Magenta, Nn.Cyan)), Offset(0f, y), Offset(size.width * 0.4f, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         drawCircle(Color.White, 3.5.dp.toPx(), Offset(size.width * 0.4f, y))
                     }
-                    ThemeMode.CAFE, ThemeMode.JAZZ, ThemeMode.OCEAN -> {
+                    ThemeMode.CAFE, ThemeMode.JAZZ, ThemeMode.OCEAN, ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL -> {
                         drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         drawLine(colors.accent, Offset(0f, y), Offset(size.width * 0.4f, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         drawCircle(colors.textPrimary, 3.5.dp.toPx(), Offset(size.width * 0.4f, y))
@@ -357,6 +370,8 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                             ThemeMode.GALAXY -> Brush.linearGradient(listOf(Color(0xFFFF7AC8), colors.accent))
                             ThemeMode.JAZZ -> Brush.verticalGradient(listOf(Color(0xFFE8C766), colors.accent))
                             ThemeMode.OCEAN -> Brush.linearGradient(listOf(colors.accent, colors.accent))
+                            ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL -> Brush.linearGradient(listOf(colors.accent, colors.accent2))
                         },
                     ),
                 contentAlignment = Alignment.Center,
@@ -374,6 +389,8 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                         ThemeMode.CAFE -> colors.onInverse
                         ThemeMode.GALAXY -> Color.White
                         ThemeMode.JAZZ, ThemeMode.OCEAN -> colors.onAccent
+                        ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL -> colors.onAccent
                     },
                     modifier = Modifier.size(14.dp),
                 )

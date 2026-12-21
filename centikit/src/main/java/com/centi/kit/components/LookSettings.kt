@@ -52,14 +52,19 @@ import com.centi.kit.theme.nmColors
 fun LookSection(look: Look, onChange: ((Look) -> Look) -> Unit, extra: (@Composable () -> Unit)? = null) {
     val colors = NmTheme.colors
     GroupLabel("Theme")
-    // The same eleven themes as CentiMusic, two by two.
+    // The same twenty-one themes as CentiMusic, two by two.
     listOf(
         listOf(ThemeMode.NOTHING_DARK to Palette.NOTHING_DARK, ThemeMode.NOTHING_LIGHT to Palette.NOTHING_LIGHT),
         listOf(ThemeMode.EMO to Palette.EMO, ThemeMode.ZEN to Palette.ZEN),
         listOf(ThemeMode.IRON_MAN to Palette.IRON_MAN, ThemeMode.REGGAE to Palette.REGGAE),
         listOf(ThemeMode.NEON to Palette.NEON, ThemeMode.CAFE to Palette.CAFE),
         listOf(ThemeMode.GALAXY to Palette.GALAXY, ThemeMode.JAZZ to Palette.JAZZ),
-        listOf(ThemeMode.OCEAN to Palette.OCEAN),
+        listOf(ThemeMode.OCEAN to Palette.OCEAN, ThemeMode.ARCADE to Palette.ARCADE),
+        listOf(ThemeMode.SYNTH to Palette.SYNTH, ThemeMode.FOREST to Palette.FOREST),
+        listOf(ThemeMode.WINTER to Palette.WINTER, ThemeMode.CASSETTE to Palette.CASSETTE),
+        listOf(ThemeMode.ROCK to Palette.ROCK, ThemeMode.GRAFFITI to Palette.GRAFFITI),
+        listOf(ThemeMode.KAWAII to Palette.KAWAII, ThemeMode.WESTERN to Palette.WESTERN),
+        listOf(ThemeMode.CLASSICAL to Palette.CLASSICAL),
     ).forEachIndexed { i, pair ->
         if (i > 0) Spacer(Modifier.height(10.dp))
         Row(
@@ -134,6 +139,7 @@ private fun ThemeCard(mode: ThemeMode, palette: Palette, accent: Accent, on: Boo
                         Scene.GALAXY -> galaxyScene(0.9f)
                         Scene.JAZZ -> jazzScene(0.9f)
                         Scene.OCEAN -> oceanScene(0.9f)
+                        Scene.ARCADE, Scene.SYNTH, Scene.FOREST, Scene.WINTER, Scene.CASSETTE, Scene.ROCK, Scene.GRAFFITI, Scene.KAWAII, Scene.WESTERN, Scene.CLASSICAL -> moreScene(p.scene, 0.9f)
                         Scene.SUITE -> Unit
                     }
                 }
@@ -214,6 +220,7 @@ private fun AccentRow(selected: Accent, onSelect: (Accent) -> Unit) {
                         Scene.GALAXY -> nmColors(Palette.GALAXY).accent
                         Scene.JAZZ -> nmColors(Palette.JAZZ).accent
                         Scene.OCEAN -> nmColors(Palette.OCEAN).accent
+                        Scene.ARCADE, Scene.SYNTH, Scene.FOREST, Scene.WINTER, Scene.CASSETTE, Scene.ROCK, Scene.GRAFFITI, Scene.KAWAII, Scene.WESTERN, Scene.CLASSICAL -> nmColors(Palette.valueOf(c.scene.name)).accent
                         Scene.SUITE -> nmColors(if (c.isDark) Palette.NOTHING_DARK else Palette.NOTHING_LIGHT).accent
                     }
                     else -> Color(if (c.isDark) a.argb else a.lightArgb)

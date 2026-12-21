@@ -3,8 +3,7 @@ package com.centi.kit.look
 import androidx.compose.runtime.Immutable
 
 /**
- * The theme the Centi apps wear: the same eleven as CentiMusic (Dark, Light, JARVIS, Reggae,
- * Nothing Dark, Nothing Light, Neon, Lo-fi Café, Galaxy, Jazz Noir and Ocean). [SYSTEM] follows the phone: Dark or Light.
+ * The theme the Centi apps wear: the same twenty-one as CentiMusic. [SYSTEM] follows the phone: Dark or Light.
  */
 enum class ThemeMode(val label: String, val description: String) {
     EMO("Dark", "Emo / Gothic: a red moon, smoke and glowing red"),
@@ -18,6 +17,16 @@ enum class ThemeMode(val label: String, val description: String) {
     GALAXY("Galaxy", "Nebula purples, star blues and orbiting moons"),
     JAZZ("Jazz Noir", "A smoky club in black, gold and deep wine"),
     OCEAN("Ocean", "Teal sea, sand and slow rolling waves"),
+    ARCADE("Retro Arcade", "8-bit pixels, CRT glow and coin-op colours"),
+    SYNTH("Synthwave Sunset", "A striped sun, palms and a glowing grid"),
+    FOREST("Enchanted Forest", "Moss, pines and glowing fireflies"),
+    WINTER("Winter Wonderland", "Icy blue, snowfall and a warm red scarf"),
+    CASSETTE("Cassette Walkman", "90s beige plastic, orange keys and tape"),
+    ROCK("Rock Stage", "Black and red, amps, spotlights and lightning"),
+    GRAFFITI("Street Graffiti", "A brick wall, spray paint and drips"),
+    KAWAII("Kawaii Pastel", "Candy pink, mint, clouds and hearts"),
+    WESTERN("Desert Western", "Dusk over the mesas, cacti and gold stars"),
+    CLASSICAL("Classical Concert Hall", "Velvet, ivory and gilt, a chandelier"),
     SYSTEM("Follow system", "Nothing Dark or Nothing Light to match your phone"),
 }
 
@@ -26,6 +35,8 @@ val SuiteThemes = listOf(
     ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT,
     ThemeMode.EMO, ThemeMode.ZEN, ThemeMode.IRON_MAN, ThemeMode.REGGAE, ThemeMode.NEON,
     ThemeMode.CAFE, ThemeMode.GALAXY, ThemeMode.JAZZ, ThemeMode.OCEAN,
+    ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+    ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL,
 )
 
 /** Every stored theme is now one the suite apps offer, Nothing Dark and Light included. */
@@ -44,6 +55,16 @@ enum class Palette(val label: String) {
     GALAXY("Galaxy"),
     JAZZ("Jazz Noir"),
     OCEAN("Ocean"),
+    ARCADE("Retro Arcade"),
+    SYNTH("Synthwave Sunset"),
+    FOREST("Enchanted Forest"),
+    WINTER("Winter Wonderland"),
+    CASSETTE("Cassette Walkman"),
+    ROCK("Rock Stage"),
+    GRAFFITI("Street Graffiti"),
+    KAWAII("Kawaii Pastel"),
+    WESTERN("Desert Western"),
+    CLASSICAL("Classical Concert Hall"),
 }
 
 fun ThemeMode.palette(systemDark: Boolean): Palette = when (this) {
@@ -58,6 +79,16 @@ fun ThemeMode.palette(systemDark: Boolean): Palette = when (this) {
     ThemeMode.GALAXY -> Palette.GALAXY
     ThemeMode.JAZZ -> Palette.JAZZ
     ThemeMode.OCEAN -> Palette.OCEAN
+    ThemeMode.ARCADE -> Palette.ARCADE
+    ThemeMode.SYNTH -> Palette.SYNTH
+    ThemeMode.FOREST -> Palette.FOREST
+    ThemeMode.WINTER -> Palette.WINTER
+    ThemeMode.CASSETTE -> Palette.CASSETTE
+    ThemeMode.ROCK -> Palette.ROCK
+    ThemeMode.GRAFFITI -> Palette.GRAFFITI
+    ThemeMode.KAWAII -> Palette.KAWAII
+    ThemeMode.WESTERN -> Palette.WESTERN
+    ThemeMode.CLASSICAL -> Palette.CLASSICAL
     ThemeMode.SYSTEM -> if (systemDark) Palette.NOTHING_DARK else Palette.NOTHING_LIGHT
 }
 

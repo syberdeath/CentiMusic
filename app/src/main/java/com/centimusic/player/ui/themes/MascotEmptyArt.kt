@@ -17,7 +17,7 @@ import com.centimusic.player.ui.theme.NmTheme
 
 /** True for the themes whose empty states show their mascot (Lo-fi Café, Galaxy, Jazz Noir, Ocean). */
 fun ThemeMode.hasMascotEmptyArt(): Boolean =
-    this == ThemeMode.CAFE || this == ThemeMode.GALAXY || this == ThemeMode.JAZZ || this == ThemeMode.OCEAN
+    this == ThemeMode.CAFE || this == ThemeMode.GALAXY || this == ThemeMode.JAZZ || this == ThemeMode.OCEAN || sceneTheme(this) != null
 
 /** Empty-state art: the theme's mascot in a soft halo of its accent. */
 @Composable
@@ -30,7 +30,9 @@ fun MascotEmptyArt(mode: ThemeMode, modifier: Modifier = Modifier) {
             drawCircle(colors.surfaceHigh, r * 0.86f, alpha = 0.7f)
             drawCircle(colors.accent, r * 0.86f, alpha = 0.6f, style = Stroke(1.5f * density))
         }
+        val st = sceneTheme(mode)
         Mascot(size = 92.dp, reactive = false) {
+            if (st != null) { with(st) { mascot(it) }; return@Mascot }
             when (mode) {
                 ThemeMode.GALAXY -> galaxyAstronautMascot(it)
                 ThemeMode.JAZZ -> jazzCatMascot(it)

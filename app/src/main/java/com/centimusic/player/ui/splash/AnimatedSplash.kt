@@ -159,6 +159,15 @@ private fun splashLook(mode: ThemeMode): SplashLook = when (mode) {
         drawOceanSky(horizon, size.width * 0.5f, size.width * 0.12f, t = 0f)
         drawOceanWaves(horizon, t = 0f, sunX = size.width * 0.5f, bubbles = 24)
     }
+    ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+    ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL,
+    -> {
+        val st = com.centimusic.player.ui.themes.sceneTheme(mode)!!
+        val c = st.c
+        SplashLook(c.bg, c.ink, c.accent, listOf(c.accent2, c.accent, c.accent3, c.accent, c.accent2), c.ink, c.muted, !c.isDark) {
+            with(st) { splashScene() }
+        }
+    }
 }
 
 private val SplashBlack = Color(0xFF080808)
@@ -347,6 +356,9 @@ fun AnimatedSplash(
                 ThemeMode.GALAXY -> Mascot(size = 72.dp, reactive = false) { galaxyAstronautMascot(it) }
                 ThemeMode.JAZZ -> Mascot(size = 72.dp, reactive = false) { jazzCatMascot(it) }
                 ThemeMode.OCEAN -> Mascot(size = 72.dp, reactive = false) { oceanWhaleMascot(it) }
+                ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL,
+                -> com.centimusic.player.ui.themes.SceneMascot(com.centimusic.player.ui.themes.sceneTheme(config.theme)!!, size = 72.dp)
             }
         }
         // Signature sits at the bottom of the screen.

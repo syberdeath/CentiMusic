@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** The eleven CentiMusic personalities, Nothing first. Each has its own UI, layouts and visualizers. */
+/** The twenty-one CentiMusic personalities, Nothing first. Each has its own UI, layouts and visualizers. */
 enum class ThemeMode(val label: String, val description: String) {
     NOTHING_DARK("Nothing Dark", "Dot-matrix type, pure black, white dots and one red light"),
     NOTHING_LIGHT("Nothing Light", "Dot-matrix type on clean white paper with a red dot"),
@@ -28,7 +28,17 @@ enum class ThemeMode(val label: String, val description: String) {
     CAFE("Lo-fi Café", "Coffee browns and cream, a rainy window and a steaming mug"),
     GALAXY("Galaxy", "Nebula purples and star blues, planets and orbiting moons"),
     JAZZ("Jazz Noir", "A smoky club in black, gold and deep wine, spinning vinyl"),
-    OCEAN("Ocean", "Teal sea and sand, waves that move with the music");
+    OCEAN("Ocean", "Teal sea and sand, waves that move with the music"),
+    ARCADE("Retro Arcade", "8-bit pixels, CRT glow and a cabinet screen for your cover"),
+    SYNTH("Synthwave Sunset", "An 80s dusk: striped sun, palms and a glowing grid"),
+    FOREST("Enchanted Forest", "Moss, pines, fireflies and a hollow tree for your cover"),
+    WINTER("Winter Wonderland", "Icy blue and snow, a cosy cabin and a snow globe"),
+    CASSETTE("Cassette Walkman", "90s beige plastic, spinning reels and chunky keys"),
+    ROCK("Rock Stage", "Black and red, amp stacks, spotlights and lightning"),
+    GRAFFITI("Street Graffiti", "A brick wall, spray paint, drips and a boombox"),
+    KAWAII("Kawaii Pastel", "Candy pink and mint, clouds, rainbows and hearts"),
+    WESTERN("Desert Western", "Dusk over the mesas, cacti and a wanted poster"),
+    CLASSICAL("Classical Concert Hall", "Velvet and gilt, a chandelier and a framed painting");
 
     companion object {
         /** New installs start on Nothing Dark; saved choices are kept. */
@@ -209,6 +219,16 @@ class PreferencesRepository(private val context: Context) {
                 ThemeMode.GALAXY -> com.centi.kit.look.ThemeMode.GALAXY
                 ThemeMode.JAZZ -> com.centi.kit.look.ThemeMode.JAZZ
                 ThemeMode.OCEAN -> com.centi.kit.look.ThemeMode.OCEAN
+                ThemeMode.ARCADE -> com.centi.kit.look.ThemeMode.ARCADE
+                ThemeMode.SYNTH -> com.centi.kit.look.ThemeMode.SYNTH
+                ThemeMode.FOREST -> com.centi.kit.look.ThemeMode.FOREST
+                ThemeMode.WINTER -> com.centi.kit.look.ThemeMode.WINTER
+                ThemeMode.CASSETTE -> com.centi.kit.look.ThemeMode.CASSETTE
+                ThemeMode.ROCK -> com.centi.kit.look.ThemeMode.ROCK
+                ThemeMode.GRAFFITI -> com.centi.kit.look.ThemeMode.GRAFFITI
+                ThemeMode.KAWAII -> com.centi.kit.look.ThemeMode.KAWAII
+                ThemeMode.WESTERN -> com.centi.kit.look.ThemeMode.WESTERN
+                ThemeMode.CLASSICAL -> com.centi.kit.look.ThemeMode.CLASSICAL
             }
             store.share(kit)
         }

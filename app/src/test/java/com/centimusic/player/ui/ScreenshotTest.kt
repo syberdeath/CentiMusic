@@ -126,6 +126,16 @@ class ScreenshotTest {
     @Test fun pulsesGalaxy() = pulses("08_pulses_galaxy", ThemeMode.GALAXY, time = 6.1f, level = 0.8f)
     @Test fun pulsesJazz() = pulses("09_pulses_jazz", ThemeMode.JAZZ, time = 5.5f, level = 0.75f)
     @Test fun pulsesOcean() = pulses("09_pulses_ocean", ThemeMode.OCEAN, time = 4.9f, level = 0.8f)
+    @Test fun pulsesArcade() = pulses("10_pulses_arcade", ThemeMode.ARCADE, time = 4.1f, level = 0.8f)
+    @Test fun pulsesSynth() = pulses("10_pulses_synth", ThemeMode.SYNTH, time = 4.4f, level = 0.8f)
+    @Test fun pulsesForest() = pulses("10_pulses_forest", ThemeMode.FOREST, time = 4.7f, level = 0.8f)
+    @Test fun pulsesWinter() = pulses("10_pulses_winter", ThemeMode.WINTER, time = 5.0f, level = 0.8f)
+    @Test fun pulsesCassette() = pulses("10_pulses_cassette", ThemeMode.CASSETTE, time = 5.3f, level = 0.8f)
+    @Test fun pulsesRock() = pulses("10_pulses_rock", ThemeMode.ROCK, time = 5.6f, level = 0.8f)
+    @Test fun pulsesGraffiti() = pulses("10_pulses_graffiti", ThemeMode.GRAFFITI, time = 5.9f, level = 0.8f)
+    @Test fun pulsesKawaii() = pulses("10_pulses_kawaii", ThemeMode.KAWAII, time = 6.2f, level = 0.8f)
+    @Test fun pulsesWestern() = pulses("10_pulses_western", ThemeMode.WESTERN, time = 6.5f, level = 0.8f)
+    @Test fun pulsesClassical() = pulses("10_pulses_classical", ThemeMode.CLASSICAL, time = 6.8f, level = 0.8f)
 
     /** Each theme's own Now Playing layout, with fake audio and no player behind it. */
     private fun nowPlaying(name: String, mode: ThemeMode) {
@@ -174,6 +184,16 @@ class ScreenshotTest {
     @Test fun nowPlayingGalaxy() = nowPlaying("28_now_playing_galaxy", ThemeMode.GALAXY)
     @Test fun nowPlayingJazz() = nowPlaying("29_now_playing_jazz", ThemeMode.JAZZ)
     @Test fun nowPlayingOcean() = nowPlaying("29_now_playing_ocean", ThemeMode.OCEAN)
+    @Test fun nowPlayingArcade() = nowPlaying("30_now_playing_arcade", ThemeMode.ARCADE)
+    @Test fun nowPlayingSynth() = nowPlaying("30_now_playing_synth", ThemeMode.SYNTH)
+    @Test fun nowPlayingForest() = nowPlaying("30_now_playing_forest", ThemeMode.FOREST)
+    @Test fun nowPlayingWinter() = nowPlaying("30_now_playing_winter", ThemeMode.WINTER)
+    @Test fun nowPlayingCassette() = nowPlaying("30_now_playing_cassette", ThemeMode.CASSETTE)
+    @Test fun nowPlayingRock() = nowPlaying("30_now_playing_rock", ThemeMode.ROCK)
+    @Test fun nowPlayingGraffiti() = nowPlaying("30_now_playing_graffiti", ThemeMode.GRAFFITI)
+    @Test fun nowPlayingKawaii() = nowPlaying("30_now_playing_kawaii", ThemeMode.KAWAII)
+    @Test fun nowPlayingWestern() = nowPlaying("30_now_playing_western", ThemeMode.WESTERN)
+    @Test fun nowPlayingClassical() = nowPlaying("30_now_playing_classical", ThemeMode.CLASSICAL)
 
     /** Each theme's navigation bar and backdrop. */
     @Test fun navBars() {

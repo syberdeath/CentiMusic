@@ -233,6 +233,21 @@ private fun aboutLook(mode: ThemeMode): AboutLook = when (mode) {
         drawOceanSky(horizon, size.width * 0.8f, size.height * 0.12f, t = 0f)
         drawOceanWaves(horizon, t = 0f, sunX = size.width * 0.8f, bubbles = 8, layers = 4)
     }
+    ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+    ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL,
+    -> {
+        val st = com.centimusic.player.ui.themes.sceneTheme(mode)!!
+        AboutLook(
+            kicker = if (st.upperTitle) "ABOUT" else "About",
+            tagline = st.aboutTagline,
+            quote = st.quote,
+            author = st.quoteBy,
+            accent = st.c.accent,
+            accent2 = st.c.accent2,
+            upperTitle = st.upperTitle,
+            mascotAt = st.aboutMascotAt,
+        ) { with(st) { aboutScene() } }
+    }
 }
 
 /** JARVIS banner: a dark HUD with arc-reactor rings and tick marks round the mascot. */
@@ -282,6 +297,9 @@ private fun AboutMascot(mode: ThemeMode, modifier: Modifier) {
         ThemeMode.GALAXY -> Mascot(modifier, size = s, reactive = false) { galaxyAstronautMascot(it) }
         ThemeMode.JAZZ -> Mascot(modifier, size = s, reactive = false) { jazzCatMascot(it) }
         ThemeMode.OCEAN -> Mascot(modifier, size = s, reactive = false) { oceanWhaleMascot(it) }
+        ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+        ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL,
+        -> com.centimusic.player.ui.themes.SceneMascot(com.centimusic.player.ui.themes.sceneTheme(mode)!!, modifier, size = s)
     }
 }
 
@@ -401,6 +419,18 @@ private fun AboutRule(mode: ThemeMode, look: AboutLook) {
                 x += 3f
             }
             drawPath(p, look.accent, style = Stroke(1.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        }
+        ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+        ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL,
+        -> {
+            // A rule with three of the theme's own tokens in the middle.
+            val st = com.centimusic.player.ui.themes.sceneTheme(mode)!!
+            Canvas(Modifier.width(180.dp).height(14.dp)) {
+                val y = size.height / 2f
+                drawLine(look.accent.copy(alpha = 0.6f), Offset(0f, y), Offset(size.width * 0.32f, y), 1.dp.toPx())
+                drawLine(look.accent.copy(alpha = 0.6f), Offset(size.width * 0.68f, y), Offset(size.width, y), 1.dp.toPx())
+                for (k in -1..1) with(st) { token(Offset(size.width / 2f + k * size.width * 0.1f, y), size.height * 0.42f, k + 1) }
+            }
         }
         ThemeMode.NEON, ThemeMode.GALAXY, ThemeMode.JARVIS, ThemeMode.DARK -> Canvas(Modifier.width(180.dp).height(2.dp)) {
             drawRect(Brush.horizontalGradient(listOf(Color.Transparent, look.accent, look.accent2, Color.Transparent)))

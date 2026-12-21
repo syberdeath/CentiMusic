@@ -40,7 +40,7 @@ data class NmColors(
 )
 
 /** The backdrop and control styling: the original CentiSuite look, or one of CentiMusic's themes. */
-enum class Scene { SUITE, EMO, ZEN, REGGAE, NOTHING, NEON, CAFE, GALAXY, JAZZ, OCEAN }
+enum class Scene { SUITE, EMO, ZEN, REGGAE, NOTHING, NEON, CAFE, GALAXY, JAZZ, OCEAN, ARCADE, SYNTH, FOREST, WINTER, CASSETTE, ROCK, GRAFFITI, KAWAII, WESTERN, CLASSICAL }
 
 /** Dark (Emo / Gothic): near-black, red #FF1744 with blood red, glowing outlines. */
 val EmoNmColors = NmColors(
@@ -300,6 +300,16 @@ fun nmColors(palette: Palette, accent: Accent = Accent.RED, pureBlack: Boolean =
         Palette.GALAXY -> GalaxyNmColors
         Palette.JAZZ -> JazzNmColors
         Palette.OCEAN -> OceanNmColors
+        Palette.ARCADE -> ArcadeNmColors
+        Palette.SYNTH -> SynthNmColors
+        Palette.FOREST -> ForestNmColors
+        Palette.WINTER -> WinterNmColors
+        Palette.CASSETTE -> CassetteNmColors
+        Palette.ROCK -> RockNmColors
+        Palette.GRAFFITI -> GraffitiNmColors
+        Palette.KAWAII -> KawaiiNmColors
+        Palette.WESTERN -> WesternNmColors
+        Palette.CLASSICAL -> ClassicalNmColors
     }
     if (pureBlack && c.isDark) c = c.copy(background = Color.Black, onInverse = if (c.onInverse == c.background) Color.Black else c.onInverse)
     c = when (accent) {

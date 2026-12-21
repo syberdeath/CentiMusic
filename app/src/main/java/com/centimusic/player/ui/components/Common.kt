@@ -392,6 +392,22 @@ fun SectionHeader(
                     .size(7.dp)
                     .background(NmTheme.colors.accent),
             )
+            // The later themes draw their own little token: a pixel, a leaf, a snowflake, a pick...
+            com.centimusic.player.data.preferences.ThemeMode.ARCADE,
+            com.centimusic.player.data.preferences.ThemeMode.SYNTH,
+            com.centimusic.player.data.preferences.ThemeMode.FOREST,
+            com.centimusic.player.data.preferences.ThemeMode.WINTER,
+            com.centimusic.player.data.preferences.ThemeMode.CASSETTE,
+            com.centimusic.player.data.preferences.ThemeMode.ROCK,
+            com.centimusic.player.data.preferences.ThemeMode.GRAFFITI,
+            com.centimusic.player.data.preferences.ThemeMode.KAWAII,
+            com.centimusic.player.data.preferences.ThemeMode.WESTERN,
+            com.centimusic.player.data.preferences.ThemeMode.CLASSICAL -> {
+                val st = com.centimusic.player.ui.themes.sceneTheme(NmTheme.mode)
+                androidx.compose.foundation.Canvas(Modifier.padding(end = Spacing.s).size(14.dp)) {
+                    if (st != null) with(st) { token(center, size.minDimension * 0.5f, 0) }
+                }
+            }
             // Ocean: a teal wave bar.
             com.centimusic.player.data.preferences.ThemeMode.OCEAN -> Box(
                 Modifier
@@ -554,7 +570,7 @@ fun EmptyState(
             com.centimusic.player.data.preferences.ThemeMode.GALAXY,
             com.centimusic.player.data.preferences.ThemeMode.JAZZ,
             com.centimusic.player.data.preferences.ThemeMode.OCEAN -> com.centimusic.player.ui.themes.MascotEmptyArt(NmTheme.mode)
-            else -> DotMatrixIcon(icon)
+            else -> if (com.centimusic.player.ui.themes.sceneTheme(NmTheme.mode) != null) com.centimusic.player.ui.themes.MascotEmptyArt(NmTheme.mode) else DotMatrixIcon(icon)
         }
         Spacer(Modifier.height(Spacing.xl))
         Text(title, style = NmTheme.type.sectionTitle, color = NmTheme.colors.textPrimary)

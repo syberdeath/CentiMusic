@@ -111,6 +111,9 @@ internal fun DrawScope.drawPulse(
         ThemeMode.GALAXY -> with(GalaxyPulse) { draw(style, g, dotColor, accent) }
         ThemeMode.JAZZ -> with(JazzPulse) { draw(style, g, dotColor, accent) }
         ThemeMode.OCEAN -> with(OceanPulse) { draw(style, g, dotColor, accent) }
+        ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+        ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL,
+        -> with(MorePulse) { draw(style, g, dotColor, accent) }
     }
 }
 

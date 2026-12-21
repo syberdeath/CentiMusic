@@ -247,6 +247,30 @@ class ScreenshotTest {
         SettingsScreen(actions())
     }
 
+    @Test fun arcadeDialer() = shot("32_arcade_dialer", theme = ThemeMode.ARCADE) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun synthDialer() = shot("32_synth_dialer", theme = ThemeMode.SYNTH) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun forestDialer() = shot("32_forest_dialer", theme = ThemeMode.FOREST) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun winterDialer() = shot("32_winter_dialer", theme = ThemeMode.WINTER) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun cassetteDialer() = shot("32_cassette_dialer", theme = ThemeMode.CASSETTE) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer))
+    }
+
+    @Test fun kawaiiSettings() = shot("33_kawaii_settings", theme = ThemeMode.KAWAII) {
+        SettingsScreen(actions())
+    }
+
     @Test fun emoSettings() = shot("22_dark_emo_settings", theme = ThemeMode.EMO) {
         SettingsScreen(actions())
     }

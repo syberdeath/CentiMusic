@@ -147,6 +147,18 @@ private fun DrawScope.drawLikeBurst(mode: ThemeMode, p: Float, ink: Color, accen
                 drawOval(col, Offset(pos.x - s * 0.5f, pos.y - s * 0.34f), Size(s, s * 0.68f), alpha = fade)
                 drawLine(col, Offset(pos.x + s * 0.44f, pos.y), Offset(pos.x + s * 0.44f, pos.y - s * 2f), s * 0.18f, alpha = fade)
             }
+            ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+            ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL,
+            -> {
+                // The theme's own token: pixels, leaves, snowflakes, picks, hearts, stars...
+                val st = com.centimusic.player.ui.themes.sceneTheme(mode)
+                if (st != null) with(st) {
+                    rotate(a * 57.3f + p * 200f, pos) {
+                        val s0 = base * (if (i % 3 == 0) 0.17f else 0.12f) * (1f - 0.3f * p)
+                        if (fade > 0.01f) token(pos, s0 * fade, i)
+                    }
+                }
+            }
             ThemeMode.OCEAN -> {
                 // Bubbles.
                 val s = base * (0.07f + 0.06f * ((i * 5) % 3))
@@ -242,6 +254,9 @@ fun TrackChangeOverlay(songKey: Any?, enabled: Boolean, modifier: Modifier = Mod
             ThemeMode.GALAXY -> warpJump(p)
             ThemeMode.JAZZ -> curtainCall(p)
             ThemeMode.OCEAN -> waveWash(p)
+            ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
+            ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL,
+            -> com.centimusic.player.ui.themes.sceneTheme(mode)?.let { st -> with(st) { transition(p) } }
             ThemeMode.JARVIS -> Unit
         }
     }

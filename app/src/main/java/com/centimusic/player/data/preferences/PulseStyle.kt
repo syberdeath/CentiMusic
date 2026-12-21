@@ -97,7 +97,76 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
     TIDE_SPECTRUM(ThemeMode.OCEAN, "Tide Spectrum", "Water columns capped with foam"),
     WHALE_SONG(ThemeMode.OCEAN, "Whale Song", "Slow ripples that warble with the melody"),
     CORAL_BLOOM(ThemeMode.OCEAN, "Coral Bloom", "Coral branches that grow and fork with the music"),
-    JELLYFISH(ThemeMode.OCEAN, "Jellyfish", "A glowing bell with swaying tentacles");
+    JELLYFISH(ThemeMode.OCEAN, "Jellyfish", "A glowing bell with swaying tentacles"),
+    PIXEL_BARS(ThemeMode.ARCADE, "Pixel Bars", "Chunky 8-bit bars stacked in blocks"),
+    BLOCK_STACK(ThemeMode.ARCADE, "Block Stack", "Falling blocks that pile up with the bass"),
+    PIXEL_SNAKE(ThemeMode.ARCADE, "Pixel Snake", "A pixel snake that slithers round the cover"),
+    STAR_SHOOTER(ThemeMode.ARCADE, "Star Shooter", "Pixel stars streaking outward on every beat"),
+    POWER_METER(ThemeMode.ARCADE, "Power Meter", "A segmented power ring that charges with the music"),
+    HIGH_SCORE(ThemeMode.ARCADE, "High Score", "Coins and sparkles burst out on the hits"),
+
+    GRID_WAVE(ThemeMode.SYNTH, "Grid Wave", "A neon grid ring that ripples with the bass"),
+    SUN_STRIPES(ThemeMode.SYNTH, "Sun Stripes", "Striped sun rays that stretch with the music"),
+    SUN_LASERS(ThemeMode.SYNTH, "Sun Lasers", "Pink and cyan lasers fanning from the cover"),
+    CHROME_EQ(ThemeMode.SYNTH, "Chrome EQ", "A chrome-capped circular equaliser"),
+    VHS_GLITCH(ThemeMode.SYNTH, "VHS Glitch", "Tracking lines and colour split on the beat"),
+    MOUNTAIN_LINE(ThemeMode.SYNTH, "Mountain Line", "A jagged neon mountain line round the cover"),
+
+    FIREFLIES(ThemeMode.FOREST, "Fireflies", "Fireflies swarm and glow brighter with the music"),
+    GROWING_VINES(ThemeMode.FOREST, "Growing Vines", "Vines that grow and curl with the melody"),
+    LEAF_FALL(ThemeMode.FOREST, "Leaf Fall", "Leaves tumble round the cover"),
+    MUSHROOM_RING(ThemeMode.FOREST, "Mushroom Ring", "A fairy ring of mushrooms that bounce on the beat"),
+    POND_RIPPLES(ThemeMode.FOREST, "Pond Ripples", "Ripples spreading like a stone in a pond"),
+    TREE_RINGS(ThemeMode.FOREST, "Tree Rings", "Wood-grain rings that swell with the bass"),
+
+    SNOWFALL(ThemeMode.WINTER, "Snowfall", "Snow swirls round the cover, faster when it is loud"),
+    ICE_CRYSTALS(ThemeMode.WINTER, "Ice Crystals", "Frost crystals that grow from the rim"),
+    AURORA(ThemeMode.WINTER, "Aurora", "Northern-light ribbons that sway with the music"),
+    FROST_BARS(ThemeMode.WINTER, "Frost Bars", "Icicle bars capped with frost"),
+    SNOWFLAKE_BLOOM(ThemeMode.WINTER, "Snowflake Bloom", "A giant snowflake that blooms on the beat"),
+    JINGLE_BELLS(ThemeMode.WINTER, "Jingle Bells", "Little bells that ring round the cover"),
+
+    TAPE_REELS(ThemeMode.CASSETTE, "Tape Reels", "Twin reels spinning with the music"),
+    VU_NEEDLE(ThemeMode.CASSETTE, "VU Needle", "Two swinging needles on retro dials"),
+    LED_LADDER(ThemeMode.CASSETTE, "LED Ladder", "Green, amber and red LED segments"),
+    TAPE_HISS(ThemeMode.CASSETTE, "Tape Hiss", "A soft wobble of tape noise round the cover"),
+    REWIND_BLUR(ThemeMode.CASSETTE, "Rewind Blur", "Motion streaks that spin up with the beat"),
+    MIXTAPE_STICKERS(ThemeMode.CASSETTE, "Mixtape Stickers", "Little stickers that pop out with the hits"),
+
+    AMP_BARS(ThemeMode.ROCK, "Amp Bars", "Red and amber bars like a cranked amp"),
+    LIGHTNING(ThemeMode.ROCK, "Lightning", "Bolts strike out from the cover on loud hits"),
+    PYRO(ThemeMode.ROCK, "Pyro", "Fire bursts that go off on every beat"),
+    STRING_SHAKE(ThemeMode.ROCK, "String Shake", "Guitar strings that shake with the riff"),
+    CROWD_HANDS(ThemeMode.ROCK, "Crowd Hands", "Hands in the air bouncing round the cover"),
+    STAGE_SWEEP(ThemeMode.ROCK, "Stage Sweep", "Spotlight beams sweeping round the cover"),
+
+    SPRAY_SPLATTER(ThemeMode.GRAFFITI, "Spray Splatter", "Paint splatters that spray out on the beat"),
+    BOOMBOX_BARS(ThemeMode.GRAFFITI, "Boombox Bars", "Bold bars in spray-paint colours"),
+    PAINT_DRIPS(ThemeMode.GRAFFITI, "Paint Drips", "Drips running from the rim with the bass"),
+    STOMP(ThemeMode.GRAFFITI, "Stomp", "A shock ring that stamps on every kick"),
+    PAINT_RIPPLES(ThemeMode.GRAFFITI, "Paint Ripples", "Rings of colour rippling outward"),
+    STICKER_BOMB(ThemeMode.GRAFFITI, "Sticker Bomb", "Stickers slapped round the cover"),
+
+    HEART_BOUNCE(ThemeMode.KAWAII, "Heart Bounce", "Hearts bouncing round the cover"),
+    CANDY_BARS(ThemeMode.KAWAII, "Candy Bars", "Pastel striped bars with round tips"),
+    SPARKLE_BURST(ThemeMode.KAWAII, "Sparkle Burst", "Sparkles popping out with the music"),
+    RAINBOW_ARC(ThemeMode.KAWAII, "Rainbow Arc", "Rainbow rings that swell with the beat"),
+    BUBBLE_POP(ThemeMode.KAWAII, "Bubble Pop", "Pastel bubbles that pop on the hits"),
+    STAR_RAIN(ThemeMode.KAWAII, "Star Rain", "Little stars falling past the cover"),
+
+    HEAT_HAZE(ThemeMode.WESTERN, "Heat Haze", "A shimmering haze ring round the cover"),
+    SAND_DUNES(ThemeMode.WESTERN, "Sand Dunes", "Rolling dunes that rise with the bass"),
+    CAMPFIRE(ThemeMode.WESTERN, "Campfire", "Flames and sparks dancing with the music"),
+    SHERIFF_STAR(ThemeMode.WESTERN, "Sheriff Star", "A gold star ring that turns with the beat"),
+    CANYON_ECHO(ThemeMode.WESTERN, "Canyon Echo", "Echo rings bouncing back from the canyon"),
+    TUMBLEWEED(ThemeMode.WESTERN, "Tumbleweed", "Tumbleweeds rolling round the cover"),
+
+    SHEET_MUSIC(ThemeMode.CLASSICAL, "Sheet Music", "A staff of notes circling the cover"),
+    VIOLIN_STRINGS(ThemeMode.CLASSICAL, "Violin Strings", "Four strings that vibrate with the melody"),
+    CHANDELIER(ThemeMode.CLASSICAL, "Chandelier", "Crystal drops that sparkle with the music"),
+    HARP_STRINGS(ThemeMode.CLASSICAL, "Harp Strings", "Golden harp strings round the cover"),
+    METRONOME(ThemeMode.CLASSICAL, "Metronome", "A swinging pendulum keeping time"),
+    ORCHESTRA_WAVE(ThemeMode.CLASSICAL, "Orchestra Wave", "Layered waves for strings, brass and winds");
 
     companion object {
         /** Saved value meaning "use the theme's own visualizer". */
@@ -116,6 +185,16 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
             ThemeMode.GALAXY -> PLANET_ORBITS
             ThemeMode.JAZZ -> ART_DECO
             ThemeMode.OCEAN -> ROLLING_WAVES
+            ThemeMode.ARCADE -> PIXEL_BARS
+            ThemeMode.SYNTH -> GRID_WAVE
+            ThemeMode.FOREST -> FIREFLIES
+            ThemeMode.WINTER -> SNOWFALL
+            ThemeMode.CASSETTE -> TAPE_REELS
+            ThemeMode.ROCK -> AMP_BARS
+            ThemeMode.GRAFFITI -> SPRAY_SPLATTER
+            ThemeMode.KAWAII -> HEART_BOUNCE
+            ThemeMode.WESTERN -> CAMPFIRE
+            ThemeMode.CLASSICAL -> SHEET_MUSIC
         }
 
         fun forTheme(theme: ThemeMode): List<PulseStyle> = entries.filter { it.family == theme }
