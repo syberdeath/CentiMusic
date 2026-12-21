@@ -1422,6 +1422,18 @@ private fun ThemeCard(id: KeyboardThemeId, palette: KeyboardPalette, isSelected:
                     .fillMaxWidth()
                     .fillMaxHeight(0.54f),
             )
+            if (inUse) {
+                Text(
+                    "IN USE",
+                    style = NmTheme.type.dotCaption.copy(fontSize = 9.sp),
+                    color = colors.onAccent,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(Spacing.s)
+                        .background(colors.accent, RoundedCornerShape(50))
+                        .padding(horizontal = 7.dp, vertical = 3.dp),
+                )
+            }
             if (isSelected) {
                 Box(
                     Modifier
@@ -1446,17 +1458,6 @@ private fun ThemeCard(id: KeyboardThemeId, palette: KeyboardPalette, isSelected:
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (inUse) {
-                Text(
-                    "IN USE",
-                    style = NmTheme.type.dotCaption.copy(fontSize = 9.sp),
-                    color = colors.accent,
-                    modifier = Modifier
-                        .padding(start = Spacing.xs)
-                        .border(1.dp, colors.accent.copy(alpha = 0.6f), RoundedCornerShape(50))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-            }
         }
         Spacer(Modifier.height(Spacing.xxs))
         Text(
