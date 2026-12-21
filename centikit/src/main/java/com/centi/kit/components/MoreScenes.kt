@@ -86,13 +86,13 @@ private fun DrawScope.synthScene(i: Float) {
     val w = size.width
     val h = size.height
     drawRect(Brush.verticalGradient(listOf(Color(0xFF2A0B3E), Color(0xFF140626), Color(0xFF0E0420))))
-    // A striped sun peeking from the top-right corner.
-    val sc = Offset(w * 1.0f, h * 0.02f)
-    val r = w * 0.22f
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFFF5FA2).copy(alpha = 0.3f * i), Color.Transparent), sc, r * 2.2f), r * 2.2f, sc)
-    drawCircle(Brush.verticalGradient(listOf(Color(0xFFFFD36B), Color(0xFFFF5FA2)), sc.y - r, sc.y + r), r, sc, alpha = 0.35f * i)
-    for (k in 0 until 4) drawRect(Color(0xFF140626), Offset(sc.x - r, sc.y + r * (0.2f + 0.2f * k)), Size(r, r * 0.05f * (k + 1)), alpha = 0.9f)
     val top = h * 0.9f
+    // A striped sun setting on the horizon, clear of the header buttons.
+    val sc = Offset(w * 0.18f, top)
+    val r = w * 0.15f
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFFF5FA2).copy(alpha = 0.3f * i), Color.Transparent), sc, r * 2.2f), r * 2.2f, sc)
+    drawArc(Brush.verticalGradient(listOf(Color(0xFFFFD36B), Color(0xFFFF5FA2)), sc.y - r, sc.y), 180f, 180f, true, Offset(sc.x - r, sc.y - r), Size(r * 2f, r * 2f), alpha = 0.35f * i)
+    for (k in 0 until 3) drawRect(Color(0xFF140626), Offset(sc.x - r, sc.y - r * (0.75f - 0.25f * k)), Size(r * 2f, r * 0.05f * (k + 1)), alpha = 0.9f)
     val vx = w / 2f
     for (k in -8..8) drawLine(Color(0xFFFF5FA2), Offset(vx + k * w * 0.03f, top), Offset(vx + k * w * 0.2f, h), 1f * density, alpha = 0.25f * i)
     for (k in 0 until 4) {
@@ -157,8 +157,8 @@ private fun DrawScope.cassetteScene(i: Float) {
     for (k in 0 until 120) drawCircle(Color.Black, 0.6f * density, Offset(w * rnd(k, 1), h * rnd(k, 2)), alpha = 0.05f * i)
     val stripes = listOf(Color(0xFFE0A82E), Color(0xFFE8601C), Color(0xFF2F5F9E))
     for (k in 0 until 3) drawRect(stripes[k], Offset(0f, h * (0.965f + 0.008f * k)), Size(w, h * 0.006f), alpha = 0.55f * i)
-    // A tape reel in the top-right corner.
-    val c = Offset(w * 0.98f, h * 0.03f)
+    // A tape reel in the bottom-left corner, clear of the header buttons.
+    val c = Offset(w * 0.02f, h * 0.95f)
     val r = w * 0.16f
     drawCircle(Color(0xFF4A2E1E), r, c, alpha = 0.12f * i)
     drawCircle(Color(0xFF2B2622), r * 0.35f, c, alpha = 0.18f * i, style = Stroke(2f * density))
@@ -194,8 +194,8 @@ private fun DrawScope.graffitiScene(i: Float) {
         y += bh
         row++
     }
-    for ((k, c) in listOf(Offset(w * 0.95f, h * 0.1f), Offset(w * 0.05f, h * 0.88f)).withIndex()) {
-        drawCircle(if (k == 0) Color(0xFFFF3EA5) else Color(0xFF2EE6A6), w * 0.07f, c, alpha = 0.22f * i)
+    for ((k, c) in listOf(Offset(w * 1.0f, h * 0.42f), Offset(w * 0.0f, h * 0.95f)).withIndex()) {
+        drawCircle(if (k == 0) Color(0xFFFF3EA5) else Color(0xFF2EE6A6), w * 0.05f, c, alpha = 0.22f * i)
         for (d in 0 until 3) drawLine(if (k == 0) Color(0xFFFF3EA5) else Color(0xFF2EE6A6), Offset(c.x - w * 0.03f + d * w * 0.03f, c.y), Offset(c.x - w * 0.03f + d * w * 0.03f, c.y + w * (0.08f + 0.04f * d)), 3f * density, StrokeCap.Round, alpha = 0.22f * i)
     }
 }

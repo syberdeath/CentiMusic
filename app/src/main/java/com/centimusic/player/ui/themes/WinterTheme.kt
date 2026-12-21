@@ -51,7 +51,7 @@ fun DrawScope.winterSnow(n: Int, t: Float, area: Rect, color: Color = Color.Whit
 }
 
 /** Snowy hills, pines, a cosy cabin and falling snow; the sky darkens towards the top. */
-fun DrawScope.drawWinterScene(ground: Float, t: Float, level: Float, cabin: Boolean = true, moonAt: Offset? = null) {
+fun DrawScope.drawWinterScene(ground: Float, t: Float, level: Float, cabin: Boolean = true, moonAt: Offset? = null, header: Boolean = false) {
     val w = size.width
     val h = size.height
     drawRect(Brush.verticalGradient(listOf(Color(0xFFB9DDF4), Color(0xFFDCEEF9), Wn.Snow), endY = ground))
@@ -60,15 +60,18 @@ fun DrawScope.drawWinterScene(ground: Float, t: Float, level: Float, cabin: Bool
         drawCircle(Color.White, w * 0.06f, it)
     }
     drawPath(hillPath(w, h, ground - h * 0.12f, h * 0.04f, 1.2f, 0.5f), Color(0xFFD5E8F5))
-    for (k in 0 until 6) forestPine(Offset(w * (0.05f + 0.18f * k + 0.05f * srnd(k, 8)), ground - h * 0.06f), h * (0.18f + 0.08f * srnd(k, 9)), Color(0xFF7FA9C4))
+    // In the header the greeting sits bottom left: keep that side to soft, low hills.
+    val back = if (header) 0.55f else 1f
+    for (k in 0 until 6) forestPine(Offset(w * (0.05f + 0.18f * k + 0.05f * srnd(k, 8)), ground - h * 0.06f), h * (0.18f + 0.08f * srnd(k, 9)) * back, Color(0xFF7FA9C4).copy(alpha = if (header) 0.45f else 1f))
     drawPath(hillPath(w, h, ground, h * 0.03f, 0.8f, 2f), Color.White)
     for (k in 0 until 3) {
-        val base = Offset(w * (0.62f + 0.1f * k), ground + h * 0.02f)
-        forestPine(base, h * (0.24f + 0.05f * k), Wn.Pine)
+        val base = Offset(w * ((if (header) 0.76f else 0.62f) + (if (header) 0.09f else 0.1f) * k), ground + h * 0.02f)
+        val th = h * (0.24f + 0.05f * k) * (if (header) 0.9f else 1f)
+        forestPine(base, th, Wn.Pine)
         // Snow caps.
-        drawCircle(Color.White, h * 0.018f, Offset(base.x, base.y - h * (0.3f + 0.05f * k) * 0.85f))
+        drawCircle(Color.White, h * 0.018f, Offset(base.x, base.y - th * 1.25f * 0.85f))
     }
-    if (cabin) {
+    if (cabin && !header) {
         val cx = w * 0.18f
         val cy = ground + h * 0.01f
         val cw = w * 0.16f
@@ -139,7 +142,7 @@ object WinterTheme : SceneTheme(
         winterSnow(40, 0.7f, Rect(0f, 0f, size.width, size.height), Wn.Frost, 0.55f)
     }
 
-    override fun DrawScope.hero(t: Float, level: Float) = drawWinterScene(size.height * 0.8f, t, level, moonAt = Offset(size.width * 0.82f, size.height * 0.24f))
+    override fun DrawScope.hero(t: Float, level: Float) = drawWinterScene(size.height * 0.8f, t, level, moonAt = Offset(size.width * 0.82f, size.height * 0.24f), header = true)
 
     override fun DrawScope.mascot(t: Float) = winterPenguinMascot(t)
 

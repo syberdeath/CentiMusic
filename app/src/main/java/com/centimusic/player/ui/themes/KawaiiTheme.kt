@@ -106,7 +106,7 @@ object KawaiiTheme : SceneTheme(
     override val upNextLabel = "Next up ♡"
 
     override val aboutTagline = "Tiny app, big feelings."
-    override val quote = "\u201CKeep your face always toward the sunshine.\u201D"
+    override val quote = "\u201CI celebrate myself, and sing myself.\u201D"
     override val quoteBy = "WALT WHITMAN"
 
     override fun DrawScope.backdrop() {

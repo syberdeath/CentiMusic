@@ -75,7 +75,7 @@ fun DrawScope.westernTumbleweed(c: Offset, r: Float, spin: Float) {
 }
 
 /** Desert dusk: banded sky, a low sun, mesas, cacti and a tumbleweed on the ground at [ground]. */
-fun DrawScope.drawWesternScene(ground: Float, t: Float, level: Float, sun: Offset? = null, sunR: Float = 0f, weed: Boolean = true) {
+fun DrawScope.drawWesternScene(ground: Float, t: Float, level: Float, sun: Offset? = null, sunR: Float = 0f, weed: Boolean = true, header: Boolean = false) {
     val w = size.width
     val h = size.height
     drawRect(Brush.verticalGradient(listOf(Color(0xFF2A1530), Color(0xFF7A2E3A), Color(0xFFE0703A), Color(0xFFF4B860)), endY = ground))
@@ -95,8 +95,14 @@ fun DrawScope.drawWesternScene(ground: Float, t: Float, level: Float, sun: Offse
     }
     drawPath(near, Ws.Mesa)
     drawRect(Brush.verticalGradient(listOf(Color(0xFFC6773E), Color(0xFF5A2E1A)), ground, h), Offset(0f, ground), Size(w, h - ground))
-    westernCactus(Offset(w * 0.12f, ground + h * 0.02f), h * 0.3f, Color(0xFF2E2014))
-    westernCactus(Offset(w * 0.93f, ground + h * 0.03f), h * 0.2f, Color(0xFF2E2014))
+    if (header) {
+        // The greeting sits bottom left, so the cacti stand on the right.
+        westernCactus(Offset(w * 0.9f, ground + h * 0.02f), h * 0.26f, Color(0xFF2E2014))
+        westernCactus(Offset(w * 0.75f, ground + h * 0.03f), h * 0.14f, Color(0xFF2E2014))
+    } else {
+        westernCactus(Offset(w * 0.12f, ground + h * 0.02f), h * 0.3f, Color(0xFF2E2014))
+        westernCactus(Offset(w * 0.93f, ground + h * 0.03f), h * 0.2f, Color(0xFF2E2014))
+    }
     // Heat shimmer lines.
     for (k in 0 until 3) {
         val y = ground + h * (0.04f + 0.03f * k)
@@ -166,7 +172,7 @@ object WesternTheme : SceneTheme(
     }
 
     override fun DrawScope.hero(t: Float, level: Float) =
-        drawWesternScene(size.height * 0.8f, t, level, sun = Offset(size.width * 0.78f, size.height * 0.44f), sunR = size.width * 0.09f)
+        drawWesternScene(size.height * 0.8f, t, level, sun = Offset(size.width * 0.78f, size.height * 0.44f), sunR = size.width * 0.09f, header = true)
 
     override fun DrawScope.mascot(t: Float) = westernCactusMascot(t)
 

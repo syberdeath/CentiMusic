@@ -56,7 +56,7 @@ fun DrawScope.rockAmp(box: Rect, level: Float) {
 }
 
 /** The stage: a dark backdrop, crossing spotlights, a lightning bolt and a pair of amps on the deck at [deck]. */
-fun DrawScope.drawRockStage(deck: Float, t: Float, level: Float, amps: Boolean = true, bolt: Offset? = null, boltH: Float = 0f) {
+fun DrawScope.drawRockStage(deck: Float, t: Float, level: Float, amps: Boolean = true, bolt: Offset? = null, boltH: Float = 0f, leftAmp: Boolean = true) {
     val w = size.width
     val h = size.height
     drawRect(Brush.verticalGradient(listOf(Color(0xFF1A0607), Rk.Black, Color(0xFF120505)), endY = deck))
@@ -85,7 +85,7 @@ fun DrawScope.drawRockStage(deck: Float, t: Float, level: Float, amps: Boolean =
     drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.06f + 0.05f * level), Color.Transparent), deck - h * 0.12f, deck + h * 0.04f), Offset(0f, deck - h * 0.12f), Size(w, h * 0.16f))
     if (amps) {
         val aw = w * 0.17f
-        rockAmp(Rect(Offset(w * 0.02f, deck - aw * 1.25f), Size(aw, aw * 1.3f)), level)
+        if (leftAmp) rockAmp(Rect(Offset(w * 0.02f, deck - aw * 1.25f), Size(aw, aw * 1.3f)), level)
         rockAmp(Rect(Offset(w * 0.81f, deck - aw * 1.25f), Size(aw, aw * 1.3f)), level)
     }
 }
@@ -156,7 +156,7 @@ object RockTheme : SceneTheme(
     }
 
     override fun DrawScope.hero(t: Float, level: Float) =
-        drawRockStage(size.height * 0.8f, t, level, bolt = Offset(size.width * 0.74f, size.height * 0.36f), boltH = size.height * 0.36f)
+        drawRockStage(size.height * 0.8f, t, level, bolt = Offset(size.width * 0.74f, size.height * 0.36f), boltH = size.height * 0.36f, leftAmp = false)
 
     override fun DrawScope.mascot(t: Float) = rockSkullMascot(t)
 

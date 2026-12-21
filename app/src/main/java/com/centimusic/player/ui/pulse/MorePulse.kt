@@ -467,19 +467,26 @@ private fun DrawScope.reels(g: Geometry, orange: Color, ink: Color) {
 }
 
 private fun DrawScope.vuNeedles(g: Geometry, orange: Color, ink: Color) {
-    val r = g.room * 0.75f
-    for ((k, s) in listOf(-1f, 1f).withIndex()) {
-        val pivot = Offset(center.x + s * g.half * 0.48f, center.y + g.half * 0.92f)
-        val v = if (k == 0) g.bass else g.treble
-        drawArc(Color(0xFFF2E6C9), 215f, 110f, true, Offset(pivot.x - r, pivot.y - r), Size(r * 2f, r * 2f), alpha = g.activity * 0.85f)
-        drawArc(Color(0xFFE5483B), 300f, 25f, false, Offset(pivot.x - r * 0.85f, pivot.y - r * 0.85f), Size(r * 1.7f, r * 1.7f), alpha = g.activity, style = Stroke(3f * density))
-        for (t in 0..8) {
-            val a = (215f + t * 110f / 8f) * kotlin.math.PI.toFloat() / 180f
-            drawLine(ink, Offset(pivot.x + cos(a) * r * 0.78f, pivot.y + sin(a) * r * 0.78f), Offset(pivot.x + cos(a) * r * 0.9f, pivot.y + sin(a) * r * 0.9f), 1.2f * density, alpha = g.activity)
+    // Two VU scales wrap the halo: left channel over the top, right under the bottom.
+    // A pointer rides each scale with the level; the last stretch is the red zone.
+    val inner = g.bandStart + g.room * 0.12f
+    val outer = g.bandStart + g.room * 0.42f
+    val deg = kotlin.math.PI.toFloat() / 180f
+    for ((k, from) in listOf(200f, 20f).withIndex()) {
+        val v = (if (k == 0) g.bass else g.treble).coerceIn(0f, 1f)
+        val tl = Offset(center.x - outer, center.y - outer)
+        drawArc(Color(0xFFF2E6C9), from, 140f, false, tl, Size(outer * 2f, outer * 2f), alpha = g.activity * 0.5f, style = Stroke((outer - inner) * 0.35f))
+        drawArc(Color(0xFFE5483B), from + 110f, 30f, false, tl, Size(outer * 2f, outer * 2f), alpha = g.activity, style = Stroke(3f * density))
+        for (t in 0..14) {
+            val a = (from + t * 10f) * deg
+            val long = t % 2 == 0
+            val r0 = if (long) inner else (inner + outer) / 2f
+            drawLine(if (t >= 11) Color(0xFFE5483B) else ink, Offset(center.x + cos(a) * r0, center.y + sin(a) * r0), Offset(center.x + cos(a) * outer, center.y + sin(a) * outer), (if (long) 1.6f else 1f) * density, alpha = g.activity)
         }
-        val na = (215f + 110f * v.coerceIn(0f, 1f)) * kotlin.math.PI.toFloat() / 180f
-        drawLine(orange, pivot, Offset(pivot.x + cos(na) * r * 0.92f, pivot.y + sin(na) * r * 0.92f), 2f * density, StrokeCap.Round, alpha = g.activity)
-        drawCircle(ink, 3f * density, pivot, alpha = g.activity)
+        val na = (from + 140f * v) * deg
+        val tip = outer + g.room * 0.12f
+        drawLine(orange, Offset(center.x + cos(na) * (inner - g.room * 0.06f), center.y + sin(na) * (inner - g.room * 0.06f)), Offset(center.x + cos(na) * tip, center.y + sin(na) * tip), 2.5f * density, StrokeCap.Round, alpha = g.activity)
+        drawCircle(orange, 3.5f * density, Offset(center.x + cos(na) * tip, center.y + sin(na) * tip), alpha = g.activity)
     }
 }
 

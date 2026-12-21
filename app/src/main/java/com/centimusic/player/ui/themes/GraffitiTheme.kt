@@ -95,7 +95,7 @@ fun DrawScope.graffitiBoombox(box: Rect, level: Float) {
 }
 
 /** The wall: bricks, tags, splats and a boombox on the pavement at [ground]. */
-fun DrawScope.drawGraffitiWall(ground: Float, t: Float, level: Float, boombox: Boolean = true) {
+fun DrawScope.drawGraffitiWall(ground: Float, t: Float, level: Float, boombox: Boolean = true, header: Boolean = false) {
     val w = size.width
     val h = size.height
     drawRect(Gf.Wall)
@@ -103,18 +103,28 @@ fun DrawScope.drawGraffitiWall(ground: Float, t: Float, level: Float, boombox: B
     // A streetlight glow.
     val lamp = Offset(w * 0.5f, -h * 0.1f)
     drawCircle(Brush.radialGradient(listOf(Gf.Yellow.copy(alpha = 0.16f), Color.Transparent), lamp, w * 0.7f), w * 0.7f, lamp)
-    splat(Offset(w * 0.86f, h * 0.22f), w * 0.07f, Gf.Mint, 3, 0.85f)
-    splat(Offset(w * 0.1f, h * 0.7f), w * 0.05f, Gf.Blue, 9, 0.6f)
-    graffitiTag(Offset(w * 0.56f, h * 0.55f), w * 0.4f, Gf.Pink, 1, t)
-    rotate(-8f, Offset(w * 0.75f, h * 0.3f)) {
-        drawPath(starPath(Offset(w * 0.68f, h * 0.3f), w * 0.05f, w * 0.022f), Gf.Yellow)
+    if (header) {
+        // Keep the right-hand side for the art: the greeting sits bottom left
+        // and the menu button top right.
+        splat(Offset(w * 0.9f, h * 0.5f), w * 0.045f, Gf.Mint, 3, 0.85f)
+        graffitiTag(Offset(w * 0.8f, h * 0.36f), w * 0.26f, Gf.Pink, 1, t)
+        rotate(-8f, Offset(w * 0.66f, h * 0.36f)) {
+            drawPath(starPath(Offset(w * 0.66f, h * 0.36f), w * 0.04f, w * 0.018f), Gf.Yellow)
+        }
+    } else {
+        splat(Offset(w * 0.86f, h * 0.22f), w * 0.07f, Gf.Mint, 3, 0.85f)
+        splat(Offset(w * 0.1f, h * 0.7f), w * 0.05f, Gf.Blue, 9, 0.6f)
+        graffitiTag(Offset(w * 0.56f, h * 0.55f), w * 0.4f, Gf.Pink, 1, t)
+        rotate(-8f, Offset(w * 0.75f, h * 0.3f)) {
+            drawPath(starPath(Offset(w * 0.68f, h * 0.3f), w * 0.05f, w * 0.022f), Gf.Yellow)
+        }
     }
     // Pavement.
     drawRect(Brush.verticalGradient(listOf(Color(0xFF2C2928), Color(0xFF151313)), ground, h), Offset(0f, ground), Size(w, h - ground))
     drawLine(Gf.Yellow, Offset(0f, ground), Offset(w, ground), 2f * density, alpha = 0.6f)
     if (boombox) {
-        val bw = w * 0.26f
-        graffitiBoombox(Rect(Offset(w * 0.7f, ground - bw * 0.46f), Size(bw, bw * 0.46f)), level)
+        val bw = w * (if (header) 0.2f else 0.26f)
+        graffitiBoombox(Rect(Offset(w * (if (header) 0.77f else 0.7f), ground - bw * 0.46f), Size(bw, bw * 0.46f)), level)
     }
 }
 
@@ -168,7 +178,7 @@ object GraffitiTheme : SceneTheme(
         splat(Offset(size.width * 0.05f, size.height * 0.9f), size.width * 0.05f, Gf.Mint, 6, 0.2f)
     }
 
-    override fun DrawScope.hero(t: Float, level: Float) = drawGraffitiWall(size.height * 0.82f, t, level)
+    override fun DrawScope.hero(t: Float, level: Float) = drawGraffitiWall(size.height * 0.82f, t, level, header = true)
 
     override fun DrawScope.mascot(t: Float) = graffitiCanMascot(t)
 
