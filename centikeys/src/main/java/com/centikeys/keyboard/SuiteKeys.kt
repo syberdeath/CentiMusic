@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.toArgb
 import com.centi.kit.components.SuiteBackdrop
@@ -85,9 +86,10 @@ object SuiteKeys {
 @Composable
 fun BoxScope.SuiteScene(modifier: Modifier = Modifier, intensity: Float = 0.9f) {
     val c = SuiteKeys.colors ?: return
-    Box(modifier.matchParentSize()) {
+    // Clipped: the keyboard keeps transparent room above its keys for popups, and the scene must not show there.
+    Box(modifier.matchParentSize().clipToBounds()) {
         CompositionLocalProvider(LocalNmColors provides c) { SuiteBackdrop(intensity = intensity) }
         // A light veil of the theme colour keeps the scene behind the keys, not on them.
-        Box(Modifier.matchParentSize().drawBehind { drawRect(c.background.copy(alpha = 0.22f)) })
+        Box(Modifier.matchParentSize().drawBehind { drawRect(c.background.copy(alpha = 0.12f)) })
     }
 }
