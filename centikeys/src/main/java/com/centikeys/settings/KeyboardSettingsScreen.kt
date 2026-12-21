@@ -1,5 +1,6 @@
 package com.centikeys.settings
 
+import androidx.compose.foundation.layout.offset
 import com.centikeys.keyboard.ui.KeycapMascot
 import com.centikeys.keyboard.ui.keyboardBackdrop
 import com.centikeys.keyboard.SuiteScene
@@ -165,7 +166,7 @@ fun KeyboardSettingsScreen() {
             .imePadding(),
     ) {
         // Fixed top: header, and setup steps until CentiKeys is set up.
-        Header(setUp)
+        Header(setUp, state.saved.theme, state.saved.theme.palette(state.saved.custom))
         if (!setUp) {
             Spacer(Modifier.height(Spacing.m))
             SetupCard(status)
@@ -364,7 +365,7 @@ private enum class SettingsTab(val label: String) { THEMES("Themes"), STYLE("Sty
 
 /** Animated logo and name, and a status badge once CentiKeys is the keyboard. */
 @Composable
-private fun Header(setUp: Boolean) {
+private fun Header(setUp: Boolean, theme: KeyboardThemeId, palette: KeyboardPalette) {
     val colors = NmTheme.colors
     val pulse by rememberInfiniteTransition(label = "status").animateFloat(
         initialValue = 1f,
@@ -379,8 +380,11 @@ private fun Header(setUp: Boolean) {
             .padding(start = Spacing.gutter, end = Spacing.l, top = Spacing.l),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AnimatedDotLogo(colors.textPrimary, colors.accent, Modifier.size(width = 34.dp, height = 28.dp))
-        Spacer(Modifier.width(Spacing.m))
+        // The theme in use, as a moving mascot in place of the logo (like CentiMusic's home header).
+        Box(Modifier.offset(x = (-6).dp).size(52.dp), contentAlignment = Alignment.Center) {
+            ThemeCardMascot(theme, palette, animate = true, size = 52.dp)
+        }
+        Spacer(Modifier.width(Spacing.xs))
         AnimatedWordmark(
             "CentiKeys",
             style = NmTheme.type.screenTitle.copy(fontSize = 26.sp),
@@ -1407,12 +1411,9 @@ private fun ThemeCard(id: KeyboardThemeId, palette: KeyboardPalette, isSelected:
                 .keyboardBackdrop(keys),
         ) {
             if (id.hasScene) SuiteScene(id)
-            // The mascot stands on the keyboard, centred in the space above it.
-            Box(
-                Modifier.fillMaxWidth().fillMaxHeight(0.46f).align(Alignment.TopCenter),
-                contentAlignment = Alignment.Center,
-            ) {
-                ThemeCardMascot(id, palette, animate = isSelected)
+            // The theme's mascot, moving, in the top-left corner.
+            Box(Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 4.dp)) {
+                ThemeCardMascot(id, palette, animate = true, size = 50.dp)
             }
             MiniKeyboard(
                 palette,
@@ -1422,14 +1423,17 @@ private fun ThemeCard(id: KeyboardThemeId, palette: KeyboardPalette, isSelected:
                     .fillMaxWidth()
                     .fillMaxHeight(0.54f),
             )
+            Row(
+                Modifier.align(Alignment.TopEnd).padding(Spacing.s),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
             if (inUse) {
                 Text(
                     "IN USE",
                     style = NmTheme.type.dotCaption.copy(fontSize = 9.sp),
                     color = colors.onAccent,
                     modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(Spacing.s)
                         .background(colors.accent, RoundedCornerShape(50))
                         .padding(horizontal = 7.dp, vertical = 3.dp),
                 )
@@ -1437,8 +1441,6 @@ private fun ThemeCard(id: KeyboardThemeId, palette: KeyboardPalette, isSelected:
             if (isSelected) {
                 Box(
                     Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(Spacing.s)
                         .size(22.dp)
                         .clip(CircleShape)
                         .background(colors.accent),
@@ -1446,6 +1448,7 @@ private fun ThemeCard(id: KeyboardThemeId, palette: KeyboardPalette, isSelected:
                 ) {
                     Icon(NmIcons.Check, contentDescription = "Selected", tint = colors.onAccent, modifier = Modifier.size(14.dp))
                 }
+            }
             }
         }
         Spacer(Modifier.height(Spacing.s))
@@ -1474,12 +1477,12 @@ private fun ThemeCard(id: KeyboardThemeId, palette: KeyboardPalette, isSelected:
 
 /** The card's mascot: the CentiMusic theme's own, or the CentiKeys keycap for the keyboard's themes. */
 @Composable
-private fun ThemeCardMascot(id: KeyboardThemeId, palette: KeyboardPalette, animate: Boolean) {
+private fun ThemeCardMascot(id: KeyboardThemeId, palette: KeyboardPalette, animate: Boolean, size: androidx.compose.ui.unit.Dp = 50.dp) {
     val suite = id.suite ?: SuiteKeys.theme.takeIf { id == KeyboardThemeId.CENTIMUSIC }
     if (suite != null || id == KeyboardThemeId.CENTIMUSIC) {
-        com.centi.kit.mascot.ThemeMascot(suite ?: com.centi.kit.look.ThemeMode.NOTHING_DARK, size = 58.dp, animate = animate)
+        com.centi.kit.mascot.ThemeMascot(suite ?: com.centi.kit.look.ThemeMode.NOTHING_DARK, size = size, animate = animate)
     } else {
-        KeycapMascot(palette, size = 52.dp, animate = animate)
+        KeycapMascot(palette, size = size * 0.9f, animate = animate)
     }
 }
 

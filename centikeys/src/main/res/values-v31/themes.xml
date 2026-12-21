@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: the launch screen plays the animated CentiKeys icon. -->
+    <style name="Theme.CentiKeys" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF080808</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">#FF080808</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/avd_launch_icon</item>
+        <item name="android:windowSplashScreenAnimationDuration">1000</item>
+    </style>
+</resources>
