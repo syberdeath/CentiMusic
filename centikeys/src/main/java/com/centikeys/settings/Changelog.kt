@@ -6,6 +6,18 @@ data class Release(val title: String, val date: String, val items: List<String>)
 /** CentiKeys updates, newest first. Add a new entry at the top with each update. */
 val Changelog = listOf(
     Release(
+        "CentiMusic themes",
+        "Dec 21, 2026",
+        listOf(
+            "CentiKeys joins CentiMusic, CentiDial, CentiContact and CentiMessage, built and signed together",
+            "All 21 CentiMusic themes as keyboard themes, each with its own colours and scenery behind the keys: Nothing Dark, Nothing Light, Emo, Zen, JARVIS, Reggae, Neon, Lo-fi Café, Galaxy, Jazz Noir, Ocean, Retro Arcade, Synthwave, Forest, Winter, Cassette, Rock Stage, Graffiti, Kawaii, Western and Concert Hall",
+            "Match CentiMusic (the new default): the keyboard wears whatever theme CentiMusic is wearing and changes with it the next time it opens",
+            "Settings now wear the keyboard theme in use: its colours, and its scenery for CentiMusic themes",
+            "Themes in Settings are grouped into CentiMusic themes and keyboard themes",
+            "Your own themes, custom colours and photo background are unchanged",
+        ),
+    ),
+    Release(
         "Voice core & dot stickers",
         "Dec 3, 2026",
         listOf(

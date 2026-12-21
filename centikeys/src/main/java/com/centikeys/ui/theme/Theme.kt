@@ -18,10 +18,14 @@ object NmTheme {
         @Composable get() = LocalNmType.current
 }
 
-/** CentiKeys app theme: follows the system light/dark setting. */
+/**
+ * CentiKeys app theme: [override] colours (the keyboard theme in use) when given, otherwise the
+ * system light/dark setting.
+ */
 @Composable
-fun CentiKeysTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val colors = if (dark) DarkNmColors else LightNmColors
+fun CentiKeysTheme(override: NmColors? = null, content: @Composable () -> Unit) {
+    val dark = override?.isDark ?: isSystemInDarkTheme()
+    val colors = override ?: if (dark) DarkNmColors else LightNmColors
 
     val view = LocalView.current
     if (!view.isInEditMode) {

@@ -19,6 +19,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import com.centikeys.keyboard.KeyboardPreferencesRepository
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +76,13 @@ class SettingsActivity : ComponentActivity() {
             }
         }
         setContent {
-            CentiKeysTheme {
+            // The settings screen wears the keyboard theme in use.
+            val prefs = remember { KeyboardPreferencesRepository(applicationContext) }
+            val saved by prefs.settings.collectAsState(initial = null)
+            val theme = saved?.theme
+            // SuiteKeys.colors is snapshot state, so Match CentiMusic recolours when the shared look changes.
+            val look = saved?.let { SettingsLook.colors(it.theme, it.custom) }
+            CentiKeysTheme(override = look) {
                 val colors = NmTheme.colors
                 val snackbar = remember { SnackbarHostState() }
                 val scope = rememberCoroutineScope()
@@ -90,8 +99,12 @@ class SettingsActivity : ComponentActivity() {
                         Modifier
                             .fillMaxSize()
                             .background(colors.background)
-                            .dotGrid(colors.textPrimary, alpha = if (colors.isDark) 0.07f else 0.09f),
+                            .then(
+                                if (theme?.hasScene == true) Modifier
+                                else Modifier.dotGrid(colors.textPrimary, alpha = if (colors.isDark) 0.07f else 0.09f),
+                            ),
                     ) {
+                        theme?.let { SettingsScene(it) }
                         KeyboardSettingsScreen()
                         SnackbarHost(
                             snackbar,
