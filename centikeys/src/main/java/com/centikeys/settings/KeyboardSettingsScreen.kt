@@ -1,5 +1,9 @@
 package com.centikeys.settings
 
+import com.centikeys.keyboard.ui.KeycapMascot
+import com.centikeys.keyboard.ui.keyboardBackdrop
+import com.centikeys.keyboard.SuiteScene
+import com.centikeys.keyboard.SuiteKeys
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -173,16 +177,14 @@ fun KeyboardSettingsScreen() {
         LaunchedEffect(tab, unseenUpdates) {
             if (tab == SettingsTab.ABOUT && unseenUpdates) vm.markUpdatesSeen(Changelog.size)
         }
+        val themeColumns = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / 180).coerceIn(2, 5)
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(top = Spacing.xs, bottom = Spacing.xxl),
         ) {
             when (tab) {
                 SettingsTab.THEMES -> {
-                    item {
-                        SectionTitle("Theme")
-                        ThemeGrid(state, onSelect = vm::select)
-                    }
+                    themeGrid(state, themeColumns, onSelect = vm::select)
                     item {
                         SectionTitle(if (state.selected == KeyboardThemeId.CUSTOM) "Custom colours" else "Colours")
                         ColorsCard(state.palette, custom = state.selected == KeyboardThemeId.CUSTOM, onEdit = { editing = it }, onReset = vm::resetCustom)
@@ -1326,17 +1328,28 @@ private fun HeightCard(
 
 // ---- Theme cards -------------------------------------------------------------------------------
 
-@Composable
-private fun ThemeGrid(state: KeyboardSettingsUi, onSelect: (KeyboardThemeId) -> Unit) {
-    BoxWithConstraints(Modifier.padding(horizontal = Spacing.l).fillMaxWidth()) {
-        val columns = (maxWidth.value / 170f).toInt().coerceIn(2, 5)
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-          // CentiMusic's themes first, each on its own, then the keyboard's own themes.
-          val (fromMusic, ownThemes) = KeyboardThemeId.entries.partition { it.hasScene }
-          for ((title, group) in listOf("CENTIMUSIC THEMES" to fromMusic, "KEYBOARD THEMES" to ownThemes)) {
-            Text(title, style = NmTheme.type.dotCaption, color = NmTheme.colors.textSecondary, modifier = Modifier.padding(top = Spacing.s))
-            group.chunked(columns).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+/**
+ * The theme cards, one lazy row at a time so only the rows on screen draw: CentiMusic's themes
+ * first (Match CentiMusic and each theme on its own), then CentiKeys' own.
+ */
+private fun androidx.compose.foundation.lazy.LazyListScope.themeGrid(
+    state: KeyboardSettingsUi,
+    columns: Int,
+    onSelect: (KeyboardThemeId) -> Unit,
+) {
+    val (fromMusic, ownThemes) = KeyboardThemeId.entries.partition { it.hasScene }
+    val groups = listOf(
+        Triple("CentiMusic themes", "Colours, scenery and mascot from CentiMusic", fromMusic),
+        Triple("Keyboard themes", "CentiKeys' own looks and your custom colours", ownThemes),
+    )
+    for ((title, subtitle, group) in groups) {
+        item(key = "head-$title") { GroupHeader(title, subtitle, group.size) }
+        group.chunked(columns).forEachIndexed { r, row ->
+            item(key = "row-$title-$r") {
+                Row(
+                    Modifier.padding(horizontal = Spacing.gutter).padding(bottom = Spacing.m),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                ) {
                     row.forEach { id ->
                         ThemeCard(
                             id = id,
@@ -1350,79 +1363,124 @@ private fun ThemeGrid(state: KeyboardSettingsUi, onSelect: (KeyboardThemeId) -> 
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-          }
         }
     }
 }
 
 @Composable
+private fun GroupHeader(title: String, subtitle: String, count: Int) {
+    val colors = NmTheme.colors
+    Column(Modifier.fillMaxWidth().padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.l, bottom = Spacing.m)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title.uppercase(), style = NmTheme.type.dotCaption, color = colors.textPrimary, modifier = Modifier.weight(1f))
+            Text("$count", style = NmTheme.type.dotCaption, color = colors.textSecondary)
+        }
+        Spacer(Modifier.height(Spacing.xxs))
+        Text(subtitle, style = NmTheme.type.caption, color = colors.textSecondary)
+    }
+}
+
+/**
+ * A theme card: a little poster of the theme (its scenery, its mascot and the keyboard in its
+ * colours), then its name and a line about it.
+ */
+@Composable
 private fun ThemeCard(id: KeyboardThemeId, palette: KeyboardPalette, isSelected: Boolean, inUse: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = NmTheme.colors
     val shape = RoundedCornerShape(20.dp)
-    val borderColor by animateColorAsState(if (isSelected) colors.textPrimary else colors.divider, label = "cardBorder")
-    Box(modifier) {
-        Column(
+    val borderColor by animateColorAsState(if (isSelected) colors.accent else colors.divider, label = "cardBorder")
+    val keys = remember(palette) { KeyboardColors.from(palette) }
+    Column(
+        modifier
+            .clip(shape)
+            .background(colors.surface)
+            .border(if (isSelected) 2.dp else 1.dp, borderColor, shape)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics { selected = isSelected }
+            .padding(Spacing.s),
+    ) {
+        Box(
             Modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .background(colors.surface)
-                .border(if (isSelected) 2.dp else 1.dp, borderColor, shape)
-                .clickable(role = Role.RadioButton, onClick = onClick)
-                .semantics { selected = isSelected }
-                .padding(Spacing.s),
+                .aspectRatio(0.95f)
+                .clip(RoundedCornerShape(14.dp))
+                .keyboardBackdrop(keys),
         ) {
+            if (id.hasScene) SuiteScene(id)
+            // The mascot stands on the keyboard, centred in the space above it.
+            Box(
+                Modifier.fillMaxWidth().fillMaxHeight(0.46f).align(Alignment.TopCenter),
+                contentAlignment = Alignment.Center,
+            ) {
+                ThemeCardMascot(id, palette, animate = isSelected)
+            }
             MiniKeyboard(
                 palette,
                 scene = id,
                 modifier = Modifier
+                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .aspectRatio(1.5f)
-                    .clip(RoundedCornerShape(14.dp)),
+                    .fillMaxHeight(0.54f),
             )
-            Spacer(Modifier.height(Spacing.s))
-            Row(Modifier.padding(horizontal = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                Text(id.label, style = NmTheme.type.label, color = colors.textPrimary, modifier = Modifier.weight(1f))
-                if (inUse) Text("IN USE", style = NmTheme.type.dotCaption.copy(fontSize = 10.sp), color = colors.accent)
-            }
-            Spacer(Modifier.height(Spacing.xxs))
-            Text(
-                id.tagline,
-                style = NmTheme.type.caption,
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = Spacing.xs),
-            )
-            Spacer(Modifier.height(Spacing.s))
-            Row(Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xxs), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                ColorSlot.entries.forEach { slot ->
-                    Box(
-                        Modifier
-                            .size(13.dp)
-                            .clip(CircleShape)
-                            .background(Color(palette[slot]))
-                            .border(1.dp, colors.textPrimary.copy(alpha = 0.18f), CircleShape),
-                    )
+            if (isSelected) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(Spacing.s)
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(colors.accent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(NmIcons.Check, contentDescription = "Selected", tint = colors.onAccent, modifier = Modifier.size(14.dp))
                 }
             }
         }
-        if (isSelected) {
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(Spacing.m)
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .background(colors.accent),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(NmIcons.Check, contentDescription = "Selected", tint = colors.onAccent, modifier = Modifier.size(15.dp))
+        Spacer(Modifier.height(Spacing.s))
+        Row(Modifier.padding(horizontal = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                id.label,
+                style = NmTheme.type.label,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (inUse) {
+                Text(
+                    "IN USE",
+                    style = NmTheme.type.dotCaption.copy(fontSize = 9.sp),
+                    color = colors.accent,
+                    modifier = Modifier
+                        .padding(start = Spacing.xs)
+                        .border(1.dp, colors.accent.copy(alpha = 0.6f), RoundedCornerShape(50))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
             }
         }
+        Spacer(Modifier.height(Spacing.xxs))
+        Text(
+            id.tagline,
+            style = NmTheme.type.caption,
+            color = colors.textSecondary,
+            maxLines = 2,
+            minLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = Spacing.xs).padding(bottom = Spacing.xs),
+        )
     }
 }
 
-// ---- Colours -----------------------------------------------------------------------------------
+/** The card's mascot: the CentiMusic theme's own, or the CentiKeys keycap for the keyboard's themes. */
+@Composable
+private fun ThemeCardMascot(id: KeyboardThemeId, palette: KeyboardPalette, animate: Boolean) {
+    val suite = id.suite ?: SuiteKeys.theme.takeIf { id == KeyboardThemeId.CENTIMUSIC }
+    if (suite != null || id == KeyboardThemeId.CENTIMUSIC) {
+        com.centi.kit.mascot.ThemeMascot(suite ?: com.centi.kit.look.ThemeMode.NOTHING_DARK, size = 58.dp, animate = animate)
+    } else {
+        KeycapMascot(palette, size = 52.dp, animate = animate)
+    }
+}
 
 @Composable
 private fun ColorsCard(palette: KeyboardPalette, custom: Boolean, onEdit: (ColorSlot) -> Unit, onReset: () -> Unit) {
