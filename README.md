@@ -130,8 +130,8 @@ machine's own debug key.
 ### CI
 
 `.github/workflows/android.yml` builds the release APKs and runs the unit tests on every push. The APKs
-are attached to each run as **CentiMusic.apk**, **CentiDial.apk**, **CentiContact.apk** and
-**CentiMessage.apk**, uploaded un-zipped so they install straight from the download.
+are attached to each run as **CentiMusic.apk**, **CentiDial.apk**, **CentiContact.apk**,
+**CentiMessage.apk** and **CentiKeys.apk**, uploaded un-zipped so they install straight from the download.
 
 ## CentiSuite: CentiMusic, CentiDial, CentiContact, CentiMessage
 
@@ -146,6 +146,12 @@ they and CentiMusic are **CentiSuite**: one interface across music, phone, conta
 | CentiDial (phone) | `:centidial` | `com.centidial` | **CentiDial.apk** |
 | CentiContact | `:centicontacts` | `com.centi.contacts` | **CentiContact.apk** |
 | CentiMessage (SMS) | `:messages` | `com.centimusic.messages` | **CentiMessage.apk** |
+| CentiKeys (keyboard) | `:centikeys` | `com.centikeys` | **CentiKeys.apk** |
+
+CentiKeys' default theme, **CentiMusic**, follows the theme CentiMusic is wearing: its colours and
+its scenery behind the keys. It reads the shared look through the same signature-protected provider
+as the other apps, and picks up a change the next time the keyboard opens. Its own themes (Nothing,
+ARC, Crimson Core and the rest) and custom colours are still there in its settings.
 
 ### One design: `:centikit`
 

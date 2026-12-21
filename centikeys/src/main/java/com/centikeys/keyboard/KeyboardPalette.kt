@@ -1,0 +1,351 @@
+package com.centikeys.keyboard
+
+/**
+ * The five colours a keyboard theme is made of, as ARGB ints so the model stays plain Kotlin
+ * (stored in DataStore, unit-tested, and turned into Compose colours only at draw time).
+ */
+data class KeyboardPalette(
+    val background: Int,
+    val key: Int,
+    val keyText: Int,
+    val accent: Int,
+    val border: Int,
+    /** Borders get a soft accent-coloured glow (the Red theme). */
+    val glow: Boolean = false,
+    /** Faint dot lattice behind the keys and dotted details (the Nothing theme). */
+    val dotted: Boolean = false,
+    /** Keys in a mix of solid colours ([KeyboardPalettes.multicolorKeys]) instead of one (the Bauhaus theme). */
+    val multicolor: Boolean = false,
+    /** HUD extras (the ARC theme): a scan line on the space bar and a flicker on key press. */
+    val hud: Boolean = false,
+    /** See-through keys with scan lines and an occasional flicker (the Hologram theme). */
+    val hologram: Boolean = false,
+    /** Light gathers along each key's lower edge instead of a plain outline (the Core themes). */
+    val edgeGlow: Boolean = false,
+    /** Angled corner panels, side notches and a "///" accent around the keyboard. */
+    val armorFrame: Boolean = false,
+    /** Colour of the reactor core in the space bar; 0 = use the accent. */
+    val coreColor: Int = 0,
+    /**
+     * Armour plating (Crimson Plate): header strip, beveled keys, an armour-panel space bar with a
+     * hexagon core, and a corner emblem.
+     */
+    val plated: Boolean = false,
+    /** Second frame colour for corner and notch glints; 0 = none. */
+    val glint: Int = 0,
+) {
+    val isLight: Boolean get() = luminance(background) > 0.5f
+
+    fun with(slot: ColorSlot, color: Int): KeyboardPalette = when (slot) {
+        ColorSlot.BACKGROUND -> copy(background = color)
+        ColorSlot.KEY -> copy(key = color)
+        ColorSlot.TEXT -> copy(keyText = color)
+        ColorSlot.ACCENT -> copy(accent = color)
+        ColorSlot.BORDER -> copy(border = color)
+    }
+
+    operator fun get(slot: ColorSlot): Int = when (slot) {
+        ColorSlot.BACKGROUND -> background
+        ColorSlot.KEY -> key
+        ColorSlot.TEXT -> keyText
+        ColorSlot.ACCENT -> accent
+        ColorSlot.BORDER -> border
+    }
+
+    companion object {
+        /** Relative luminance (sRGB, WCAG) of an ARGB colour, 0..1. */
+        fun luminance(argb: Int): Float {
+            fun channel(shift: Int): Double {
+                val c = ((argb shr shift) and 0xFF) / 255.0
+                return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+            }
+            return (0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)).toFloat()
+        }
+
+        /** Black or white, whichever reads better on [argb]. */
+        fun contentOn(argb: Int): Int = if (luminance(argb) > 0.42f) 0xFF111111.toInt() else 0xFFFFFFFF.toInt()
+
+        /** "#RRGGBB" (alpha is always opaque in themes). */
+        fun toHex(argb: Int): String = "#%06X".format(argb and 0xFFFFFF)
+
+        /** Parses "#RRGGBB", "RRGGBB", "#RGB" or "#AARRGGBB"; null when it isn't a colour. */
+        fun parseHex(text: String): Int? {
+            val raw = text.trim().removePrefix("#")
+            if (raw.isEmpty() || raw.any { it.digitToIntOrNull(16) == null }) return null
+            return when (raw.length) {
+                3 -> {
+                    val r = raw[0].digitToInt(16); val g = raw[1].digitToInt(16); val b = raw[2].digitToInt(16)
+                    (0xFF shl 24) or ((r * 17) shl 16) or ((g * 17) shl 8) or (b * 17)
+                }
+                6 -> (0xFF000000 or raw.toLong(16)).toInt()
+                8 -> raw.toLong(16).toInt()
+                else -> null
+            }
+        }
+    }
+}
+
+enum class ColorSlot(val label: String) {
+    BACKGROUND("Keyboard background"),
+    KEY("Key background"),
+    TEXT("Key text"),
+    ACCENT("Accent"),
+    BORDER("Key border"),
+}
+
+/** The built-in themes plus the user's own. */
+enum class KeyboardThemeId(val label: String, val tagline: String) {
+    CENTIMUSIC("CentiMusic", "Follows your CentiMusic theme"),
+    DARK("Dark", "Charcoal and white"),
+    RED("Red", "Deep black, red glow"),
+    LIGHT("Light", "Off-white and soft gray"),
+    NOTHING("Nothing", "Pure black, dotted, red accent"),
+    BAUHAUS("Bauhaus", "Five bold colours"),
+    ARC("ARC", "Navy HUD with cyan glow"),
+    CRIMSON_GOLD("Crimson Gold", "Deep red keys, gold glow"),
+    HOLOGRAM("Hologram", "See-through cyan, scan lines"),
+    CRIMSON_CORE("Crimson Core", "Black armour, red edge glow"),
+    GOLD_CORE("Gold Core", "Black and gold, gold glow"),
+    TITANIUM("Titanium", "Gunmetal with white light"),
+    CRIMSON_PLATE("Crimson Plate", "Armour plates, header, emblem"),
+    CUSTOM("Custom", "Your own colours"),
+    ;
+
+    /** Colours for this theme; [custom] is used for [CUSTOM]. */
+    fun palette(custom: KeyboardPalette): KeyboardPalette = when (this) {
+        CENTIMUSIC -> SuiteKeys.palette
+        DARK -> KeyboardPalettes.Dark
+        RED -> KeyboardPalettes.Red
+        LIGHT -> KeyboardPalettes.Light
+        NOTHING -> KeyboardPalettes.Nothing
+        BAUHAUS -> KeyboardPalettes.Bauhaus
+        ARC -> KeyboardPalettes.Arc
+        CRIMSON_GOLD -> KeyboardPalettes.CrimsonGold
+        HOLOGRAM -> KeyboardPalettes.Hologram
+        CRIMSON_CORE -> KeyboardPalettes.CrimsonCore
+        GOLD_CORE -> KeyboardPalettes.GoldCore
+        TITANIUM -> KeyboardPalettes.Titanium
+        CRIMSON_PLATE -> KeyboardPalettes.CrimsonPlate
+        CUSTOM -> custom
+    }
+}
+
+object KeyboardPalettes {
+    val Dark = KeyboardPalette(
+        background = 0xFF111113.toInt(),
+        key = 0xFF2B2B2E.toInt(),
+        keyText = 0xFFFFFFFF.toInt(),
+        accent = 0xFFF2F2F2.toInt(),
+        border = 0xFF46464A.toInt(),
+    )
+    val Red = KeyboardPalette(
+        background = 0xFF060505.toInt(),
+        key = 0xFF3B0B0E.toInt(),
+        keyText = 0xFFFFFFFF.toInt(),
+        accent = 0xFFFF2B2B.toInt(),
+        border = 0xFFB3202A.toInt(),
+        glow = true,
+    )
+    val Light = KeyboardPalette(
+        background = 0xFFF3F2EE.toInt(),
+        key = 0xFFFFFFFF.toInt(),
+        keyText = 0xFF111111.toInt(),
+        accent = 0xFF151515.toInt(),
+        border = 0xFFD5D4CF.toInt(),
+    )
+    val Nothing = KeyboardPalette(
+        background = 0xFF000000.toInt(),
+        key = 0xFF1D1D1D.toInt(),
+        keyText = 0xFFFFFFFF.toInt(),
+        accent = 0xFFD71921.toInt(),
+        border = 0xFF333333.toInt(),
+        dotted = true,
+    )
+
+    val Arc = KeyboardPalette(
+        background = 0xFF040A13.toInt(),
+        key = 0xFF0A1826.toInt(),
+        keyText = 0xFFCFF6FF.toInt(),
+        accent = 0xFF22D3EE.toInt(),
+        border = 0xFF1E5F73.toInt(),
+        glow = true,
+        hud = true,
+    )
+
+    val CrimsonGold = KeyboardPalette(
+        background = 0xFF0A0505.toInt(),
+        key = 0xFF5A0F14.toInt(),
+        keyText = 0xFFF5C451.toInt(),
+        accent = 0xFFF5C451.toInt(),
+        border = 0xFFC9A13A.toInt(),
+        glow = true,
+        hud = true,
+    )
+
+    val Hologram = KeyboardPalette(
+        background = 0xFF02080C.toInt(),
+        key = 0xFF0E3A46.toInt(),
+        keyText = 0xFFA5F3FC.toInt(),
+        accent = 0xFF22D3EE.toInt(),
+        border = 0xFF22D3EE.toInt(),
+        glow = true,
+        hud = true,
+        hologram = true,
+    )
+
+    val CrimsonCore = KeyboardPalette(
+        background = 0xFF070606.toInt(),
+        key = 0xFF141215.toInt(),
+        keyText = 0xFFFFFFFF.toInt(),
+        accent = 0xFFE11D2E.toInt(),
+        border = 0xFF3A1A1E.toInt(),
+        edgeGlow = true,
+        armorFrame = true,
+        coreColor = 0xFFBFF4FF.toInt(),
+    )
+
+    val GoldCore = KeyboardPalette(
+        background = 0xFF080705.toInt(),
+        key = 0xFF15120B.toInt(),
+        keyText = 0xFFF3C969.toInt(),
+        accent = 0xFFE8B04A.toInt(),
+        border = 0xFF4A3A1A.toInt(),
+        edgeGlow = true,
+        armorFrame = true,
+        coreColor = 0xFFFFE6A3.toInt(),
+    )
+
+    val Titanium = KeyboardPalette(
+        background = 0xFF0B0C0E.toInt(),
+        key = 0xFF1B1D21.toInt(),
+        keyText = 0xFFF2F4F7.toInt(),
+        accent = 0xFFE9ECF1.toInt(),
+        border = 0xFF4A4E55.toInt(),
+        edgeGlow = true,
+        armorFrame = true,
+        coreColor = 0xFFFFFFFF.toInt(),
+    )
+
+    val CrimsonPlate = CrimsonCore.copy(
+        key = 0xFF161316.toInt(),
+        plated = true,
+        glint = 0xFFF5A524.toInt(),
+    )
+
+    val Bauhaus = KeyboardPalette(
+        background = 0xFF000000.toInt(),
+        key = 0xFF1F2023.toInt(),
+        keyText = 0xFFFFFFFF.toInt(),
+        accent = 0xFFC63A36.toInt(),
+        border = 0xFF000000.toInt(),
+        multicolor = true,
+    )
+
+    /** Bauhaus key colours: mustard, blue, charcoal, cream, brick red. */
+    val multicolorKeys = listOf(0xFFE5B53A, 0xFF2D5592, 0xFF1F2023, 0xFFEAE6DE, 0xFFC63A36).map { it.toInt() }
+
+    /**
+     * Colour for the key at [row], [column]: a diagonal pattern, so keys next to each other (sideways
+     * or above) never share a colour.
+     */
+    fun multicolorKey(row: Int, column: Int): Int = multicolorKeys[Math.floorMod(row * 3 + column, multicolorKeys.size)]
+
+    /** Starting point for the custom theme. */
+    val CustomDefault = Dark.copy(accent = 0xFFD71921.toInt())
+}
+
+/** Optional HUD visual effects, each on its own switch. */
+data class HudEffects(
+    /** Corner brackets, tick marks and a faint grid around the keyboard. */
+    val frame: Boolean = true,
+    /** A glowing core in the space bar that spins up with typing speed. */
+    val reactor: Boolean = true,
+    /** A ring ripples out from each press, with a reticle on the key. */
+    val shockwave: Boolean = true,
+    /** A fading line joins the last few keys pressed. */
+    val trail: Boolean = true,
+    /** The toolbar types "SYSTEMS ONLINE" when the keyboard opens. */
+    val terminal: Boolean = true,
+    /** A quick glitch when the theme changes. */
+    val glitch: Boolean = true,
+    /** One-handed rows bend in an arc that follows the thumb. */
+    val curved: Boolean = true,
+)
+
+/** Everything the keyboard reads from settings. */
+data class KeyboardSettings(
+    val theme: KeyboardThemeId = KeyboardThemeId.CENTIMUSIC,
+    val custom: KeyboardPalette = KeyboardPalettes.CustomDefault,
+    val haptics: Boolean = true,
+    val numberRow: Boolean = false,
+    val suggestions: Boolean = true,
+    /** Show the pressed letter in a bubble above the key. */
+    val keyPopup: Boolean = true,
+    /** Key height as a percentage of the default for this screen. */
+    val heightPercent: Int = DEFAULT_HEIGHT,
+    /** Extra space (dp) under the bottom row, keeping it clear of the system's hide-keyboard button. */
+    val bottomSpace: Int = AUTO_BOTTOM_SPACE,
+    /** Most recent first. */
+    val recentEmoji: List<String> = emptyList(),
+    /** Dot-matrix light along the top that ripples from each key press. */
+    val glyphLight: Boolean = true,
+    /** A photo behind the keys (stored in the app's files; see KeyboardBackground). */
+    val backgroundImage: Boolean = false,
+    /** Changes whenever a new photo is chosen, so it's reloaded. */
+    val backgroundVersion: Long = 0L,
+    /** How much the theme's background colour covers the photo, in percent. */
+    val backgroundDim: Int = 45,
+    val backgroundBlur: Boolean = true,
+    /** The label at the left of the toolbar; any text the user likes (may be empty). */
+    val toolbarText: String = DEFAULT_TOOLBAR_TEXT,
+    val layout: LetterLayout = LetterLayout.QWERTY,
+    /** Number and phone fields open the number pad instead of the symbols layer. */
+    val numberPad: Boolean = true,
+    val borderStyle: BorderStyle = BorderStyle.THIN,
+    val keyShape: KeyShape = KeyShape.ROUNDED,
+    val glyphStyle: GlyphStyle = GlyphStyle.RIPPLE,
+    /** Short power-on animation when the keyboard opens. */
+    val bootAnimation: Boolean = true,
+    val hudEffects: HudEffects = HudEffects(),
+    /** How many "What's new" entries the user has seen (a dot shows on About until they look). */
+    val seenUpdates: Int = 0,
+    /** Crimson Plate header: TITLE then TAG (in the accent) on the left, a tagline on the right. */
+    val headerTitle: String = "CENTI",
+    val headerTag: String = "CORE",
+    val headerTagline: String = "BUILT DIFFERENT. TYPED FASTER.",
+    val spaceLabel: String = "CENTI SYSTEMS",
+    val keyboardMode: KeyboardMode = KeyboardMode.FULL,
+    val keySound: KeySound = KeySound.OFF,
+    val pressStyle: PressStyle = PressStyle.SINK,
+    val keyFont: KeyFont = KeyFont.DOT,
+    /** Remember new words typed (on the phone only) and suggest them. */
+    val learnWords: Boolean = true,
+    /** One-handed: true = keys on the right. */
+    val oneHandedRight: Boolean = true,
+    /** Floating keyboard position: left edge and distance up from the bottom, as screen fractions. */
+    val floatX: Float = 0.08f,
+    val floatY: Float = 0.25f,
+) {
+    companion object {
+        const val DEFAULT_HEIGHT = 100
+        const val MIN_HEIGHT = 75
+        const val MAX_HEIGHT = 130
+        const val DEFAULT_TOOLBAR_TEXT = "CENTIKEYS"
+        const val MAX_TOOLBAR_TEXT = 16
+        /** [bottomSpace] value meaning "pick for this phone" (see [effectiveBottomSpace]). */
+        const val AUTO_BOTTOM_SPACE = -1
+        const val NORMAL_BOTTOM_SPACE = 12
+        /** With gesture navigation, many phones draw system buttons over the keyboard's bottom edge. */
+        const val GESTURE_BOTTOM_SPACE = 28
+        const val MAX_BOTTOM_SPACE = 40
+    }
+
+    val palette: KeyboardPalette get() = theme.palette(custom)
+
+    /** The space under the bottom row: the user's own value, or Auto's pick for the navigation mode. */
+    fun effectiveBottomSpace(gestureNavigation: Boolean): Int = when {
+        bottomSpace >= 0 -> bottomSpace
+        gestureNavigation -> GESTURE_BOTTOM_SPACE
+        else -> NORMAL_BOTTOM_SPACE
+    }
+}

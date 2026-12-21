@@ -67,6 +67,7 @@ jobs:
           cp centicontacts/build/outputs/apk/release/centicontacts-release.apk CentiContact.apk
           cp centidial/build/outputs/apk/release/centidial-release.apk CentiDial.apk
           cp messages/build/outputs/apk/release/messages-release.apk CentiMessage.apk
+          cp centikeys/build/outputs/apk/release/centikeys-release.apk CentiKeys.apk
 
       - name: Upload CentiMusic APK artifact
         if: steps.signing.outputs.present == 'true'
@@ -100,6 +101,14 @@ jobs:
           archive: false
           if-no-files-found: error
 
+      - name: Upload CentiKeys APK artifact
+        if: steps.signing.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: CentiKeys.apk
+          archive: false
+          if-no-files-found: error
+
       # The code compiled and tests ran above; without the permanent key the APK couldn't update an
       # installed CentiMusic, so don't publish it.
       - name: Require signing key
@@ -115,7 +124,7 @@ jobs:
         continue-on-error: true
         run: |
           shopt -s nullglob
-          for f in app/build/screenshots/*.png centidial/build/screenshots/*.png messages/build/screenshots/*.png centicontacts/build/screenshots/*.png; do
+          for f in app/build/screenshots/*.png centidial/build/screenshots/*.png messages/build/screenshots/*.png centicontacts/build/screenshots/*.png centikeys/build/screenshots/*.png; do
             echo "=====SHOT $(basename "$(dirname "$(dirname "$f")")")-$(basename "$f" .png)"
             base64 -w0 "$f"; echo
             echo "=====END"
@@ -130,6 +139,7 @@ jobs:
             centidial/build/screenshots/
             messages/build/screenshots/
             centicontacts/build/screenshots/
+            centikeys/build/screenshots/
           if-no-files-found: ignore
 
       - name: Upload reports
@@ -147,4 +157,6 @@ jobs:
             messages/build/reports/
             messages/build/test-results/
             centikit/build/reports/
+            centikeys/build/reports/
+            centikeys/build/test-results/
           if-no-files-found: ignore
