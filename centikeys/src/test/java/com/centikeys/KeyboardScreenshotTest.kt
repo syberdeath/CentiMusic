@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.centi.kit.look.Look
 import com.centi.kit.look.ThemeMode
+import com.centikeys.keyboard.KeyboardPalettes
 import com.centikeys.keyboard.KeyboardState
 import com.centikeys.keyboard.KeyboardThemeId
 import com.centikeys.keyboard.SuiteKeys
@@ -33,17 +34,17 @@ class KeyboardScreenshotTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private fun shot(theme: ThemeMode) {
-        SuiteKeys.follow(Look(theme = theme), systemDark = true)
+    private fun shot(id: KeyboardThemeId, follow: ThemeMode? = null) {
+        follow?.let { SuiteKeys.follow(Look(theme = it), systemDark = true) }
         rule.mainClock.autoAdvance = false
         rule.setContent {
             Box(Modifier.fillMaxSize().background(Color(0xFF808080)), contentAlignment = Alignment.BottomCenter) {
                 NothingKeyboard(
-                    palette = KeyboardThemeId.CENTIMUSIC.palette(SuiteKeys.palette),
+                    palette = id.palette(KeyboardPalettes.CustomDefault),
                     state = KeyboardState(),
                     onKey = {},
                     suggestions = listOf("Hello", "there", "friend"),
-                    theme = KeyboardThemeId.CENTIMUSIC,
+                    theme = id,
                     bootAnimation = false,
                 )
             }
@@ -54,25 +55,36 @@ class KeyboardScreenshotTest {
             val view = rule.activity.window.decorView
             val b = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             view.draw(Canvas(b))
-            // Keep the lower half, where the keyboard is.
-            bitmap = Bitmap.createBitmap(b, 0, b.height / 2, b.width, b.height / 2)
+            // Keep the lower part, where the keyboard is.
+            bitmap = Bitmap.createBitmap(b, 0, b.height * 6 / 10, b.width, b.height * 4 / 10)
         }
         val dir = File("build/screenshots").apply { mkdirs() }
-        FileOutputStream(File(dir, "keys_${theme.name.lowercase()}.png")).use { bitmap!!.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val name = follow?.let { "keys_match_${it.name.lowercase()}" } ?: "keys_${id.name.lowercase()}"
+        FileOutputStream(File(dir, "$name.png")).use { bitmap!!.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun nothingDark() = shot(ThemeMode.NOTHING_DARK)
-    @Test fun jarvis() = shot(ThemeMode.IRON_MAN)
-    @Test fun emo() = shot(ThemeMode.EMO)
-    @Test fun zen() = shot(ThemeMode.ZEN)
-    @Test fun reggae() = shot(ThemeMode.REGGAE)
-    @Test fun neon() = shot(ThemeMode.NEON)
-    @Test fun ocean() = shot(ThemeMode.OCEAN)
-    @Test fun arcade() = shot(ThemeMode.ARCADE)
-    @Test fun synth() = shot(ThemeMode.SYNTH)
-    @Test fun forest() = shot(ThemeMode.FOREST)
-    @Test fun winter() = shot(ThemeMode.WINTER)
-    @Test fun kawaii() = shot(ThemeMode.KAWAII)
-    @Test fun western() = shot(ThemeMode.WESTERN)
-    @Test fun classical() = shot(ThemeMode.CLASSICAL)
+    // Every CentiMusic theme as its own keyboard theme.
+    @Test fun cm_nothing_dark() = shot(KeyboardThemeId.CM_NOTHING_DARK)
+    @Test fun cm_nothing_light() = shot(KeyboardThemeId.CM_NOTHING_LIGHT)
+    @Test fun cm_emo() = shot(KeyboardThemeId.CM_EMO)
+    @Test fun cm_zen() = shot(KeyboardThemeId.CM_ZEN)
+    @Test fun cm_iron_man() = shot(KeyboardThemeId.CM_IRON_MAN)
+    @Test fun cm_reggae() = shot(KeyboardThemeId.CM_REGGAE)
+    @Test fun cm_neon() = shot(KeyboardThemeId.CM_NEON)
+    @Test fun cm_cafe() = shot(KeyboardThemeId.CM_CAFE)
+    @Test fun cm_galaxy() = shot(KeyboardThemeId.CM_GALAXY)
+    @Test fun cm_jazz() = shot(KeyboardThemeId.CM_JAZZ)
+    @Test fun cm_ocean() = shot(KeyboardThemeId.CM_OCEAN)
+    @Test fun cm_arcade() = shot(KeyboardThemeId.CM_ARCADE)
+    @Test fun cm_synth() = shot(KeyboardThemeId.CM_SYNTH)
+    @Test fun cm_forest() = shot(KeyboardThemeId.CM_FOREST)
+    @Test fun cm_winter() = shot(KeyboardThemeId.CM_WINTER)
+    @Test fun cm_cassette() = shot(KeyboardThemeId.CM_CASSETTE)
+    @Test fun cm_rock() = shot(KeyboardThemeId.CM_ROCK)
+    @Test fun cm_graffiti() = shot(KeyboardThemeId.CM_GRAFFITI)
+    @Test fun cm_kawaii() = shot(KeyboardThemeId.CM_KAWAII)
+    @Test fun cm_western() = shot(KeyboardThemeId.CM_WESTERN)
+    @Test fun cm_classical() = shot(KeyboardThemeId.CM_CLASSICAL)
+
+    @Test fun matchCentiMusic() = shot(KeyboardThemeId.CENTIMUSIC, follow = ThemeMode.REGGAE)
 }

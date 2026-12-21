@@ -63,4 +63,10 @@ class KeyboardPaletteTest {
         assertEquals(KeyboardThemeId.CENTIMUSIC, KeyboardSettings().theme)
         assertEquals(KeyboardThemeId.CENTIMUSIC, KeyboardThemeId.entries.first())
     }
+
+    @Test fun everyCentiMusicThemeIsItsOwnKeyboardTheme() {
+        val separate = KeyboardThemeId.entries.mapNotNull { it.suite }
+        assertEquals(com.centi.kit.look.SuiteThemes.toSet(), separate.toSet())
+        assertEquals(separate.size, separate.toSet().size)
+    }
 }

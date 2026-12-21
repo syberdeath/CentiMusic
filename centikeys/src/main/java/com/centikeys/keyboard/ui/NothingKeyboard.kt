@@ -409,7 +409,7 @@ fun NothingKeyboard(
         contentAlignment = Alignment.TopCenter,
     ) {
       // The CentiMusic theme: the scenery of the theme CentiMusic is wearing, behind the keys.
-      if (theme == KeyboardThemeId.CENTIMUSIC && backgroundImage == null) SuiteScene()
+      if (theme.hasScene && backgroundImage == null) SuiteScene(theme)
       CompositionLocalProvider(
           LocalGlyphPulse provides if (glyphLight) keyPulse else null,
           LocalBorderStyle provides borderStyle,
@@ -1848,10 +1848,10 @@ internal fun PressableBox(onClick: () -> Unit, modifier: Modifier, label: String
 
 /** A small static keyboard drawing for theme cards. */
 @Composable
-fun MiniKeyboard(palette: KeyboardPalette, modifier: Modifier = Modifier, scene: Boolean = false) {
+fun MiniKeyboard(palette: KeyboardPalette, modifier: Modifier = Modifier, scene: KeyboardThemeId? = null) {
     val colors = remember(palette) { KeyboardColors.from(palette) }
     Box(modifier.keyboardBackdrop(colors)) {
-        if (scene) SuiteScene()
+        if (scene != null && scene.hasScene) SuiteScene(scene)
         Canvas(Modifier.fillMaxSize().padding(8.dp)) {
             val rows = listOf(10, 9, 9, 5)
             val gap = 3.dp.toPx()

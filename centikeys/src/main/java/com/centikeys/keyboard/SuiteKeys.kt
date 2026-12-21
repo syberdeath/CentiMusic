@@ -58,6 +58,17 @@ object SuiteKeys {
         follow(store.current, context.isNight())
     }
 
+    private val fixedColors = HashMap<ThemeMode, NmColors>()
+    private val fixedPalettes = HashMap<ThemeMode, KeyboardPalette>()
+
+    /** The colours of one CentiMusic theme, on its own (not following anything). */
+    fun colorsOf(mode: ThemeMode): NmColors =
+        synchronized(fixedColors) { fixedColors.getOrPut(mode) { nmColors(mode.palette(systemDark = true)) } }
+
+    /** The keys of one CentiMusic theme, on its own. */
+    fun paletteOf(mode: ThemeMode): KeyboardPalette =
+        synchronized(fixedPalettes) { fixedPalettes.getOrPut(mode) { paletteFor(colorsOf(mode), mode) } }
+
     fun Context.isNight(): Boolean =
         (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
@@ -82,10 +93,13 @@ object SuiteKeys {
     )
 }
 
-/** The followed theme's scenery, filling the parent; nothing until a look has arrived. */
+/**
+ * The scenery of [theme]'s CentiMusic theme, filling the parent: the followed theme for
+ * [KeyboardThemeId.CENTIMUSIC] (nothing until a look has arrived), or the theme's own.
+ */
 @Composable
-fun BoxScope.SuiteScene(modifier: Modifier = Modifier, intensity: Float = 0.9f) {
-    val c = SuiteKeys.colors ?: return
+fun BoxScope.SuiteScene(theme: KeyboardThemeId, modifier: Modifier = Modifier, intensity: Float = 0.9f) {
+    val c = theme.suite?.let { SuiteKeys.colorsOf(it) } ?: SuiteKeys.colors.takeIf { theme == KeyboardThemeId.CENTIMUSIC } ?: return
     // Clipped: the keyboard keeps transparent room above its keys for popups, and the scene must not show there.
     Box(modifier.matchParentSize().clipToBounds()) {
         CompositionLocalProvider(LocalNmColors provides c) { SuiteBackdrop(intensity = intensity) }

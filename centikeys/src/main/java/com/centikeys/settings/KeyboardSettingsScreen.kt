@@ -1331,7 +1331,11 @@ private fun ThemeGrid(state: KeyboardSettingsUi, onSelect: (KeyboardThemeId) -> 
     BoxWithConstraints(Modifier.padding(horizontal = Spacing.l).fillMaxWidth()) {
         val columns = (maxWidth.value / 170f).toInt().coerceIn(2, 5)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-            KeyboardThemeId.entries.chunked(columns).forEach { row ->
+          // CentiMusic's themes first, each on its own, then the keyboard's own themes.
+          val (fromMusic, ownThemes) = KeyboardThemeId.entries.partition { it.hasScene }
+          for ((title, group) in listOf("CENTIMUSIC THEMES" to fromMusic, "KEYBOARD THEMES" to ownThemes)) {
+            Text(title, style = NmTheme.type.dotCaption, color = NmTheme.colors.textSecondary, modifier = Modifier.padding(top = Spacing.s))
+            group.chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
                     row.forEach { id ->
                         ThemeCard(
@@ -1346,6 +1350,7 @@ private fun ThemeGrid(state: KeyboardSettingsUi, onSelect: (KeyboardThemeId) -> 
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+          }
         }
     }
 }
@@ -1368,7 +1373,7 @@ private fun ThemeCard(id: KeyboardThemeId, palette: KeyboardPalette, isSelected:
         ) {
             MiniKeyboard(
                 palette,
-                scene = id == KeyboardThemeId.CENTIMUSIC,
+                scene = id,
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1.5f)

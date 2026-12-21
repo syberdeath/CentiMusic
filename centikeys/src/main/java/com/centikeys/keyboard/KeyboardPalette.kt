@@ -1,5 +1,7 @@
 package com.centikeys.keyboard
 
+import com.centi.kit.look.ThemeMode
+
 /**
  * The five colours a keyboard theme is made of, as ARGB ints so the model stays plain Kotlin
  * (stored in DataStore, unit-tested, and turned into Compose colours only at draw time).
@@ -93,9 +95,33 @@ enum class ColorSlot(val label: String) {
     BORDER("Key border"),
 }
 
-/** The built-in themes plus the user's own. */
-enum class KeyboardThemeId(val label: String, val tagline: String) {
-    CENTIMUSIC("CentiMusic", "Follows your CentiMusic theme"),
+/**
+ * The built-in themes plus the user's own. [CENTIMUSIC] follows whatever CentiMusic is wearing; the
+ * `CM_` themes are each of CentiMusic's themes on its own ([suite]), with its colours and scenery.
+ */
+enum class KeyboardThemeId(val label: String, val tagline: String, val suite: ThemeMode? = null) {
+    CENTIMUSIC("Match CentiMusic", "Follows the theme CentiMusic is wearing"),
+    CM_NOTHING_DARK("Nothing Dark", ThemeMode.NOTHING_DARK.description, ThemeMode.NOTHING_DARK),
+    CM_NOTHING_LIGHT("Nothing Light", ThemeMode.NOTHING_LIGHT.description, ThemeMode.NOTHING_LIGHT),
+    CM_EMO("Emo", ThemeMode.EMO.description, ThemeMode.EMO),
+    CM_ZEN("Zen", ThemeMode.ZEN.description, ThemeMode.ZEN),
+    CM_IRON_MAN("JARVIS", ThemeMode.IRON_MAN.description, ThemeMode.IRON_MAN),
+    CM_REGGAE("Reggae", ThemeMode.REGGAE.description, ThemeMode.REGGAE),
+    CM_NEON("Neon", ThemeMode.NEON.description, ThemeMode.NEON),
+    CM_CAFE("Lo-fi Café", ThemeMode.CAFE.description, ThemeMode.CAFE),
+    CM_GALAXY("Galaxy", ThemeMode.GALAXY.description, ThemeMode.GALAXY),
+    CM_JAZZ("Jazz Noir", ThemeMode.JAZZ.description, ThemeMode.JAZZ),
+    CM_OCEAN("Ocean", ThemeMode.OCEAN.description, ThemeMode.OCEAN),
+    CM_ARCADE("Retro Arcade", ThemeMode.ARCADE.description, ThemeMode.ARCADE),
+    CM_SYNTH("Synthwave", ThemeMode.SYNTH.description, ThemeMode.SYNTH),
+    CM_FOREST("Forest", ThemeMode.FOREST.description, ThemeMode.FOREST),
+    CM_WINTER("Winter", ThemeMode.WINTER.description, ThemeMode.WINTER),
+    CM_CASSETTE("Cassette", ThemeMode.CASSETTE.description, ThemeMode.CASSETTE),
+    CM_ROCK("Rock Stage", ThemeMode.ROCK.description, ThemeMode.ROCK),
+    CM_GRAFFITI("Graffiti", ThemeMode.GRAFFITI.description, ThemeMode.GRAFFITI),
+    CM_KAWAII("Kawaii", ThemeMode.KAWAII.description, ThemeMode.KAWAII),
+    CM_WESTERN("Western", ThemeMode.WESTERN.description, ThemeMode.WESTERN),
+    CM_CLASSICAL("Concert Hall", ThemeMode.CLASSICAL.description, ThemeMode.CLASSICAL),
     DARK("Dark", "Charcoal and white"),
     RED("Red", "Deep black, red glow"),
     LIGHT("Light", "Off-white and soft gray"),
@@ -111,8 +137,11 @@ enum class KeyboardThemeId(val label: String, val tagline: String) {
     CUSTOM("Custom", "Your own colours"),
     ;
 
+    /** Draws a CentiMusic theme's scenery behind the keys (the matching theme or one of its own). */
+    val hasScene: Boolean get() = this == CENTIMUSIC || suite != null
+
     /** Colours for this theme; [custom] is used for [CUSTOM]. */
-    fun palette(custom: KeyboardPalette): KeyboardPalette = when (this) {
+    fun palette(custom: KeyboardPalette): KeyboardPalette = suite?.let { SuiteKeys.paletteOf(it) } ?: when (this) {
         CENTIMUSIC -> SuiteKeys.palette
         DARK -> KeyboardPalettes.Dark
         RED -> KeyboardPalettes.Red
@@ -127,6 +156,7 @@ enum class KeyboardThemeId(val label: String, val tagline: String) {
         TITANIUM -> KeyboardPalettes.Titanium
         CRIMSON_PLATE -> KeyboardPalettes.CrimsonPlate
         CUSTOM -> custom
+        else -> custom // CentiMusic themes, handled above.
     }
 }
 

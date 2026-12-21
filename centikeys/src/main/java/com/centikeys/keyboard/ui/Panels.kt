@@ -207,7 +207,7 @@ internal fun ThemesPanel(
                     label = "${id.label} theme",
                 ) {
                     Column {
-                        MiniKeyboard(id.palette(custom), Modifier.fillMaxWidth().aspectRatio(1.7f))
+                        MiniKeyboard(id.palette(custom), Modifier.fillMaxWidth().aspectRatio(1.7f), scene = id)
                         Row(
                             Modifier
                                 .fillMaxWidth()
