@@ -517,7 +517,7 @@ fun NothingKeyboard(
                             Spacer(Modifier.weight(spec.weight))
                         } else {
                             val curve = if (oneHanded && hudEffects.curved) (column + 0.5f) / row.size - 0.5f else null
-                            Key(spec, state.shift, enterKind, colors, metrics, haptics, keyPopup, onKey, rowIndex, column, curve)
+                            Key(spec, state.shift, enterKind, colors, metrics, haptics, keyPopup, onKey, rowIndex, column, curve, striped = row.none { it.kind == KeyKind.SPACE })
                         }
                     }
                 }
@@ -1011,7 +1011,8 @@ private fun RowScope.Key(
     row: Int,
     column: Int,
     curve: Float?,
-) = KeyBox(spec, shift, enterKind, colors, metrics, haptics, onKey, Modifier.weight(spec.weight).fillMaxHeight(), popup, row, column, curve)
+    striped: Boolean = true,
+) = KeyBox(spec, shift, enterKind, colors, metrics, haptics, onKey, Modifier.weight(spec.weight).fillMaxHeight(), popup, row, column, curve, striped)
 
 /** One key: glass drawing, press animation, haptics, and backspace repeat. */
 @Composable
@@ -1030,6 +1031,8 @@ internal fun KeyBox(
     column: Int = -1,
     /** Curved one-handed rows: this key's position from the row's middle (-0.5..0.5); null = flat. */
     curve: Float? = null,
+    /** False for the bottom row: its comma and period keep the function-key colour on row-coloured themes. */
+    striped: Boolean = true,
 ) {
     val hud = LocalHud.current
     val reactorOn = hud?.effects?.reactor == true && spec.kind == KeyKind.SPACE
@@ -1112,7 +1115,7 @@ internal fun KeyBox(
     // Multicolour themes: every key except space and enter gets its own solid colour.
     val ownColor = if (colors.multicolor && row >= 0 && spec.kind != KeyKind.ACCENT && spec.kind != KeyKind.SPACE) {
         KeyboardPalettes.multicolorKey(row, column)
-    } else if (spec.kind == KeyKind.CHARACTER) {
+    } else if (striped && spec.kind == KeyKind.CHARACTER) {
         // Row-coloured themes (Reggae): each row of letters in its own colour.
         colors.rowKey(row)
     } else {

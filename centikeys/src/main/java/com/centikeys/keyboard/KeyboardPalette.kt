@@ -286,22 +286,22 @@ object KeyboardPalettes {
     val CustomDefault = Dark.copy(accent = 0xFFD71921.toInt())
 }
 
-/** Optional HUD visual effects, each on its own switch. */
+/** HUD visual effects. Only the theme-switch glitch is still offered; the others are off. */
 data class HudEffects(
     /** Corner brackets, tick marks and a faint grid around the keyboard. */
-    val frame: Boolean = true,
+    val frame: Boolean = false,
     /** A glowing core in the space bar that spins up with typing speed. */
-    val reactor: Boolean = true,
+    val reactor: Boolean = false,
     /** A ring ripples out from each press, with a reticle on the key. */
-    val shockwave: Boolean = true,
+    val shockwave: Boolean = false,
     /** A fading line joins the last few keys pressed. */
-    val trail: Boolean = true,
+    val trail: Boolean = false,
     /** The toolbar types "SYSTEMS ONLINE" when the keyboard opens. */
-    val terminal: Boolean = true,
+    val terminal: Boolean = false,
     /** A quick glitch when the theme changes. */
     val glitch: Boolean = true,
     /** One-handed rows bend in an arc that follows the thumb. */
-    val curved: Boolean = true,
+    val curved: Boolean = false,
 )
 
 /** Everything the keyboard reads from settings. */
