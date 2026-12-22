@@ -120,7 +120,7 @@ import com.centikeys.ui.theme.Spacing
 
 /** Keyboard (CentiKeys) settings: setup, live preview, themes, custom colours and typing options. */
 @Composable
-fun KeyboardSettingsScreen() {
+fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
     val appContext = LocalContext.current.applicationContext
     val vm = viewModel { KeyboardSettingsViewModel(KeyboardPreferencesRepository(appContext)) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -157,7 +157,7 @@ fun KeyboardSettingsScreen() {
     LaunchedEffect(state.saved.heightPercent) { if (heightDraft == state.saved.heightPercent) heightDraft = null }
     LaunchedEffect(state.saved.backgroundDim) { if (dimDraft == state.saved.backgroundDim) dimDraft = null }
 
-    var tab by rememberSaveable { mutableStateOf(SettingsTab.THEMES) }
+    var tab by rememberSaveable { mutableStateOf(initialTab) }
     val setUp = status.enabled && status.active
 
     Column(
@@ -361,7 +361,7 @@ fun KeyboardSettingsScreen() {
 
 // ---- Layout pieces -----------------------------------------------------------------------------
 
-private enum class SettingsTab(val label: String) { THEMES("Themes"), STYLE("Style"), TYPING("Typing"), ABOUT("About") }
+enum class SettingsTab(val label: String) { THEMES("Themes"), STYLE("Style"), TYPING("Typing"), ABOUT("About") }
 
 /** Animated logo and name, and a status badge once CentiKeys is the keyboard. */
 @Composable
