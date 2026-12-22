@@ -339,6 +339,7 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
                 }
             }
         }
+        }
         // Fades the content out under the status bar so it never collides with the clock.
         Box(
             Modifier
