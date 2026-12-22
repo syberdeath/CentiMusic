@@ -387,7 +387,7 @@ enum class SettingsTab(val label: String) { THEMES("Themes"), STYLE("Style"), TY
 internal val MaxContent = 840.dp
 
 /** Full width on phones; centred and capped at [MaxContent] on wider screens. */
-internal fun Modifier.centered(): Modifier = fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = MaxContent)
+internal fun Modifier.centered(): Modifier = fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = MaxContent).fillMaxWidth()
 
 /** A titled section of the list: a small label, then its card. */
 internal fun androidx.compose.foundation.lazy.LazyListScope.section(title: String, content: @Composable () -> Unit) {
