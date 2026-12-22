@@ -6,10 +6,22 @@ data class Release(val title: String, val date: String, val items: List<String>)
 /** CentiKeys updates, newest first. Add a new entry at the top with each update. */
 val Changelog = listOf(
     Release(
+        "Every theme, its own keys",
+        "Dec 22, 2026",
+        listOf(
+            "Each theme now has its own key shape and borders: arches for Emo, cut plates for JARVIS, leaves for Forest, ice crystals for Winter, guitar picks for Rock Stage, gilded frames for Concert Hall, tape-deck buttons for Cassette, leaning keys for Synthwave and more",
+            "Colours checked against CentiMusic and corrected: Concert Hall is wine red and gold, Retro Arcade purple and green, Graffiti spray green and pink, and Neon and Synthwave show their two-colour neon",
+            "Style → Keys changes the shape and borders of the theme you're on, and every theme remembers its own. Reset goes back to the theme's design",
+            "New shapes: Leaf, Arch, Pick, Ticket and Slant. New borders: Double, Raised and Edge light",
+            "Key shape and border choices made before this update start again from each theme's own design",
+            "Tighter settings: four themes to a row, smaller titles and less empty space",
+        ),
+    ),
+    Release(
         "Themes, redesigned",
         "Dec 22, 2026",
         listOf(
-            "Every CentiMusic theme has its own key design now instead of the same dark keys: Reggae has rows of red, gold and green keys on deep jungle green, Kawaii has pastel rows, Arcade has coin-yellow letters, Neon has cyan outlines, Jazz Noir brass letters, and so on",
+            "Every CentiMusic theme has its own key design now instead of the same dark keys: Reggae has rows of red, gold and green keys on deep jungle green, Kawaii has pastel rows, Arcade has coin-yellow letters, Jazz Noir has brass details, and so on",
             "All themes in one grid: no more CentiMusic and Keyboard tabs",
             "HUD effects are gone (frame, reactor space bar, shockwaves, light trail, boot line and curved rows). Only the theme switch glitch stays, under Style → Effects",
         ),

@@ -126,7 +126,7 @@ fun GroupLabel(text: String) {
 /** Nothing OS-style grouped card for settings rows. */
 @Composable
 fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(22.dp)
     Column(
         Modifier
             .padding(horizontal = Spacing.l)
@@ -134,7 +134,7 @@ fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
             .clip(shape)
             .background(NmTheme.colors.surface)
             .border(1.dp, NmTheme.colors.divider, shape)
-            .padding(vertical = Spacing.s),
+            .padding(vertical = Spacing.xs),
         content = content,
     )
 }
@@ -142,7 +142,7 @@ fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun SettingsDivider() = Box(
     Modifier
-        .padding(start = 72.dp, end = Spacing.gutter)
+        .padding(start = 64.dp, end = Spacing.gutter)
         .fillMaxWidth()
         .height(1.dp)
         .background(NmTheme.colors.divider),
@@ -156,11 +156,11 @@ fun ToggleRow(icon: ImageVector, title: String, subtitle: String?, checked: Bool
             .fillMaxWidth()
             .clickable(role = Role.Switch) { onChange(!checked) }
             .semantics { stateDescription = if (checked) "On" else "Off" }
-            .padding(horizontal = Spacing.gutter, vertical = Spacing.m),
+            .padding(horizontal = Spacing.l, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CircleIcon(icon, size = 38.dp)
-        Spacer(Modifier.width(Spacing.l))
+        CircleIcon(icon, size = 36.dp)
+        Spacer(Modifier.width(Spacing.m))
         Column(Modifier.weight(1f)) {
             Text(title, style = NmTheme.type.title, color = colors.textPrimary)
             if (subtitle != null) Text(subtitle, style = NmTheme.type.caption, color = colors.textSecondary)

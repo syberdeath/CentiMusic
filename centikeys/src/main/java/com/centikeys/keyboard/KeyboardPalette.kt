@@ -37,6 +37,12 @@ data class KeyboardPalette(
     val glint: Int = 0,
     /** Letter keys take their colour by row from this list, in turn (Reggae's red, gold and green); empty = [key]. */
     val rows: List<Int> = emptyList(),
+    /** Outline colour of the Glow border, when it differs from the accent (Neon's cyan); 0 = the accent. */
+    val glowLine: Int = 0,
+    /** The key shape this theme is designed with (the user can change it per theme). */
+    val shape: KeyShape = KeyShape.ROUNDED,
+    /** The key borders this theme is designed with (the user can change them per theme). */
+    val borders: BorderStyle = BorderStyle.THIN,
 ) {
     val isLight: Boolean get() = luminance(background) > 0.5f
 
@@ -142,6 +148,10 @@ enum class KeyboardThemeId(val label: String, val tagline: String, val suite: Th
     /** Draws a CentiMusic theme's scenery behind the keys (the matching theme or one of its own). */
     val hasScene: Boolean get() = this == CENTIMUSIC || suite != null
 
+    /** Whose key shape and borders this theme uses: "Match CentiMusic" shares those of the theme it follows. */
+    val styleId: KeyboardThemeId
+        get() = if (this == CENTIMUSIC) entries.firstOrNull { it.suite != null && it.suite == SuiteKeys.theme } ?: this else this
+
     /** Colours for this theme; [custom] is used for [CUSTOM]. */
     fun palette(custom: KeyboardPalette): KeyboardPalette = suite?.let { SuiteKeys.paletteOf(it) } ?: when (this) {
         CENTIMUSIC -> SuiteKeys.palette
@@ -177,6 +187,7 @@ object KeyboardPalettes {
         accent = 0xFFFF2B2B.toInt(),
         border = 0xFFB3202A.toInt(),
         glow = true,
+        borders = BorderStyle.GLOW,
     )
     val Light = KeyboardPalette(
         background = 0xFFF3F2EE.toInt(),
@@ -184,6 +195,8 @@ object KeyboardPalettes {
         keyText = 0xFF111111.toInt(),
         accent = 0xFF151515.toInt(),
         border = 0xFFD5D4CF.toInt(),
+        shape = KeyShape.SOFT,
+        borders = BorderStyle.RAISED,
     )
     val Nothing = KeyboardPalette(
         background = 0xFF000000.toInt(),
@@ -192,6 +205,7 @@ object KeyboardPalettes {
         accent = 0xFFD71921.toInt(),
         border = 0xFF333333.toInt(),
         dotted = true,
+        borders = BorderStyle.DOTTED,
     )
 
     val Arc = KeyboardPalette(
@@ -201,6 +215,8 @@ object KeyboardPalettes {
         accent = 0xFF22D3EE.toInt(),
         border = 0xFF1E5F73.toInt(),
         glow = true,
+        shape = KeyShape.HEX,
+        borders = BorderStyle.GLOW,
         hud = true,
     )
 
@@ -211,6 +227,8 @@ object KeyboardPalettes {
         accent = 0xFFF5C451.toInt(),
         border = 0xFFC9A13A.toInt(),
         glow = true,
+        shape = KeyShape.CHAMFER,
+        borders = BorderStyle.GLOW,
         hud = true,
     )
 
@@ -223,6 +241,8 @@ object KeyboardPalettes {
         glow = true,
         hud = true,
         hologram = true,
+        shape = KeyShape.SLANT,
+        borders = BorderStyle.GLOW,
     )
 
     val CrimsonCore = KeyboardPalette(
@@ -234,6 +254,8 @@ object KeyboardPalettes {
         edgeGlow = true,
         armorFrame = true,
         coreColor = 0xFFBFF4FF.toInt(),
+        shape = KeyShape.CHAMFER,
+        borders = BorderStyle.EDGE,
     )
 
     val GoldCore = KeyboardPalette(
@@ -245,6 +267,8 @@ object KeyboardPalettes {
         edgeGlow = true,
         armorFrame = true,
         coreColor = 0xFFFFE6A3.toInt(),
+        shape = KeyShape.TICKET,
+        borders = BorderStyle.EDGE,
     )
 
     val Titanium = KeyboardPalette(
@@ -256,6 +280,8 @@ object KeyboardPalettes {
         edgeGlow = true,
         armorFrame = true,
         coreColor = 0xFFFFFFFF.toInt(),
+        shape = KeyShape.SQUARE,
+        borders = BorderStyle.EDGE,
     )
 
     val CrimsonPlate = CrimsonCore.copy(
@@ -271,6 +297,8 @@ object KeyboardPalettes {
         accent = 0xFFC63A36.toInt(),
         border = 0xFF000000.toInt(),
         multicolor = true,
+        shape = KeyShape.SQUARE,
+        borders = BorderStyle.NONE,
     )
 
     /** Bauhaus key colours: mustard, blue, charcoal, cream, brick red. */
@@ -333,8 +361,9 @@ data class KeyboardSettings(
     val layout: LetterLayout = LetterLayout.QWERTY,
     /** Number and phone fields open the number pad instead of the symbols layer. */
     val numberPad: Boolean = true,
-    val borderStyle: BorderStyle = BorderStyle.THIN,
-    val keyShape: KeyShape = KeyShape.ROUNDED,
+    /** Key shapes and borders the user picked, by theme; a theme not listed keeps its own design. */
+    val shapes: Map<KeyboardThemeId, KeyShape> = emptyMap(),
+    val borders: Map<KeyboardThemeId, BorderStyle> = emptyMap(),
     val glyphStyle: GlyphStyle = GlyphStyle.RIPPLE,
     /** Short power-on animation when the keyboard opens. */
     val bootAnimation: Boolean = true,
@@ -372,7 +401,19 @@ data class KeyboardSettings(
         const val MAX_BOTTOM_SPACE = 40
     }
 
-    val palette: KeyboardPalette get() = theme.palette(custom)
+    val palette: KeyboardPalette get() = paletteOf(theme)
+
+    /** [theme]'s keys, with the shape and borders the user picked for that theme. */
+    fun paletteOf(theme: KeyboardThemeId, custom: KeyboardPalette = this.custom): KeyboardPalette {
+        val p = theme.palette(custom)
+        // The custom theme carries its own shape and borders.
+        if (theme == KeyboardThemeId.CUSTOM) return p
+        val id = theme.styleId
+        return p.copy(shape = shapes[id] ?: p.shape, borders = borders[id] ?: p.borders)
+    }
+
+    /** The user changed [theme]'s key shape or borders. */
+    fun isRestyled(theme: KeyboardThemeId): Boolean = theme.styleId.let { it in shapes || it in borders }
 
     /** The space under the bottom row: the user's own value, or Auto's pick for the navigation mode. */
     fun effectiveBottomSpace(gestureNavigation: Boolean): Int = when {

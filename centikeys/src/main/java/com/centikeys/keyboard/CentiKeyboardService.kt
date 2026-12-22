@@ -237,8 +237,6 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                         }
                     },
                     layout = settings.layout,
-                    borderStyle = settings.borderStyle,
-                    keyShape = settings.keyShape,
                     glyphStyle = settings.glyphStyle,
                     gif = gif,
                     gifTyping = gifTyping,

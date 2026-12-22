@@ -75,7 +75,10 @@ enum class BorderStyle(val label: String, val description: String) {
     THIN("Thin", "A fine hairline"),
     BOLD("Bold", "A strong outline"),
     DOTTED("Dotted", "Dot-matrix outline"),
-    GLOW("Glow", "Accent-coloured glow"),
+    GLOW("Glow", "A lit outline with a soft halo"),
+    DOUBLE("Double", "Two fine lines, like a frame"),
+    RAISED("Raised", "Real keycaps with a front edge"),
+    EDGE("Edge light", "Light along each key's lower edge"),
 }
 
 /** Corner shape of every key. */
@@ -87,6 +90,28 @@ enum class KeyShape(val label: String) {
     OUTLINE("Outline"),
     /** Six-sided, honeycomb keys. */
     HEX("Hexagon"),
+    /** Two opposite corners round, the other two sharp. */
+    LEAF("Leaf"),
+    /** Rounded top, flat bottom. */
+    ARCH("Arch"),
+    /** Flat top, rounded bottom: a guitar pick. */
+    PICK("Pick"),
+    /** Scooped corners, like an old ticket or picture frame. */
+    TICKET("Ticket"),
+    /** Leaning sides. */
+    SLANT("Slant"),
+    ;
+
+    /** Corner size for a key [h] tall (any unit). */
+    fun corner(h: Float): Float = h * when (this) {
+        ROUNDED, OUTLINE -> 0.3f
+        SOFT -> 0.42f
+        PILL, LEAF, ARCH, PICK -> 0.5f
+        SQUARE -> 0.1f
+        CHAMFER -> 0.22f
+        TICKET -> 0.18f
+        HEX, SLANT -> 0f
+    }
 }
 
 /** How much of the screen the keyboard uses. */

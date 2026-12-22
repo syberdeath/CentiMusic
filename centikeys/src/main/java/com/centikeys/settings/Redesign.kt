@@ -174,28 +174,19 @@ internal fun TopBar(active: Boolean) {
     }
 }
 
-/** Big page title with a numbered kicker, Nothing-style. */
+/** The page's title with a short line about it. */
 @Composable
 internal fun PageHeader(tab: SettingsTab) {
     val colors = NmTheme.colors
-    val (kicker, subtitle) = when (tab) {
-        SettingsTab.THEMES -> "GALLERY" to "${KeyboardThemeId.entries.size} looks, each with its own colours and scenery."
-        SettingsTab.STYLE -> "APPEARANCE" to "Shape, borders, size and effects."
-        SettingsTab.TYPING -> "INPUT" to "Layout, feel, words and voice."
-        SettingsTab.ABOUT -> "INFO" to "What's new, and who made it."
+    val subtitle = when (tab) {
+        SettingsTab.THEMES -> "${KeyboardThemeId.entries.size} looks, each with its own keys and scenery"
+        SettingsTab.STYLE -> "Keys, size, photo and text"
+        SettingsTab.TYPING -> "Layout, feel, words and voice"
+        SettingsTab.ABOUT -> "What's new, and who made it"
     }
-    Column(Modifier.centered().padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.xxl, bottom = Spacing.xs)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("0${tab.ordinal + 1}", style = NmTheme.type.dotCaption, color = colors.accent)
-            Spacer(Modifier.width(Spacing.s))
-            Box(Modifier.width(18.dp).height(1.dp).background(colors.textTertiary))
-            Spacer(Modifier.width(Spacing.s))
-            Text(kicker, style = NmTheme.type.dotCaption, color = colors.textTertiary)
-        }
-        Spacer(Modifier.height(Spacing.s))
-        Text(tab.label, style = NmTheme.type.screenTitle.copy(fontSize = 40.sp, lineHeight = 44.sp), color = colors.textPrimary)
-        Spacer(Modifier.height(Spacing.xs))
-        Text(subtitle, style = NmTheme.type.body, color = colors.textSecondary)
+    Column(Modifier.centered().padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.m, bottom = Spacing.xs)) {
+        Text(tab.label, style = NmTheme.type.screenTitle.copy(fontSize = 30.sp, lineHeight = 34.sp), color = colors.textPrimary)
+        Text(subtitle, style = NmTheme.type.bodySmall, color = colors.textSecondary)
     }
 }
 
@@ -306,7 +297,7 @@ internal fun Spotlight(selected: KeyboardThemeId, palette: KeyboardPalette, inUs
     Row(
         Modifier
             .centered()
-            .padding(horizontal = Spacing.l, vertical = Spacing.s)
+            .padding(horizontal = Spacing.l, vertical = Spacing.xs)
             .clip(shape)
             .background(colors.surface)
             .border(1.dp, colors.divider, shape)
@@ -364,13 +355,13 @@ internal fun LazyListScope.themeGallery(
     KeyboardThemeId.entries.chunked(columns).forEachIndexed { r, row ->
         item(key = "gallery-$r") {
             Row(
-                Modifier.centered().padding(horizontal = Spacing.l).padding(bottom = Spacing.m),
+                Modifier.centered().padding(horizontal = Spacing.l).padding(bottom = Spacing.s),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s),
             ) {
                 row.forEach { id ->
                     ThemeTile(
                         id = id,
-                        palette = id.palette(state.custom),
+                        palette = state.saved.paletteOf(id, state.custom),
                         selected = id == state.selected,
                         inUse = state.loaded && id == state.saved.theme,
                         onClick = { onSelect(id) },
@@ -403,9 +394,9 @@ private fun ThemeTile(id: KeyboardThemeId, palette: KeyboardPalette, selected: B
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1.3f)
-                .border(ringWidth.dp, ring, RoundedCornerShape(18.dp))
+                .border(ringWidth.dp, ring, RoundedCornerShape(15.dp))
                 .padding(3.dp)
-                .clip(RoundedCornerShape(15.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .keyboardBackdrop(keys),
         ) {
             if (id.hasScene) SuiteScene(id)
@@ -428,10 +419,11 @@ private fun ThemeTile(id: KeyboardThemeId, palette: KeyboardPalette, selected: B
                 }
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Spacing.xs))
         Text(
-            id.label,
-            style = NmTheme.type.caption.copy(fontSize = 12.sp),
+            // The long name doesn't fit a small tile; the strip above the gallery shows it in full.
+            if (id == KeyboardThemeId.CENTIMUSIC) "CentiMusic" else id.label,
+            style = NmTheme.type.caption.copy(fontSize = 11.sp),
             color = if (selected) colors.textPrimary else colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -449,9 +441,9 @@ internal fun StylePreview(selected: KeyboardThemeId, palette: KeyboardPalette, w
     Box(
         Modifier
             .centered()
-            .padding(horizontal = Spacing.l, vertical = Spacing.m)
+            .padding(horizontal = Spacing.l, vertical = Spacing.s)
             .fillMaxWidth()
-            .aspectRatio(if (wide) 3.2f else 2.1f)
+            .aspectRatio(if (wide) 3.6f else 2.2f)
             .clip(shape)
             .border(1.dp, colors.divider, shape)
             .keyboardBackdrop(keys),

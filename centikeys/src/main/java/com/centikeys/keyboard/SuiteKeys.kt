@@ -91,58 +91,64 @@ object SuiteKeys {
             glow = theme in GLOWING,
             dotted = theme == ThemeMode.NOTHING_DARK || theme == ThemeMode.NOTHING_LIGHT,
             hud = theme == ThemeMode.IRON_MAN,
+            // Nothing: round keys. Dark keeps a dotted outline; Light is flat, with no outline at all.
+            shape = KeyShape.PILL,
+            borders = if (c.isDark) BorderStyle.DOTTED else BorderStyle.NONE,
         )
     }
 
     private fun k(
-        background: Long, key: Long, text: Long, accent: Long, border: Long,
-        glow: Boolean = false, edgeGlow: Boolean = false, hud: Boolean = false, rows: List<Long> = emptyList(),
+        background: Long, key: Long, text: Long, accent: Long, border: Long, shape: KeyShape, borders: BorderStyle,
+        glowLine: Long = 0, hud: Boolean = false, rows: List<Long> = emptyList(),
     ) = KeyboardPalette(
         background = background.toInt(), key = key.toInt(), keyText = text.toInt(), accent = accent.toInt(), border = border.toInt(),
-        glow = glow, edgeGlow = edgeGlow, hud = hud, rows = rows.map { it.toInt() },
+        shape = shape, borders = borders, glow = borders == BorderStyle.GLOW, glowLine = glowLine.toInt(), hud = hud, rows = rows.map { it.toInt() },
     )
 
-    /** A key set designed for each CentiMusic theme, so no two look alike. Original colour work. */
+    /**
+     * A key set designed for each CentiMusic theme: CentiMusic's own colours for that theme, and a key
+     * shape and border no other CentiMusic theme uses together.
+     */
     private fun designed(theme: ThemeMode): KeyboardPalette? = when (theme) {
         ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT -> null
-        // Rasta: rows of red, gold and green keys on deep jungle green, gold space-side accent.
-        ThemeMode.REGGAE -> k(0xFF0B140C, 0xFF16241A, 0xFFFFF4D6, 0xFFFFC72C, 0xFF2C4A2F, rows = listOf(0xFFD52B2B, 0xFFF2B705, 0xFF1F9D45))
-        // Gothic: near-black plum keys, blood-red glow.
-        ThemeMode.EMO -> k(0xFF0A0608, 0xFF1C0D13, 0xFFF4E2E8, 0xFFFF1744, 0xFF4A1322, glow = true)
-        // Japanese calm: paper-white keys on rice paper, sakura accent.
-        ThemeMode.ZEN -> k(0xFFF6EFEA, 0xFFFFFFFF, 0xFF2A2626, 0xFFE85B68, 0xFFEBD8D4)
-        // JARVIS: gunmetal keys, red HUD light gathering on each key's edge.
-        ThemeMode.IRON_MAN -> k(0xFF07080A, 0xFF16181C, 0xFFF2F4F6, 0xFFFF1725, 0xFF5A1015, edgeGlow = true, hud = true)
-        // Neon: violet glass keys with cyan outlines and a magenta accent.
-        ThemeMode.NEON -> k(0xFF08020F, 0xFF170A28, 0xFFFFE9FF, 0xFFFF2BD6, 0xFF00E5FF, glow = true)
-        // Lo-fi café: cream keys, espresso letters, caramel accent.
-        ThemeMode.CAFE -> k(0xFFF1E3CE, 0xFFFFF8EC, 0xFF4A3325, 0xFFB5651D, 0xFFE0C9AC)
-        // Galaxy: indigo keys, lavender glow.
-        ThemeMode.GALAXY -> k(0xFF06071A, 0xFF15183F, 0xFFE8EAFF, 0xFFA66BFF, 0xFF4148A0, glow = true)
-        // Jazz noir: smoky brown keys, brass accent and brass letters.
-        ThemeMode.JAZZ -> k(0xFF0C0907, 0xFF1D1612, 0xFFEBD8AE, 0xFFD4A64A, 0xFF4E3B21)
-        // Ocean: deep teal keys, aqua accent.
-        ThemeMode.OCEAN -> k(0xFF031A22, 0xFF0B3340, 0xFFDDF8F7, 0xFF2ED3C6, 0xFF17606F)
-        // Retro arcade: navy keys, electric-blue outlines, coin-yellow accent and letters.
-        ThemeMode.ARCADE -> k(0xFF07071A, 0xFF13133A, 0xFFFFE45C, 0xFFFFD400, 0xFF3B4BFF, glow = true)
-        // Synthwave: purple keys, sunset-orange outlines, hot-pink accent.
-        ThemeMode.SYNTH -> k(0xFF10031C, 0xFF2A0B40, 0xFFFFE3F5, 0xFFFF4FA3, 0xFFFF8A3D, glow = true)
-        // Forest: moss keys, fern letters, firefly-green accent.
-        ThemeMode.FOREST -> k(0xFF0B170F, 0xFF16291C, 0xFFE6F2D8, 0xFF8BD45B, 0xFF2D4C33)
-        // Winter: snow-white keys, ice-blue letters and accent.
-        ThemeMode.WINTER -> k(0xFFE8F2FB, 0xFFFFFFFF, 0xFF22405E, 0xFF2F7FD6, 0xFFCADDEF)
-        // Cassette: beige plastic keys, tape-orange accent.
-        ThemeMode.CASSETTE -> k(0xFFEDE3D1, 0xFFFBF6EB, 0xFF3A2E28, 0xFFE8742A, 0xFFD6C3A5)
-        // Rock stage: black keys, red stage-light glow.
-        ThemeMode.ROCK -> k(0xFF080808, 0xFF181818, 0xFFF2F2F2, 0xFFE5242C, 0xFF4A1013, glow = true)
-        // Graffiti: concrete keys, spray-pink accent, cyan outlines.
-        ThemeMode.GRAFFITI -> k(0xFF17171B, 0xFF28282F, 0xFFFFFFFF, 0xFFFF3CAC, 0xFF35D8F0)
-        // Kawaii: pastel rows of pink, sky and mint on a blush background.
-        ThemeMode.KAWAII -> k(0xFFFFEEF5, 0xFFFFFFFF, 0xFF6B3A5A, 0xFFFF6FAE, 0xFFFFD0E4, rows = listOf(0xFFFFDCEB, 0xFFDDEEFF, 0xFFE2F8E4))
-        // Western: saddle-leather keys, parchment letters, sunset accent.
-        ThemeMode.WESTERN -> k(0xFF24140B, 0xFF3D2414, 0xFFF4DFC0, 0xFFE08A3C, 0xFF6B4226)
-        // Concert hall: ebony keys, ivory letters, gold accent.
-        ThemeMode.CLASSICAL -> k(0xFF0D0A0F, 0xFF1D1820, 0xFFF3E9D2, 0xFFD9B45A, 0xFF4C3F2A)
+        // Sound-system buttons: raised rows of red, gold and green on jungle green.
+        ThemeMode.REGGAE -> k(0xFF080A08, 0xFF16261A, 0xFFFFFFFF, 0xFFFFD600, 0xFF2C4A2F, KeyShape.ROUNDED, BorderStyle.RAISED, rows = listOf(0xFFE02828, 0xFFFFD600, 0xFF00A344))
+        // Gothic window arches in blood-red light.
+        ThemeMode.EMO -> k(0xFF050505, 0xFF170C10, 0xFFFFFFFF, 0xFFFF1744, 0xFF4A1322, KeyShape.ARCH, BorderStyle.GLOW)
+        // Smooth paper stones, a fine line.
+        ThemeMode.ZEN -> k(0xFFFAFAFA, 0xFFFFFFFF, 0xFF171717, 0xFFE85B68, 0xFFDDB9B9, KeyShape.SOFT, BorderStyle.THIN)
+        // Cut armour plates, lit from below.
+        ThemeMode.IRON_MAN -> k(0xFF080808, 0xFF16181C, 0xFFFFFFFF, 0xFFFF1725, 0xFF5A1015, KeyShape.CHAMFER, BorderStyle.EDGE, hud = true)
+        // Neon tubes: cyan outline, magenta halo.
+        ThemeMode.NEON -> k(0xFF07040F, 0xFF160B2A, 0xFFFFFFFF, 0xFFFF2BD6, 0xFF21E6FF, KeyShape.ROUNDED, BorderStyle.GLOW, glowLine = 0xFF21E6FF)
+        // Soft cream biscuits with a coffee edge.
+        ThemeMode.CAFE -> k(0xFFF4EADB, 0xFFFBF4EA, 0xFF3A2A21, 0xFFB8652B, 0xFFD9BF9F, KeyShape.SOFT, BorderStyle.RAISED)
+        // Little planets with a blue rim and violet halo.
+        ThemeMode.GALAXY -> k(0xFF070818, 0xFF151A44, 0xFFF2F0FF, 0xFFB65CFF, 0xFF5CC8FF, KeyShape.PILL, BorderStyle.GLOW, glowLine = 0xFF7F9BFF)
+        // Art-deco plates: two brass lines.
+        ThemeMode.JAZZ -> k(0xFF0B0908, 0xFF1B1511, 0xFFF1E6CF, 0xFFD4AF37, 0xFF8F7429, KeyShape.SQUARE, BorderStyle.DOUBLE)
+        // Portholes with an aqua rim.
+        ThemeMode.OCEAN -> k(0xFF04212B, 0xFF0B3645, 0xFFEAF8F5, 0xFF2EC4B6, 0xFF2A8C93, KeyShape.PILL, BorderStyle.BOLD)
+        // Pixel blocks with a phosphor-green frame, coin-yellow Enter.
+        ThemeMode.ARCADE -> k(0xFF0F0B24, 0xFF1A1438, 0xFFF4F1FF, 0xFFFFE14D, 0xFF2BC46C, KeyShape.SQUARE, BorderStyle.BOLD)
+        // Leaning into the sunset: orange line, pink halo.
+        ThemeMode.SYNTH -> k(0xFF140626, 0xFF2A1244, 0xFFFFF1F8, 0xFFFF5FA2, 0xFFFFA24C, KeyShape.SLANT, BorderStyle.GLOW, glowLine = 0xFFFFA24C)
+        // Leaves.
+        ThemeMode.FOREST -> k(0xFF0B1A14, 0xFF1B3327, 0xFFEAF3E2, 0xFF8CCF6E, 0xFF4C7F4F, KeyShape.LEAF, BorderStyle.BOLD)
+        // Six-sided ice crystals.
+        ThemeMode.WINTER -> k(0xFFEFF6FC, 0xFFFFFFFF, 0xFF1C3550, 0xFF2F7FCF, 0xFF8DBBE3, KeyShape.HEX, BorderStyle.THIN)
+        // Tape-deck push buttons.
+        ThemeMode.CASSETTE -> k(0xFFE9E1D3, 0xFFF5F0E6, 0xFF2B2622, 0xFFE8601C, 0xFFB9AB92, KeyShape.SQUARE, BorderStyle.RAISED)
+        // Guitar picks with an amber stage-light rim.
+        ThemeMode.ROCK -> k(0xFF0A0909, 0xFF1C1818, 0xFFF3EFEA, 0xFFE3262E, 0xFFA8292C, KeyShape.PICK, BorderStyle.BOLD)
+        // Spray-paint outlines on the brick wall: green lines, pink Enter.
+        ThemeMode.GRAFFITI -> k(0xFF1E1A1A, 0xFF2A2423, 0xFFF7F3EE, 0xFFFF3EA5, 0xFF2EE6A6, KeyShape.OUTLINE, BorderStyle.BOLD)
+        // Jelly buttons in pastel rows.
+        ThemeMode.KAWAII -> k(0xFFFFF1F6, 0xFFFFFFFF, 0xFF4A3A5C, 0xFFFF6FAE, 0xFFF6BFD6, KeyShape.PILL, BorderStyle.RAISED, rows = listOf(0xFFFFD3E5, 0xFFD3E9FF, 0xFFD5F5E3))
+        // Saloon tickets with a gold line.
+        ThemeMode.WESTERN -> k(0xFF24150F, 0xFF42291D, 0xFFF6E7C8, 0xFFE5803A, 0xFF9C7434, KeyShape.TICKET, BorderStyle.BOLD)
+        // Gilded frames on wine-red velvet.
+        ThemeMode.CLASSICAL -> k(0xFF1C0A0E, 0xFF32161C, 0xFFF5EBDD, 0xFFD9B45A, 0xFFB08F45, KeyShape.TICKET, BorderStyle.DOUBLE)
         else -> null
     }
 

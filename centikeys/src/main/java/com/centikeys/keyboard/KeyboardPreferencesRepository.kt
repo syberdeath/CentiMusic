@@ -45,8 +45,9 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val toolbarText = stringPreferencesKey("toolbar_text")
         val layout = stringPreferencesKey("letter_layout")
         val numberPad = booleanPreferencesKey("number_pad")
-        val borderStyle = stringPreferencesKey("border_style")
-        val keyShape = stringPreferencesKey("key_shape")
+        // Key shape and borders are kept per theme; the custom theme's are part of the theme itself.
+        fun shapeOf(theme: KeyboardThemeId) = stringPreferencesKey("key_shape_${theme.name}")
+        fun bordersOf(theme: KeyboardThemeId) = stringPreferencesKey("key_borders_${theme.name}")
         val bootAnimation = booleanPreferencesKey("boot_animation")
         val hudFrame = booleanPreferencesKey("hud_frame")
         val seenUpdates = intPreferencesKey("seen_updates")
@@ -72,6 +73,8 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val learnWords = booleanPreferencesKey("learn_words")
     }
 
+    private val styledThemes = KeyboardThemeId.entries - KeyboardThemeId.CUSTOM
+
     val settings: Flow<KeyboardSettings> = context.keyboardDataStore.data.map { p ->
         val d = KeyboardPalettes.CustomDefault
         KeyboardSettings(
@@ -82,6 +85,8 @@ class KeyboardPreferencesRepository(private val context: Context) {
                 keyText = p[Keys.text] ?: d.keyText,
                 accent = p[Keys.accent] ?: d.accent,
                 border = p[Keys.border] ?: d.border,
+                shape = shapeOrNull(p[Keys.shapeOf(KeyboardThemeId.CUSTOM)]) ?: d.shape,
+                borders = bordersOrNull(p[Keys.bordersOf(KeyboardThemeId.CUSTOM)]) ?: d.borders,
             ),
             haptics = p[Keys.haptics] ?: true,
             numberRow = p[Keys.numberRow] ?: false,
@@ -117,9 +122,9 @@ class KeyboardPreferencesRepository(private val context: Context) {
             learnWords = p[Keys.learnWords] ?: true,
             floatX = (p[Keys.floatX] ?: 0.08f).coerceIn(0f, 1f),
             floatY = (p[Keys.floatY] ?: 0.25f).coerceIn(0f, 1f),
-            keyShape = p[Keys.keyShape]?.let { runCatching { KeyShape.valueOf(it) }.getOrNull() } ?: KeyShape.ROUNDED,
+            shapes = styledThemes.mapNotNull { id -> shapeOrNull(p[Keys.shapeOf(id)])?.let { id to it } }.toMap(),
+            borders = styledThemes.mapNotNull { id -> bordersOrNull(p[Keys.bordersOf(id)])?.let { id to it } }.toMap(),
             glyphStyle = p[Keys.glyphStyle]?.let { runCatching { GlyphStyle.valueOf(it) }.getOrNull() } ?: GlyphStyle.RIPPLE,
-            borderStyle = p[Keys.borderStyle]?.let { runCatching { BorderStyle.valueOf(it) }.getOrNull() } ?: BorderStyle.THIN,
             layout = p[Keys.layout]?.let { runCatching { LetterLayout.valueOf(it) }.getOrNull() } ?: LetterLayout.QWERTY,
             bottomSpace = (p[Keys.bottomSpace] ?: KeyboardSettings.AUTO_BOTTOM_SPACE)
                 .coerceIn(KeyboardSettings.AUTO_BOTTOM_SPACE, KeyboardSettings.MAX_BOTTOM_SPACE),
@@ -129,6 +134,9 @@ class KeyboardPreferencesRepository(private val context: Context) {
         )
     }.distinctUntilChanged()
 
+    private fun shapeOrNull(name: String?) = KeyShape.entries.firstOrNull { it.name == name }
+    private fun bordersOrNull(name: String?) = BorderStyle.entries.firstOrNull { it.name == name }
+
     /** Saves the chosen theme and, together with it, the custom colours. */
     suspend fun applyTheme(theme: KeyboardThemeId, custom: KeyboardPalette) = context.keyboardDataStore.edit {
         it[Keys.theme] = theme.name
@@ -137,6 +145,8 @@ class KeyboardPreferencesRepository(private val context: Context) {
         it[Keys.text] = custom.keyText
         it[Keys.accent] = custom.accent
         it[Keys.border] = custom.border
+        it[Keys.shapeOf(KeyboardThemeId.CUSTOM)] = custom.shape.name
+        it[Keys.bordersOf(KeyboardThemeId.CUSTOM)] = custom.borders.name
     }
 
     suspend fun setHaptics(value: Boolean) = context.keyboardDataStore.edit { it[Keys.haptics] = value }
@@ -168,9 +178,15 @@ class KeyboardPreferencesRepository(private val context: Context) {
         it[Keys.floatX] = x.coerceIn(0f, 1f)
         it[Keys.floatY] = y.coerceIn(0f, 1f)
     }
-    suspend fun setKeyShape(value: KeyShape) = context.keyboardDataStore.edit { it[Keys.keyShape] = value.name }
+    suspend fun setKeyShape(theme: KeyboardThemeId, value: KeyShape) = context.keyboardDataStore.edit { it[Keys.shapeOf(theme)] = value.name }
     suspend fun setGlyphStyle(value: GlyphStyle) = context.keyboardDataStore.edit { it[Keys.glyphStyle] = value.name }
-    suspend fun setBorderStyle(value: BorderStyle) = context.keyboardDataStore.edit { it[Keys.borderStyle] = value.name }
+    suspend fun setBorderStyle(theme: KeyboardThemeId, value: BorderStyle) = context.keyboardDataStore.edit { it[Keys.bordersOf(theme)] = value.name }
+
+    /** Back to the shape and borders [theme] was designed with. */
+    suspend fun resetKeyStyle(theme: KeyboardThemeId) = context.keyboardDataStore.edit {
+        it.remove(Keys.shapeOf(theme))
+        it.remove(Keys.bordersOf(theme))
+    }
     suspend fun setNumberPad(value: Boolean) = context.keyboardDataStore.edit { it[Keys.numberPad] = value }
     suspend fun setLayout(value: LetterLayout) = context.keyboardDataStore.edit { it[Keys.layout] = value.name }
     suspend fun setToolbarText(value: String) = context.keyboardDataStore.edit {

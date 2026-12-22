@@ -69,4 +69,35 @@ class KeyboardPaletteTest {
         assertEquals(com.centi.kit.look.SuiteThemes.toSet(), separate.toSet())
         assertEquals(separate.size, separate.toSet().size)
     }
+
+    @Test fun noTwoCentiMusicThemesShareShapeAndBorders() {
+        val styles = KeyboardThemeId.entries.filter { it.suite != null }.map { it.palette(KeyboardPalettes.CustomDefault).let { p -> p.shape to p.borders } }
+        assertEquals(styles.size, styles.toSet().size)
+    }
+
+    @Test fun lettersReadOnEveryThemesKeys() {
+        fun contrast(a: Int, b: Int): Float {
+            val x = KeyboardPalette.luminance(a)
+            val y = KeyboardPalette.luminance(b)
+            return (maxOf(x, y) + 0.05f) / (minOf(x, y) + 0.05f)
+        }
+        KeyboardThemeId.entries.filter { it.suite != null }.forEach { id ->
+            val p = id.palette(KeyboardPalettes.CustomDefault)
+            assertTrue("${id.name} letters", contrast(p.keyText, p.key) >= 4.5f)
+        }
+    }
+
+    @Test fun keyStyleIsKeptPerTheme() {
+        val s = KeyboardSettings(
+            theme = KeyboardThemeId.CM_REGGAE,
+            shapes = mapOf(KeyboardThemeId.CM_REGGAE to KeyShape.HEX),
+            borders = mapOf(KeyboardThemeId.CM_REGGAE to BorderStyle.DOTTED),
+        )
+        assertEquals(KeyShape.HEX, s.palette.shape)
+        assertEquals(BorderStyle.DOTTED, s.palette.borders)
+        assertTrue(s.isRestyled(KeyboardThemeId.CM_REGGAE))
+        // Another theme keeps its own design.
+        assertEquals(KeyboardThemeId.CM_NEON.palette(s.custom), s.paletteOf(KeyboardThemeId.CM_NEON))
+        assertFalse(s.isRestyled(KeyboardThemeId.CM_NEON))
+    }
 }

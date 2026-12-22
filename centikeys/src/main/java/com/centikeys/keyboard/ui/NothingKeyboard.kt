@@ -60,6 +60,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -168,7 +169,17 @@ data class KeyboardColors(
     val glint: Color = Color.Unspecified,
     /** Letter-key colours by row, in turn; empty = [key]. */
     val rowKeys: List<Int> = emptyList(),
+    /** Outline colour of the Glow border; the halo around it is always the accent. */
+    val glowLine: Color = Color.Unspecified,
 ) {
+    /** Letter colour on a row-coloured key: the theme's own when it reads well there. */
+    fun inkOn(fill: Int): Color {
+        val a = KeyboardPalette.luminance(fill)
+        val b = KeyboardPalette.luminance(text.toArgb())
+        val contrast = (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
+        return if (contrast >= 4.5f) text else Color(KeyboardPalette.contentOn(fill))
+    }
+
     /** The solid colour of a letter key in [row], when the theme colours its rows. */
     fun rowKey(row: Int): Int? = if (rowKeys.isEmpty() || row < 0) null else rowKeys[Math.floorMod(row, rowKeys.size)]
 
@@ -200,6 +211,7 @@ data class KeyboardColors(
                 plated = p.plated,
                 glint = if (p.glint != 0) Color(p.glint) else Color(p.accent),
                 rowKeys = p.rows,
+                glowLine = if (p.glowLine != 0) Color(p.glowLine) else Color(p.accent),
             )
         }
     }
@@ -228,15 +240,7 @@ fun rememberKeyboardMetrics(compact: Boolean = false, heightPercent: Int = 100, 
             rowGap = (h * 0.2f).coerceIn(6f, 11f).dp,
             keyGap = if (config.screenWidthDp < 360) 4.dp else 5.dp,
             barHeight = (bar * 0.95f).dp,
-            corner = when (shape) {
-                KeyShape.ROUNDED -> (h * 0.3f).coerceAtMost(16f)
-                KeyShape.SOFT -> h * 0.42f
-                KeyShape.PILL -> h * 0.5f
-                KeyShape.SQUARE -> (h * 0.1f).coerceAtMost(5f)
-                KeyShape.CHAMFER -> h * 0.22f
-                KeyShape.OUTLINE -> (h * 0.3f).coerceAtMost(16f)
-                KeyShape.HEX -> 0f
-            }.dp,
+            corner = shape.corner(h).dp,
             maxWidth = if (landscape) 900.dp else 720.dp,
         )
     }
@@ -280,8 +284,8 @@ fun NothingKeyboard(
     /** The label at the left of the toolbar. */
     toolbarText: String = KeyboardSettings.DEFAULT_TOOLBAR_TEXT,
     layout: LetterLayout = LetterLayout.QWERTY,
-    borderStyle: BorderStyle = BorderStyle.THIN,
-    keyShape: KeyShape = KeyShape.ROUNDED,
+    borderStyle: BorderStyle = palette.borders,
+    keyShape: KeyShape = palette.shape,
     glyphStyle: GlyphStyle = GlyphStyle.RIPPLE,
     /** GIF panel contents, and the search being typed (keys go into it instead of the app). */
     gif: GifUi = GifUi(),
@@ -337,7 +341,12 @@ fun NothingKeyboard(
     val glitch = remember { androidx.compose.animation.core.Animatable(0f) }
     var lastPalette by remember { mutableStateOf(palette) }
     LaunchedEffect(palette) {
-        if (palette == lastPalette) return@LaunchedEffect
+        // A new key shape or border on the same theme isn't a theme change.
+        val sameTheme = palette.copy(shape = lastPalette.shape, borders = lastPalette.borders) == lastPalette
+        if (sameTheme) {
+            lastPalette = palette
+            return@LaunchedEffect
+        }
         lastPalette = palette
         if (!hudEffects.glitch) return@LaunchedEffect
         glitch.snapTo(1f)
@@ -1128,7 +1137,7 @@ internal fun KeyBox(
         else -> colors.key
     }
     val content = when {
-        ownColor != null -> Color(KeyboardPalette.contentOn(ownColor))
+        ownColor != null -> if (colors.multicolor) Color(KeyboardPalette.contentOn(ownColor)) else colors.inkOn(ownColor)
         spec.kind == KeyKind.ACCENT -> colors.onAccent
         else -> colors.text
     }
@@ -1157,19 +1166,32 @@ internal fun KeyBox(
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 4.2.dp.toPx())),
                 )
                 val outlineOnly = keyShape == KeyShape.OUTLINE && spec.kind != KeyKind.ACCENT
-                val glowOn = borderStyle == BorderStyle.GLOW || (colors.glow && borderStyle != BorderStyle.NONE)
-                val body = keyOutline(0f, 0f, size.width, size.height, rPx, keyShape)
+                val glowOn = borderStyle == BorderStyle.GLOW
+                // Raised keys: the face stops short of the bottom, and the front edge shows below it.
+                val raised = borderStyle == BorderStyle.RAISED && !outlineOnly
+                val faceBottom = if (raised) size.height - 3.dp.toPx() else size.height
+                val body = keyOutline(0f, 0f, size.width, faceBottom, rPx, keyShape)
+                val lip = if (raised) {
+                    val whole = keyOutline(0f, 0f, size.width, size.height, rPx, keyShape)
+                    androidx.compose.ui.graphics.Path().apply { op(whole, body, androidx.compose.ui.graphics.PathOperation.Difference) }
+                } else {
+                    null
+                }
+                val lipColor = raisedEdge(fill, colors.isLight)
                 val shadowPath = keyOutline(0f, 1.dp.toPx(), size.width, size.height + 1.dp.toPx(), rPx, keyShape)
-                val glowPath = keyOutline(-glowWidth / 2, -glowWidth / 2, size.width + glowWidth / 2, size.height + glowWidth / 2, rPx + glowWidth / 2, keyShape)
+                val glowPath = keyOutline(-glowWidth / 2, -glowWidth / 2, size.width + glowWidth / 2, faceBottom + glowWidth / 2, rPx + glowWidth / 2, keyShape)
                 val lineWidth = when {
                     borderStyle == BorderStyle.BOLD || outlineOnly -> stroke * 2f
                     else -> stroke
                 }
-                val linePath = keyOutline(lineWidth / 2, lineWidth / 2, size.width - lineWidth / 2, size.height - lineWidth / 2, rPx - lineWidth / 2, keyShape)
+                val linePath = keyOutline(lineWidth / 2, lineWidth / 2, size.width - lineWidth / 2, faceBottom - lineWidth / 2, rPx - lineWidth / 2, keyShape)
+                val inset = 3.5.dp.toPx()
+                val innerPath = if (borderStyle == BorderStyle.DOUBLE) keyOutline(inset, inset, size.width - inset, size.height - inset, rPx - inset / 2, keyShape) else null
                 onDrawBehind {
                     if (!outlineOnly) drawPath(shadowPath, colors.shadow)
                     if (glowOn) drawPath(glowPath, colors.accent.copy(alpha = if (pressed) 0.45f else 0.16f), style = Stroke(glowWidth))
                     if (!outlineOnly) {
+                        if (lip != null) drawPath(lip, lipColor)
                         drawPath(body, fill)
                         if (spec.kind != KeyKind.ACCENT) drawPath(body, shine)
                     }
@@ -1232,7 +1254,7 @@ internal fun KeyBox(
                         drawLine(c, Offset(size.width - i, size.height - i), Offset(size.width - i, size.height - i - l), w)
                     }
                     // Core themes: light gathers along the key's lower edge.
-                    val edgeLit = colors.edgeGlow && borderStyle != BorderStyle.NONE && !outlineOnly
+                    val edgeLit = borderStyle == BorderStyle.EDGE && !outlineOnly
                     if (edgeLit) {
                         if (spec.kind == KeyKind.ACCENT) {
                             drawPath(glowPath, colors.accent.copy(alpha = if (pressed) 0.5f else 0.28f), style = Stroke(glowWidth))
@@ -1286,11 +1308,11 @@ internal fun KeyBox(
                     // The outline, per the chosen border style. Enter (accent fill) only shows it when glowing.
                     val accentKey = spec.kind == KeyKind.ACCENT
                     val lineColor = when {
-                        glowOn -> colors.accent.copy(alpha = 0.85f)
+                        glowOn -> colors.glowLine.copy(alpha = 0.85f)
                         pressed -> colors.accent.copy(alpha = 0.6f)
                         outlineOnly -> lerp(colors.border, colors.text, 0.35f)
                         borderStyle == BorderStyle.DOTTED -> lerp(colors.border, colors.text, 0.45f)
-                        borderStyle == BorderStyle.BOLD -> colors.border.copy(alpha = 1f)
+                        borderStyle == BorderStyle.BOLD || borderStyle == BorderStyle.DOUBLE -> colors.border.copy(alpha = 1f)
                         else -> colors.border.copy(alpha = 0.5f)
                     }
                     val visible = when {
@@ -1306,6 +1328,7 @@ internal fun KeyBox(
                             lineColor,
                             style = if (borderStyle == BorderStyle.DOTTED && !pressed && !glowOn && !outlineOnly) dotted else Stroke(lineWidth),
                         )
+                        if (innerPath != null && !outlineOnly) drawPath(innerPath, lineColor.copy(alpha = lineColor.alpha * 0.6f), style = Stroke(stroke * 0.8f))
                     }
                 }
             }
@@ -1770,6 +1793,44 @@ internal fun keyOutline(left: Float, top: Float, right: Float, bottom: Float, ra
         path.close()
         return path
     }
+    if (shape == KeyShape.SLANT) {
+        // Leans to the right.
+        val s = minOf((bottom - top) * 0.2f, (right - left) * 0.2f)
+        path.moveTo(left + s, top)
+        path.lineTo(right, top)
+        path.lineTo(right - s, bottom)
+        path.lineTo(left, bottom)
+        path.close()
+        return path
+    }
+    if (shape == KeyShape.TICKET) {
+        fun corner(x: Float, y: Float, start: Float) = path.arcTo(androidx.compose.ui.geometry.Rect(Offset(x, y), r), start, -90f, false)
+        path.moveTo(left + r, top)
+        path.lineTo(right - r, top)
+        corner(right, top, 180f)
+        path.lineTo(right, bottom - r)
+        corner(right, bottom, 270f)
+        path.lineTo(left + r, bottom)
+        corner(left, bottom, 360f)
+        path.lineTo(left, top + r)
+        corner(left, top, 90f)
+        path.close()
+        return path
+    }
+    if (shape == KeyShape.LEAF || shape == KeyShape.ARCH || shape == KeyShape.PICK) {
+        val big = CornerRadius(r)
+        val small = CornerRadius(r * 0.24f)
+        path.addRoundRect(
+            androidx.compose.ui.geometry.RoundRect(
+                left, top, right, bottom,
+                topLeftCornerRadius = if (shape == KeyShape.PICK) small else big,
+                topRightCornerRadius = if (shape == KeyShape.ARCH) big else small,
+                bottomRightCornerRadius = if (shape == KeyShape.ARCH) small else big,
+                bottomLeftCornerRadius = if (shape == KeyShape.PICK) big else small,
+            ),
+        )
+        return path
+    }
     if (shape == KeyShape.CHAMFER) {
         path.moveTo(left + r, top)
         path.lineTo(right - r, top)
@@ -1784,6 +1845,67 @@ internal fun keyOutline(left: Float, top: Float, right: Float, bottom: Float, ra
         path.addRoundRect(androidx.compose.ui.geometry.RoundRect(left, top, right, bottom, CornerRadius(r)))
     }
     return path
+}
+
+/** The front edge of a raised key whose face is [fill]. */
+private fun raisedEdge(fill: Color, light: Boolean): Color = lerp(fill.copy(alpha = 1f), Color.Black, if (light) 0.2f else 0.42f)
+
+/** One key drawn small, in its theme's shape and borders: for theme previews and the pickers in settings. */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSampleKey(
+    colors: KeyboardColors,
+    fill: Color,
+    shape: KeyShape,
+    borders: BorderStyle,
+    topLeft: Offset,
+    keySize: Size,
+    /** Thickness of a thin outline, in px. */
+    line: Float,
+    accentKey: Boolean = false,
+) {
+    val left = topLeft.x
+    val top = topLeft.y
+    val right = left + keySize.width
+    val bottom = top + keySize.height
+    val r = shape.corner(keySize.height)
+    val outlineOnly = shape == KeyShape.OUTLINE && !accentKey
+    val lip = if (borders == BorderStyle.RAISED && !outlineOnly) maxOf(line * 2f, keySize.height * 0.09f) else 0f
+    val face = keyOutline(left, top, right, bottom - lip, r, shape)
+    if (borders == BorderStyle.GLOW) {
+        val g = line * 1.5f
+        drawPath(keyOutline(left - g, top - g, right + g, bottom + g, r + g, shape), colors.accent.copy(alpha = 0.25f), style = Stroke(g * 2))
+    }
+    if (!outlineOnly) {
+        if (lip > 0f) {
+            drawPath(keyOutline(left, top, right, bottom, r, shape), raisedEdge(fill, colors.isLight))
+            drawPath(face, fill.copy(alpha = 1f))
+        } else {
+            drawPath(face, fill)
+        }
+    }
+    if (borders == BorderStyle.EDGE && !outlineOnly) {
+        drawPath(face, Brush.verticalGradient(0.5f to Color.Transparent, 1f to colors.accent.copy(alpha = 0.3f), startY = top, endY = bottom))
+        drawPath(face, Brush.verticalGradient(0f to colors.border.copy(alpha = 0.6f), 1f to colors.accent, startY = top, endY = bottom), style = Stroke(line * 1.3f))
+        return
+    }
+    if ((borders == BorderStyle.NONE && !outlineOnly) || (accentKey && borders != BorderStyle.GLOW)) return
+    val color = when {
+        borders == BorderStyle.GLOW -> colors.glowLine
+        outlineOnly -> lerp(colors.border, colors.text, 0.35f)
+        borders == BorderStyle.DOTTED -> lerp(colors.border, colors.text, 0.45f)
+        borders == BorderStyle.BOLD || borders == BorderStyle.DOUBLE -> colors.border.copy(alpha = 1f)
+        else -> colors.border.copy(alpha = 0.6f)
+    }
+    val w = if (borders == BorderStyle.BOLD || outlineOnly) line * 1.8f else line
+    val style = if (borders == BorderStyle.DOTTED && !outlineOnly) {
+        Stroke(line * 1.5f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, line * 4f)))
+    } else {
+        Stroke(w)
+    }
+    drawPath(keyOutline(left + w / 2, top + w / 2, right - w / 2, bottom - lip - w / 2, r - w / 2, shape), color, style = style)
+    if (borders == BorderStyle.DOUBLE && !outlineOnly) {
+        val i = line * 3f
+        drawPath(keyOutline(left + i, top + i, right - i, bottom - i, r - i / 2, shape), color.copy(alpha = 0.6f), style = Stroke(line * 0.7f))
+    }
 }
 
 /** A key's last layout coordinates, read only when it's pressed. */
@@ -1868,7 +1990,7 @@ fun MiniKeyboard(palette: KeyboardPalette, modifier: Modifier = Modifier, scene:
             val rows = listOf(10, 9, 9, 5)
             val gap = 3.dp.toPx()
             val rowH = (size.height - gap * 4) / 5
-            val r = CornerRadius(rowH * 0.28f)
+            val line = 0.6.dp.toPx()
             // Suggestion bar.
             drawRoundRect(colors.key.copy(alpha = 0.5f), size = Size(size.width, rowH), cornerRadius = CornerRadius(rowH / 2))
             drawRoundRect(colors.border, size = Size(size.width, rowH), cornerRadius = CornerRadius(rowH / 2), style = Stroke(1f))
@@ -1880,8 +2002,7 @@ fun MiniKeyboard(palette: KeyboardPalette, modifier: Modifier = Modifier, scene:
                     var x = 0f
                     weights.forEachIndexed { j, w ->
                         val color = if (j == 5) colors.accent else if (j <= 1) colors.functionKey else colors.key
-                        drawRoundRect(color, Offset(x, top), Size(unit * w, rowH), r)
-                        if (j != 5) drawRoundRect(if (colors.glow) colors.accent else colors.border, Offset(x, top), Size(unit * w, rowH), r, style = Stroke(1f))
+                        drawSampleKey(colors, color, palette.shape, palette.borders, Offset(x, top), Size(unit * w, rowH), line, accentKey = j == 5)
                         x += unit * w + gap
                     }
                 } else {
@@ -1891,10 +2012,9 @@ fun MiniKeyboard(palette: KeyboardPalette, modifier: Modifier = Modifier, scene:
                         val x = inset + k * (w + gap)
                         val rowKey = colors.rowKey(i)
                         val keyColor = if (colors.multicolor) Color(KeyboardPalettes.multicolorKey(i, k)) else rowKey?.let { Color(it) } ?: colors.key
-                        drawRoundRect(keyColor, Offset(x, top), Size(w, rowH), r)
-                        drawRoundRect(if (colors.glow) colors.accent else colors.border, Offset(x, top), Size(w, rowH), r, style = Stroke(1f))
+                        drawSampleKey(colors, keyColor, palette.shape, palette.borders, Offset(x, top), Size(w, rowH), line)
                         // A dot for the letter.
-                        val dot = if (colors.multicolor) Color(KeyboardPalette.contentOn(KeyboardPalettes.multicolorKey(i, k))) else rowKey?.let { Color(KeyboardPalette.contentOn(it)) } ?: colors.text
+                        val dot = if (colors.multicolor) Color(KeyboardPalette.contentOn(KeyboardPalettes.multicolorKey(i, k))) else rowKey?.let { colors.inkOn(it) } ?: colors.text
                         drawCircle(dot, rowH * 0.09f, Offset(x + w / 2, top + rowH / 2))
                     }
                 }

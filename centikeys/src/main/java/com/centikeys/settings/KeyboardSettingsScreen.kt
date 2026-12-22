@@ -119,9 +119,7 @@ import kotlinx.coroutines.launch
 import com.centikeys.keyboard.KeyboardSettings
 import com.centikeys.keyboard.SystemNavigation
 import com.centikeys.keyboard.LetterLayout
-import com.centikeys.keyboard.BorderStyle
 import com.centikeys.keyboard.GlyphStyle
-import com.centikeys.keyboard.KeyShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import kotlin.math.roundToInt
@@ -185,9 +183,8 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
 
     val screenWidth = LocalConfiguration.current.screenWidthDp
     val wide = screenWidth >= 600
-    // Gallery tiles per row: two on phones, more on tablets and landscape (content is capped at MaxContent).
-    // Three small tiles per row on phones (two on very narrow ones), up to six on tablets.
-    val themeColumns = if (screenWidth < 340) 2 else (minOf(screenWidth, MaxContent.value.toInt()) / 130).coerceIn(3, 6)
+    // Gallery tiles per row: four on most phones, three on small ones, up to seven on tablets.
+    val themeColumns = (minOf(screenWidth, MaxContent.value.toInt()) / 98).coerceIn(3, 7)
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val unseenUpdates = state.loaded && state.saved.seenUpdates < Changelog.size
     // Opening About marks the updates as seen.
@@ -235,45 +232,13 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
                 }
                 SettingsTab.STYLE -> {
                     item(key = "style-preview") { StylePreview(state.selected, state.palette, wide) }
-                    section("Toolbar text") { ToolbarTextCard(state.saved.toolbarText, vm::setToolbarText) }
-                    if (state.selected == KeyboardThemeId.CRIMSON_PLATE || state.saved.theme == KeyboardThemeId.CRIMSON_PLATE) {
-                        section("Crimson Plate text") {
-                            PlateTextCard(state.saved) { t, g, l, sp -> vm.setPlateText(t, g, l, sp) }
-                        }
-                    }
-                    section("Effects") {
-                        SettingsCard {
-                            ToggleRow(NmIcons.Palette, "Theme switch glitch", "A quick glitch when the theme changes", state.saved.hudEffects.glitch) {
-                                vm.setHudEffects(state.saved.hudEffects.copy(glitch = it))
-                            }
-                        }
-                    }
-                    section("Keyboard mode") {
-                        KeyboardModeCard(state.saved.keyboardMode, state.saved.oneHandedRight, vm::setKeyboardMode, vm::setOneHandedRight)
-                    }
-                    section("Key shape") { KeyShapeCard(state.saved.keyShape, state.palette, vm::setKeyShape) }
-                    section("Key borders") { BorderStyleCard(state.saved.borderStyle, state.palette, vm::setBorderStyle) }
-                    section("Background photo") {
-                        PhotoCard(
-                            photo = photo,
-                            enabled = state.saved.backgroundImage,
-                            dim = dimDraft ?: state.saved.backgroundDim,
-                            blur = state.saved.backgroundBlur,
-                            onPick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                            onRemove = {
-                                vm.setBackgroundImage(false)
-                                scope.launch { KeyboardBackground.delete(context.applicationContext) }
-                            },
-                            onDim = {
-                                if (it != dimDraft) {
-                                    dimDraft = it
-                                    vm.setBackgroundDim(it)
-                                }
-                            },
-                            onDimDone = {
-                                // Saved while dragging; the draft clears once the saved value catches up.
-                            },
-                            onBlur = vm::setBackgroundBlur,
+                    section("Keys · ${state.selected.styleId.label}") {
+                        KeyStyleCard(
+                            palette = state.palette,
+                            restyled = state.saved.isRestyled(state.selected),
+                            onShape = vm::setKeyShape,
+                            onBorders = vm::setBorderStyle,
+                            onReset = vm::resetKeyStyle,
                         )
                     }
                     section("Size") {
@@ -304,6 +269,45 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
                                 // Saved while dragging; the draft clears once the saved value catches up.
                             },
                         )
+                    }
+                    section("Keyboard mode") {
+                        KeyboardModeCard(state.saved.keyboardMode, state.saved.oneHandedRight, vm::setKeyboardMode, vm::setOneHandedRight)
+                    }
+                    section("Background photo") {
+                        PhotoCard(
+                            photo = photo,
+                            enabled = state.saved.backgroundImage,
+                            dim = dimDraft ?: state.saved.backgroundDim,
+                            blur = state.saved.backgroundBlur,
+                            onPick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            onRemove = {
+                                vm.setBackgroundImage(false)
+                                scope.launch { KeyboardBackground.delete(context.applicationContext) }
+                            },
+                            onDim = {
+                                if (it != dimDraft) {
+                                    dimDraft = it
+                                    vm.setBackgroundDim(it)
+                                }
+                            },
+                            onDimDone = {
+                                // Saved while dragging; the draft clears once the saved value catches up.
+                            },
+                            onBlur = vm::setBackgroundBlur,
+                        )
+                    }
+                    section("Toolbar text") { ToolbarTextCard(state.saved.toolbarText, vm::setToolbarText) }
+                    if (state.selected == KeyboardThemeId.CRIMSON_PLATE || state.saved.theme == KeyboardThemeId.CRIMSON_PLATE) {
+                        section("Crimson Plate text") {
+                            PlateTextCard(state.saved) { t, g, l, sp -> vm.setPlateText(t, g, l, sp) }
+                        }
+                    }
+                    section("Effects") {
+                        SettingsCard {
+                            ToggleRow(NmIcons.Palette, "Theme switch glitch", "A quick glitch when the theme changes", state.saved.hudEffects.glitch) {
+                                vm.setHudEffects(state.saved.hudEffects.copy(glitch = it))
+                            }
+                        }
                     }
                 }
                 SettingsTab.TYPING -> {
@@ -340,7 +344,7 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
                     section("Voice typing") { VoiceCard() }
                 }
                 SettingsTab.ABOUT -> {
-                    item(key = "about-hero") { Box(Modifier.centered().padding(top = Spacing.m)) { AboutCard() } }
+                    item(key = "about-hero") { Box(Modifier.centered().padding(top = Spacing.s)) { AboutCard() } }
                     section("What's new") { UpdatesCard() }
                 }
             }
@@ -419,7 +423,7 @@ internal fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     val ink by animateColorAsState(if (on) colors.onAccent else colors.textSecondary, label = "chipInk")
     Box(
         Modifier
-            .height(36.dp)
+            .height(34.dp)
             .clip(RoundedCornerShape(50))
             .background(fill)
             .clickable(role = Role.RadioButton, onClick = onClick)
@@ -446,7 +450,7 @@ internal fun ChipFlow(modifier: Modifier = Modifier, content: @Composable () -> 
 @Composable
 internal fun SectionTitle(text: String) {
     Row(
-        Modifier.padding(start = Spacing.gutter + Spacing.xs, end = Spacing.gutter, top = Spacing.xxl, bottom = Spacing.m),
+        Modifier.padding(start = Spacing.gutter + Spacing.xs, end = Spacing.gutter, top = Spacing.l, bottom = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(5.dp).clip(CircleShape).background(NmTheme.colors.accent))
@@ -572,7 +576,7 @@ private fun LayoutCard(selected: LetterLayout, onSelect: (LetterLayout) -> Unit)
                     .fillMaxWidth()
                     .clickable(role = Role.RadioButton) { onSelect(layout) }
                     .semantics { this.selected = on }
-                    .padding(horizontal = Spacing.gutter, vertical = Spacing.m),
+                    .padding(horizontal = Spacing.gutter, vertical = Spacing.s),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // A strip of mini keys spelling the top row.
@@ -601,84 +605,6 @@ private fun LayoutCard(selected: LetterLayout, onSelect: (LetterLayout) -> Unit)
                 if (on) Icon(NmIcons.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
             }
         }
-    }
-}
-
-// ---- Key shape ---------------------------------------------------------------------------------
-
-/** Four key shapes, each shown as a sample key in the current theme. */
-@Composable
-private fun KeyShapeCard(selected: KeyShape, palette: KeyboardPalette, onSelect: (KeyShape) -> Unit) {
-    val colors = NmTheme.colors
-    val kb = remember(palette) { KeyboardColors.from(palette) }
-    SettingsCard {
-      BoxWithConstraints {
-        // Three to a row on phones, more on wider screens (all seven on a tablet).
-        val perRow = (maxWidth / 104.dp).toInt().coerceIn(3, KeyShape.entries.size)
-      Column {
-        KeyShape.entries.chunked(perRow).forEach { rowShapes ->
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.l, vertical = Spacing.s),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-        ) {
-            rowShapes.forEach { shape ->
-                val on = shape == selected
-                val sampleShape: androidx.compose.ui.graphics.Shape = when (shape) {
-                    KeyShape.ROUNDED, KeyShape.OUTLINE -> RoundedCornerShape(10.dp)
-                    KeyShape.SOFT -> RoundedCornerShape(14.dp)
-                    KeyShape.PILL -> RoundedCornerShape(20.dp)
-                    KeyShape.SQUARE -> RoundedCornerShape(3.dp)
-                    KeyShape.CHAMFER -> androidx.compose.foundation.shape.CutCornerShape(8.dp)
-                    KeyShape.HEX -> androidx.compose.foundation.shape.GenericShape { size, _ ->
-                        val c = size.width * 0.28f
-                        moveTo(0f, size.height / 2)
-                        lineTo(c, 0f)
-                        lineTo(size.width - c, 0f)
-                        lineTo(size.width, size.height / 2)
-                        lineTo(size.width - c, size.height)
-                        lineTo(c, size.height)
-                        close()
-                    }
-                }
-                val outline = shape == KeyShape.OUTLINE
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (on) colors.surfaceHigh else Color.Transparent)
-                        .clickable(role = Role.RadioButton) { onSelect(shape) }
-                        .semantics { this.selected = on }
-                        .padding(vertical = Spacing.s),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        Modifier
-                            .size(width = 56.dp, height = 50.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(kb.background),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(
-                            Modifier
-                                .size(width = 34.dp, height = 40.dp)
-                                .clip(sampleShape)
-                                .background(if (outline) Color.Transparent else kb.key)
-                                .border(if (outline) 2.dp else 1.dp, if (outline) androidx.compose.ui.graphics.lerp(kb.border, kb.text, 0.35f) else kb.border, sampleShape),
-                            contentAlignment = Alignment.Center,
-                        ) { Text("a", style = NmTheme.type.label, color = kb.text) }
-                    }
-                    Spacer(Modifier.height(Spacing.xs))
-                    Text(shape.label, style = NmTheme.type.caption, color = if (on) colors.textPrimary else colors.textSecondary, maxLines = 1)
-                }
-            }
-            // Keeps the last row's samples the same size as the rows above.
-            repeat(perRow - rowShapes.size) { Spacer(Modifier.weight(1f)) }
-        }
-        }
-      }
-      }
     }
 }
 
@@ -949,88 +875,6 @@ private fun VoiceCard() {
                 )
             }
         }
-    }
-}
-
-// ---- Key borders -------------------------------------------------------------------------------
-
-/** Five border styles, each shown on a sample key in the current theme's colours. */
-@Composable
-private fun BorderStyleCard(selected: BorderStyle, palette: KeyboardPalette, onSelect: (BorderStyle) -> Unit) {
-    val colors = NmTheme.colors
-    val kb = remember(palette) { KeyboardColors.from(palette) }
-    SettingsCard {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.l, vertical = Spacing.m),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-        ) {
-            BorderStyle.entries.forEach { style ->
-                val on = style == selected
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (on) colors.surfaceHigh else Color.Transparent)
-                        .clickable(role = Role.RadioButton) { onSelect(style) }
-                        .semantics { this.selected = on }
-                        .padding(vertical = Spacing.s),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    // A sample key on the theme's background.
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 52.dp)
-                            .aspectRatio(52f / 46f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(kb.background),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        androidx.compose.foundation.Canvas(Modifier.size(width = 36.dp, height = 32.dp)) {
-                            val r = androidx.compose.ui.geometry.CornerRadius(9.dp.toPx())
-                            val glow = style == BorderStyle.GLOW
-                            if (glow) {
-                                drawRoundRect(kb.accent.copy(alpha = 0.25f), topLeft = androidx.compose.ui.geometry.Offset(-2.dp.toPx(), -2.dp.toPx()),
-                                    size = androidx.compose.ui.geometry.Size(size.width + 4.dp.toPx(), size.height + 4.dp.toPx()),
-                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(11.dp.toPx()),
-                                    style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
-                            }
-                            drawRoundRect(kb.key, cornerRadius = r)
-                            val w = if (style == BorderStyle.BOLD) 2.2.dp.toPx() else 1.dp.toPx()
-                            val stroke = when (style) {
-                                BorderStyle.NONE -> null
-                                BorderStyle.DOTTED -> androidx.compose.ui.graphics.drawscope.Stroke(
-                                    1.7.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(0.01f, 4.dp.toPx())),
-                                )
-                                else -> androidx.compose.ui.graphics.drawscope.Stroke(w)
-                            }
-                            val line = when (style) {
-                                BorderStyle.GLOW -> kb.accent
-                                BorderStyle.DOTTED -> androidx.compose.ui.graphics.lerp(kb.border, kb.text, 0.45f)
-                                BorderStyle.BOLD -> kb.border.copy(alpha = 1f)
-                                else -> kb.border.copy(alpha = 0.6f)
-                            }
-                            if (stroke != null) {
-                                drawRoundRect(line, topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
-                                    size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w), cornerRadius = r, style = stroke)
-                            }
-                        }
-                        Text("a", style = NmTheme.type.label, color = kb.text)
-                    }
-                    Spacer(Modifier.height(Spacing.xs))
-                    Text(style.label, style = NmTheme.type.caption, color = if (on) colors.textPrimary else colors.textSecondary, maxLines = 1)
-                }
-            }
-        }
-        Text(
-            selected.description,
-            style = NmTheme.type.caption,
-            color = colors.textTertiary,
-            modifier = Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.m),
-        )
     }
 }
 

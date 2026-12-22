@@ -86,5 +86,19 @@ class KeyboardScreenshotTest {
     @Test fun cm_western() = shot(KeyboardThemeId.CM_WESTERN)
     @Test fun cm_classical() = shot(KeyboardThemeId.CM_CLASSICAL)
 
+    // The keyboard's own themes.
+    @Test fun own_dark() = shot(KeyboardThemeId.DARK)
+    @Test fun own_red() = shot(KeyboardThemeId.RED)
+    @Test fun own_light() = shot(KeyboardThemeId.LIGHT)
+    @Test fun own_nothing() = shot(KeyboardThemeId.NOTHING)
+    @Test fun own_bauhaus() = shot(KeyboardThemeId.BAUHAUS)
+    @Test fun own_arc() = shot(KeyboardThemeId.ARC)
+    @Test fun own_crimson_gold() = shot(KeyboardThemeId.CRIMSON_GOLD)
+    @Test fun own_hologram() = shot(KeyboardThemeId.HOLOGRAM)
+    @Test fun own_crimson_core() = shot(KeyboardThemeId.CRIMSON_CORE)
+    @Test fun own_gold_core() = shot(KeyboardThemeId.GOLD_CORE)
+    @Test fun own_titanium() = shot(KeyboardThemeId.TITANIUM)
+    @Test fun own_crimson_plate() = shot(KeyboardThemeId.CRIMSON_PLATE)
+
     @Test fun matchCentiMusic() = shot(KeyboardThemeId.CENTIMUSIC, follow = ThemeMode.REGGAE)
 }

@@ -27,7 +27,10 @@ data class KeyboardSettingsUi(
     /** Custom colours being edited. */
     val custom: KeyboardPalette = saved.custom,
 ) {
-    val palette: KeyboardPalette get() = selected.palette(custom)
+    val palette: KeyboardPalette get() = saved.paletteOf(selected, custom)
+
+    /** The custom theme is being edited and isn't applied yet, so its shape and borders wait for Apply too. */
+    val customUnsaved: Boolean get() = selected == KeyboardThemeId.CUSTOM && dirty
 
     /** Something differs from what's saved, so "Apply theme" has work to do. */
     val dirty: Boolean get() = loaded && (selected != saved.theme || custom != saved.custom)
@@ -66,7 +69,13 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
      */
     fun setColor(slot: ColorSlot, color: Int) {
         val current = state.value
-        val base = if (current.selected == KeyboardThemeId.CUSTOM) current.custom else current.palette.copy(glow = false, dotted = false, multicolor = false, edgeGlow = false, armorFrame = false, coreColor = 0, plated = false, glint = 0)
+        val base = if (current.selected == KeyboardThemeId.CUSTOM) {
+            current.custom
+        } else {
+            // Only the five colours, the shape and the borders carry over; effects belong to the built-in theme.
+            val p = current.palette
+            KeyboardPalette(p.background, p.key, p.keyText, p.accent, p.border, shape = p.shape, borders = p.borders)
+        }
         customDraft.value = base.with(slot, color)
         selection.value = KeyboardThemeId.CUSTOM
     }
@@ -122,14 +131,23 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
     fun setOneHandedRight(v: Boolean) {
         viewModelScope.launch { repo.setOneHandedRight(v) }
     }
+    /** Key shape and borders belong to the theme picked on this screen; every theme keeps its own. */
     fun setKeyShape(v: com.centikeys.keyboard.KeyShape) {
-        viewModelScope.launch { repo.setKeyShape(v) }
+        val s = state.value
+        if (s.customUnsaved) customDraft.value = s.custom.copy(shape = v)
+        else viewModelScope.launch { repo.setKeyShape(s.selected.styleId, v) }
+    }
+    fun resetKeyStyle() {
+        val s = state.value
+        viewModelScope.launch { repo.resetKeyStyle(s.selected.styleId) }
     }
     fun setGlyphStyle(v: com.centikeys.keyboard.GlyphStyle) {
         viewModelScope.launch { repo.setGlyphStyle(v) }
     }
     fun setBorderStyle(v: com.centikeys.keyboard.BorderStyle) {
-        viewModelScope.launch { repo.setBorderStyle(v) }
+        val s = state.value
+        if (s.customUnsaved) customDraft.value = s.custom.copy(borders = v)
+        else viewModelScope.launch { repo.setBorderStyle(s.selected.styleId, v) }
     }
     fun setNumberPad(v: Boolean) {
         viewModelScope.launch { repo.setNumberPad(v) }
