@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -1989,31 +1990,45 @@ internal fun PressableBox(onClick: () -> Unit, modifier: Modifier, label: String
 
 /** A small static keyboard drawing for theme cards. */
 @Composable
-fun MiniKeyboard(palette: KeyboardPalette, modifier: Modifier = Modifier, scene: KeyboardThemeId? = null) {
+fun MiniKeyboard(
+    palette: KeyboardPalette,
+    modifier: Modifier = Modifier,
+    scene: KeyboardThemeId? = null,
+    /** For small tiles: fewer, larger keys and no suggestion bar, so the shape and colours still read. */
+    simple: Boolean = false,
+    padding: PaddingValues = PaddingValues(8.dp),
+) {
     val colors = remember(palette) { KeyboardColors.from(palette) }
     Box(modifier.keyboardBackdrop(colors)) {
         if (scene != null && scene.hasScene) SuiteScene(scene)
-        Canvas(Modifier.fillMaxSize().padding(8.dp)) {
-            val rows = listOf(10, 9, 9, 5)
+        Canvas(Modifier.fillMaxSize().padding(padding)) {
+            val rows = if (simple) listOf(6, 5, 4) else listOf(10, 9, 9, 5)
+            val bar = if (simple) 0 else 1
             val gap = 3.dp.toPx()
-            val rowH = (size.height - gap * 4) / 5
+            val rowH = (size.height - gap * (rows.size + bar - 1)) / (rows.size + bar)
             val line = 0.6.dp.toPx()
-            // Suggestion bar.
-            drawRoundRect(colors.key.copy(alpha = 0.5f), size = Size(size.width, rowH), cornerRadius = CornerRadius(rowH / 2))
-            drawRoundRect(colors.border, size = Size(size.width, rowH), cornerRadius = CornerRadius(rowH / 2), style = Stroke(1f))
+            // Suggestions: three short words.
+            if (!simple) {
+                for (k in 0 until 3) {
+                    val w = size.width * 0.14f
+                    val h = rowH * 0.16f
+                    val x = size.width * (k * 2 + 1) / 6f - w / 2
+                    drawRoundRect(colors.text.copy(alpha = if (k == 1) 0.7f else 0.35f), Offset(x, (rowH - h) / 2), Size(w, h), CornerRadius(h / 2))
+                }
+            }
             rows.forEachIndexed { i, count ->
-                val top = (rowH + gap) * (i + 1)
-                if (i == 3) {
-                    val weights = listOf(1.5f, 1f, 1f, 4f, 1f, 1.5f)
-                    val unit = (size.width - gap * 4) / weights.sum()
+                val top = (rowH + gap) * (i + bar)
+                if (i == rows.lastIndex) {
+                    val weights = if (simple) listOf(1.3f, 3.4f, 1.3f) else listOf(1.5f, 1f, 1f, 4f, 1f, 1.5f)
+                    val unit = (size.width - gap * weights.lastIndex) / weights.sum()
                     var x = 0f
                     weights.forEachIndexed { j, w ->
-                        val color = if (j == 5) colors.accent else if (j <= 1) colors.functionKey else colors.key
-                        drawSampleKey(colors, color, palette.shape, palette.borders, Offset(x, top), Size(unit * w, rowH), line, accentKey = j == 5)
+                        val color = if (j == weights.lastIndex) colors.accent else if (j == 0 || (j == 1 && !simple)) colors.functionKey else colors.key
+                        drawSampleKey(colors, color, palette.shape, palette.borders, Offset(x, top), Size(unit * w, rowH), line, accentKey = j == weights.lastIndex)
                         x += unit * w + gap
                     }
                 } else {
-                    val inset = if (i == 1) size.width * 0.05f else 0f
+                    val inset = if (i == 1) size.width * (if (simple) 0.08f else 0.05f) else 0f
                     val w = (size.width - inset * 2 - gap * (count - 1)) / count
                     for (k in 0 until count) {
                         val x = inset + k * (w + gap)
@@ -2022,7 +2037,7 @@ fun MiniKeyboard(palette: KeyboardPalette, modifier: Modifier = Modifier, scene:
                         drawSampleKey(colors, keyColor, palette.shape, palette.borders, Offset(x, top), Size(w, rowH), line)
                         // A dot for the letter.
                         val dot = if (colors.multicolor) Color(KeyboardPalette.contentOn(KeyboardPalettes.multicolorKey(i, k))) else rowKey?.let { colors.inkOn(it) } ?: colors.text
-                        drawCircle(dot, rowH * 0.09f, Offset(x + w / 2, top + rowH / 2))
+                        if (!simple) drawCircle(dot, rowH * 0.09f, Offset(x + w / 2, top + rowH / 2))
                     }
                 }
             }

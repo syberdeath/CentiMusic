@@ -34,7 +34,7 @@ fun AboutCard() {
             Text("CentiKeys", style = NmTheme.type.screenTitle, color = colors.textPrimary)
             Spacer(Modifier.height(Spacing.xs))
             Text(
-                "VERSION ${BuildConfig.VERSION_NAME} · BUILD ${BuildConfig.VERSION_CODE}",
+                "Version ${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}",
                 style = NmTheme.type.dotCaption,
                 color = colors.textTertiary,
             )
@@ -47,12 +47,12 @@ fun AboutCard() {
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(Spacing.xs))
-            Text("\u2014 DIETER RAMS", style = NmTheme.type.dotCaption, color = colors.textTertiary, textAlign = TextAlign.Center)
+            Text("\u2014 Dieter Rams", style = NmTheme.type.dotCaption, color = colors.textTertiary, textAlign = TextAlign.Center)
 
             Spacer(Modifier.height(Spacing.xl))
             NmDivider(Modifier.padding(horizontal = Spacing.xl))
             Spacer(Modifier.height(Spacing.l))
-            Text("DEVELOPED BY", style = NmTheme.type.dotCaption, color = colors.textTertiary)
+            Text("Developed by", style = NmTheme.type.dotCaption, color = colors.textTertiary)
             Spacer(Modifier.height(Spacing.xs))
             Text("John Vincent Capitulo", style = NmTheme.type.sectionTitle, color = colors.textPrimary, textAlign = TextAlign.Center)
 

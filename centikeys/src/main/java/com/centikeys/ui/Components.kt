@@ -62,7 +62,7 @@ fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     val colors = NmTheme.colors
     Row(
         modifier
-            .height(42.dp)
+            .height(44.dp)
             .clip(RoundedCornerShape(50))
             .background(colors.surfaceHigh)
             .border(1.dp, colors.divider, RoundedCornerShape(50))
@@ -126,23 +126,23 @@ fun GroupLabel(text: String) {
 /** Nothing OS-style grouped card for settings rows. */
 @Composable
 fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(24.dp)
     Column(
         Modifier
-            .padding(horizontal = Spacing.l)
+            .padding(horizontal = Spacing.gutter)
             .fillMaxWidth()
             .clip(shape)
             .background(NmTheme.colors.surface)
-            .border(1.dp, NmTheme.colors.divider, shape)
-            .padding(vertical = Spacing.xs),
+            .border(1.dp, NmTheme.colors.divider.copy(alpha = 0.6f), shape)
+            .padding(vertical = Spacing.s),
         content = content,
     )
 }
 
 @Composable
-fun SettingsDivider() = Box(
+fun SettingsDivider(start: Dp = 72.dp) = Box(
     Modifier
-        .padding(start = 64.dp, end = Spacing.gutter)
+        .padding(start = start, end = Spacing.gutter)
         .fillMaxWidth()
         .height(1.dp)
         .background(NmTheme.colors.divider),
@@ -156,14 +156,14 @@ fun ToggleRow(icon: ImageVector, title: String, subtitle: String?, checked: Bool
             .fillMaxWidth()
             .clickable(role = Role.Switch) { onChange(!checked) }
             .semantics { stateDescription = if (checked) "On" else "Off" }
-            .padding(horizontal = Spacing.l, vertical = Spacing.s),
+            .padding(horizontal = Spacing.gutter, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CircleIcon(icon, size = 36.dp)
-        Spacer(Modifier.width(Spacing.m))
+        Icon(icon, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(28.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = NmTheme.type.title, color = colors.textPrimary)
-            if (subtitle != null) Text(subtitle, style = NmTheme.type.caption, color = colors.textSecondary)
+            if (subtitle != null) Text(subtitle, modifier = Modifier.padding(top = Spacing.xxs), style = NmTheme.type.caption, color = colors.textSecondary)
         }
         Spacer(Modifier.width(Spacing.m))
         DotSwitch(checked)

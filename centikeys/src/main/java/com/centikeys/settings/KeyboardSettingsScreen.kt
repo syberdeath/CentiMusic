@@ -76,6 +76,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -92,6 +93,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -136,12 +138,20 @@ import com.centikeys.keyboard.KeyFont
 import com.centikeys.keyboard.KeySound
 import com.centikeys.keyboard.PressStyle
 import com.centikeys.ui.theme.NmIcons
+import com.centikeys.ui.theme.LocalNmType
 import com.centikeys.ui.theme.NmTheme
+import com.centikeys.ui.theme.SettingsNmType
 import com.centikeys.ui.theme.Spacing
 
 /** Keyboard (CentiKeys) settings: setup, live preview, themes, custom colours and typing options. */
 @Composable
 fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
+    // The settings read in Inter; the keyboard itself keeps its dot-matrix type.
+    CompositionLocalProvider(LocalNmType provides SettingsNmType) { SettingsPages(initialTab) }
+}
+
+@Composable
+private fun SettingsPages(initialTab: SettingsTab) {
     val appContext = LocalContext.current.applicationContext
     val vm = viewModel { KeyboardSettingsViewModel(KeyboardPreferencesRepository(appContext)) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -183,8 +193,9 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
 
     val screenWidth = LocalConfiguration.current.screenWidthDp
     val wide = screenWidth >= 600
-    // Gallery tiles per row: four on most phones, three on small ones, up to seven on tablets.
-    val themeColumns = (minOf(screenWidth, MaxContent.value.toInt()) / 98).coerceIn(3, 7)
+    // Gallery tiles per row: three on phones, two on very small ones, five on tablets.
+    val themeColumns = if (wide) (minOf(screenWidth, MaxContent.value.toInt()) / 150).coerceIn(4, 5) else (screenWidth / 118).coerceIn(2, 4)
+    val inUse = state.loaded && state.selected == state.saved.theme && !state.dirty
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val unseenUpdates = state.loaded && state.saved.seenUpdates < Changelog.size
     // Opening About marks the updates as seen.
@@ -210,36 +221,24 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
         LazyColumn(
             Modifier.fillMaxSize(),
             // Room at the bottom for the dock (and the apply pill above it).
-            contentPadding = PaddingValues(bottom = navBottom + 104.dp + if (state.dirty) 66.dp else 0.dp),
+            contentPadding = PaddingValues(bottom = navBottom + 120.dp + if (state.dirty) 72.dp else 0.dp),
         ) {
-            item(key = "top") {
-                Column {
-                    TopBar(active = setUp)
-                    PageHeader(page)
-                }
-            }
-            // Setup steps until CentiKeys is on and chosen, above whichever page is open.
-            if (!setUp) section("Get started") { SetupCard(status) }
+            item(key = "top") { PageHeader(page, active = setUp, showStatus = setUp || page != SettingsTab.THEMES) }
             when (page) {
                 SettingsTab.THEMES -> {
-                    item(key = "spotlight") {
-                        Spotlight(state.selected, state.palette, inUse = state.loaded && state.selected == state.saved.theme && !state.dirty, wide = wide)
-                    }
+                    // The next setup step, until CentiKeys is on and chosen.
+                    if (!setUp) item(key = "setup") { Box(Modifier.centered().padding(bottom = Spacing.l)) { SetupCard(status) } }
+                    item(key = "preview") { ThemePreview(state.selected, state.palette, inUse, wide) }
                     themeGallery(state, themeColumns, onSelect = vm::select)
-                    section(if (state.selected == KeyboardThemeId.CUSTOM) "Custom colours" else "Colours") {
-                        ColorsCard(state.palette, custom = state.selected == KeyboardThemeId.CUSTOM, onEdit = { editing = it }, onReset = vm::resetCustom)
-                    }
                 }
                 SettingsTab.STYLE -> {
-                    item(key = "style-preview") { StylePreview(state.selected, state.palette, wide) }
-                    section("Keys · ${state.selected.styleId.label}") {
-                        KeyStyleCard(
-                            palette = state.palette,
-                            restyled = state.saved.isRestyled(state.selected),
-                            onShape = vm::setKeyShape,
-                            onBorders = vm::setBorderStyle,
-                            onReset = vm::resetKeyStyle,
-                        )
+                    item(key = "preview") { ThemePreview(state.selected, state.palette, inUse, wide) }
+                    section("Key shape") {
+                        KeyShapeCard(state.palette, state.saved.isRestyled(state.selected), vm::setKeyShape, vm::resetKeyStyle)
+                    }
+                    section("Key borders") { KeyBordersCard(state.palette, vm::setBorderStyle) }
+                    section(if (state.selected == KeyboardThemeId.CUSTOM) "Custom colours" else "Colours") {
+                        ColorsCard(state.palette, custom = state.selected == KeyboardThemeId.CUSTOM, onEdit = { editing = it }, onReset = vm::resetCustom)
                     }
                     section("Size") {
                         HeightCard(
@@ -324,19 +323,22 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
                             ToggleRow(NmIcons.Phone, "Number pad for numbers", "Phone-style pad in number and phone fields", state.saved.numberPad, vm::setNumberPad)
                             SettingsDivider()
                             ToggleRow(NmIcons.Note, "Word suggestions", "Never shown in password fields", state.saved.suggestions, vm::setSuggestions)
-                            SettingsDivider()
+                        }
+                    }
+                    section("Light and motion") {
+                        SettingsCard {
                             ToggleRow(NmIcons.Pulse, "Glyph light", "Dots along the top light up as you type", state.saved.glyphLight, vm::setGlyphLight)
                             if (state.saved.glyphLight) GlyphStyleRow(state.saved.glyphStyle, vm::setGlyphStyle)
                             SettingsDivider()
                             ToggleRow(NmIcons.Play, "Boot animation", "Keys power on when the keyboard opens", state.saved.bootAnimation, vm::setBootAnimation)
                         }
                     }
-                    section("Sound & feel") {
+                    section("Sound and feel") {
                         SettingsCard {
                             ChoiceRow("Key sound", KeySound.entries, state.saved.keySound, { it.label }, { it.description }, vm::setKeySound)
-                            SettingsDivider()
+                            SettingsDivider(start = Spacing.gutter)
                             ChoiceRow("Press style", PressStyle.entries, state.saved.pressStyle, { it.label }, { it.description }, vm::setPressStyle)
-                            SettingsDivider()
+                            SettingsDivider(start = Spacing.gutter)
                             ChoiceRow("Key font", KeyFont.entries, state.saved.keyFont, { it.label }, { null }, vm::setKeyFont)
                         }
                     }
@@ -344,7 +346,7 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
                     section("Voice typing") { VoiceCard() }
                 }
                 SettingsTab.ABOUT -> {
-                    item(key = "about-hero") { Box(Modifier.centered().padding(top = Spacing.s)) { AboutCard() } }
+                    item(key = "about-hero") { Box(Modifier.centered().padding(top = 0.dp)) { AboutCard() } }
                     section("What's new") { UpdatesCard() }
                 }
             }
@@ -362,6 +364,14 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
                         1f to colors.background.copy(alpha = 0f),
                     ),
                 ),
+        )
+        // And fades it out behind the dock.
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(navBottom + 112.dp)
+                .background(Brush.verticalGradient(0f to colors.background.copy(alpha = 0f), 0.6f to colors.background.copy(alpha = 0.92f), 1f to colors.background)),
         )
         // Bottom: the apply pill (only while something isn't applied) above the dock.
         Column(
@@ -423,15 +433,15 @@ internal fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     val ink by animateColorAsState(if (on) colors.onAccent else colors.textSecondary, label = "chipInk")
     Box(
         Modifier
-            .height(34.dp)
+            .height(40.dp)
             .clip(RoundedCornerShape(50))
             .background(fill)
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics { this.selected = on }
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text.uppercase(), style = NmTheme.type.dotCaption, color = ink, maxLines = 1)
+        Text(text, style = NmTheme.type.dotCaption, color = ink, maxLines = 1)
     }
 }
 
@@ -446,17 +456,17 @@ internal fun ChipFlow(modifier: Modifier = Modifier, content: @Composable () -> 
     ) { content() }
 }
 
-/** Small dot-matrix label above a card. */
+/** The heading above a card. */
 @Composable
 internal fun SectionTitle(text: String) {
-    Row(
-        Modifier.padding(start = Spacing.gutter + Spacing.xs, end = Spacing.gutter, top = Spacing.l, bottom = Spacing.s),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(5.dp).clip(CircleShape).background(NmTheme.colors.accent))
-        Spacer(Modifier.width(Spacing.s))
-        Text(text.uppercase(), style = NmTheme.type.dotCaption, color = NmTheme.colors.textSecondary)
-    }
+    Text(
+        text,
+        style = NmTheme.type.sectionTitle,
+        color = NmTheme.colors.textPrimary,
+        modifier = Modifier
+            .padding(start = Spacing.gutter + Spacing.xs, end = Spacing.gutter, top = Spacing.xxxl, bottom = Spacing.m)
+            .semantics { heading() },
+    )
 }
 
 // ---- Setup -------------------------------------------------------------------------------------
@@ -497,66 +507,40 @@ private fun rememberKeyboardStatus(): KeyboardStatus {
     return status
 }
 
+/** The one step that's left: turn the keyboard on, then choose it. */
 @Composable
 private fun SetupCard(status: KeyboardStatus) {
-    val context = LocalContext.current
-    SettingsCard {
-        StepRow(
-            number = 1,
-            title = "Enable CentiKeys",
-            subtitle = if (status.enabled) "Turned on in system settings" else "Turn it on in system keyboard settings",
-            done = status.enabled,
-            onClick = {
-                runCatching { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            },
-        )
-        SettingsDivider()
-        StepRow(
-            number = 2,
-            title = "Switch to CentiKeys",
-            subtitle = if (status.active) "It's your keyboard now" else "Choose it from the keyboard list",
-            done = status.active,
-            enabled = status.enabled,
-            onClick = {
-                (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
-            },
-        )
-    }
-}
-
-@Composable
-private fun StepRow(number: Int, title: String, subtitle: String, done: Boolean, onClick: () -> Unit, enabled: Boolean = true) {
     val colors = NmTheme.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
-            .padding(horizontal = Spacing.gutter, vertical = Spacing.s),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(if (done) colors.accent else colors.surfaceHigh),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (done) {
-                Icon(NmIcons.Check, null, tint = colors.onAccent, modifier = Modifier.size(20.dp))
-            } else {
-                Text(number.toString(), style = NmTheme.type.label, color = colors.textPrimary)
+    val context = LocalContext.current
+    val turnOn = !status.enabled
+    SettingsCard {
+        Column(Modifier.padding(horizontal = Spacing.gutter, vertical = 14.dp)) {
+            Text("Step ${if (turnOn) 1 else 2} of 2", style = NmTheme.type.dotCaption, color = colors.textSecondary)
+            Spacer(Modifier.height(Spacing.xs))
+            Text(if (turnOn) "Turn on CentiKeys" else "Switch to CentiKeys", style = NmTheme.type.sectionTitle, color = colors.textPrimary)
+            Text(
+                if (turnOn) "Find CentiKeys in your keyboard list and switch it on." else "Pick CentiKeys as the keyboard you type with.",
+                style = NmTheme.type.bodySmall,
+                color = colors.textSecondary,
+            )
+            Spacer(Modifier.height(Spacing.l))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(colors.accent)
+                    .clickable(role = Role.Button) {
+                        if (turnOn) {
+                            runCatching { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        } else {
+                            (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(if (turnOn) "Open keyboard settings" else "Choose keyboard", style = NmTheme.type.label, color = colors.onAccent)
             }
-        }
-        Spacer(Modifier.width(Spacing.l))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = NmTheme.type.title, color = colors.textPrimary)
-            Text(subtitle, style = NmTheme.type.caption, color = colors.textSecondary)
-        }
-        if (done) {
-            Text("DONE", style = NmTheme.type.dotCaption, color = colors.textTertiary)
-        } else {
-            Icon(NmIcons.ChevronRight, null, tint = colors.textTertiary, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -569,35 +553,35 @@ private fun LayoutCard(selected: LetterLayout, onSelect: (LetterLayout) -> Unit)
     val colors = NmTheme.colors
     SettingsCard {
         LetterLayout.entries.forEachIndexed { i, layout ->
-            if (i > 0) SettingsDivider()
+            if (i > 0) SettingsDivider(start = 141.dp)
             val on = layout == selected
             Row(
                 Modifier
                     .fillMaxWidth()
                     .clickable(role = Role.RadioButton) { onSelect(layout) }
                     .semantics { this.selected = on }
-                    .padding(horizontal = Spacing.gutter, vertical = Spacing.s),
+                    .padding(horizontal = Spacing.gutter, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // A strip of mini keys spelling the top row.
-                Row(Modifier.width(132.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    layout.top.take(6).forEach { c ->
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    layout.top.take(4).forEach { c ->
                         Box(
                             Modifier
-                                .size(20.dp)
-                                .clip(RoundedCornerShape(5.dp))
+                                .size(24.dp)
+                                .clip(RoundedCornerShape(7.dp))
                                 .background(if (on) colors.accent else colors.surfaceHigh),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 c.uppercase(),
-                                style = NmTheme.type.dotCaption.copy(fontSize = 11.sp),
+                                style = NmTheme.type.dotCaption.copy(fontSize = 12.sp),
                                 color = if (on) colors.onAccent else colors.textPrimary,
                             )
                         }
                     }
                 }
-                Spacer(Modifier.width(Spacing.m))
+                Spacer(Modifier.width(Spacing.l))
                 Column(Modifier.weight(1f)) {
                     Text(layout.label, style = NmTheme.type.title, color = colors.textPrimary)
                     Text(layout.description, style = NmTheme.type.caption, color = colors.textSecondary)
@@ -616,13 +600,13 @@ private fun UpdatesCard() {
     val colors = NmTheme.colors
     var showEarlier by remember { mutableStateOf(false) }
     SettingsCard {
-        Column(Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.m)) {
+        Column(Modifier.padding(horizontal = Spacing.gutter, vertical = 14.dp)) {
             Changelog.firstOrNull()?.let { ReleaseBlock(it, latest = true) }
             if (Changelog.size > 1) {
                 Spacer(Modifier.height(Spacing.s))
                 NmDivider()
                 Text(
-                    if (showEarlier) "HIDE EARLIER UPDATES" else "EARLIER UPDATES",
+                    if (showEarlier) "Hide earlier updates" else "Earlier updates",
                     style = NmTheme.type.dotCaption,
                     color = colors.accent,
                     modifier = Modifier
@@ -648,7 +632,7 @@ private fun ReleaseBlock(release: Release, latest: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (latest) {
             Text(
-                "NEW",
+                "New",
                 style = NmTheme.type.dotCaption,
                 color = colors.onAccent,
                 modifier = Modifier
@@ -659,7 +643,7 @@ private fun ReleaseBlock(release: Release, latest: Boolean) {
             Spacer(Modifier.width(Spacing.s))
         }
         Text(release.title, style = NmTheme.type.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
-        Text(release.date.uppercase(), style = NmTheme.type.dotCaption, color = colors.textTertiary)
+        Text(release.date, style = NmTheme.type.dotCaption, color = colors.textTertiary)
     }
     Spacer(Modifier.height(Spacing.xs))
     release.items.forEach { item ->
@@ -685,7 +669,7 @@ private fun PlateTextCard(saved: KeyboardSettings, onChange: (String, String, St
     val l = tagline ?: saved.headerTagline
     val sp = space ?: saved.spaceLabel
     SettingsCard {
-        Column(Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Column(Modifier.padding(horizontal = Spacing.gutter, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             PlateField("Title", t, 16) { title = it; onChange(it, g, l, sp) }
             PlateField("Tag (in red)", g, 12) { tag = it; onChange(t, it, l, sp) }
             PlateField("Tagline", l, 40) { tagline = it; onChange(t, g, it, sp) }
@@ -697,7 +681,7 @@ private fun PlateTextCard(saved: KeyboardSettings, onChange: (String, String, St
 private fun PlateField(label: String, value: String, max: Int, onChange: (String) -> Unit) {
     val colors = NmTheme.colors
     Column {
-        Text(label.uppercase(), style = NmTheme.type.dotCaption, color = colors.textSecondary)
+        Text(label, style = NmTheme.type.dotCaption, color = colors.textSecondary)
         Spacer(Modifier.height(Spacing.xs))
         Box(
             Modifier
@@ -732,7 +716,7 @@ private fun KeyboardModeCard(
 ) {
     val colors = NmTheme.colors
     SettingsCard {
-        ChipFlow(Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.m)) {
+        ChipFlow(Modifier.padding(horizontal = Spacing.gutter, vertical = 14.dp)) {
             com.centikeys.keyboard.KeyboardMode.entries.forEach { m ->
                 Chip(m.label, m == mode) { onMode(m) }
             }
@@ -759,7 +743,7 @@ private fun KeyboardModeCard(
 @Composable
 private fun GlyphStyleRow(selected: GlyphStyle, onSelect: (GlyphStyle) -> Unit) {
     val colors = NmTheme.colors
-    Column(Modifier.padding(start = 76.dp, end = Spacing.l, bottom = Spacing.m)) {
+    Column(Modifier.padding(start = 72.dp, end = Spacing.gutter, bottom = Spacing.l)) {
         ChipFlow {
             GlyphStyle.entries.forEach { style -> Chip(style.label, style == selected) { onSelect(style) } }
         }
@@ -781,7 +765,7 @@ private fun <T> ChoiceRow(
     onSelect: (T) -> Unit,
 ) {
     val colors = NmTheme.colors
-    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = Spacing.m)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = 14.dp)) {
         Text(title, style = NmTheme.type.title, color = colors.textPrimary)
         Spacer(Modifier.height(Spacing.s))
         ChipFlow {
@@ -804,9 +788,9 @@ private fun DictionaryCard(learn: Boolean, onLearn: (Boolean) -> Unit) {
     val message = LocalMessenger.current
     SettingsCard {
         ToggleRow(NmIcons.Note, "Learn new words", "Your words are suggested first. Kept on this phone only, never in password fields", learn, onLearn)
-        SettingsDivider()
+        SettingsDivider(start = Spacing.gutter)
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = Spacing.m),
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -816,7 +800,7 @@ private fun DictionaryCard(learn: Boolean, onLearn: (Boolean) -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "CLEAR",
+                "Clear",
                 style = NmTheme.type.dotCaption,
                 color = if (count > 0) colors.accent else colors.textTertiary,
                 modifier = Modifier
@@ -848,7 +832,7 @@ private fun VoiceCard() {
     ) { allowed = it }
     SettingsCard {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = Spacing.m),
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -864,7 +848,7 @@ private fun VoiceCard() {
                 Icon(NmIcons.Check, contentDescription = "Allowed", tint = colors.accent, modifier = Modifier.size(20.dp))
             } else {
                 Text(
-                    "ALLOW",
+                    "Allow",
                     style = NmTheme.type.dotCaption,
                     color = colors.onAccent,
                     modifier = Modifier
@@ -888,7 +872,7 @@ private fun ToolbarTextCard(saved: String, onChange: (String) -> Unit) {
     var draft by remember { mutableStateOf<String?>(null) }
     val text = draft ?: saved
     SettingsCard {
-        Column(Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.m)) {
+        Column(Modifier.padding(horizontal = Spacing.gutter, vertical = 14.dp)) {
             Text("Shown at the left of the keyboard's toolbar", style = NmTheme.type.caption, color = colors.textSecondary)
             Spacer(Modifier.height(Spacing.s))
             Row(
@@ -945,7 +929,7 @@ private fun PhotoCard(
     val colors = NmTheme.colors
     SettingsCard {
         Row(
-            Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.m),
+            Modifier.padding(horizontal = Spacing.gutter, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -980,9 +964,9 @@ private fun PhotoCard(
             if (enabled) PillButton("Remove", onRemove, icon = NmIcons.Trash)
         }
         if (enabled) {
-            SettingsDivider()
+            SettingsDivider(start = Spacing.gutter)
             Row(
-                Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.m),
+                Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Dim", style = NmTheme.type.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
@@ -998,8 +982,8 @@ private fun PhotoCard(
                     thumbColor = colors.accent,
                     activeTrackColor = colors.accent,
                     inactiveTrackColor = colors.surfaceHigh,
-                    activeTickColor = colors.onAccent.copy(alpha = 0.5f),
-                    inactiveTickColor = colors.textTertiary.copy(alpha = 0.5f),
+                    activeTickColor = Color.Transparent,
+                    inactiveTickColor = Color.Transparent,
                 ),
                 modifier = Modifier.padding(horizontal = Spacing.l),
             )
@@ -1026,7 +1010,7 @@ private fun HeightCard(
     val max = KeyboardSettings.MAX_HEIGHT
     SettingsCard {
         Row(
-            Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.m),
+            Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Key height", style = NmTheme.type.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
@@ -1050,8 +1034,8 @@ private fun HeightCard(
                 thumbColor = colors.accent,
                 activeTrackColor = colors.accent,
                 inactiveTrackColor = colors.surfaceHigh,
-                activeTickColor = colors.onAccent.copy(alpha = 0.5f),
-                inactiveTickColor = colors.textTertiary.copy(alpha = 0.5f),
+                activeTickColor = Color.Transparent,
+                inactiveTickColor = Color.Transparent,
             ),
             modifier = Modifier.padding(horizontal = Spacing.l),
         )
@@ -1074,9 +1058,9 @@ private fun HeightCard(
             }
             Text("Taller", style = NmTheme.type.caption, color = colors.textTertiary)
         }
-        SettingsDivider()
+        SettingsDivider(start = Spacing.gutter)
         Row(
-            Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.m),
+            Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -1084,7 +1068,7 @@ private fun HeightCard(
                 Text("Keeps the bottom row clear of system buttons. Auto adds more room with gesture navigation.", style = NmTheme.type.caption, color = colors.textSecondary)
             }
             Spacer(Modifier.width(Spacing.m))
-            Text("$bottomSpace DP", style = NmTheme.type.dotCaption, color = colors.textSecondary)
+            Text("$bottomSpace dp", style = NmTheme.type.dotCaption, color = colors.textSecondary)
         }
         // Tap to choose: saves at once, no dragging involved.
         ChipFlow(Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.m, bottom = Spacing.l)) {
@@ -1108,12 +1092,12 @@ private fun ColorsCard(palette: KeyboardPalette, custom: Boolean, onEdit: (Color
             if (custom) "Tap a colour to change it." else "Tap a colour to start a custom theme from this one.",
             style = NmTheme.type.caption,
             color = colors.textSecondary,
-            modifier = Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.m),
+            modifier = Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = 14.dp),
         )
         // One swatch per colour, side by side.
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.l, vertical = Spacing.m),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
             ColorSlot.entries.forEach { slot ->
                 Column(
@@ -1138,7 +1122,7 @@ private fun ColorsCard(palette: KeyboardPalette, custom: Boolean, onEdit: (Color
                     Text(slot.short, style = NmTheme.type.caption, color = colors.textPrimary, maxLines = 1)
                     Text(
                         KeyboardPalette.toHex(palette[slot]).removePrefix("#"),
-                        style = NmTheme.type.dotCaption.copy(fontSize = 9.sp),
+                        style = NmTheme.type.dotCaption.copy(fontSize = 11.sp),
                         color = colors.textTertiary,
                         maxLines = 1,
                     )
@@ -1172,7 +1156,7 @@ private fun TryField() {
     var value by remember { mutableStateOf("") }
     Box(
         Modifier
-            .padding(horizontal = Spacing.l)
+            .padding(horizontal = Spacing.gutter)
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(colors.surface)

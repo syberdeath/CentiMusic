@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import com.centi.kit.components.SuiteBackdrop
@@ -72,6 +73,11 @@ fun SettingsScene(theme: KeyboardThemeId, modifier: Modifier = Modifier) {
     val c = SettingsLook.suiteColors(theme) ?: return
     Box(modifier.fillMaxSize()) {
         CompositionLocalProvider(KitLocalNmColors provides c) { SuiteBackdrop(intensity = 0.8f) }
-        Box(Modifier.fillMaxSize().drawBehind { drawRect(c.background.copy(alpha = 0.35f)) })
+        // Lets the scenery show at the top, behind the title, and quietens it behind the cards.
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                drawRect(Brush.verticalGradient(0f to c.background.copy(alpha = 0.35f), 0.3f to c.background.copy(alpha = 0.72f), 1f to c.background.copy(alpha = 0.8f)))
+            },
+        )
     }
 }

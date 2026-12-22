@@ -6,6 +6,18 @@ data class Release(val title: String, val date: String, val items: List<String>)
 /** CentiKeys updates, newest first. Add a new entry at the top with each update. */
 val Changelog = listOf(
     Release(
+        "Cleaner settings",
+        "Dec 22, 2026",
+        listOf(
+            "Settings redesigned with more room, larger text and an easier-to-read font",
+            "A large preview tops both Themes and Style, so you see every change as you make it",
+            "Theme tiles are bigger and simpler, three to a row on most phones",
+            "Key shape, key borders and colours are now together in Style",
+            "Setup shows one step at a time",
+            "Fixed: theme previews drew their scenery twice, such as two moons on Emo",
+        ),
+    ),
+    Release(
         "Every theme, its own keys",
         "Dec 22, 2026",
         listOf(
@@ -14,8 +26,7 @@ val Changelog = listOf(
             "Style → Keys changes the shape and borders of the theme you're on, and every theme remembers its own. Reset goes back to the theme's design",
             "New shapes: Leaf, Arch, Pick, Ticket and Slant. New borders: Double, Raised and Edge light",
             "Key shape and border choices made before this update start again from each theme's own design",
-            "Tighter settings: four themes to a row, smaller titles and less empty space",
-        ),
+                    ),
     ),
     Release(
         "Themes, redesigned",

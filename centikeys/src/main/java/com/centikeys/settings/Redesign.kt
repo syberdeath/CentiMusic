@@ -28,6 +28,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -51,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -68,10 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.centikeys.keyboard.KeyboardPalette
 import com.centikeys.keyboard.KeyboardThemeId
-import com.centikeys.keyboard.SuiteScene
-import com.centikeys.keyboard.ui.KeyboardColors
 import com.centikeys.keyboard.ui.MiniKeyboard
-import com.centikeys.keyboard.ui.keyboardBackdrop
 import com.centikeys.ui.theme.NmIcons
 import com.centikeys.ui.theme.NmTheme
 import com.centikeys.ui.theme.Spacing
@@ -136,59 +135,28 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBrandMark(t: Fl
     drawCircle(accent, radius = 2.6f * u * breathe, center = Offset(39 * u, 10 * u + press))
 }
 
-/** Brand row at the top of every page: the mark, the name, and whether CentiKeys is the keyboard. */
+/** The top of every page: the mark, the page's name, and whether CentiKeys is the keyboard in use. */
 @Composable
-internal fun TopBar(active: Boolean) {
+internal fun PageHeader(tab: SettingsTab, active: Boolean, showStatus: Boolean) {
     val colors = NmTheme.colors
-    val pulse by rememberInfiniteTransition(label = "status").animateFloat(
-        1f, 0.3f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "pulse",
-    )
     Row(
         Modifier
             .statusBarsPadding()
             .centered()
-            .padding(start = Spacing.gutter, end = Spacing.l, top = Spacing.m),
+            .padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.xxl, bottom = Spacing.xl),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BrandMark(size = 34.dp)
-        Spacer(Modifier.width(Spacing.m))
-        Text("CENTIKEYS", style = NmTheme.type.brand.copy(fontSize = 17.sp), color = colors.textPrimary, modifier = Modifier.weight(1f))
-        Row(
-            Modifier
-                .clip(RoundedCornerShape(50))
-                .background(colors.surface)
-                .border(1.dp, colors.divider, RoundedCornerShape(50))
-                .padding(horizontal = Spacing.m, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier
-                    .size(7.dp)
-                    .graphicsLayer { alpha = if (active) pulse else 1f }
-                    .clip(CircleShape)
-                    .background(if (active) colors.accent else colors.textTertiary),
-            )
+        BrandMark(size = 40.dp)
+        Spacer(Modifier.width(14.dp))
+        Text(tab.label, style = NmTheme.type.screenTitle, color = colors.textPrimary, maxLines = 1, modifier = Modifier.weight(1f))
+        if (showStatus) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(if (active) colors.accent else colors.textTertiary))
             Spacer(Modifier.width(Spacing.s))
-            Text(if (active) "ACTIVE" else "NOT SET UP", style = NmTheme.type.dotCaption.copy(fontSize = 11.sp), color = colors.textSecondary)
+            Text(if (active) "Active" else "Not set up", style = NmTheme.type.dotCaption, color = colors.textSecondary)
         }
     }
 }
 
-/** The page's title with a short line about it. */
-@Composable
-internal fun PageHeader(tab: SettingsTab) {
-    val colors = NmTheme.colors
-    val subtitle = when (tab) {
-        SettingsTab.THEMES -> "${KeyboardThemeId.entries.size} looks, each with its own keys and scenery"
-        SettingsTab.STYLE -> "Keys, size, photo and text"
-        SettingsTab.TYPING -> "Layout, feel, words and voice"
-        SettingsTab.ABOUT -> "What's new, and who made it"
-    }
-    Column(Modifier.centered().padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.m, bottom = Spacing.xs)) {
-        Text(tab.label, style = NmTheme.type.screenTitle.copy(fontSize = 30.sp, lineHeight = 34.sp), color = colors.textPrimary)
-        Text(subtitle, style = NmTheme.type.bodySmall, color = colors.textSecondary)
-    }
-}
 
 // ---- Navigation ----------------------------------------------------------------------------------
 
@@ -242,8 +210,8 @@ internal fun Dock(selected: SettingsTab, aboutDot: Boolean, onSelect: (SettingsT
                     }
                     AnimatedVisibility(on, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
                         Text(
-                            tab.label.uppercase(),
-                            style = NmTheme.type.dotCaption,
+                            tab.label,
+                            style = NmTheme.type.label,
                             color = ink,
                             maxLines = 1,
                             modifier = Modifier.padding(start = Spacing.s),
@@ -265,7 +233,7 @@ internal fun ApplyPill(label: String, onApply: () -> Unit) {
             .padding(horizontal = Spacing.l)
             .widthIn(max = 460.dp)
             .fillMaxWidth()
-            .height(54.dp)
+            .height(60.dp)
             .shadow(14.dp, shape, ambientColor = colors.accent.copy(alpha = 0.5f), spotColor = colors.accent.copy(alpha = 0.5f))
             .clip(shape)
             .background(colors.accent)
@@ -274,10 +242,10 @@ internal fun ApplyPill(label: String, onApply: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("PREVIEWING", style = NmTheme.type.dotCaption.copy(fontSize = 10.sp), color = colors.onAccent.copy(alpha = 0.75f))
+            Text("Previewing", style = NmTheme.type.dotCaption.copy(fontSize = 12.sp, lineHeight = 16.sp), color = colors.onAccent.copy(alpha = 0.75f))
             Text(label, style = NmTheme.type.title, color = colors.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text("APPLY", style = NmTheme.type.label.copy(fontSize = 15.sp), color = colors.onAccent)
+        Text("Apply", style = NmTheme.type.label.copy(fontSize = 16.sp), color = colors.onAccent)
         Spacer(Modifier.width(Spacing.s))
         Icon(NmIcons.Check, contentDescription = null, tint = colors.onAccent, modifier = Modifier.size(20.dp))
     }
@@ -286,60 +254,44 @@ internal fun ApplyPill(label: String, onApply: () -> Unit) {
 // ---- Theme gallery -------------------------------------------------------------------------------
 
 /**
- * The selected theme in a compact strip: a small live preview (its scenery and the keyboard in its
- * colours) beside its name, a line about it and whether it's in use. Crossfades when another theme
- * is picked.
+ * The selected theme, large: its keyboard in its own scenery, with the name underneath. Tops both
+ * Themes and Style, so every change shows where it's made.
  */
 @Composable
-internal fun Spotlight(selected: KeyboardThemeId, palette: KeyboardPalette, inUse: Boolean, wide: Boolean) {
+internal fun ThemePreview(selected: KeyboardThemeId, palette: KeyboardPalette, inUse: Boolean, wide: Boolean) {
     val colors = NmTheme.colors
     val shape = RoundedCornerShape(24.dp)
-    Row(
+    Column(
         Modifier
             .centered()
-            .padding(horizontal = Spacing.l, vertical = Spacing.xs)
+            .padding(horizontal = Spacing.gutter)
             .clip(shape)
             .background(colors.surface)
-            .border(1.dp, colors.divider, shape)
-            .padding(Spacing.s),
-        verticalAlignment = Alignment.CenterVertically,
+            .border(1.dp, colors.divider.copy(alpha = 0.6f), shape),
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth(if (wide) 0.3f else 0.42f)
-                .aspectRatio(1.45f)
-                .clip(RoundedCornerShape(18.dp)),
-        ) {
-            AnimatedContent(
-                targetState = selected to palette,
-                transitionSpec = { (fadeIn(tween(380)) + scaleIn(tween(380), initialScale = 1.05f)) togetherWith fadeOut(tween(200)) },
-                label = "spotlight",
-            ) { (id, pal) ->
-                val keys = remember(pal) { KeyboardColors.from(pal) }
-                Box(Modifier.fillMaxSize().keyboardBackdrop(keys)) {
-                    if (id.hasScene) SuiteScene(id)
-                    MiniKeyboard(pal, scene = id, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.82f))
-                }
-            }
+        AnimatedContent(
+            targetState = selected to palette,
+            transitionSpec = { (fadeIn(tween(380)) + scaleIn(tween(380), initialScale = 1.04f)) togetherWith fadeOut(tween(200)) },
+            label = "preview",
+            modifier = Modifier.fillMaxWidth().aspectRatio(if (wide) 2.8f else 1.8f).clipToBounds(),
+        ) { (id, pal) ->
+            MiniKeyboard(
+                pal,
+                scene = id,
+                modifier = Modifier.fillMaxSize(),
+                padding = PaddingValues(horizontal = if (wide) 140.dp else 18.dp, vertical = 16.dp),
+            )
         }
-        Spacer(Modifier.width(Spacing.m))
-        AnimatedContent(selected, Modifier.weight(1f), transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(150)) }, label = "spotlightText") { id ->
-            Column {
-                Text(
-                    if (inUse) "● IN USE" else "PREVIEW",
-                    style = NmTheme.type.dotCaption.copy(fontSize = 10.sp),
-                    color = if (inUse) colors.accent else colors.textTertiary,
-                )
-                Spacer(Modifier.height(Spacing.xs))
-                Text(
-                    id.label,
-                    style = NmTheme.type.sectionTitle.copy(fontSize = 18.sp, lineHeight = 21.sp),
-                    color = colors.textPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(Spacing.xxs))
-                Text(id.tagline, style = NmTheme.type.caption, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = Spacing.l), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(selected.label, style = NmTheme.type.sectionTitle, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(selected.tagline, style = NmTheme.type.caption, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (inUse) {
+                Spacer(Modifier.width(Spacing.m))
+                Icon(NmIcons.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("In use", style = NmTheme.type.dotCaption, color = colors.textPrimary)
             }
         }
     }
@@ -351,12 +303,12 @@ internal fun LazyListScope.themeGallery(
     columns: Int,
     onSelect: (KeyboardThemeId) -> Unit,
 ) {
-    item(key = "gallery-head") { Box(Modifier.centered()) { SectionTitle("All themes · ${KeyboardThemeId.entries.size}") } }
+    item(key = "gallery-head") { Box(Modifier.centered()) { SectionTitle("All themes") } }
     KeyboardThemeId.entries.chunked(columns).forEachIndexed { r, row ->
         item(key = "gallery-$r") {
             Row(
-                Modifier.centered().padding(horizontal = Spacing.l).padding(bottom = Spacing.s),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+                Modifier.centered().padding(horizontal = Spacing.gutter).padding(bottom = Spacing.l),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             ) {
                 row.forEach { id ->
                     ThemeTile(
@@ -383,7 +335,6 @@ private fun ThemeTile(id: KeyboardThemeId, palette: KeyboardPalette, selected: B
     val scale by animateFloatAsState(if (pressed) 0.94f else 1f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "tileScale")
     val ring by animateColorAsState(if (selected) colors.accent else colors.divider, tween(260), label = "tileRing")
     val ringWidth by animateFloatAsState(if (selected) 2.5f else 1f, label = "tileRingWidth")
-    val keys = remember(palette) { KeyboardColors.from(palette) }
     Column(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
@@ -393,24 +344,18 @@ private fun ThemeTile(id: KeyboardThemeId, palette: KeyboardPalette, selected: B
         Box(
             Modifier
                 .fillMaxWidth()
-                .aspectRatio(1.3f)
-                .border(ringWidth.dp, ring, RoundedCornerShape(15.dp))
-                .padding(3.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .keyboardBackdrop(keys),
+                .aspectRatio(1.25f)
+                .border(ringWidth.dp, ring, RoundedCornerShape(20.dp))
+                .padding(4.dp)
+                .clip(RoundedCornerShape(16.dp)),
         ) {
-            if (id.hasScene) SuiteScene(id)
-            MiniKeyboard(
-                palette,
-                scene = id,
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.84f),
-            )
+            MiniKeyboard(palette, Modifier.fillMaxSize(), scene = id, simple = true, padding = PaddingValues(start = 10.dp, end = 10.dp, top = 22.dp, bottom = 10.dp))
             if (inUse) {
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
-                        .padding(5.dp)
-                        .size(18.dp)
+                        .padding(6.dp)
+                        .size(20.dp)
                         .clip(CircleShape)
                         .background(colors.accent),
                     contentAlignment = Alignment.Center,
@@ -419,40 +364,15 @@ private fun ThemeTile(id: KeyboardThemeId, palette: KeyboardPalette, selected: B
                 }
             }
         }
-        Spacer(Modifier.height(Spacing.xs))
+        Spacer(Modifier.height(Spacing.s))
         Text(
-            // The long name doesn't fit a small tile; the strip above the gallery shows it in full.
+            // The long name doesn't fit a tile; the preview above shows it in full.
             if (id == KeyboardThemeId.CENTIMUSIC) "CentiMusic" else id.label,
-            style = NmTheme.type.caption.copy(fontSize = 11.sp),
+            style = NmTheme.type.dotCaption,
             color = if (selected) colors.textPrimary else colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = Spacing.xs),
-        )
-    }
-}
-
-/** A live look at the keyboard as it's set now, at the top of Style. */
-@Composable
-internal fun StylePreview(selected: KeyboardThemeId, palette: KeyboardPalette, wide: Boolean) {
-    val colors = NmTheme.colors
-    val shape = RoundedCornerShape(26.dp)
-    val keys = remember(palette) { KeyboardColors.from(palette) }
-    Box(
-        Modifier
-            .centered()
-            .padding(horizontal = Spacing.l, vertical = Spacing.s)
-            .fillMaxWidth()
-            .aspectRatio(if (wide) 3.6f else 2.2f)
-            .clip(shape)
-            .border(1.dp, colors.divider, shape)
-            .keyboardBackdrop(keys),
-    ) {
-        if (selected.hasScene) SuiteScene(selected)
-        MiniKeyboard(
-            palette,
-            scene = selected,
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(if (wide) 0.6f else 1f).fillMaxHeight(0.78f),
         )
     }
 }

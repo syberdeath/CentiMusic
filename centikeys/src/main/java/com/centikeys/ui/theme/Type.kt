@@ -53,3 +53,25 @@ val DefaultNmType = NmType(
 )
 
 val LocalNmType = staticCompositionLocalOf { DefaultNmType }
+
+/** Inter (SIL OFL): the reading face of the settings. */
+val InterFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+)
+
+private fun inter(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) =
+    TextStyle(fontFamily = InterFamily, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp)
+
+/** Type for the settings pages: Inter throughout, with the dot-matrix face kept for page titles. */
+val SettingsNmType = DefaultNmType.copy(
+    screenTitle = DefaultNmType.screenTitle.copy(fontSize = 36.sp, lineHeight = 42.sp),
+    sectionTitle = inter(18, 24, FontWeight.SemiBold),
+    dotCaption = inter(13, 18, FontWeight.Medium),
+    title = inter(16, 22, FontWeight.Medium),
+    body = inter(15, 21),
+    bodySmall = inter(14, 20),
+    label = inter(14, 20, FontWeight.SemiBold),
+    caption = inter(13, 18),
+)
