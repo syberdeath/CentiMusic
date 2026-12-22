@@ -1547,13 +1547,20 @@ internal fun KeyBox(
         }
 
         if (spec.hint != null) {
+            // Clear of the corner on shapes that cut or round it away.
+            val (hintTop, hintEnd) = when (keyShape) {
+                KeyShape.HEX -> 0.06f to 0.27f
+                KeyShape.TICKET -> 0.12f to 0.24f
+                KeyShape.CHAMFER, KeyShape.PILL, KeyShape.SOFT, KeyShape.ARCH -> 0.1f to 0.2f
+                else -> 0.07f to 0.14f
+            }
             Text(
                 spec.hint,
                 style = TextStyle(fontFamily = SansFamily, fontSize = (metrics.keyHeight.value * 0.2f).sp),
                 color = content.copy(alpha = 0.4f),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = metrics.keyHeight * 0.07f, end = metrics.keyHeight * 0.14f),
+                    .padding(top = metrics.keyHeight * hintTop, end = metrics.keyHeight * hintEnd),
             )
         }
         if (alternates.isNotEmpty()) {

@@ -428,7 +428,7 @@ internal fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
             .background(fill)
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics { this.selected = on }
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text.uppercase(), style = NmTheme.type.dotCaption, color = ink, maxLines = 1)
