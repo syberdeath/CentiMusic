@@ -84,6 +84,9 @@ class LookStore private constructor(context: Context) {
         best?.let { (look, at) -> write(look, at) }
     }
 
+    /** The look CentiMusic is wearing now, or null when it isn't installed or can't be read. */
+    suspend fun centiMusic(): Look? = withContext(Dispatchers.IO) { query(MUSIC)?.first }
+
     private fun query(pkg: String): Pair<Look, Long>? = runCatching {
         app.contentResolver.query(uriFor(pkg), null, null, null, null)?.use { c ->
             if (!c.moveToFirst()) return@use null
@@ -99,6 +102,8 @@ class LookStore private constructor(context: Context) {
     companion object {
         /** The apps that share the look. CentiMusic shares the theme it is wearing. */
         val PACKAGES = listOf("com.centidial", "com.centi.contacts", "com.centimusic.messages", "com.centimusic.player")
+
+        const val MUSIC = "com.centimusic.player"
 
         internal const val COL_THEME = "theme"
         internal const val COL_ACCENT = "accent"

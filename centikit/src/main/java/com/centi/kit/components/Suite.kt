@@ -188,16 +188,17 @@ fun Modifier.glow(color: Color, radius: Dp, alpha: Float = 0.6f, corner: Dp? = n
     }
 }
 
-/** The red floating action button: "+" for a new contact, a pen for a new message. */
+/** The floating action button: a soft-cornered accent tile with a glow ("+" for a new contact, a pen for a message). */
 @Composable
 fun SuiteFab(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = NmTheme.colors
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
     Box(
         modifier
-            .size(58.dp)
-            .glow(colors.accent, 22.dp, 0.55f)
-            .clip(CircleShape)
-            .background(Brush.radialGradient(listOf(colors.accent, lerpTo(colors.accent, colors.accentDeep, 0.35f))))
+            .size(60.dp)
+            .glow(colors.accent, 18.dp, 0.45f, corner = 20.dp)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(colors.accent, lerpTo(colors.accent, colors.accentDeep, 0.35f))))
             .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -392,4 +393,4 @@ private fun lerpTo(a: Color, b: Color, f: Float) = androidx.compose.ui.graphics.
 
 /** Room to leave under scrolling content for the bottom bar and the system navigation bar. */
 val SuiteDockClearance: Dp
-    @Composable get() = 72.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    @Composable get() = 96.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()

@@ -30,6 +30,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material3.Icon
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import com.centi.kit.look.Accent
 import com.centi.kit.look.Look
 import com.centi.kit.look.Palette
@@ -52,34 +57,40 @@ import com.centi.kit.theme.nmColors
 fun LookSection(look: Look, onChange: ((Look) -> Look) -> Unit, extra: (@Composable () -> Unit)? = null) {
     val colors = NmTheme.colors
     GroupLabel("Theme")
-    // The same twenty-one themes as CentiMusic, two by two.
-    listOf(
-        listOf(ThemeMode.NOTHING_DARK to Palette.NOTHING_DARK, ThemeMode.NOTHING_LIGHT to Palette.NOTHING_LIGHT),
-        listOf(ThemeMode.EMO to Palette.EMO, ThemeMode.ZEN to Palette.ZEN),
-        listOf(ThemeMode.IRON_MAN to Palette.IRON_MAN, ThemeMode.REGGAE to Palette.REGGAE),
-        listOf(ThemeMode.NEON to Palette.NEON, ThemeMode.CAFE to Palette.CAFE),
-        listOf(ThemeMode.GALAXY to Palette.GALAXY, ThemeMode.JAZZ to Palette.JAZZ),
-        listOf(ThemeMode.OCEAN to Palette.OCEAN, ThemeMode.ARCADE to Palette.ARCADE),
-        listOf(ThemeMode.SYNTH to Palette.SYNTH, ThemeMode.FOREST to Palette.FOREST),
-        listOf(ThemeMode.WINTER to Palette.WINTER, ThemeMode.CASSETTE to Palette.CASSETTE),
-        listOf(ThemeMode.ROCK to Palette.ROCK, ThemeMode.GRAFFITI to Palette.GRAFFITI),
-        listOf(ThemeMode.KAWAII to Palette.KAWAII, ThemeMode.WESTERN to Palette.WESTERN),
-        listOf(ThemeMode.CLASSICAL to Palette.CLASSICAL),
-    ).forEachIndexed { i, pair ->
-        if (i > 0) Spacer(Modifier.height(10.dp))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.l),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            pair.forEach { (mode, palette) ->
-                ThemeCard(mode, palette, look.accent, mode == look.theme, Modifier.weight(1f)) {
-                    onChange { it.copy(theme = mode) }
+    MatchMusicCard(look, onChange)
+    Spacer(Modifier.height(Spacing.m))
+    // The same twenty-one themes as CentiMusic: three across on phones, more on wide screens.
+    val themes = listOf(
+        ThemeMode.NOTHING_DARK to Palette.NOTHING_DARK, ThemeMode.NOTHING_LIGHT to Palette.NOTHING_LIGHT,
+        ThemeMode.EMO to Palette.EMO, ThemeMode.ZEN to Palette.ZEN,
+        ThemeMode.IRON_MAN to Palette.IRON_MAN, ThemeMode.REGGAE to Palette.REGGAE,
+        ThemeMode.NEON to Palette.NEON, ThemeMode.CAFE to Palette.CAFE,
+        ThemeMode.GALAXY to Palette.GALAXY, ThemeMode.JAZZ to Palette.JAZZ,
+        ThemeMode.OCEAN to Palette.OCEAN, ThemeMode.ARCADE to Palette.ARCADE,
+        ThemeMode.SYNTH to Palette.SYNTH, ThemeMode.FOREST to Palette.FOREST,
+        ThemeMode.WINTER to Palette.WINTER, ThemeMode.CASSETTE to Palette.CASSETTE,
+        ThemeMode.ROCK to Palette.ROCK, ThemeMode.GRAFFITI to Palette.GRAFFITI,
+        ThemeMode.KAWAII to Palette.KAWAII, ThemeMode.WESTERN to Palette.WESTERN,
+        ThemeMode.CLASSICAL to Palette.CLASSICAL,
+    )
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Spacing.l)) {
+        val columns = when {
+            maxWidth < 330.dp -> 2
+            maxWidth < 560.dp -> 3
+            else -> 4
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            themes.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { (mode, palette) ->
+                        ThemeCard(mode, palette, look.accent, mode == look.theme, Modifier.weight(1f)) {
+                            onChange { it.copy(theme = mode) }
+                        }
+                    }
+                    // Keep a short last row's cards the same width as the others.
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            // Keep a lone last card the same width as the others.
-            if (pair.size == 1) Spacer(Modifier.weight(1f))
         }
     }
     Spacer(Modifier.height(Spacing.m))
@@ -112,20 +123,22 @@ private fun ThemeCard(mode: ThemeMode, palette: Palette, accent: Accent, on: Boo
     val p: NmColors = nmColors(palette, accent)
     val shape = RoundedCornerShape(20.dp)
     val edge by animateColorAsState(if (on) c.accent else c.divider, label = "edge")
+    val lift by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, label = "lift")
     Column(
         modifier
             .clip(shape)
             .background(c.surface)
-            .border(if (on) 1.6.dp else 1.dp, edge, shape)
+            .background(c.accent.copy(alpha = 0.08f * lift))
+            .border(if (on) 2.dp else 1.dp, edge, shape)
             .selectable(on, role = Role.RadioButton, onClick = onClick)
-            .padding(8.dp)
+            .padding(6.dp)
             .semantics { contentDescription = "${mode.label} theme" },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .height(104.dp)
+                .height(96.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(p.background)
                 .drawBehind {
@@ -185,13 +198,76 @@ private fun ThemeCard(mode: ThemeMode, palette: Palette, accent: Accent, on: Boo
                 Box(Modifier.size(3.dp).clip(CircleShape).background(p.accent))
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            mode.label,
-            style = NmTheme.type.bodySmall,
-            color = if (on) c.textPrimary else c.textSecondary,
-            maxLines = 1,
-        )
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (on) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(c.accent))
+                Spacer(Modifier.width(5.dp))
+            }
+            Text(
+                mode.label,
+                style = NmTheme.type.caption.copy(fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
+                color = if (on) c.textPrimary else c.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * "Match CentiMusic": shows the theme CentiMusic is wearing and takes it with one tap. Changing the
+ * theme in CentiMusic is also picked up on its own whenever this app comes to the front.
+ */
+@Composable
+private fun MatchMusicCard(look: Look, onChange: ((Look) -> Look) -> Unit) {
+    val c = NmTheme.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val music by androidx.compose.runtime.produceState<Look?>(null, look) {
+        value = com.centi.kit.look.LookStore.get(context).centiMusic()
+    }
+    val theirs = music?.theme
+    val inSync = theirs != null && theirs == look.theme
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.l)
+            .clip(shape)
+            .background(c.surface)
+            .border(1.dp, if (inSync) c.accent.copy(alpha = 0.6f) else c.divider, shape)
+            .padding(horizontal = Spacing.l, vertical = Spacing.m),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircleIcon(DialIcons.Sync, size = 40.dp, tint = c.accent)
+        Spacer(Modifier.width(Spacing.m))
+        Column(Modifier.weight(1f)) {
+            Text("Match CentiMusic", style = NmTheme.type.title, color = c.textPrimary)
+            Text(
+                when {
+                    theirs == null -> "Open CentiMusic once to share its theme here"
+                    inSync -> "In sync: ${theirs.label}"
+                    else -> "CentiMusic is wearing ${theirs.label}"
+                },
+                style = NmTheme.type.bodySmall,
+                color = c.textSecondary,
+                maxLines = 2,
+            )
+        }
+        if (theirs != null && !inSync) {
+            Spacer(Modifier.width(Spacing.s))
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .background(c.accent)
+                    .selectable(false, role = Role.Button) { onChange { it.copy(theme = theirs) } }
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+            ) {
+                Text("Match", style = NmTheme.type.label, color = c.onAccent)
+            }
+        } else if (inSync) {
+            Icon(DialIcons.Check, null, tint = c.accent, modifier = Modifier.size(22.dp))
+        }
     }
 }
 

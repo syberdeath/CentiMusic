@@ -306,8 +306,8 @@ fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope
         modifier
             .padding(horizontal = Spacing.l)
             .fillMaxWidth()
-            .mechanicalBorder(RoundedCornerShape(20.dp))
-            .clip(RoundedCornerShape(20.dp))
+            .mechanicalBorder(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(colors.surfaceHigh, colors.surface)))
             .padding(vertical = Spacing.xs),
         content = content,
@@ -319,7 +319,15 @@ fun CardDivider() = NmDivider(Modifier.padding(start = 76.dp, end = Spacing.l))
 
 @Composable
 fun GroupLabel(text: String) {
-    Kicker(text, Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.xxl, bottom = Spacing.s))
+    // An accent dot, then the label: the same section mark as CentiKeys.
+    Row(
+        Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.xxl, bottom = Spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(NmTheme.colors.accent))
+        Spacer(Modifier.width(Spacing.s))
+        Kicker(text)
+    }
 }
 
 /** Centered message with an optional action, for empty and permission states. */

@@ -107,7 +107,7 @@ val LocalCall = staticCompositionLocalOf<(String) -> Unit> { {} }
 
 /** Room under scrolling content for the floating bottom bar. */
 val DockClearance: Dp
-    @Composable get() = SuiteDockClearance
+    @Composable get() = SuiteDockClearance + 76.dp
 
 /** A light tick, unless haptics are off in Settings. */
 @Composable
@@ -284,7 +284,7 @@ fun ContactsApp(request: ContactRequest?) {
             if (state.granted && stack.isEmpty()) {
                 SuiteFab(
                     DialIcons.Plus, "New contact", { ContactActions.add(context) },
-                    Modifier.align(Alignment.BottomEnd).padding(end = Spacing.xl, bottom = DockClearance + Spacing.s),
+                    Modifier.align(Alignment.BottomEnd).padding(end = Spacing.xl, bottom = SuiteDockClearance),
                 )
             }
 

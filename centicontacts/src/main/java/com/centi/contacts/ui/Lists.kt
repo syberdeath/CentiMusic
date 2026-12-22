@@ -444,7 +444,7 @@ private fun FastScroller(
     Box(
         modifier
             .fillMaxHeight()
-            .padding(top = Spacing.s, bottom = DockClearance, end = Spacing.xs)
+            .padding(top = Spacing.s, bottom = com.centi.kit.components.SuiteDockClearance, end = Spacing.xs)
             .width(if (visible || alpha > 0.01f) 34.dp else 14.dp)
             .pointerInput(Unit) {
                 fun pick(y: Float) {

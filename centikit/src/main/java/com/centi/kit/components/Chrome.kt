@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -64,8 +65,8 @@ import com.centi.kit.theme.NmTheme
 import com.centi.kit.theme.Spacing
 
 /**
- * The CentiSuite header: the app's red mark and name on the left ("CentiDial"), the actions on the
- * right. [section] is a small grey line under the name: "3 unread", "Recents".
+ * The CentiSuite header: the app's mark in a tinted tile, the app's name large, and under it a small
+ * status line with an accent dot ("3 UNREAD", "RECENTS"). The actions sit on the right.
  */
 @Composable
 fun AppHeader(
@@ -75,20 +76,46 @@ fun AppHeader(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = NmTheme.colors
+    val tile = RoundedCornerShape(14.dp)
     Row(
         modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = Spacing.gutter, end = Spacing.xs, top = Spacing.m, bottom = Spacing.s)
-            .height(52.dp),
+            .padding(start = Spacing.l, end = Spacing.xs, top = Spacing.s, bottom = Spacing.xs)
+            .height(60.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SuiteMark(LocalSuiteApp.current, Modifier.size(26.dp))
+        Box(
+            Modifier
+                .size(42.dp)
+                .clip(tile)
+                .background(colors.accent.copy(alpha = if (colors.isDark) 0.16f else 0.12f))
+                .border(1.dp, colors.accent.copy(alpha = 0.3f), tile),
+            contentAlignment = Alignment.Center,
+        ) {
+            SuiteMark(LocalSuiteApp.current, Modifier.size(22.dp))
+        }
         Spacer(Modifier.width(Spacing.m))
         Column(Modifier.weight(1f)) {
-            Text(title, style = NmTheme.type.brand, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                title,
+                style = NmTheme.type.brand.copy(fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (section.isNotBlank()) {
-                Text(section, style = NmTheme.type.caption, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(5.dp).clip(CircleShape).background(colors.accent))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        section.uppercase(),
+                        style = NmTheme.type.dotCaption.copy(fontSize = 10.sp),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         actions()
@@ -96,53 +123,50 @@ fun AppHeader(
 }
 
 /**
- * The CentiSuite bottom bar: full width, charcoal, a hairline on top. Put [DockItem]s inside; the
- * selected one lights up red with a glow and a bar above it. [maxWidth] is kept for older callers.
+ * The CentiSuite bottom bar: a floating pill over a soft fade, so lists slide under it cleanly.
+ * Put [DockItem]s inside; the selected one sits in an accent capsule. The pill's edge takes the
+ * theme's colours (red-gold-green on Reggae, neon on Neon...). [maxWidth] is kept for older callers.
  */
 @Composable
 fun Dock(modifier: Modifier = Modifier, @Suppress("UNUSED_PARAMETER") maxWidth: Dp = 280.dp, content: @Composable RowScope.() -> Unit) {
     val colors = NmTheme.colors
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(colors.background.copy(alpha = 0.92f), colors.background))),
-    ) {
-        when (colors.scene) {
-            com.centi.kit.theme.Scene.EMO -> Box(
-                Modifier.fillMaxWidth().height(1.dp)
-                    .background(Brush.horizontalGradient(listOf(Color.Transparent, colors.accent.copy(alpha = 0.7f), Color.Transparent))),
-            )
-            com.centi.kit.theme.Scene.REGGAE -> Box(
-                Modifier.fillMaxWidth().height(2.dp)
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF3030), Color(0xFFFFD600), Color(0xFF00C853)))),
-            )
-            com.centi.kit.theme.Scene.NEON -> Box(
-                Modifier.fillMaxWidth().height(1.5.dp)
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF2BD6), Color(0xFF8A5CFF), Color(0xFF21E6FF)))),
-            )
-            com.centi.kit.theme.Scene.GALAXY -> Box(
-                Modifier.fillMaxWidth().height(1.5.dp)
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFB65CFF), Color(0xFF5CC8FF), Color(0xFFFF7AC8)))),
-            )
-            com.centi.kit.theme.Scene.JAZZ -> Box(
-                Modifier.fillMaxWidth().height(1.dp)
-                    .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFD4AF37), Color.Transparent))),
-            )
-            else -> Box(Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
-        }
+    val pill = RoundedCornerShape(32.dp)
+    val edge: Brush = when (colors.scene) {
+        com.centi.kit.theme.Scene.REGGAE -> Brush.horizontalGradient(listOf(Color(0xFFFF3030), Color(0xFFFFD600), Color(0xFF00C853)))
+        com.centi.kit.theme.Scene.NEON -> Brush.horizontalGradient(listOf(Color(0xFFFF2BD6), Color(0xFF8A5CFF), Color(0xFF21E6FF)))
+        com.centi.kit.theme.Scene.GALAXY -> Brush.horizontalGradient(listOf(Color(0xFFB65CFF), Color(0xFF5CC8FF), Color(0xFFFF7AC8)))
+        com.centi.kit.theme.Scene.JAZZ -> Brush.horizontalGradient(listOf(Color(0x66D4AF37), Color(0xFFD4AF37), Color(0x66D4AF37)))
+        com.centi.kit.theme.Scene.EMO -> Brush.horizontalGradient(listOf(colors.cardBorder, colors.accent.copy(alpha = 0.7f), colors.cardBorder))
+        else -> SolidColor(if (colors.cardBorder.alpha > 0.05f) colors.cardBorder else colors.divider)
+    }
+    Box(modifier.fillMaxWidth()) {
+        // A fade behind the pill so rows passing under it don't clash with it.
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, colors.background.copy(alpha = 0.82f), colors.background.copy(alpha = 0.96f)))),
+        )
         Row(
             Modifier
-                .fillMaxWidth()
+                .align(Alignment.Center)
                 .navigationBarsPadding()
-                .height(64.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .padding(start = Spacing.l, end = Spacing.l, top = Spacing.l, bottom = Spacing.m)
+                .widthIn(max = 520.dp)
+                .fillMaxWidth()
+                .height(64.dp)
+                .shadow(16.dp, pill, ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
+                .clip(pill)
+                .background(lerp(colors.surface, colors.surfaceHigh, 0.5f).copy(alpha = 0.97f))
+                .border(1.dp, edge, pill)
+                .padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
         )
     }
 }
 
-/** One bottom-bar button: icon and label, red with a glow when selected. [badge] adds a red count. */
+/** One bottom-bar button: icon over label; the selected one sits in an accent capsule. [badge] adds a count. */
 @Composable
 fun RowScope.DockItem(
     label: String,
@@ -156,38 +180,19 @@ fun RowScope.DockItem(
     val tint = lerp(colors.textSecondary, colors.accent, lit)
     Column(
         Modifier
-            .weight(1f)
+            .weight(1f + 0.35f * lit)
             .fillMaxHeight()
+            .clip(CircleShape)
+            .background(colors.accent.copy(alpha = (if (colors.isDark) 0.16f else 0.12f) * lit))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = false, radius = 32.dp, color = colors.accent),
+                indication = ripple(color = colors.accent),
                 role = Role.Tab,
                 onClick = onClick,
             )
             .semantics {
                 contentDescription = if (badge > 0) "$label, $badge new" else label
                 this.selected = selected
-            }
-            .drawBehind {
-                if (lit > 0f) {
-                    // A short red bar on the top edge, and a soft glow behind the icon.
-                    val w = 28.dp.toPx() * lit
-                    drawRoundRect(
-                        colors.accent,
-                        topLeft = Offset(center.x - w / 2, 0f),
-                        size = Size(w, 2.5.dp.toPx()),
-                        cornerRadius = CornerRadius(2.dp.toPx()),
-                    )
-                    drawCircle(
-                        Brush.radialGradient(
-                            listOf(colors.accent.copy(alpha = 0.22f * lit), Color.Transparent),
-                            center = Offset(center.x, size.height * 0.4f),
-                            radius = 30.dp.toPx(),
-                        ),
-                        radius = 30.dp.toPx(),
-                        center = Offset(center.x, size.height * 0.4f),
-                    )
-                }
             },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -198,10 +203,10 @@ fun RowScope.DockItem(
                 CountLed(badge, Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-6).dp))
             }
         }
-        Spacer(Modifier.height(5.dp))
+        Spacer(Modifier.height(3.dp))
         Text(
             label,
-            style = NmTheme.type.caption.copy(fontWeight = FontWeight.Medium),
+            style = NmTheme.type.caption.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
             color = tint,
             maxLines = 1,
         )
@@ -331,9 +336,9 @@ fun SearchField(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
-                    .border(1.dp, colors.divider, RoundedCornerShape(50))
-                    .clip(RoundedCornerShape(50))
+                    .height(50.dp)
+                    .border(1.dp, if (value.isNotEmpty()) colors.accent.copy(alpha = 0.5f) else colors.divider, RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(18.dp))
                     .background(colors.surface)
                     .padding(start = Spacing.l, end = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
