@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -1481,7 +1482,7 @@ private fun ColorsCard(palette: KeyboardPalette, custom: Boolean, onEdit: (Color
                         .weight(1f)
                         .clip(RoundedCornerShape(14.dp))
                         .clickable(role = Role.Button) { onEdit(slot) }
-                        .semantics { androidx.compose.ui.semantics.contentDescription = "Change ${slot.label}" }
+                        .semantics { contentDescription = "Change ${slot.label}" }
                         .padding(vertical = Spacing.xs),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
