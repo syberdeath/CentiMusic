@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -65,30 +66,21 @@ fun AnimatedWordmark(text: String, style: TextStyle, color: Color, accent: Color
         label = "cursor",
     )
     val typing = shown < text.length
+    var widthPx by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    // The light is a gradient on the letters themselves (no blend modes, so it never shows as a block).
+    val ink = if (typing || widthPx == 0f) {
+        style.copy(color = color)
+    } else {
+        val x = sweep * widthPx
+        val band = widthPx * 0.22f
+        style.copy(brush = Brush.horizontalGradient(listOf(color, accent, color), startX = x - band, endX = x + band))
+    }
     Row(modifier.semantics { contentDescription = text }, verticalAlignment = Alignment.CenterVertically) {
         Text(
             text.take(shown),
-            style = style,
-            color = color,
+            style = ink,
             maxLines = 1,
-            modifier = Modifier
-                // Offscreen so the light only lands on the letters' dots.
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    if (!typing) {
-                        val x = sweep * size.width
-                        val band = size.width * 0.28f
-                        drawRect(
-                            Brush.linearGradient(
-                                listOf(Color.Transparent, accent, Color.Transparent),
-                                start = Offset(x - band, 0f),
-                                end = Offset(x + band, size.height * 0.4f),
-                            ),
-                            blendMode = BlendMode.SrcAtop,
-                        )
-                    }
-                },
+            modifier = Modifier.onSizeChanged { widthPx = it.width.toFloat() },
         )
         if (typing) {
             Spacer(Modifier.width(3.dp))

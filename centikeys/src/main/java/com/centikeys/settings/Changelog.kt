@@ -17,6 +17,8 @@ val Changelog = listOf(
             "The settings header shows the mascot of the theme in use, moving, in place of the logo",
             "Themes in Settings are grouped into CentiMusic themes and keyboard themes",
             "New CentiKeys icon in the CentiSuite style: a dot keyboard with one red key inside the arc ring. On Android 12 and later it animates when the app opens: the ring draws in and turns, the keys light up and the red key blinks",
+            "Settings tidied up: the setup steps scroll with the page, choices wrap instead of running off the edge, colours are a row of swatches, and every section lines up",
+            "Settings fit any screen: small phones, tablets and landscape, where they sit centred",
             "Your own themes, custom colours and photo background are unchanged",
         ),
     ),
