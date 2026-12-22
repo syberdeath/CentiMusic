@@ -285,7 +285,7 @@ internal fun ThemePreview(selected: KeyboardThemeId, palette: KeyboardPalette, i
         Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = Spacing.l), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(selected.label, style = NmTheme.type.sectionTitle, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(selected.tagline, style = NmTheme.type.caption, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(selected.tagline, modifier = Modifier.padding(top = Spacing.xxs), style = NmTheme.type.caption, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (inUse) {
                 Spacer(Modifier.width(Spacing.m))

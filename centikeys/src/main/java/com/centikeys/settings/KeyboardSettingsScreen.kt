@@ -97,6 +97,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -322,7 +323,7 @@ private fun SettingsPages(initialTab: SettingsTab) {
                             SettingsDivider()
                             ToggleRow(NmIcons.Phone, "Number pad for numbers", "Phone-style pad in number and phone fields", state.saved.numberPad, vm::setNumberPad)
                             SettingsDivider()
-                            ToggleRow(NmIcons.Note, "Word suggestions", "Never shown in password fields", state.saved.suggestions, vm::setSuggestions)
+                            ToggleRow(NmIcons.Edit, "Word suggestions", "Never shown in password fields", state.saved.suggestions, vm::setSuggestions)
                         }
                     }
                     section("Light and motion") {
@@ -427,18 +428,18 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.section(title: Strin
 
 /** A selectable pill, used by every row of choices. */
 @Composable
-internal fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
+internal fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, sidePadding: Dp = 14.dp, onClick: () -> Unit) {
     val colors = NmTheme.colors
     val fill by animateColorAsState(if (on) colors.accent else colors.surfaceHigh, label = "chipFill")
     val ink by animateColorAsState(if (on) colors.onAccent else colors.textSecondary, label = "chipInk")
     Box(
-        Modifier
+        modifier
             .height(40.dp)
             .clip(RoundedCornerShape(50))
             .background(fill)
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics { this.selected = on }
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = sidePadding),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = NmTheme.type.dotCaption, color = ink, maxLines = 1)
@@ -519,9 +520,10 @@ private fun SetupCard(status: KeyboardStatus) {
             Spacer(Modifier.height(Spacing.xs))
             Text(if (turnOn) "Turn on CentiKeys" else "Switch to CentiKeys", style = NmTheme.type.sectionTitle, color = colors.textPrimary)
             Text(
-                if (turnOn) "Find CentiKeys in your keyboard list and switch it on." else "Pick CentiKeys as the keyboard you type with.",
+                if (turnOn) "Switch it on in your phone's keyboard list." else "Pick CentiKeys as the keyboard you type with.",
                 style = NmTheme.type.bodySmall,
                 color = colors.textSecondary,
+                modifier = Modifier.padding(top = Spacing.xs),
             )
             Spacer(Modifier.height(Spacing.l))
             Box(
@@ -647,7 +649,7 @@ private fun ReleaseBlock(release: Release, latest: Boolean) {
     }
     Spacer(Modifier.height(Spacing.xs))
     release.items.forEach { item ->
-        Row(Modifier.padding(top = 3.dp)) {
+        Row(Modifier.padding(top = Spacing.s)) {
             Text("·", style = NmTheme.type.body, color = colors.accent, modifier = Modifier.width(14.dp))
             Text(item, style = NmTheme.type.bodySmall, color = colors.textSecondary)
         }
@@ -772,7 +774,7 @@ private fun <T> ChoiceRow(
             options.forEach { option -> Chip(label(option), option == selected) { onSelect(option) } }
         }
         description(selected)?.let {
-            Spacer(Modifier.height(Spacing.xs))
+            Spacer(Modifier.height(Spacing.s))
             Text(it, style = NmTheme.type.caption, color = colors.textTertiary)
         }
     }
@@ -787,7 +789,7 @@ private fun DictionaryCard(learn: Boolean, onLearn: (Boolean) -> Unit) {
     val count by DictionaryStore.count.collectAsState()
     val message = LocalMessenger.current
     SettingsCard {
-        ToggleRow(NmIcons.Note, "Learn new words", "Your words are suggested first. Kept on this phone only, never in password fields", learn, onLearn)
+        ToggleRow(NmIcons.Library, "Learn new words", "Your words are suggested first. Kept on this phone only, never in password fields", learn, onLearn)
         SettingsDivider(start = Spacing.gutter)
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = 14.dp),
@@ -1065,18 +1067,23 @@ private fun HeightCard(
         ) {
             Column(Modifier.weight(1f)) {
                 Text("Space below keys", style = NmTheme.type.title, color = colors.textPrimary)
-                Text("Keeps the bottom row clear of system buttons. Auto adds more room with gesture navigation.", style = NmTheme.type.caption, color = colors.textSecondary)
+                Text("Keeps the bottom row clear of your phone's navigation bar.", modifier = Modifier.padding(top = Spacing.xxs), style = NmTheme.type.caption, color = colors.textSecondary)
             }
             Spacer(Modifier.width(Spacing.m))
             Text("$bottomSpace dp", style = NmTheme.type.dotCaption, color = colors.textSecondary)
         }
-        // Tap to choose: saves at once, no dragging involved.
-        ChipFlow(Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.m, bottom = Spacing.l)) {
+        // Tap to choose: saves at once, no dragging involved. Equal widths, so they always share one row.
+        Row(
+            Modifier.fillMaxWidth().padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.m, bottom = Spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
             val options = listOf(KeyboardSettings.AUTO_BOTTOM_SPACE) + (0..KeyboardSettings.MAX_BOTTOM_SPACE step 8).toList()
             options.forEach { option ->
                 val auto = option == KeyboardSettings.AUTO_BOTTOM_SPACE
                 val on = if (auto) bottomSpaceAuto else !bottomSpaceAuto && bottomSpace == option
-                Chip(if (auto) "Auto" else "$option", on) { if (auto) onSpaceAuto() else onSpaceChange(option) }
+                Chip(if (auto) "Auto" else "$option", on, Modifier.weight(if (auto) 1.4f else 1f), sidePadding = 0.dp) {
+                    if (auto) onSpaceAuto() else onSpaceChange(option)
+                }
             }
         }
     }
@@ -1112,8 +1119,7 @@ private fun ColorsCard(palette: KeyboardPalette, custom: Boolean, onEdit: (Color
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .widthIn(max = 64.dp)
-                            .aspectRatio(1f)
+                            .height(56.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(Color(palette[slot]))
                             .border(1.dp, colors.textPrimary.copy(alpha = 0.18f), RoundedCornerShape(14.dp)),
