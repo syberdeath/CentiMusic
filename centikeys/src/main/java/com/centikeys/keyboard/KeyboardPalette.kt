@@ -35,6 +35,8 @@ data class KeyboardPalette(
     val plated: Boolean = false,
     /** Second frame colour for corner and notch glints; 0 = none. */
     val glint: Int = 0,
+    /** Letter keys take their colour by row from this list, in turn (Reggae's red, gold and green); empty = [key]. */
+    val rows: List<Int> = emptyList(),
 ) {
     val isLight: Boolean get() = luminance(background) > 0.5f
 

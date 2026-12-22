@@ -166,7 +166,12 @@ data class KeyboardColors(
     val plated: Boolean = false,
     /** Second colour for frame glints (gold on Crimson Plate). */
     val glint: Color = Color.Unspecified,
+    /** Letter-key colours by row, in turn; empty = [key]. */
+    val rowKeys: List<Int> = emptyList(),
 ) {
+    /** The solid colour of a letter key in [row], when the theme colours its rows. */
+    fun rowKey(row: Int): Int? = if (rowKeys.isEmpty() || row < 0) null else rowKeys[Math.floorMod(row, rowKeys.size)]
+
     companion object {
         fun from(p: KeyboardPalette): KeyboardColors {
             val key = Color(p.key)
@@ -194,6 +199,7 @@ data class KeyboardColors(
                 core = if (p.coreColor != 0) Color(p.coreColor) else Color(p.accent),
                 plated = p.plated,
                 glint = if (p.glint != 0) Color(p.glint) else Color(p.accent),
+                rowKeys = p.rows,
             )
         }
     }
@@ -1106,6 +1112,9 @@ internal fun KeyBox(
     // Multicolour themes: every key except space and enter gets its own solid colour.
     val ownColor = if (colors.multicolor && row >= 0 && spec.kind != KeyKind.ACCENT && spec.kind != KeyKind.SPACE) {
         KeyboardPalettes.multicolorKey(row, column)
+    } else if (spec.kind == KeyKind.CHARACTER) {
+        // Row-coloured themes (Reggae): each row of letters in its own colour.
+        colors.rowKey(row)
     } else {
         null
     }
@@ -1877,11 +1886,12 @@ fun MiniKeyboard(palette: KeyboardPalette, modifier: Modifier = Modifier, scene:
                     val w = (size.width - inset * 2 - gap * (count - 1)) / count
                     for (k in 0 until count) {
                         val x = inset + k * (w + gap)
-                        val keyColor = if (colors.multicolor) Color(KeyboardPalettes.multicolorKey(i, k)) else colors.key
+                        val rowKey = colors.rowKey(i)
+                        val keyColor = if (colors.multicolor) Color(KeyboardPalettes.multicolorKey(i, k)) else rowKey?.let { Color(it) } ?: colors.key
                         drawRoundRect(keyColor, Offset(x, top), Size(w, rowH), r)
                         drawRoundRect(if (colors.glow) colors.accent else colors.border, Offset(x, top), Size(w, rowH), r, style = Stroke(1f))
                         // A dot for the letter.
-                        val dot = if (colors.multicolor) Color(KeyboardPalette.contentOn(KeyboardPalettes.multicolorKey(i, k))) else colors.text
+                        val dot = if (colors.multicolor) Color(KeyboardPalette.contentOn(KeyboardPalettes.multicolorKey(i, k))) else rowKey?.let { Color(KeyboardPalette.contentOn(it)) } ?: colors.text
                         drawCircle(dot, rowH * 0.09f, Offset(x + w / 2, top + rowH / 2))
                     }
                 }

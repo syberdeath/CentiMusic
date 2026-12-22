@@ -188,7 +188,6 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
     // Gallery tiles per row: two on phones, more on tablets and landscape (content is capped at MaxContent).
     // Three small tiles per row on phones (two on very narrow ones), up to six on tablets.
     val themeColumns = if (screenWidth < 340) 2 else (minOf(screenWidth, MaxContent.value.toInt()) / 130).coerceIn(3, 6)
-    var filter by rememberSaveable { mutableStateOf(GalleryFilter.ALL) }
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val unseenUpdates = state.loaded && state.saved.seenUpdates < Changelog.size
     // Opening About marks the updates as seen.
@@ -229,7 +228,7 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
                     item(key = "spotlight") {
                         Spotlight(state.selected, state.palette, inUse = state.loaded && state.selected == state.saved.theme && !state.dirty, wide = wide)
                     }
-                    themeGallery(state, filter, themeColumns, onFilter = { filter = it }, onSelect = vm::select)
+                    themeGallery(state, themeColumns, onSelect = vm::select)
                     section(if (state.selected == KeyboardThemeId.CUSTOM) "Custom colours" else "Colours") {
                         ColorsCard(state.palette, custom = state.selected == KeyboardThemeId.CUSTOM, onEdit = { editing = it }, onReset = vm::resetCustom)
                     }
@@ -242,7 +241,13 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
                             PlateTextCard(state.saved) { t, g, l, sp -> vm.setPlateText(t, g, l, sp) }
                         }
                     }
-                    section("HUD effects") { HudEffectsCard(state.saved.hudEffects, vm::setHudEffects) }
+                    section("Effects") {
+                        SettingsCard {
+                            ToggleRow(NmIcons.Palette, "Theme switch glitch", "A quick glitch when the theme changes", state.saved.hudEffects.glitch) {
+                                vm.setHudEffects(state.saved.hudEffects.copy(glitch = it))
+                            }
+                        }
+                    }
                     section("Keyboard mode") {
                         KeyboardModeCard(state.saved.keyboardMode, state.saved.oneHandedRight, vm::setKeyboardMode, vm::setOneHandedRight)
                     }
@@ -788,26 +793,6 @@ private fun PlateField(label: String, value: String, max: Int, onChange: (String
 }
 
 // ---- HUD effects ---------------------------------------------------------------------------------
-
-/** One switch per HUD effect. */
-@Composable
-private fun HudEffectsCard(effects: com.centikeys.keyboard.HudEffects, onChange: (com.centikeys.keyboard.HudEffects) -> Unit) {
-    SettingsCard {
-        ToggleRow(NmIcons.Shield, "HUD frame", "Corner brackets, ticks and a faint grid", effects.frame) { onChange(effects.copy(frame = it)) }
-        SettingsDivider()
-        ToggleRow(NmIcons.Pulse, "Reactor space bar", "A glowing core that spins up as you type", effects.reactor) { onChange(effects.copy(reactor = it)) }
-        SettingsDivider()
-        ToggleRow(NmIcons.Waveform, "Shockwave presses", "A ring and a targeting reticle on each key", effects.shockwave) { onChange(effects.copy(shockwave = it)) }
-        SettingsDivider()
-        ToggleRow(NmIcons.Edit, "Light trail", "A line joins your last few keys", effects.trail) { onChange(effects.copy(trail = it)) }
-        SettingsDivider()
-        ToggleRow(NmIcons.Play, "Terminal boot line", "\"SYSTEMS ONLINE\" types out when the keyboard opens", effects.terminal) { onChange(effects.copy(terminal = it)) }
-        SettingsDivider()
-        ToggleRow(NmIcons.Palette, "Theme switch glitch", "A quick glitch when the theme changes", effects.glitch) { onChange(effects.copy(glitch = it)) }
-        SettingsDivider()
-        ToggleRow(NmIcons.Refresh, "Curved one-handed rows", "Rows bend to follow your thumb", effects.curved) { onChange(effects.copy(curved = it)) }
-    }
-}
 
 // ---- Keyboard mode -------------------------------------------------------------------------------
 

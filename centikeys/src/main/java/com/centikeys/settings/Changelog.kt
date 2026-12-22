@@ -6,6 +6,15 @@ data class Release(val title: String, val date: String, val items: List<String>)
 /** CentiKeys updates, newest first. Add a new entry at the top with each update. */
 val Changelog = listOf(
     Release(
+        "Themes, redesigned",
+        "Dec 22, 2026",
+        listOf(
+            "Every CentiMusic theme has its own key design now instead of the same dark keys: Reggae has rows of red, gold and green keys on deep jungle green, Kawaii has pastel rows, Arcade has coin-yellow letters, Neon has cyan outlines, Jazz Noir brass letters, and so on",
+            "All themes in one grid: no more CentiMusic and Keyboard tabs",
+            "HUD effects are gone (frame, reactor space bar, shockwaves, light trail, boot line and curved rows). Only the theme switch glitch stays, under Style → Effects",
+        ),
+    ),
+    Release(
         "A new CentiKeys",
         "Dec 22, 2026",
         listOf(

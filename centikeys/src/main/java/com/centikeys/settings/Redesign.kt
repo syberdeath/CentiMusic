@@ -294,14 +294,6 @@ internal fun ApplyPill(label: String, onApply: () -> Unit) {
 
 // ---- Theme gallery -------------------------------------------------------------------------------
 
-enum class GalleryFilter(val label: String) { ALL("All"), MUSIC("CentiMusic"), KEYBOARD("Keyboard") }
-
-private fun GalleryFilter.themes(): List<KeyboardThemeId> = when (this) {
-    GalleryFilter.ALL -> KeyboardThemeId.entries
-    GalleryFilter.MUSIC -> KeyboardThemeId.entries.filter { it.hasScene }
-    GalleryFilter.KEYBOARD -> KeyboardThemeId.entries.filterNot { it.hasScene }
-}
-
 /**
  * The selected theme in a compact strip: a small live preview (its scenery and the keyboard in its
  * colours) beside its name, a line about it and whether it's in use. Crossfades when another theme
@@ -362,27 +354,15 @@ internal fun Spotlight(selected: KeyboardThemeId, palette: KeyboardPalette, inUs
     }
 }
 
-/** The gallery: filter chips, then tiles a row at a time so only what's on screen draws. */
+/** The gallery: every theme in one grid, a row at a time so only what's on screen draws. */
 internal fun LazyListScope.themeGallery(
     state: KeyboardSettingsUi,
-    filter: GalleryFilter,
     columns: Int,
-    onFilter: (GalleryFilter) -> Unit,
     onSelect: (KeyboardThemeId) -> Unit,
 ) {
-    item(key = "gallery-filter") {
-        Row(
-            Modifier.centered().padding(start = Spacing.l, end = Spacing.l, top = Spacing.l, bottom = Spacing.m),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            GalleryFilter.entries.forEach { f ->
-                Chip("${f.label}  ${f.themes().size}", f == filter) { onFilter(f) }
-            }
-        }
-    }
-    filter.themes().chunked(columns).forEachIndexed { r, row ->
-        item(key = "gallery-${filter.name}-$r") {
+    item(key = "gallery-head") { Box(Modifier.centered()) { SectionTitle("All themes · ${KeyboardThemeId.entries.size}") } }
+    KeyboardThemeId.entries.chunked(columns).forEachIndexed { r, row ->
+        item(key = "gallery-$r") {
             Row(
                 Modifier.centered().padding(horizontal = Spacing.l).padding(bottom = Spacing.m),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s),

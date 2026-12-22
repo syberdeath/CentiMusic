@@ -215,7 +215,11 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     clipActions = if (privateField) emptyList() else clipActions,
                     bootKey = bootKey,
                     bootAnimation = settings.bootAnimation,
-                    hudEffects = settings.hudEffects,
+                    // Of the HUD effects only the theme-switch glitch is kept; the rest are off for every theme.
+                    hudEffects = HudEffects(
+                        frame = false, reactor = false, shockwave = false, trail = false,
+                        terminal = false, glitch = settings.hudEffects.glitch, curved = false,
+                    ),
                     headerTitle = settings.headerTitle,
                     headerTag = settings.headerTag,
                     headerTagline = settings.headerTagline,
