@@ -3,6 +3,7 @@ package com.centikeys.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,11 +48,11 @@ fun CircleIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 40.d
     Box(
         modifier
             .size(size)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(size * 0.32f))
             .background(NmTheme.colors.surfaceHigh),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.46f))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f))
     }
 }
 
@@ -61,9 +62,10 @@ fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     val colors = NmTheme.colors
     Row(
         modifier
-            .height(40.dp)
+            .height(42.dp)
             .clip(RoundedCornerShape(50))
             .background(colors.surfaceHigh)
+            .border(1.dp, colors.divider, RoundedCornerShape(50))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = Spacing.l),
         verticalAlignment = Alignment.CenterVertically,
@@ -124,19 +126,27 @@ fun GroupLabel(text: String) {
 /** Nothing OS-style grouped card for settings rows. */
 @Composable
 fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(26.dp)
     Column(
         Modifier
             .padding(horizontal = Spacing.l)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(shape)
             .background(NmTheme.colors.surface)
-            .padding(vertical = Spacing.xs),
+            .border(1.dp, NmTheme.colors.divider, shape)
+            .padding(vertical = Spacing.s),
         content = content,
     )
 }
 
 @Composable
-fun SettingsDivider() = NmDivider(Modifier.padding(start = 76.dp, end = Spacing.l))
+fun SettingsDivider() = Box(
+    Modifier
+        .padding(start = 72.dp, end = Spacing.gutter)
+        .fillMaxWidth()
+        .height(1.dp)
+        .background(NmTheme.colors.divider),
+)
 
 @Composable
 fun ToggleRow(icon: ImageVector, title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
@@ -146,10 +156,10 @@ fun ToggleRow(icon: ImageVector, title: String, subtitle: String?, checked: Bool
             .fillMaxWidth()
             .clickable(role = Role.Switch) { onChange(!checked) }
             .semantics { stateDescription = if (checked) "On" else "Off" }
-            .padding(horizontal = Spacing.gutter, vertical = Spacing.s),
+            .padding(horizontal = Spacing.gutter, vertical = Spacing.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CircleIcon(icon, size = 40.dp)
+        CircleIcon(icon, size = 38.dp)
         Spacer(Modifier.width(Spacing.l))
         Column(Modifier.weight(1f)) {
             Text(title, style = NmTheme.type.title, color = colors.textPrimary)
@@ -166,18 +176,23 @@ fun DotSwitch(checked: Boolean) {
     val colors = NmTheme.colors
     val track by animateColorAsState(if (checked) colors.accent else colors.surfaceHigh, label = "track")
     val thumbColor by animateColorAsState(if (checked) colors.onAccent else colors.textSecondary, label = "thumb")
-    val offset by animateDpAsState(if (checked) 18.dp else 0.dp, label = "offset")
+    val offset by animateDpAsState(
+        if (checked) 20.dp else 0.dp,
+        androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 500f),
+        label = "offset",
+    )
     Box(
         Modifier
-            .size(width = 42.dp, height = 24.dp)
+            .size(width = 48.dp, height = 28.dp)
             .clip(RoundedCornerShape(50))
             .background(track)
+            .border(1.dp, if (checked) Color.Transparent else colors.divider, RoundedCornerShape(50))
             .padding(4.dp),
     ) {
         Box(
             Modifier
                 .offset(x = offset)
-                .size(16.dp)
+                .size(20.dp)
                 .clip(CircleShape)
                 .background(thumbColor),
         )

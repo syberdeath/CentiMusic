@@ -111,7 +111,7 @@ class SettingsActivity : ComponentActivity() {
                             Modifier
                                 .align(Alignment.BottomCenter)
                                 .navigationBarsPadding()
-                                .padding(bottom = 80.dp),
+                                .padding(bottom = 160.dp),
                         ) { data ->
                             Snackbar(containerColor = colors.inverse, contentColor = colors.onInverse) {
                                 Text(data.visuals.message, style = NmTheme.type.body)

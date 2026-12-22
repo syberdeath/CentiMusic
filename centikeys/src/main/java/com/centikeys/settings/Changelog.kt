@@ -6,6 +6,20 @@ data class Release(val title: String, val date: String, val items: List<String>)
 /** CentiKeys updates, newest first. Add a new entry at the top with each update. */
 val Changelog = listOf(
     Release(
+        "A new CentiKeys",
+        "Dec 22, 2026",
+        listOf(
+            "Redesigned from the ground up: a cleaner, calmer app with big page titles and a dot-matrix touch",
+            "New floating dock at the bottom for Themes, Style, Typing and About, with pages that slide between each other",
+            "Themes is now a gallery: the theme you pick shows large at the top with its scenery and moving mascot, then a grid of every theme with All, CentiMusic and Keyboard filters",
+            "Picking a theme previews it; an Apply button floats above the dock until you apply it",
+            "Style opens with a live look at your keyboard; Typing opens with a field to try it",
+            "Every setting uses the same new cards, rows and switches, and works in dark and light",
+            "Brand-new icon: a keycap with a dot-matrix K and one red dot. On Android 12 and later it drops in, presses and types itself when the app opens",
+            "Everything you had set is kept, and the keyboard itself is unchanged",
+        ),
+    ),
+    Release(
         "CentiMusic themes",
         "Dec 21, 2026",
         listOf(
