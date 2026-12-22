@@ -179,7 +179,7 @@ internal fun TopBar(active: Boolean) {
 internal fun PageHeader(tab: SettingsTab) {
     val colors = NmTheme.colors
     val (kicker, subtitle) = when (tab) {
-        SettingsTab.THEMES -> "GALLERY" to "${KeyboardThemeId.entries.size} looks, each with its own colours, scenery and mascot."
+        SettingsTab.THEMES -> "GALLERY" to "${KeyboardThemeId.entries.size} looks, each with its own colours and scenery."
         SettingsTab.STYLE -> "APPEARANCE" to "Shape, borders, size and effects."
         SettingsTab.TYPING -> "INPUT" to "Layout, feel, words and voice."
         SettingsTab.ABOUT -> "INFO" to "What's new, and who made it."
@@ -303,66 +303,60 @@ private fun GalleryFilter.themes(): List<KeyboardThemeId> = when (this) {
 }
 
 /**
- * The selected theme, large: its scenery, its moving mascot and the keyboard in its colours, with
- * its name and a line about it. Crossfades when another theme is picked.
+ * The selected theme in a compact strip: a small live preview (its scenery and the keyboard in its
+ * colours) beside its name, a line about it and whether it's in use. Crossfades when another theme
+ * is picked.
  */
 @Composable
 internal fun Spotlight(selected: KeyboardThemeId, palette: KeyboardPalette, inUse: Boolean, wide: Boolean) {
     val colors = NmTheme.colors
-    val shape = RoundedCornerShape(30.dp)
-    Column(Modifier.centered().padding(horizontal = Spacing.l, vertical = Spacing.m)) {
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        Modifier
+            .centered()
+            .padding(horizontal = Spacing.l, vertical = Spacing.s)
+            .clip(shape)
+            .background(colors.surface)
+            .border(1.dp, colors.divider, shape)
+            .padding(Spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(
             Modifier
-                .fillMaxWidth()
-                .aspectRatio(if (wide) 2.1f else 1.18f)
-                .clip(shape)
-                .border(1.dp, colors.divider, shape),
+                .fillMaxWidth(if (wide) 0.3f else 0.42f)
+                .aspectRatio(1.45f)
+                .clip(RoundedCornerShape(18.dp)),
         ) {
             AnimatedContent(
                 targetState = selected to palette,
-                transitionSpec = { (fadeIn(tween(420)) + scaleIn(tween(420), initialScale = 1.04f)) togetherWith fadeOut(tween(240)) },
+                transitionSpec = { (fadeIn(tween(380)) + scaleIn(tween(380), initialScale = 1.05f)) togetherWith fadeOut(tween(200)) },
                 label = "spotlight",
             ) { (id, pal) ->
                 val keys = remember(pal) { KeyboardColors.from(pal) }
                 Box(Modifier.fillMaxSize().keyboardBackdrop(keys)) {
                     if (id.hasScene) SuiteScene(id)
-                    Box(Modifier.align(Alignment.TopStart).padding(Spacing.l)) {
-                        ThemeCardMascot(id, pal, animate = true, size = if (wide) 92.dp else 84.dp)
-                    }
-                    MiniKeyboard(
-                        pal,
-                        scene = id,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth(if (wide) 0.6f else 1f)
-                            .fillMaxHeight(0.52f),
-                    )
+                    MiniKeyboard(pal, scene = id, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.82f))
                 }
             }
-            Text(
-                if (inUse) "● IN USE" else "PREVIEW",
-                style = NmTheme.type.dotCaption.copy(fontSize = 11.sp),
-                color = if (inUse) colors.onAccent else colors.textPrimary,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(Spacing.m)
-                    .clip(RoundedCornerShape(50))
-                    .background(if (inUse) colors.accent else colors.surface.copy(alpha = 0.85f))
-                    .padding(horizontal = Spacing.m, vertical = 6.dp),
-            )
         }
-        Spacer(Modifier.height(Spacing.l))
-        AnimatedContent(selected, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(150)) }, label = "spotlightText") { id ->
-            Column(Modifier.padding(horizontal = Spacing.xs)) {
+        Spacer(Modifier.width(Spacing.m))
+        AnimatedContent(selected, Modifier.weight(1f), transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(150)) }, label = "spotlightText") { id ->
+            Column {
                 Text(
-                    if (id.hasScene) "CENTIMUSIC THEME" else "KEYBOARD THEME",
-                    style = NmTheme.type.dotCaption.copy(fontSize = 11.sp),
-                    color = colors.textTertiary,
+                    if (inUse) "● IN USE" else "PREVIEW",
+                    style = NmTheme.type.dotCaption.copy(fontSize = 10.sp),
+                    color = if (inUse) colors.accent else colors.textTertiary,
+                )
+                Spacer(Modifier.height(Spacing.xs))
+                Text(
+                    id.label,
+                    style = NmTheme.type.sectionTitle.copy(fontSize = 18.sp, lineHeight = 21.sp),
+                    color = colors.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(Spacing.xxs))
-                Text(id.label, style = NmTheme.type.sectionTitle.copy(fontSize = 26.sp, lineHeight = 30.sp), color = colors.textPrimary)
-                Spacer(Modifier.height(Spacing.xxs))
-                Text(id.tagline, style = NmTheme.type.body, color = colors.textSecondary)
+                Text(id.tagline, style = NmTheme.type.caption, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -390,8 +384,8 @@ internal fun LazyListScope.themeGallery(
     filter.themes().chunked(columns).forEachIndexed { r, row ->
         item(key = "gallery-${filter.name}-$r") {
             Row(
-                Modifier.centered().padding(horizontal = Spacing.l).padding(bottom = Spacing.l),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                Modifier.centered().padding(horizontal = Spacing.l).padding(bottom = Spacing.m),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
             ) {
                 row.forEach { id ->
                     ThemeTile(
@@ -428,39 +422,36 @@ private fun ThemeTile(id: KeyboardThemeId, palette: KeyboardPalette, selected: B
         Box(
             Modifier
                 .fillMaxWidth()
-                .aspectRatio(0.84f)
-                .border(ringWidth.dp, ring, RoundedCornerShape(24.dp))
-                .padding(4.dp)
-                .clip(RoundedCornerShape(20.dp))
+                .aspectRatio(1.3f)
+                .border(ringWidth.dp, ring, RoundedCornerShape(18.dp))
+                .padding(3.dp)
+                .clip(RoundedCornerShape(15.dp))
                 .keyboardBackdrop(keys),
         ) {
             if (id.hasScene) SuiteScene(id)
-            Box(Modifier.align(Alignment.TopStart).padding(Spacing.s)) {
-                ThemeCardMascot(id, palette, animate = true, size = 44.dp)
-            }
             MiniKeyboard(
                 palette,
                 scene = id,
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.55f),
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.84f),
             )
             if (inUse) {
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
-                        .padding(Spacing.s)
-                        .size(24.dp)
+                        .padding(5.dp)
+                        .size(18.dp)
                         .clip(CircleShape)
                         .background(colors.accent),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(NmIcons.Check, contentDescription = "In use", tint = colors.onAccent, modifier = Modifier.size(15.dp))
+                    Icon(NmIcons.Check, contentDescription = "In use", tint = colors.onAccent, modifier = Modifier.size(12.dp))
                 }
             }
         }
-        Spacer(Modifier.height(Spacing.s))
+        Spacer(Modifier.height(6.dp))
         Text(
             id.label,
-            style = NmTheme.type.label.let { if (id.label.length > 13) it.copy(fontSize = it.fontSize * 0.82f) else it },
+            style = NmTheme.type.caption.copy(fontSize = 12.sp),
             color = if (selected) colors.textPrimary else colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

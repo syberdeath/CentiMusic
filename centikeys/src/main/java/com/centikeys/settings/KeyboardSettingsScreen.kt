@@ -186,7 +186,8 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
     val screenWidth = LocalConfiguration.current.screenWidthDp
     val wide = screenWidth >= 600
     // Gallery tiles per row: two on phones, more on tablets and landscape (content is capped at MaxContent).
-    val themeColumns = if (screenWidth < 560) 2 else (minOf(screenWidth, MaxContent.value.toInt()) / 170).coerceIn(3, 5)
+    // Three small tiles per row on phones (two on very narrow ones), up to six on tablets.
+    val themeColumns = if (screenWidth < 340) 2 else (minOf(screenWidth, MaxContent.value.toInt()) / 130).coerceIn(3, 6)
     var filter by rememberSaveable { mutableStateOf(GalleryFilter.ALL) }
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val unseenUpdates = state.loaded && state.saved.seenUpdates < Changelog.size
@@ -344,8 +345,14 @@ fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp)
-                .background(Brush.verticalGradient(listOf(colors.background, colors.background.copy(alpha = 0f)))),
+                .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 14.dp)
+                .background(
+                    Brush.verticalGradient(
+                        0f to colors.background,
+                        0.7f to colors.background,
+                        1f to colors.background.copy(alpha = 0f),
+                    ),
+                ),
         )
         // Bottom: the apply pill (only while something isn't applied) above the dock.
         Column(
@@ -1263,17 +1270,6 @@ private fun HeightCard(
 }
 
 // ---- Theme cards -------------------------------------------------------------------------------
-
-/** The card's mascot: the CentiMusic theme's own, or the CentiKeys keycap for the keyboard's themes. */
-@Composable
-internal fun ThemeCardMascot(id: KeyboardThemeId, palette: KeyboardPalette, animate: Boolean, size: androidx.compose.ui.unit.Dp = 50.dp) {
-    val suite = id.suite ?: SuiteKeys.theme.takeIf { id == KeyboardThemeId.CENTIMUSIC }
-    if (suite != null || id == KeyboardThemeId.CENTIMUSIC) {
-        com.centi.kit.mascot.ThemeMascot(suite ?: com.centi.kit.look.ThemeMode.NOTHING_DARK, size = size, animate = animate)
-    } else {
-        KeycapMascot(palette, size = size * 0.9f, animate = animate)
-    }
-}
 
 @Composable
 private fun ColorsCard(palette: KeyboardPalette, custom: Boolean, onEdit: (ColorSlot) -> Unit, onReset: () -> Unit) {

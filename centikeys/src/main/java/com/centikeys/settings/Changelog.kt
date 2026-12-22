@@ -11,7 +11,8 @@ val Changelog = listOf(
         listOf(
             "Redesigned from the ground up: a cleaner, calmer app with big page titles and a dot-matrix touch",
             "New floating dock at the bottom for Themes, Style, Typing and About, with pages that slide between each other",
-            "Themes is now a gallery: the theme you pick shows large at the top with its scenery and moving mascot, then a grid of every theme with All, CentiMusic and Keyboard filters",
+            "Themes is now a compact gallery: the theme you pick sits in a small preview strip at the top, then three tiles to a row with All, CentiMusic and Keyboard filters, so many more themes fit on screen",
+            "No more mascots on the theme cards: just the scenery and the keyboard in each theme's colours",
             "Picking a theme previews it; an Apply button floats above the dock until you apply it",
             "Style opens with a live look at your keyboard; Typing opens with a field to try it",
             "Every setting uses the same new cards, rows and switches, and works in dark and light",
