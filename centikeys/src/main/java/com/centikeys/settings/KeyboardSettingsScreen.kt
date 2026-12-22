@@ -648,7 +648,11 @@ private fun KeyShapeCard(selected: KeyShape, palette: KeyboardPalette, onSelect:
     val colors = NmTheme.colors
     val kb = remember(palette) { KeyboardColors.from(palette) }
     SettingsCard {
-        KeyShape.entries.chunked(3).forEach { rowShapes ->
+      BoxWithConstraints {
+        // Three to a row on phones, more on wider screens (all seven on a tablet).
+        val perRow = (maxWidth / 104.dp).toInt().coerceIn(3, KeyShape.entries.size)
+      Column {
+        KeyShape.entries.chunked(perRow).forEach { rowShapes ->
         Row(
             Modifier
                 .fillMaxWidth()
@@ -706,9 +710,11 @@ private fun KeyShapeCard(selected: KeyShape, palette: KeyboardPalette, onSelect:
                 }
             }
             // Keeps the last row's samples the same size as the rows above.
-            repeat(3 - rowShapes.size) { Spacer(Modifier.weight(1f)) }
+            repeat(perRow - rowShapes.size) { Spacer(Modifier.weight(1f)) }
         }
         }
+      }
+      }
     }
 }
 
