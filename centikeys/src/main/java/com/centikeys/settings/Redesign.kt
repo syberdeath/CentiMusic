@@ -100,42 +100,40 @@ fun BrandMark(modifier: Modifier = Modifier, size: Dp = 36.dp, animate: Boolean 
     Canvas(modifier.size(size)) { drawBrandMark(t, cap, ink, accent) }
 }
 
-/** The "K" on the keycap, as a 5×5 dot grid (row by row; true = a dot). */
+/** The "K" on the keycap, as a 5×7 dot-matrix letter (row by row; X = a dot). */
 private val KDots = listOf(
     "X...X",
     "X..X.",
-    "XXX..",
+    "X.X..",
+    "XX...",
+    "X.X..",
     "X..X.",
     "X...X",
 )
+
+private val KDotCount = KDots.sumOf { row -> row.count { it == 'X' } }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBrandMark(t: Float, cap: Color, ink: Color, accent: Color) {
     val u = size.minDimension / 48f
     // A short press around 60–70% of the loop.
     val press = if (t in 0.6f..0.7f) sin(((t - 0.6f) / 0.1f) * PI).toFloat() * 2.2f * u else 0f
     // Skirt (the side of the key), then the face on top.
-    drawRoundRect(cap.copy(alpha = 0.38f), Offset(4 * u, 8 * u), Size(40 * u, 38 * u), CornerRadius(11 * u))
-    drawRoundRect(cap, Offset(4 * u, 3 * u + press), Size(40 * u, 38 * u), CornerRadius(11 * u))
-    // The dots type in during the first third, then stay.
-    val step = 6.2f * u
-    val cx = 24 * u
+    drawRoundRect(cap.copy(alpha = 0.38f), Offset(2 * u, 8 * u), Size(44 * u, 38 * u), CornerRadius(11 * u))
+    drawRoundRect(cap, Offset(2 * u, 3 * u + press), Size(44 * u, 38 * u), CornerRadius(11 * u))
+    // The K types itself in during the first third of the loop, then stays.
+    val step = 4.4f * u
+    val cx = 22 * u
     val cy = 22 * u + press
     var n = 0
-    val total = KDots.sumOf { row -> row.count { it == 'X' } } + 1
-    for (r in 0 until 5) for (c in 0 until 5) {
-        val isAccent = r == 0 && c == 4
+    for (r in KDots.indices) for (c in 0 until 5) {
         if (KDots[r][c] != 'X') continue
         n++
-        val appear = ((t * 3.2f) - n / total.toFloat()).coerceIn(0f, 0.12f) / 0.12f
-        val x = cx + (c - 2) * step
-        val y = cy + (r - 2) * step
-        if (isAccent) {
-            val breathe = 1f + 0.18f * sin(t * 2 * PI * 2).toFloat()
-            drawCircle(accent, radius = 2.5f * u * breathe * appear, center = Offset(x, y))
-        } else {
-            drawCircle(ink, radius = 2.1f * u * appear, center = Offset(x, y))
-        }
+        val appear = ((t * 3.2f) - n / (KDotCount + 1f)).coerceIn(0f, 0.12f) / 0.12f
+        drawCircle(ink, radius = 1.65f * u * appear, center = Offset(cx + (c - 2) * step, cy + (r - 3) * step))
     }
+    // The status light in the corner, breathing.
+    val breathe = 0.82f + 0.18f * sin(t * 2 * PI * 2).toFloat()
+    drawCircle(accent, radius = 2.6f * u * breathe, center = Offset(39 * u, 10 * u + press))
 }
 
 /** Brand row at the top of every page: the mark, the name, and whether CentiKeys is the keyboard. */
