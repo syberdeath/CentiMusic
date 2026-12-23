@@ -186,17 +186,18 @@ private fun UnitCard(
         }
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    Modifier.weight(1f, fill = false).clip(RoundedCornerShape(12.dp)).clickable(role = Role.DropdownList, onClickLabel = "Change unit", onClick = onPick)
-                        .heightIn(min = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(name, style = NmTheme.type.title, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    Spacer(Modifier.width(Spacing.xs))
-                    Icon(CalcIcons.Down, null, tint = c.textSecondary, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(Spacing.s))
+                Box(Modifier.weight(1f)) {
+                    Row(
+                        Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.DropdownList, onClickLabel = "Change unit", onClick = onPick)
+                            .heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(name, style = NmTheme.type.title, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Spacer(Modifier.width(Spacing.xs))
+                        Icon(CalcIcons.Down, null, tint = c.textSecondary, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(Spacing.s))
+                    }
                 }
-                Spacer(Modifier.weight(0.01f))
                 actions()
             }
             Row(verticalAlignment = Alignment.Bottom) {

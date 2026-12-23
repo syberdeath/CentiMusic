@@ -80,6 +80,10 @@ class ScreenshotTest {
         vm.updateSettings { it.copy(favourites = setOf("$root/Documents"), recentSearches = listOf("invoice", "osaka")) }
         runBlocking {
             vm.loadOverview(force = true)
+            vm.repo.list("$root/DCIM/Camera", false).plus(vm.repo.list("$root/Pictures/Screenshots", false)).filter { it.kind == FileKind.IMAGE }.forEach { f ->
+                // Both sizes, so the pictures below show real thumbnails.
+                listOf(100, 384).forEach { px -> checkNotNull(vm.thumbnails.load(f, px)) { "no thumbnail for ${f.name}" } }
+            }
             listOf(root, "$root/Documents", "$root/DCIM/Camera").forEach { vm.repo.list(it, false) }
         }
     }

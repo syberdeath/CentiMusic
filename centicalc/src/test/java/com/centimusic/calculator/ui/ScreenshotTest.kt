@@ -72,6 +72,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w340dp-h620dp-xhdpi") fun small() { mode(Mode.SCIENTIFIC); type("12*8"); shot("calc_small_scientific", textScale = 1.3f) }
     @Test @Config(qualifiers = "w340dp-h620dp-xhdpi") fun smallConvert() { mode(Mode.CONVERT); shot("calc_small_convert", ThemeMode.NOTHING_LIGHT, 1.3f) }
+    @Test @Config(qualifiers = "w340dp-h620dp-xhdpi") fun smallTools() { mode(Mode.TOOLS); shot("calc_small_tools", textScale = 1.3f) }
     @Test @Config(qualifiers = "w780dp-h360dp-land-xhdpi") fun sideways() { type("12*8"); shot("calc_sideways") }
     @Test @Config(qualifiers = "w780dp-h360dp-land-xhdpi") fun sidewaysConvert() { mode(Mode.CONVERT); shot("calc_sideways_convert") }
     @Test @Config(qualifiers = "w800dp-h1280dp-xhdpi") fun tablet() { type("12*8"); shot("calc_tablet", ThemeMode.OCEAN) }

@@ -280,7 +280,8 @@ fun FileThumb(item: FileItem, thumbs: Thumbnails, size: Dp, modifier: Modifier =
     }
     val tint = if (item.isDirectory) NmTheme.colors.accent else item.kind.color()
     Box(
-        modifier.size(size).clip(RoundedCornerShape(corner)).background(tint.copy(alpha = if (NmTheme.colors.isDark) 0.16f else 0.12f)),
+        // Solid underneath, so the theme's scenery stays behind the tile.
+        modifier.size(size).clip(RoundedCornerShape(corner)).background(NmTheme.colors.surface).background(tint.copy(alpha = if (NmTheme.colors.isDark) 0.16f else 0.12f)),
         contentAlignment = Alignment.Center,
     ) {
         val b = bmp

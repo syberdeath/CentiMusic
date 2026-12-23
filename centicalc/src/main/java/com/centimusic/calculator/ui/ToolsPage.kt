@@ -140,7 +140,7 @@ private fun PercentTool(vm: CalcViewModel) {
     SettingsCard {
         val rows = listOf(
             "$x% of $y" to NumberFormat.short(Tools.percentOf(a.value, b.value)),
-            "$x is this share of $y" to (Tools.share(a.value, b.value)?.let { "${NumberFormat.short(it, 5)}%" } ?: "—"),
+            "$x as a share of $y" to (Tools.share(a.value, b.value)?.let { "${NumberFormat.short(it, 5)}%" } ?: "—"),
             "Change from $x to $y" to (Tools.change(a.value, b.value)?.let { (if (it > 0) "+" else "") + NumberFormat.short(it, 5) + "%" } ?: "—"),
             "$y plus $x%" to NumberFormat.short(b.value + Tools.percentOf(a.value, b.value)),
             "$y minus $x%" to NumberFormat.short(b.value - Tools.percentOf(a.value, b.value)),

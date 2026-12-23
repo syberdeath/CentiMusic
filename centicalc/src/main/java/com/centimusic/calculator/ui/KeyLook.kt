@@ -45,7 +45,7 @@ fun keyLook(scene: Scene, isDark: Boolean): KeyLook = when (scene) {
     Scene.GALAXY -> KeyLook(KeyShape.PILL, KeyBorder.GLOW, Color(0xFF7F9BFF))
     Scene.JAZZ -> KeyLook(KeyShape.SQUARE, KeyBorder.DOUBLE, Color(0xFF8F7429))
     Scene.OCEAN -> KeyLook(KeyShape.PILL, KeyBorder.BOLD, Color(0xFF2A8C93))
-    Scene.ARCADE -> KeyLook(KeyShape.SQUARE, KeyBorder.BOLD, Color(0xFF2BC46C))
+    Scene.ARCADE -> KeyLook(KeyShape.SQUARE, KeyBorder.BOLD, Color(0xFF2BC46C), operators = List(4) { Color(0xFF6A45D6) })
     Scene.SYNTH -> KeyLook(KeyShape.SLANT, KeyBorder.GLOW, Color(0xFFFFA24C))
     Scene.FOREST -> KeyLook(KeyShape.LEAF, KeyBorder.BOLD, Color(0xFF4C7F4F))
     Scene.WINTER -> KeyLook(KeyShape.HEX, KeyBorder.THIN, Color(0xFF8DBBE3))

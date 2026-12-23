@@ -57,6 +57,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -291,10 +293,21 @@ fun <T> FilterPills(
     count: (T) -> Int = { 0 },
     icon: (T) -> ImageVector? = { null },
 ) {
+    val scroll = rememberScrollState()
+    // Where the selected chip is, so it's never left half hidden on a narrow screen.
+    val start = remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    val end = remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 32.dp.roundToPx() }
+    LaunchedEffect(start.intValue, end.intValue, scroll.viewportSize, scroll.maxValue) {
+        if (start.intValue < 0 || scroll.viewportSize == 0 || scroll.maxValue == Int.MAX_VALUE) return@LaunchedEffect
+        val past = end.intValue + margin - scroll.viewportSize
+        if (scroll.value < past) scroll.animateScrollTo(past.coerceAtMost(scroll.maxValue))
+        else if (scroll.value > start.intValue - margin) scroll.animateScrollTo((start.intValue - margin).coerceAtLeast(0))
+    }
     Row(
         modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(scroll)
             .padding(horizontal = Spacing.l, vertical = Spacing.s),
         horizontalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
@@ -303,6 +316,14 @@ fun <T> FilterPills(
                 label(option),
                 option == selected,
                 { onSelect(option) },
+                if (option == selected) {
+                    Modifier.onPlaced {
+                        start.intValue = it.positionInParent().x.toInt()
+                        end.intValue = start.intValue + it.size.width
+                    }
+                } else {
+                    Modifier
+                },
                 dot = dot(option),
                 count = count(option),
                 icon = icon(option),
