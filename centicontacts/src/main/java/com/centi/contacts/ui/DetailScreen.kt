@@ -116,7 +116,7 @@ private fun DetailBody(detail: ContactDetail, vm: ContactsViewModel, nav: Nav) {
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(Spacing.s))
-            // The portrait inside the arc ring in JARVIS, and in the theme's own frame elsewhere.
+            // The portrait inside the arc ring in JARVIS, and with the theme's own pulse elsewhere.
             if (colors.scene != Scene.SUITE) {
                 val photo = if (LocalSettings.current.avatarStyle == AvatarStyle.PHOTO) rememberContactPhoto(detail.photoUri ?: contact.photoThumbUri) else null
                 val image = remember(photo) { photo?.asImageBitmap() }

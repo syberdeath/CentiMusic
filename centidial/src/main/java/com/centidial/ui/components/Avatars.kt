@@ -228,7 +228,7 @@ fun CallerOrb(
             }
         }
     }
-    // Rings are JARVIS; the other themes set the picture in an object of their own.
+    // Rings are JARVIS; the other themes have a plain round picture with their own pulse.
     if (style == OrbitStyle.THEME && colors.scene != Scene.SUITE) {
         val image = remember(photo) { photo?.asImageBitmap() }
         ThemePortrait(image, size, time = { time }, energy = { energy }, modifier = modifier)
