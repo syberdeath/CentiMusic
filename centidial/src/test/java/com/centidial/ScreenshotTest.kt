@@ -163,6 +163,31 @@ class ScreenshotTest {
         }
     }
 
+    /** The live-call meter of every theme, as it sits under the timer. */
+    @Test fun voiceMeters() = shot("42_voice_meters") {
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+            ThemeMode.entries.filter { it != ThemeMode.SYSTEM }.chunked(2).forEach { row ->
+                androidx.compose.foundation.layout.Row(Modifier.weight(1f)) {
+                    row.forEach { theme ->
+                        CentiTheme(Look(theme = theme)) {
+                            Box(Modifier.weight(1f).fillMaxSize().background(NmTheme.colors.background), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                com.centidial.ui.call.HudReadout("0:09", live = true)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun activeNeon() = shot("43_active_neon", ThemeMode.NEON) {
+        CallContent(call(CallPhase.Active, connectedAgoMs = 9_000), null, earpiece)
+    }
+
+    @Test fun activeOcean() = shot("43_active_ocean", ThemeMode.OCEAN) {
+        CallContent(call(CallPhase.Active, connectedAgoMs = 9_000), null, earpiece)
+    }
+
     @Test fun ringingNothingDark() = shot("41_ringing_nothing_dark", ThemeMode.NOTHING_DARK) {
         CallContent(call(CallPhase.Dialing), null, earpiece)
     }

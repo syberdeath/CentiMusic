@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.centi.kit.components.themeVoice
 import com.centi.kit.theme.NmTheme
 import com.centi.kit.theme.Scene
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -130,7 +131,7 @@ fun HudLoader(label: String) {
     }
 }
 
-/** Bracketed readout for the timer and states: "● 02:15", with a dot equalizer while [live]. */
+/** Bracketed readout for the timer and states: "● 02:15", with the theme's own meter while [live]. */
 @Composable
 fun HudReadout(text: String, live: Boolean, alert: Boolean = false) {
     val colors = NmTheme.colors
@@ -171,23 +172,7 @@ fun HudReadout(text: String, live: Boolean, alert: Boolean = false) {
         }
         if (live) {
             Spacer(Modifier.height(8.dp))
-            Canvas(Modifier.size(width = 96.dp, height = 14.dp)) {
-                val bars = 16
-                val rows = 4
-                val sx = size.width / bars
-                val sy = size.height / rows
-                for (b in 0 until bars) {
-                    val level = 1 + ((sin(phase * 2f + b * 0.8f) + sin(phase * 3f + b * 1.9f) + 2f) / 4f * (rows - 1)).toInt()
-                    for (r in 0 until rows) {
-                        drawCircle(
-                            colors.textPrimary,
-                            radius = 1.1.dp.toPx(),
-                            center = Offset(sx * (b + 0.5f), size.height - sy * (r + 0.5f)),
-                            alpha = if (r < level) 0.8f else 0.1f,
-                        )
-                    }
-                }
-            }
+            Canvas(Modifier.size(width = 128.dp, height = 20.dp)) { themeVoice(colors, phase) }
         }
     }
 }
