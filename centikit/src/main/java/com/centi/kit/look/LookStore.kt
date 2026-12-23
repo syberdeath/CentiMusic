@@ -101,7 +101,10 @@ class LookStore private constructor(context: Context) {
 
     companion object {
         /** The apps that share the look. CentiMusic shares the theme it is wearing. */
-        val PACKAGES = listOf("com.centidial", "com.centi.contacts", "com.centimusic.messages", "com.centimusic.player")
+        val PACKAGES = listOf(
+            "com.centidial", "com.centi.contacts", "com.centimusic.messages", "com.centimusic.player",
+            "com.centimusic.files", "com.centimusic.calculator",
+        )
 
         const val MUSIC = "com.centimusic.player"
 

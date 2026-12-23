@@ -18,6 +18,8 @@
         <package android:name="com.centi.contacts" />
         <package android:name="com.centimusic.messages" />
         <package android:name="com.centimusic.player" />
+        <package android:name="com.centimusic.files" />
+        <package android:name="com.centimusic.calculator" />
     </queries>
 
     <application>

@@ -131,13 +131,13 @@ machine's own debug key.
 
 `.github/workflows/android.yml` builds the release APKs and runs the unit tests on every push. The APKs
 are attached to each run as **CentiMusic.apk**, **CentiDial.apk**, **CentiContact.apk**,
-**CentiMessage.apk** and **CentiKeys.apk**, uploaded un-zipped so they install straight from the download.
+**CentiMessage.apk**, **CentiKeys.apk**, **CentiFiles.apk** and **CentiCalc.apk**, uploaded un-zipped so they install straight from the download.
 
 ## CentiSuite: CentiMusic, CentiDial, CentiContact, CentiMessage
 
 ![CentiSuite](docs/centisuite_preview.png)
 
-Three more apps live in this repository and are built by the same Gradle project and CI run. Together
+Six more apps live in this repository and are built by the same Gradle project and CI run. Together
 they and CentiMusic are **CentiSuite**: one interface across music, phone, contacts and messages.
 
 | App | Module | Package | APK |
@@ -147,6 +147,8 @@ they and CentiMusic are **CentiSuite**: one interface across music, phone, conta
 | CentiContact | `:centicontacts` | `com.centi.contacts` | **CentiContact.apk** |
 | CentiMessage (SMS) | `:messages` | `com.centimusic.messages` | **CentiMessage.apk** |
 | CentiKeys (keyboard) | `:centikeys` | `com.centikeys` | **CentiKeys.apk** |
+| CentiFiles (file manager) | `:centifiles` | `com.centimusic.files` | **CentiFiles.apk** |
+| CentiCalc (calculator) | `:centicalc` | `com.centimusic.calculator` | **CentiCalc.apk** |
 
 CentiKeys' default theme, **CentiMusic**, follows the theme CentiMusic is wearing: its colours and
 its scenery behind the keys. It reads the shared look through the same signature-protected provider
@@ -237,11 +239,27 @@ If a companion app isn't installed, the phone's own app is used.
 - **Running alongside the default SMS app:** CentiMessage doesn't replace it. Read, pinned, starred,
   muted and blocked states are kept inside the app, and MMS isn't shown.
 
+### CentiFiles
+
+- Three tabs: **Files** (categories, recent files, places), **Storage** (space by type, largest folders
+  and files) and **Clean** (junk, duplicates, large files, old downloads and screenshots).
+- **Fast by design:** `FileIndex` reads sizes from Android's MediaStore instead of opening each file,
+  keeps the list on disk, and reads it again only when MediaStore's generation number changes.
+  `Snapshot` adds up every folder and category in one pass, so sizes are there on the first frame.
+- Recycle bin (30 days, with Undo), zip and unzip, batch rename, search by type, size and date,
+  a picture viewer and a text viewer, SD cards and USB drives. No internet permission.
+
+### CentiCalc
+
+- Basic and scientific calculator with memory and history, a unit converter, and tools for tips,
+  discounts, percentages and loans. Each theme has its own key shape and border (`KeyLook.kt`), the
+  same ones CentiKeys uses. It asks for no phone permissions.
+
 ### Building them
 
 ```bash
-./gradlew :centidial:assembleRelease :centicontacts:assembleRelease :messages:assembleRelease
-./gradlew :centidial:testDebugUnitTest :centicontacts:testDebugUnitTest :messages:testDebugUnitTest
+./gradlew :centidial:assembleRelease :centicontacts:assembleRelease :messages:assembleRelease :centifiles:assembleRelease :centicalc:assembleRelease
+./gradlew :centidial:testDebugUnitTest :centicontacts:testDebugUnitTest :messages:testDebugUnitTest :centifiles:testDebugUnitTest :centicalc:testDebugUnitTest
 ```
 
 The unit tests include screenshot tests (Robolectric) that render the main screens to

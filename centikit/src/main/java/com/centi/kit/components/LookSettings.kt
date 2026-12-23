@@ -110,7 +110,7 @@ fun LookSection(look: Look, onChange: ((Look) -> Look) -> Unit, extra: (@Composa
         }
     }
     Kicker(
-        "Shared across CentiSuite: CentiDial, CentiContact & CentiMessage",
+        "Shared with your other Centi apps",
         Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.s),
         color = colors.textTertiary,
     )

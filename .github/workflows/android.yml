@@ -68,6 +68,8 @@ jobs:
           cp centidial/build/outputs/apk/release/centidial-release.apk CentiDial.apk
           cp messages/build/outputs/apk/release/messages-release.apk CentiMessage.apk
           cp centikeys/build/outputs/apk/release/centikeys-release.apk CentiKeys.apk
+          cp centifiles/build/outputs/apk/release/centifiles-release.apk CentiFiles.apk
+          cp centicalc/build/outputs/apk/release/centicalc-release.apk CentiCalc.apk
 
       - name: Upload CentiMusic APK artifact
         if: steps.signing.outputs.present == 'true'
@@ -109,6 +111,22 @@ jobs:
           archive: false
           if-no-files-found: error
 
+      - name: Upload CentiFiles APK artifact
+        if: steps.signing.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: CentiFiles.apk
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload CentiCalc APK artifact
+        if: steps.signing.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: CentiCalc.apk
+          archive: false
+          if-no-files-found: error
+
       # The code compiled and tests ran above; without the permanent key the APK couldn't update an
       # installed CentiMusic, so don't publish it.
       - name: Require signing key
@@ -124,7 +142,7 @@ jobs:
         continue-on-error: true
         run: |
           shopt -s nullglob
-          for f in app/build/screenshots/*.png centidial/build/screenshots/*.png messages/build/screenshots/*.png centicontacts/build/screenshots/*.png centikeys/build/screenshots/*.png; do
+          for f in app/build/screenshots/*.png centidial/build/screenshots/*.png messages/build/screenshots/*.png centicontacts/build/screenshots/*.png centikeys/build/screenshots/*.png centifiles/build/screenshots/*.png centicalc/build/screenshots/*.png; do
             echo "=====SHOT $(basename "$(dirname "$(dirname "$f")")")-$(basename "$f" .png)"
             base64 -w0 "$f"; echo
             echo "=====END"
@@ -140,6 +158,8 @@ jobs:
             messages/build/screenshots/
             centicontacts/build/screenshots/
             centikeys/build/screenshots/
+            centifiles/build/screenshots/
+            centicalc/build/screenshots/
           if-no-files-found: ignore
 
       - name: Upload reports
@@ -159,4 +179,8 @@ jobs:
             centikit/build/reports/
             centikeys/build/reports/
             centikeys/build/test-results/
+            centifiles/build/reports/
+            centifiles/build/test-results/
+            centicalc/build/reports/
+            centicalc/build/test-results/
           if-no-files-found: ignore

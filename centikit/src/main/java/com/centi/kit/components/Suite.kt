@@ -64,12 +64,14 @@ import kotlin.math.sin
 
 // ---- The suite ----
 
-/** The three CentiSuite apps. Each sets [LocalSuiteApp] so the shared header draws its mark. */
+/** The Centi apps. Each sets [LocalSuiteApp] so the shared header draws its mark. */
 enum class SuiteApp(val title: String, val packageName: String) {
     DIAL("CentiDial", SuiteLinks.DIAL),
     CONTACT("CentiContact", SuiteLinks.CONTACT),
     MESSAGE("CentiMessage", SuiteLinks.MESSAGE),
     MUSIC("CentiMusic", SuiteLinks.MUSIC),
+    FILES("CentiFiles", SuiteLinks.FILES),
+    CALC("CentiCalc", SuiteLinks.CALC),
 }
 
 val LocalSuiteApp = staticCompositionLocalOf { SuiteApp.DIAL }
@@ -82,6 +84,8 @@ fun SuiteMark(app: SuiteApp, modifier: Modifier = Modifier, tint: Color = NmThem
         SuiteApp.CONTACT -> DialIcons.Person
         SuiteApp.MESSAGE -> DialIcons.Message
         SuiteApp.MUSIC -> DialIcons.Music
+        SuiteApp.FILES -> DialIcons.Folder
+        SuiteApp.CALC -> DialIcons.Calculator
     }
     Icon(icon, null, tint = tint, modifier = modifier)
 }
@@ -101,6 +105,8 @@ object SuiteLinks {
     const val CONTACT = "com.centi.contacts"
     const val MESSAGE = "com.centimusic.messages"
     const val MUSIC = "com.centimusic.player"
+    const val FILES = "com.centimusic.files"
+    const val CALC = "com.centimusic.calculator"
 
     /** Extra naming the [SuiteTab] to show when a sibling opens this app. */
     const val EXTRA_TAB = "com.centi.suite.TAB"

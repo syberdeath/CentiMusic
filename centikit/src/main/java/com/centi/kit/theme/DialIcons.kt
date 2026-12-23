@@ -129,6 +129,18 @@ object DialIcons {
         icon("Star") { stroke("M12,3.6l2.6,5.3l5.8,0.8l-4.2,4.1l1,5.8l-5.2,-2.7l-5.2,2.7l1,-5.8l-4.2,-4.1l5.8,-0.8z") }
     }
 
+    val Folder by lazy {
+        icon("Folder") { stroke("M3.6,7.2a1.8,1.8 0 0,1 1.8,-1.8h3.6l2.2,2.8h7.4a1.8,1.8 0 0,1 1.8,1.8v7.2a1.8,1.8 0 0,1 -1.8,1.8h-13.2a1.8,1.8 0 0,1 -1.8,-1.8z") }
+    }
+
+    val Calculator by lazy {
+        icon("Calculator") {
+            stroke("M7.2,3.4h9.6a2,2 0 0,1 2,2v13.2a2,2 0 0,1 -2,2h-9.6a2,2 0 0,1 -2,-2v-13.2a2,2 0 0,1 2,-2z")
+            stroke("M8.6,7.4h6.8")
+            for (y in listOf(12f, 16.4f)) for (x in listOf(8.8f, 12f, 15.2f)) fill(circle(x, y, 0.55f))
+        }
+    }
+
     val Clock by lazy {
         icon("Clock") {
             stroke(circle(12f, 12f, 8.5f))
