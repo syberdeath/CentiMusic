@@ -306,7 +306,7 @@ private fun LyricsLines(model: NowPlayingModel, lyrics: Lyrics, modifier: Modifi
         ) {
             itemsIndexed(lyrics.lines) { i, line ->
                 if (!lyrics.synced) {
-                    Text(line.text, style = NmTheme.type.title.copy(lineHeight = 28.sp), color = colors.textPrimary, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
+                    Text(line.text, style = NmTheme.type.title.copy(lineHeight = 22.sp), color = colors.textPrimary, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp))
                 } else {
                     val lit = i == current
                     val color by animateColorAsState(if (lit) colors.textPrimary else colors.textSecondary.copy(alpha = 0.75f), label = "lyricColor")

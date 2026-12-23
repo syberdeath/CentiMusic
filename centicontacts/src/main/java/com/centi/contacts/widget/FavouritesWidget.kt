@@ -60,6 +60,10 @@ class FavouritesWidget : CentiWidget() {
                 shown.chunked(columns).forEach { row ->
                     val line = RemoteViews(context.packageName, R.layout.widget_people)
                     row.forEach { line.addView(R.id.widget_people, person(context, colors, it, photo(it))) }
+                    // Later rows keep the columns of the first.
+                    if (shown.size > columns) repeat(columns - row.size) {
+                        line.addView(R.id.widget_people, RemoteViews(context.packageName, R.layout.widget_person).apply { setViewVisibility(R.id.widget_person, View.INVISIBLE) })
+                    }
                     addView(R.id.widget_rows, line)
                 }
             }
