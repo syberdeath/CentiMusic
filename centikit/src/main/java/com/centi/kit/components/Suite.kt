@@ -370,6 +370,12 @@ fun ArcRing(size: Dp, modifier: Modifier = Modifier, animate: Boolean = LocalArc
     val breathe by t.animateFloat(0.75f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "breathe")
     val turn = if (animate) spin else 0f
     val glow = if (animate) breathe else 0.9f
+    // The reactor is JARVIS; every other theme brings its own surround.
+    if (colors.scene != com.centi.kit.theme.Scene.SUITE) {
+        val time = if (animate) rememberSceneTime() else null
+        Canvas(modifier.size(size)) { themeOrbit(colors, time?.floatValue ?: 1.3f, 0.25f) }
+        return
+    }
     Canvas(modifier.size(size)) {
         val c = center
         val r = this.size.minDimension / 2f
@@ -400,6 +406,20 @@ fun ArcRing(size: Dp, modifier: Modifier = Modifier, animate: Boolean = LocalArc
             r * 0.26f, c,
         )
     }
+}
+
+/** Seconds since this appeared, slowed for a page that is read rather than answered. */
+@Composable
+private fun rememberSceneTime(): androidx.compose.runtime.MutableFloatState {
+    val time = androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(1.3f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        var last = androidx.compose.runtime.withFrameNanos { it }
+        while (true) androidx.compose.runtime.withFrameNanos { now ->
+            time.floatValue += (now - last) / 1_000_000_000f * 0.35f
+            last = now
+        }
+    }
+    return time
 }
 
 private fun lerpTo(a: Color, b: Color, f: Float) = androidx.compose.ui.graphics.lerp(a, b, f)

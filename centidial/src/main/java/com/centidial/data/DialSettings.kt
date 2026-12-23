@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class AvatarStyle(val label: String) { PHOTO("Photo"), INITIALS("Initials") }
 
 enum class OrbitStyle(val label: String, val description: String) {
+    THEME("Match theme", "Every theme has its own"),
     HUD("HUD", "Rings, radar sweep and pulses"),
     ARC("Arc reactor", "Reactor coils around a glowing core"),
     GLYPH("Glyph", "Light strips chasing round"),
@@ -25,7 +26,7 @@ enum class StartTab(val label: String) { DIALER("Dialer"), RECENTS("Recents") }
 
 data class DialPrefs(
     val avatarStyle: AvatarStyle = AvatarStyle.PHOTO,
-    val orbitStyle: OrbitStyle = OrbitStyle.HUD,
+    val orbitStyle: OrbitStyle = OrbitStyle.THEME,
     val startTab: StartTab = StartTab.DIALER,
     /** Package of the separate Contacts app the Contacts button opens; null = detect it. */
     val contactsPackage: String? = null,
@@ -61,7 +62,7 @@ object DialSettings {
         _state.value = next
         prefs?.edit()?.apply {
             putString("avatar", next.avatarStyle.name)
-            putString("orbit_style", next.orbitStyle.name)
+            putString("caller_animation", next.orbitStyle.name)
             putString("start_tab", next.startTab.name)
             putString("contacts_package", next.contactsPackage)
             putBoolean("keypad_tones", next.keypadTones)
@@ -85,8 +86,12 @@ object DialSettings {
         val d = DialPrefs()
         _state.value = DialPrefs(
             avatarStyle = enumOr(p.getString("avatar", null), d.avatarStyle),
-            // Older builds stored a plain on/off switch.
-            orbitStyle = enumOr(p.getString("orbit_style", null), if (p.getBoolean("orbit", true)) d.orbitStyle else OrbitStyle.OFF),
+            // Older builds had one look for every theme ("orbit_style"), and before that an on/off switch.
+            // Only "off" is carried over; everyone else starts with the animation of their theme.
+            orbitStyle = enumOr(
+                p.getString("caller_animation", null),
+                if (p.getString("orbit_style", null) == OrbitStyle.OFF.name || !p.getBoolean("orbit", true)) OrbitStyle.OFF else d.orbitStyle,
+            ),
             startTab = when (p.getString("start_tab", null)) {
                 "RECENTS", "FAVOURITES", "CONTACTS" -> StartTab.RECENTS
                 else -> StartTab.DIALER

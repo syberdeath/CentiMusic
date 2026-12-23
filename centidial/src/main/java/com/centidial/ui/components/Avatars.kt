@@ -40,7 +40,9 @@ import com.centidial.data.DialPrefs
 import com.centidial.data.OrbitStyle
 import com.centidial.data.PhoneText
 import com.centi.kit.theme.DialIcons
+import com.centi.kit.components.themeOrbit
 import com.centi.kit.theme.NmTheme
+import com.centi.kit.theme.Scene
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
@@ -243,6 +245,7 @@ fun CallerOrb(
                 val accent = if (colors.hud == colors.accent) colors.gold else colors.accent
                 val dot = (unit / 100f).coerceIn(0.9.dp.toPx(), 1.7.dp.toPx())
                 when (style) {
+                    OrbitStyle.THEME -> if (colors.scene == Scene.SUITE) drawHud(c, unit, dot, t, energy, ink, accent) else themeOrbit(colors, t, energy)
                     OrbitStyle.HUD -> drawHud(c, unit, dot, t, energy, ink, accent)
                     OrbitStyle.ARC -> drawArcReactor(c, unit, dot, t, energy, ink, colors.gold)
                     OrbitStyle.GLYPH -> drawGlyph(c, unit, dot, t, energy, ink, accent)

@@ -2,6 +2,7 @@ package com.centidial
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.ui.unit.dp
 import androidx.activity.ComponentActivity
 import android.telecom.CallAudioState
 import androidx.compose.foundation.background
@@ -142,6 +143,63 @@ class ScreenshotTest {
     }
 
     @Test fun callDialing() = shot("06_call_dialing") {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    /** Every theme's own ring round the caller, side by side. */
+    @Test fun callerAnimations() = shot("40_caller_animations") {
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+            ThemeMode.entries.filter { it != ThemeMode.SYSTEM }.chunked(3).forEach { row ->
+                androidx.compose.foundation.layout.Row(Modifier.weight(1f)) {
+                    row.forEach { theme ->
+                        CentiTheme(Look(theme = theme)) {
+                            Box(Modifier.weight(1f).fillMaxSize().background(NmTheme.colors.background), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                com.centidial.ui.components.CallerOrb(photo = null, animate = true, size = 118.dp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun ringingNothingDark() = shot("41_ringing_nothing_dark", ThemeMode.NOTHING_DARK) {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    @Test fun ringingNothingLight() = shot("41_ringing_nothing_light", ThemeMode.NOTHING_LIGHT) {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    @Test fun ringingNeon() = shot("41_ringing_neon", ThemeMode.NEON) {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    @Test fun ringingGalaxy() = shot("41_ringing_galaxy", ThemeMode.GALAXY) {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    @Test fun ringingOcean() = shot("41_ringing_ocean", ThemeMode.OCEAN) {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    @Test fun ringingSynth() = shot("41_ringing_synth", ThemeMode.SYNTH) {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    @Test fun ringingKawaii() = shot("41_ringing_kawaii", ThemeMode.KAWAII) {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    @Test fun ringingWestern() = shot("41_ringing_western", ThemeMode.WESTERN) {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    @Test fun ringingWinter() = shot("41_ringing_winter", ThemeMode.WINTER) {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
+    @Test fun ringingRock() = shot("41_ringing_rock", ThemeMode.ROCK) {
         CallContent(call(CallPhase.Dialing), null, earpiece)
     }
 

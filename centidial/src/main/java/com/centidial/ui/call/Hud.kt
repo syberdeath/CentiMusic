@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.centi.kit.theme.NmTheme
+import com.centi.kit.theme.Scene
+import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -77,6 +79,8 @@ fun HudLoader(label: String) {
         animationSpec = infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "scan",
     )
+    // Brackets, cursor and counter belong to JARVIS; the other themes show a plain line of dots.
+    val jarvis = colors.scene == Scene.SUITE
     val pct by transition.animateFloat(
         initialValue = 0f, targetValue = 99f,
         animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing)),
@@ -92,7 +96,7 @@ fun HudLoader(label: String) {
             Modifier
                 .width(228.dp)
                 .height(24.dp)
-                .hudBrackets(colors.gold, arm = 7.dp, alpha = 0.8f),
+                .then(if (jarvis) Modifier.hudBrackets(colors.gold, arm = 7.dp, alpha = 0.8f) else Modifier),
         ) {
             val n = 22
             val pad = 12.dp.toPx()
@@ -113,15 +117,15 @@ fun HudLoader(label: String) {
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label.uppercase(), style = NmTheme.type.dotCaption, color = colors.textSecondary)
-            Box(
+            if (jarvis) Box(
                 Modifier
                     .padding(start = 3.dp)
                     .size(width = 6.dp, height = 11.dp)
                     .alpha(blink)
                     .background(colors.accent),
             )
-            Spacer(Modifier.width(10.dp))
-            Text("%02d%%".format(pct.toInt()), style = NmTheme.type.dotCaption, color = colors.textPrimary)
+            if (jarvis) Spacer(Modifier.width(10.dp))
+            if (jarvis) Text("%02d%%".format(pct.toInt()), style = NmTheme.type.dotCaption, color = colors.textPrimary)
         }
     }
 }
@@ -144,7 +148,7 @@ fun HudReadout(text: String, live: Boolean, alert: Boolean = false) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             Modifier
-                .hudBrackets(if (alert) colors.accent else colors.gold, arm = 7.dp, alpha = 0.85f)
+                .then(if (colors.scene == Scene.SUITE) Modifier.hudBrackets(if (alert) colors.accent else colors.gold, arm = 7.dp, alpha = 0.85f) else Modifier)
                 .padding(horizontal = 18.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -236,9 +240,10 @@ fun HudRing(size: Dp, color: Color, alpha: Float, spin: Boolean, modifier: Modif
     }
 }
 
-/** Three arcs of red dots turning around the hang-up button. */
+/** Three arcs of dots turning around the hang-up button in JARVIS; a ring spreading off it elsewhere. */
 @Composable
 fun HudHangRing(size: Dp, color: Color, modifier: Modifier = Modifier) {
+    val jarvis = NmTheme.colors.scene == Scene.SUITE
     val turn by rememberInfiniteTransition(label = "hang").animateFloat(
         initialValue = 0f, targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(5000, easing = LinearEasing)),
@@ -247,6 +252,13 @@ fun HudHangRing(size: Dp, color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier.size(size)) {
         val c = Offset(this.size.width / 2f, this.size.height / 2f)
         val r = this.size.minDimension / 2f - 2.dp.toPx()
+        if (!jarvis) {
+            for (k in 0 until 2) {
+                val p = (turn / 180f + k * 0.5f) % 1f
+                drawCircle(color, r * (0.80f + 0.20f * p), c, alpha = (1f - p) * 0.7f, style = Stroke(1.5.dp.toPx()))
+            }
+            return@Canvas
+        }
         for (s in 0 until 3) {
             for (k in 0 until 14) {
                 val deg = turn + s * 120f + k * 6f

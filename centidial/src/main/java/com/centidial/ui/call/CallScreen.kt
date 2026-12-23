@@ -83,6 +83,7 @@ import com.centi.kit.theme.DotGlyph
 import com.centi.kit.theme.DotGlyphs
 import com.centi.kit.theme.DotIcon
 import com.centi.kit.theme.NmTheme
+import com.centi.kit.theme.Scene
 import com.centi.kit.theme.Spacing
 import kotlinx.coroutines.delay
 
@@ -271,7 +272,7 @@ private fun StateBar(call: CallInfo) {
 @Composable
 private fun StatusPill(call: CallInfo) {
     when (call.phase) {
-        CallPhase.Connecting, CallPhase.Dialing -> HudLoader("Establishing link")
+        CallPhase.Connecting, CallPhase.Dialing -> HudLoader(if (NmTheme.colors.scene == Scene.SUITE) "Establishing link" else "Connecting")
         CallPhase.Ringing -> HudLoader("Incoming call")
         CallPhase.Holding -> HudReadout("ON HOLD", live = false)
         CallPhase.SelectAccount -> HudReadout("PICK A SIM", live = false)
