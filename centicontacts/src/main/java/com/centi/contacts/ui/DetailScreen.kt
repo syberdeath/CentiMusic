@@ -1,5 +1,12 @@
 package com.centi.contacts.ui
 
+import androidx.compose.ui.graphics.asImageBitmap
+import com.centi.contacts.data.AvatarStyle
+import com.centi.contacts.ui.components.rememberContactPhoto
+import com.centi.contacts.ui.components.LocalSettings
+import com.centi.kit.components.rememberSceneTime
+import com.centi.kit.components.ThemePortrait
+import com.centi.kit.theme.Scene
 import com.centi.kit.components.ArcRing
 import com.centi.kit.components.glow
 import com.centi.kit.components.LocalArcMotion
@@ -109,8 +116,13 @@ private fun DetailBody(detail: ContactDetail, vm: ContactsViewModel, nav: Nav) {
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(Spacing.s))
-            // The portrait inside the CentiSuite arc ring.
-            Box(contentAlignment = Alignment.Center) {
+            // The portrait inside the arc ring in JARVIS, and in the theme's own frame elsewhere.
+            if (colors.scene != Scene.SUITE) {
+                val photo = if (LocalSettings.current.avatarStyle == AvatarStyle.PHOTO) rememberContactPhoto(detail.photoUri ?: contact.photoThumbUri) else null
+                val image = remember(photo) { photo?.asImageBitmap() }
+                val time = rememberSceneTime()
+                ThemePortrait(image, 236.dp, time = { time.floatValue }, energy = { 0.25f })
+            } else Box(contentAlignment = Alignment.Center) {
                 ArcRing(236.dp, animate = LocalArcMotion.current)
                 PersonPicture(detail.photoUri ?: contact.photoThumbUri, 132.dp, accentDot = true)
             }

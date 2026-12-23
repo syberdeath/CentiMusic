@@ -40,7 +40,7 @@ import com.centidial.data.DialPrefs
 import com.centidial.data.OrbitStyle
 import com.centidial.data.PhoneText
 import com.centi.kit.theme.DialIcons
-import com.centi.kit.components.themeOrbit
+import com.centi.kit.components.ThemePortrait
 import com.centi.kit.theme.NmTheme
 import com.centi.kit.theme.Scene
 import kotlinx.coroutines.Dispatchers
@@ -228,6 +228,12 @@ fun CallerOrb(
             }
         }
     }
+    // Rings are JARVIS; the other themes set the picture in an object of their own.
+    if (style == OrbitStyle.THEME && colors.scene != Scene.SUITE) {
+        val image = remember(photo) { photo?.asImageBitmap() }
+        ThemePortrait(image, size, time = { time }, energy = { energy }, modifier = modifier)
+        return
+    }
     val avatarFraction = when (style) {
         OrbitStyle.RING, OrbitStyle.OFF -> 0.84f
         OrbitStyle.GLYPH -> 0.7f
@@ -245,7 +251,7 @@ fun CallerOrb(
                 val accent = if (colors.hud == colors.accent) colors.gold else colors.accent
                 val dot = (unit / 100f).coerceIn(0.9.dp.toPx(), 1.7.dp.toPx())
                 when (style) {
-                    OrbitStyle.THEME -> if (colors.scene == Scene.SUITE) drawHud(c, unit, dot, t, energy, ink, accent) else themeOrbit(colors, t, energy)
+                    OrbitStyle.THEME -> drawHud(c, unit, dot, t, energy, ink, accent)
                     OrbitStyle.HUD -> drawHud(c, unit, dot, t, energy, ink, accent)
                     OrbitStyle.ARC -> drawArcReactor(c, unit, dot, t, energy, ink, colors.gold)
                     OrbitStyle.GLYPH -> drawGlyph(c, unit, dot, t, energy, ink, accent)
