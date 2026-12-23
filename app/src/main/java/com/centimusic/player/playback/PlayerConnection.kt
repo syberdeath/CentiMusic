@@ -1,5 +1,7 @@
 package com.centimusic.player.playback
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import android.content.ComponentName
 import android.content.Context
 import android.util.Log
@@ -203,6 +205,15 @@ class PlayerConnection(
             i = timeline.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, shuffle)
         }
         return out
+    }
+
+    /**
+     * Waits until the player is connected and its last queue is back, for callers outside the app
+     * screens. False when there is nothing to play.
+     */
+    suspend fun awaitQueue(): Boolean {
+        withTimeoutOrNull(4_000) { state.first { it.connected } } ?: return false
+        return withTimeoutOrNull(3_500) { state.first { it.current != null } } != null
     }
 
     /** Emits the playback position a few times per second while collected. */

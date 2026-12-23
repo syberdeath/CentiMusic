@@ -1,5 +1,9 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.player.LyricsButton
+import com.centimusic.player.ui.theme.isWideScreen
+import com.centimusic.player.ui.theme.screenInsets
+import com.centimusic.player.ui.player.PlayerColumn
 import com.centimusic.player.ui.components.likeBurst
 import com.centimusic.player.ui.components.DancingRobot
 import com.centimusic.player.ui.components.HeroBrand
@@ -283,11 +287,12 @@ private fun ReggaeNowPlaying(model: NowPlayingModel) {
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {
             drawReggaeScene(Offset(size.width * 0.5f, size.height * 0.36f), size.width * 0.9f)
         }
-        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        PlayerColumn(Modifier.fillMaxSize().screenInsets()) {
             NowPlayingTopBar(model, closeTint = Rg.White, title = {
                 Text("NOW SPINNING", style = type.dotCaption.copy(fontSize = 16.sp, lineHeight = 20.sp), maxLines = 1, color = Rg.Yellow)
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Rg.Orange, maxLines = 1)
             }) {
+                LyricsButton(model, tint = Rg.White)
                 NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = Rg.Yellow, iconSize = 22.dp)
                 NowPlayingMoreButton(model)
             }
@@ -406,7 +411,7 @@ private fun ReggaeNowPlaying(model: NowPlayingModel) {
                 )
             }
             // Bottom frequency visualizer.
-            ReggaeFrequencyBars(model.pulse, Modifier.fillMaxWidth().height(70.dp).padding(horizontal = Spacing.s))
+            if (!isWideScreen) ReggaeFrequencyBars(model.pulse, Modifier.fillMaxWidth().height(70.dp).padding(horizontal = Spacing.s))
         }
     }
 }

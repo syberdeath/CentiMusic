@@ -332,7 +332,8 @@ fun AnimatedSplash(
             )
         }
         // The theme's mascot dances in above the signature.
-        Box(
+        // Sideways there is no room for the mascot under the greeting.
+        if (!com.centimusic.player.ui.theme.isShortScreen) Box(
             Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()

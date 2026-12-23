@@ -1,5 +1,7 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.theme.screenInsets
+import com.centimusic.player.ui.player.PlayerColumn
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -245,7 +247,7 @@ private fun CafeNowPlaying(model: NowPlayingModel) {
             val lamp = Offset(size.width * 0.5f, size.height * 0.3f)
             drawCircle(Brush.radialGradient(listOf(Cf.Lamp.copy(alpha = 0.28f), Color.Transparent), lamp, size.width * 0.75f), size.width * 0.75f, lamp)
         }
-        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        PlayerColumn(Modifier.fillMaxSize().screenInsets()) {
             NowPlayingTopBar(model, closeTint = Cf.Ink, title = {
                 Text("Now brewing", style = type.brand.copy(fontSize = 24.sp, lineHeight = 26.sp), maxLines = 1, color = Cf.Ink)
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Cf.Caramel)

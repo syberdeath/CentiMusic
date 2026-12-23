@@ -1,5 +1,9 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.player.LyricsButton
+import com.centimusic.player.ui.theme.isWideScreen
+import com.centimusic.player.ui.theme.screenInsets
+import com.centimusic.player.ui.player.PlayerColumn
 import com.centimusic.player.ui.components.likeBurst
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -244,12 +248,12 @@ private fun NeonNowPlaying(model: NowPlayingModel) {
             drawNeonScene(size.width * 0.5f, size.height * 0.88f, size.width * 0.14f, t = 0f, stars = 60, sun = false)
             drawRect(Nn.Night.copy(alpha = 0.45f))
         }
-        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        PlayerColumn(Modifier.fillMaxSize().screenInsets()) {
             NowPlayingTopBar(model, closeTint = Nn.White, title = {
                 Text("NOW PLAYING", style = type.dotCaption.copy(fontSize = 16.sp, lineHeight = 20.sp), maxLines = 1, color = Nn.Cyan)
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Nn.Magenta)
             }) {
-                NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = Nn.Muted, iconSize = 20.dp)
+                LyricsButton(model, tint = Nn.Muted)
                 NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = Nn.White, iconSize = 20.dp)
                 NowPlayingMoreButton(model, tint = Nn.White)
             }
@@ -356,7 +360,7 @@ private fun NeonNowPlaying(model: NowPlayingModel) {
                 )
             }
             Spacer(Modifier.height(Spacing.m))
-            BandBars(model.pulse, Modifier.padding(horizontal = Spacing.gutter).height(30.dp), bars = 40, mirrored = true, rest = Nn.Line) { f ->
+            if (!isWideScreen) BandBars(model.pulse, Modifier.padding(horizontal = Spacing.gutter).height(30.dp), bars = 40, mirrored = true, rest = Nn.Line) { f ->
                 androidx.compose.ui.graphics.lerp(Nn.Cyan, Nn.Magenta, f)
             }
             Spacer(Modifier.height(Spacing.s))

@@ -1,5 +1,9 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.player.LyricsButton
+import com.centimusic.player.ui.theme.isWideScreen
+import com.centimusic.player.ui.theme.screenInsets
+import com.centimusic.player.ui.player.PlayerColumn
 import com.centimusic.player.ui.components.likeBurst
 import com.centimusic.player.ui.components.DancingRobot
 import com.centimusic.player.ui.components.HeroBrand
@@ -244,12 +248,12 @@ private fun LightNowPlaying(model: NowPlayingModel) {
             drawSakuraBranch(Offset(size.width * 1.02f, size.height * 0.09f), size.width * 0.38f, 165f, 0.8f)
             drawRect(Zn.Paper.copy(alpha = 0.35f))
         }
-        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        PlayerColumn(Modifier.fillMaxSize().screenInsets()) {
             NowPlayingTopBar(model, closeTint = Zn.Ink, title = {
                 Text("NOW PLAYING", style = type.dotCaption.copy(fontSize = 16.sp, lineHeight = 20.sp), maxLines = 1, color = Zn.Muted)
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Zn.Sakura)
             }) {
-                NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = Zn.Muted, iconSize = 20.dp)
+                LyricsButton(model, tint = Zn.Muted)
                 NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = Zn.Ink, iconSize = 20.dp)
                 NowPlayingMoreButton(model, tint = Zn.Ink)
             }
@@ -338,7 +342,7 @@ private fun LightNowPlaying(model: NowPlayingModel) {
             }
             Spacer(Modifier.height(Spacing.s))
             Column(Modifier.padding(horizontal = Spacing.gutter)) {
-                ZenWaveform(model.pulse, Modifier.fillMaxWidth().height(28.dp))
+                if (!isWideScreen) ZenWaveform(model.pulse, Modifier.fillMaxWidth().height(28.dp))
                 UpNextStrip(model)
             }
         }

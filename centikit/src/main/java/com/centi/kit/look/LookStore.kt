@@ -1,6 +1,7 @@
 package com.centi.kit.look
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +42,12 @@ class LookStore private constructor(context: Context) {
         val next = change(_look.value)
         if (next == _look.value) return
         write(next, System.currentTimeMillis())
+        announce(PACKAGES)
+    }
+
+    /** Tells the Centi apps in [packages] that the look changed, so widgets on the home screen follow. */
+    private fun announce(packages: List<String>) = packages.forEach { pkg ->
+        runCatching { app.sendBroadcast(Intent(ACTION_LOOK_CHANGED).setPackage(pkg)) }
     }
 
     /**
@@ -55,6 +62,7 @@ class LookStore private constructor(context: Context) {
         val next = _look.value.copy(theme = theme.suiteTheme())
         if (next == _look.value && stamp > 0L) return
         write(next, System.currentTimeMillis())
+        announce(PACKAGES)
     }
 
     fun seedIfUnset(look: Look) {
@@ -81,7 +89,10 @@ class LookStore private constructor(context: Context) {
             val theirs = query(pkg) ?: continue
             if (theirs.second > (best?.second ?: stamp)) best = theirs
         }
-        best?.let { (look, at) -> write(look, at) }
+        best?.let { (look, at) ->
+            write(look, at)
+            announce(listOf(app.packageName))
+        }
     }
 
     /** The look CentiMusic is wearing now, or null when it isn't installed or can't be read. */
@@ -105,6 +116,9 @@ class LookStore private constructor(context: Context) {
             "com.centidial", "com.centi.contacts", "com.centimusic.messages", "com.centimusic.player",
             "com.centimusic.files", "com.centimusic.calculator",
         )
+
+        /** Sent to each Centi app when the look changes; its home screen widgets listen for it. */
+        const val ACTION_LOOK_CHANGED = "com.centi.kit.LOOK_CHANGED"
 
         const val MUSIC = "com.centimusic.player"
 

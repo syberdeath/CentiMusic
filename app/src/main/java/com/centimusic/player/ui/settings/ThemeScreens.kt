@@ -107,7 +107,7 @@ fun ThemeSelectionScreen() {
     val pulse = rememberLivePulse()
     val colors = NmTheme.colors
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = if (com.centimusic.player.ui.theme.isWideScreen) GridCells.Adaptive(170.dp) else GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = Spacing.l,

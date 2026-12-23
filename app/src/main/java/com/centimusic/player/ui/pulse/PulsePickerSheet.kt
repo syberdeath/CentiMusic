@@ -91,7 +91,7 @@ fun PulsePickerSheet(
             }
             Spacer(Modifier.height(Spacing.l))
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = if (com.centimusic.player.ui.theme.isWideScreen) GridCells.Adaptive(170.dp) else GridCells.Fixed(2),
                 contentPadding = PaddingValues(horizontal = Spacing.gutter),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.m),
                 verticalArrangement = Arrangement.spacedBy(Spacing.m),

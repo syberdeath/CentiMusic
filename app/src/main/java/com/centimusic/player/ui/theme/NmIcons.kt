@@ -324,6 +324,17 @@ object NmIcons {
         }
     }
 
+    /** Lines of words with a note beside them. */
+    val Lyrics by lazy {
+        icon("Lyrics") {
+            stroke { moveTo(4f, 6f); lineTo(14.5f, 6f) }
+            stroke { moveTo(4f, 11f); lineTo(11f, 11f) }
+            stroke { moveTo(4f, 16f); lineTo(9f, 16f) }
+            stroke { circle(14.7f, 17.6f, 2.3f) }
+            stroke { moveTo(17f, 17.6f); lineTo(17f, 9.6f); lineTo(20.4f, 11.4f) }
+        }
+    }
+
     val PlaylistAdd by lazy {
         icon("PlaylistAdd") {
             stroke { moveTo(4f, 7f); lineTo(15f, 7f) }

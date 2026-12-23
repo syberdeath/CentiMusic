@@ -1,5 +1,7 @@
 package com.centimusic.player.playback
 
+import com.centimusic.player.widget.PlayerWidget
+import com.centimusic.player.widget.WidgetSong
 import android.app.PendingIntent
 import android.content.Intent
 import android.util.Log
@@ -113,6 +115,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         saveStateBlocking()
+        publishToWidget(playing = false)
         session?.run {
             player.release()
             release()
@@ -192,6 +195,7 @@ class PlaybackService : MediaSessionService() {
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             if (events.contains(Player.EVENT_TIMELINE_CHANGED)) scheduleQueueSave()
+            publishToWidget(player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE)
             if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_IS_PLAYING_CHANGED)) {
                 if (!restoring) saveResumePoint()
             }
@@ -236,6 +240,13 @@ class PlaybackService : MediaSessionService() {
                 player.play()
             }
         }
+    }
+
+    /** Keeps the home screen widget on the current song. Does nothing when nothing changed. */
+    private fun publishToWidget(playing: Boolean) {
+        val item = player.currentMediaItem ?: return
+        val meta = item.mediaMetadata
+        PlayerWidget.publish(this, WidgetSong(item.mediaId, meta.title?.toString().orEmpty(), meta.artist?.toString().orEmpty(), playing))
     }
 
     private fun recordCurrentPlay() {

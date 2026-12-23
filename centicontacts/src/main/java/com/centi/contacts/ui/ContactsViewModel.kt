@@ -1,5 +1,8 @@
 package com.centi.contacts.ui
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import com.centi.contacts.widget.FavouritesWidget
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -60,6 +63,14 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ContactsUiState())
+
+    init {
+        // The home screen widget follows changes to the favourites made here.
+        viewModelScope.launch {
+            state.filter { !it.loading }.map { it.granted to it.favourites }.distinctUntilChanged()
+                .collect { FavouritesWidget().refresh(app) }
+        }
+    }
 
     fun setPermission(isGranted: Boolean) {
         granted.value = isGranted

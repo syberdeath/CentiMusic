@@ -227,4 +227,13 @@ class AppScreensTest {
     @Test fun equalizerDark() = screen("39_equalizer_dark", Routes.EQUALIZER, com.centimusic.player.data.preferences.ThemeMode.DARK)
     @Test fun equalizerJarvis() = screen("40_equalizer_jarvis", Routes.EQUALIZER, com.centimusic.player.data.preferences.ThemeMode.JARVIS)
     @Test fun settingsDark() = screen("41_settings_dark", Routes.SETTINGS, com.centimusic.player.data.preferences.ThemeMode.DARK)
+    @Config(qualifiers = "w800dp-h360dp-land-night-xhdpi") @Test fun homeLandscapeJarvis() = screen("95_land_home_jarvis", Routes.HOME, com.centimusic.player.data.preferences.ThemeMode.JARVIS)
+    @Config(qualifiers = "w800dp-h360dp-land-night-xhdpi") @Test fun homeLandscapeNothingLight() = screen("95_land_home_nothing_light", Routes.HOME, com.centimusic.player.data.preferences.ThemeMode.NOTHING_LIGHT)
+    @Config(qualifiers = "w800dp-h360dp-land-night-xhdpi") @Test fun homeLandscapeNeon() = screen("95_land_home_neon", Routes.HOME, com.centimusic.player.data.preferences.ThemeMode.NEON)
+    @Config(qualifiers = "w800dp-h360dp-land-night-xhdpi") @Test fun libraryLandscapeDark() = screen("95_land_library_dark", Routes.LIBRARY, com.centimusic.player.data.preferences.ThemeMode.DARK)
+    @Config(qualifiers = "w800dp-h360dp-land-night-xhdpi") @Test fun songsLandscapeWinter() = screen("95_land_songs_winter", Routes.SONGS, com.centimusic.player.data.preferences.ThemeMode.WINTER)
+    @Config(qualifiers = "w800dp-h360dp-land-night-xhdpi") @Test fun settingsLandscapeNothingDark() = screen("95_land_settings_nothing_dark", Routes.SETTINGS, com.centimusic.player.data.preferences.ThemeMode.NOTHING_DARK)
+    @Config(qualifiers = "w800dp-h360dp-land-night-xhdpi") @Test fun themesLandscapeLight() = screen("95_land_themes_light", Routes.THEMES, com.centimusic.player.data.preferences.ThemeMode.LIGHT)
+    @Config(qualifiers = "w800dp-h360dp-land-night-xhdpi") @Test fun searchLandscapeCafe() = screen("95_land_search_cafe", Routes.SEARCH, com.centimusic.player.data.preferences.ThemeMode.CAFE)
+    @Config(qualifiers = "w1280dp-h800dp-land-night-mdpi") @Test fun homeTablet() = screen("96_tablet_home_neon", Routes.HOME, com.centimusic.player.data.preferences.ThemeMode.NEON)
 }

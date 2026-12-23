@@ -1,5 +1,7 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.theme.screenInsets
+import com.centimusic.player.ui.player.PlayerColumn
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -245,7 +247,7 @@ private fun OceanNowPlaying(model: NowPlayingModel) {
             val level = if (model.pulse.mode == PulseMode.LIVE) model.pulse.level else 0f
             drawOceanWaves(horizon, model.motion.phase * 0.9f, level, sunX = size.width * 0.82f, bubbles = 18)
         }
-        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        PlayerColumn(Modifier.fillMaxSize().screenInsets()) {
             NowPlayingTopBar(model, closeTint = Oc.Foam, title = {
                 Text("Now drifting", style = type.brand.copy(fontSize = 17.sp, lineHeight = 21.sp), maxLines = 1, color = Oc.Foam)
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Oc.Sand)

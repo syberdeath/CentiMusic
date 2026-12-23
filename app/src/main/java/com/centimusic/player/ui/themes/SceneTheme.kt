@@ -1,5 +1,7 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.theme.screenInsets
+import com.centimusic.player.ui.player.PlayerColumn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -353,7 +355,7 @@ private fun SceneNowPlaying(st: SceneTheme, model: NowPlayingModel) {
     fun level() = if (model.pulse.mode == PulseMode.LIVE) model.pulse.level else 0f
     Box(Modifier.fillMaxSize().background(c.bg)) {
         Canvas(Modifier.fillMaxSize()) { with(st) { npBackground(model.motion.phase, level()) } }
-        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        PlayerColumn(Modifier.fillMaxSize().screenInsets()) {
             NowPlayingTopBar(model, closeTint = st.npInk, title = {
                 Text(st.npTitle, style = type.brand.copy(fontSize = type.brand.fontSize * 0.9f, lineHeight = type.brand.lineHeight * 0.9f), maxLines = 1, color = st.npInk)
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = c.accent)

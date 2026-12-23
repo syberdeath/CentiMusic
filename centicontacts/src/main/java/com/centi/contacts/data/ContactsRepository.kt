@@ -83,6 +83,9 @@ class ContactsRepository(context: Context) {
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
     }
 
+    /** The starred people now, in name order, for the home screen widget. */
+    fun favourites(): List<Contact> = runCatching { loadContacts().filter { it.starred } }.getOrDefault(emptyList())
+
     private fun loadContacts(): List<Contact> {
         val phones = firstPhones()
         val projection = arrayOf(

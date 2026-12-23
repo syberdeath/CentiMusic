@@ -93,7 +93,7 @@ fun CalcApp(vm: CalcViewModel) {
     CompositionLocalProvider(LocalHaptics provides options.haptics) {
         Box(Modifier.fillMaxSize().background(NmTheme.colors.background)) {
             // Quiet scenery: the keys are the theme's main character here.
-            SuiteBackdrop(intensity = 0.45f)
+            SuiteBackdrop(intensity = 0.45f, quiet = false)
             AnimatedContent(
                 page, label = "page",
                 transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) },

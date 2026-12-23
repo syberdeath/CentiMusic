@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CentiFiles</string>
+    <string name="widget_storage_name">Storage</string>
+    <string name="widget_storage_description">Free space on your phone. Tap to see what is using it.</string>
 </resources>

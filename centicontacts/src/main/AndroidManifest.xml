@@ -66,5 +66,18 @@
                 <data android:mimeType="vnd.android.cursor.item/raw_contact" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".widget.FavouritesWidget"
+            android:exported="true"
+            android:label="@string/widget_favourites_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.centi.kit.LOOK_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_favourites_info" />
+        </receiver>
     </application>
 </manifest>

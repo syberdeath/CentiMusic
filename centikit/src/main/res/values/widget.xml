@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="widget_corner">22dp</dimen>
+    <item name="widget_card" type="id" />
+    <item name="widget_edge" type="id" />
+</resources>

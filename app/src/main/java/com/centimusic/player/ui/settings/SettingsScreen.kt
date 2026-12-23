@@ -1,5 +1,6 @@
 package com.centimusic.player.ui.settings
 
+import com.centimusic.player.ui.components.ConfirmDialog
 import androidx.compose.animation.animateColorAsState
 import com.centimusic.player.R
 import androidx.compose.ui.unit.sp
@@ -180,6 +181,8 @@ fun SettingsScreen() {
     val colors = NmTheme.colors
     val prefs = state.prefs
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
+    val backup = rememberBackupActions()
+    val lyricsFolder = rememberLyricsFolderPicker()
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomContentPadding(LocalChromePadding.current)) {
         item {
@@ -274,11 +277,28 @@ fun SettingsScreen() {
                     iconSize = 40.dp,
                 )
                 SettingsDivider()
+                NavigationRow(
+                    NmIcons.Lyrics,
+                    "Lyrics folder",
+                    { if (prefs.lyricsFolder.isEmpty()) lyricsFolder() else dialog = SettingsDialog.Lyrics },
+                    subtitle = "Where your .lrc files are",
+                    value = lyricsFolderName(prefs.lyricsFolder) ?: "None",
+                    iconSize = 40.dp,
+                )
+                SettingsDivider()
                 ToggleRow(NmIcons.Note, "Ignore short audio", "Under 30 seconds, like ringtones", prefs.ignoreShortTracks, vm::setIgnoreShort)
                 if (!access.granted) {
                     SettingsDivider()
                     NavigationRow(NmIcons.Shield, "Allow music access", access.request, subtitle = "Required to scan music on this device", iconSize = 40.dp)
                 }
+            }
+        }
+        item {
+            GroupLabel("Backup")
+            SettingsCard {
+                NavigationRow(NmIcons.Download, "Back up to a file", backup.save, subtitle = "Playlists, favorites, play counts, song edits, themes and settings", iconSize = 40.dp, showChevron = false)
+                SettingsDivider()
+                NavigationRow(NmIcons.Import, "Restore from a file", backup.restore, subtitle = "Adds to what is already here", iconSize = 40.dp, showChevron = false)
             }
         }
         item {
@@ -305,6 +325,8 @@ fun SettingsScreen() {
             GroupLabel("About")
             SettingsCard {
                 NavigationRow(NmIcons.Shield, "Privacy", { dialog = SettingsDialog.Privacy }, iconSize = 40.dp)
+                SettingsDivider()
+                NavigationRow(NmIcons.Refresh, "What's new", { dialog = SettingsDialog.News }, iconSize = 40.dp)
                 SettingsDivider()
                 NavigationRow(NmIcons.Info, "About CentiMusic", { dialog = SettingsDialog.About }, value = BuildConfig.VERSION_NAME, iconSize = 40.dp)
             }
@@ -363,12 +385,26 @@ fun SettingsScreen() {
                 "and stores playlists, likes, history and settings only on this device. The app has no internet " +
                 "permission, no accounts, no analytics and no ads.",
         ) { dialog = null }
+        SettingsDialog.Lyrics -> {
+            val container = LocalAppContainer.current
+            ConfirmDialog(
+                title = "Lyrics folder",
+                message = "CentiMusic looks for lyrics in “${lyricsFolderName(prefs.lyricsFolder)}”. Stop using this folder? Your files stay where they are.",
+                confirmLabel = "Stop using it",
+                onConfirm = {
+                    scope.launch { container.lyrics.setFolder(null) }
+                    dialog = null
+                },
+                onDismiss = { dialog = null },
+            )
+        }
+        SettingsDialog.News -> WhatsNewDialog { dialog = null }
         SettingsDialog.About -> ThemedAboutDialog(prefs.themeMode) { dialog = null }
         null -> Unit
     }
 }
 
-private enum class SettingsDialog { Fade, Splash, Greeting, Privacy, About }
+private enum class SettingsDialog { News, Lyrics, Fade, Splash, Greeting, Privacy, About }
 
 @Composable
 internal fun GroupLabel(text: String) {

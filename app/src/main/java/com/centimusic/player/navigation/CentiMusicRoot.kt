@@ -1,5 +1,12 @@
 package com.centimusic.player.navigation
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.navigationBarsPadding
+import com.centimusic.player.ui.theme.sideInsets
+import com.centimusic.player.ui.theme.isShortScreen
+import com.centimusic.player.ui.components.RailWidth
+import com.centimusic.player.ui.components.NavRail
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -216,6 +223,8 @@ private fun AppScaffold(
     val route = backStack?.destination?.route
     val playback by container.player.state.collectAsStateWithLifecycle()
     val showChrome = route !in Routes.immersive
+    // A phone on its side: the tabs move to a rail so the list keeps the height.
+    val rail = isShortScreen
     // Detail screens keep highlighting the tab they were opened from.
     var lastTab by rememberSaveable { mutableStateOf(if (startRoute in Routes.tabs) startRoute else Routes.HOME) }
     LaunchedEffect(route) { if (route != null && route in Routes.tabs) lastTab = route }
@@ -230,6 +239,9 @@ private fun AppScaffold(
     ) {
       // Each theme paints its own backdrop (JARVIS armour plates, Nothing dots, Light gradient, Reggae earth).
       com.centimusic.player.ui.theme.LocalThemeUi.current.Backdrop()
+      // Behind lists and settings the scenery steps back, so names stay easy to read.
+      val veil by animateFloatAsState(if (route == null || route == Routes.HOME || route == Routes.PLAYER) 0f else 0.45f, tween(300), label = "veil")
+      Box(Modifier.fillMaxSize().drawBehind { drawRect(colors.background, alpha = veil) })
       SharedTransitionLayout(Modifier.fillMaxSize()) {
        CompositionLocalProvider(LocalSharedScope provides this) {
         Box(Modifier.fillMaxSize()) {
@@ -295,10 +307,16 @@ private fun AppScaffold(
             }
         }
 
+        if (rail) {
+            AnimatedVisibility(visible = showChrome, enter = fadeIn(tween(200)) + slideInHorizontally { -it }, exit = fadeOut(tween(120)) + slideOutHorizontally { -it }) {
+                NavRail(selectedTab, navigator::tab)
+            }
+        }
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .then(if (rail) Modifier.sideInsets().padding(start = RailWidth) else Modifier),
         ) {
             SnackbarHost(snackbar, Modifier.padding(horizontal = Spacing.l)) { data ->
                 GlyphToast(data.visuals.message)
@@ -320,7 +338,11 @@ private fun AppScaffold(
                         MiniPlayer(playback, container.player, onOpen = navigator::player)
                         Spacer(Modifier.height(Spacing.s))
                     }
-                    com.centimusic.player.ui.theme.LocalThemeUi.current.NavBar(selectedTab, navigator::tab, Modifier)
+                    if (rail) {
+                        Spacer(Modifier.navigationBarsPadding())
+                    } else {
+                        com.centimusic.player.ui.theme.LocalThemeUi.current.NavBar(selectedTab, navigator::tab, Modifier)
+                    }
                 }
               }
             }
@@ -348,7 +370,16 @@ private fun NavGraphBuilder.dest(
     popEnterTransition = popEnterTransition,
     popExitTransition = popExitTransition,
 ) { entry ->
-    CompositionLocalProvider(LocalNavScope provides this) { content(entry) }
+    CompositionLocalProvider(LocalNavScope provides this) {
+        when (route) {
+            // Now Playing paints edge to edge and keeps clear of cut-outs itself.
+            Routes.PLAYER -> content(entry)
+            // Sideways, screens sit between the rail and any cut-out beside the screen.
+            else -> Box(Modifier.fillMaxSize().sideInsets().padding(start = if (isShortScreen && route !in Routes.immersive) RailWidth else 0.dp)) {
+                content(entry)
+            }
+        }
+    }
 }
 
 private fun NavBackStackEntry.stringArg(name: String): String = arguments?.getString(name).orEmpty()

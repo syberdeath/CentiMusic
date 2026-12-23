@@ -1,5 +1,9 @@
 package com.centimusic.player.ui.player
 
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
 import android.content.Intent
 import android.provider.Settings
@@ -117,6 +121,7 @@ class NowPlayingActions(
     val toggleGlyph: () -> Unit,
     val toggleMonochrome: () -> Unit = {},
     val equalizer: () -> Unit = {},
+    val lyrics: () -> Unit = {},
 )
 
 @Composable
@@ -137,6 +142,8 @@ fun NowPlayingScreen() {
     val message = LocalMessenger.current
     val prefs by container.preferences.preferences.collectAsStateWithLifecycle(initialValue = UserPreferences())
     var showPulsePicker by remember { mutableStateOf(false) }
+    // Survives turning the phone, and the next song starting.
+    var showLyrics by rememberSaveable { mutableStateOf(false) }
     var showSleepSpeed by remember { mutableStateOf(false) }
     val sleep by player.sleep.collectAsStateWithLifecycle()
     val swipeX = remember { Animatable(0f) }
@@ -182,6 +189,7 @@ fun NowPlayingScreen() {
             visualizer = { showPulsePicker = true },
             visualizerSettings = navigator::visualizer,
             equalizer = navigator::equalizer,
+            lyrics = { haptics.tick(); showLyrics = true },
             outputSettings = {
                 runCatching { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             },
@@ -222,7 +230,15 @@ fun NowPlayingScreen() {
     )
 
     // Each theme brings its own Now Playing layout; all drive the same player.
-    LocalThemeUi.current.NowPlaying(model)
+    // Kept composed under the lyrics, so closing them returns to the player as it was.
+    Box(Modifier.fillMaxSize()) {
+        LocalThemeUi.current.NowPlaying(model)
+        AnimatedVisibility(
+            showLyrics,
+            enter = fadeIn(tween(220)) + slideInVertically(tween(280)) { it / 8 },
+            exit = fadeOut(tween(160)) + slideOutVertically(tween(220)) { it / 8 },
+        ) { LyricsScreen(model, onClose = { showLyrics = false }) }
+    }
 
     if (showSleepSpeed) {
         SleepSpeedSheet(
@@ -357,6 +373,11 @@ fun NowPlayingMenu(model: NowPlayingModel, expanded: Boolean, onDismiss: () -> U
             text = { Text("Sleep timer & speed", color = colors.textPrimary) },
             leadingIcon = { Icon(NmIcons.Clock, null, tint = colors.textPrimary) },
             onClick = { onDismiss(); model.actions.sleepAndSpeed() },
+        )
+        DropdownMenuItem(
+            text = { Text("Audio output · ${model.output.name}", color = colors.textPrimary) },
+            leadingIcon = { Icon(NmIcons.Headphones, null, tint = colors.textPrimary) },
+            onClick = { onDismiss(); model.actions.outputSettings() },
         )
         DropdownMenuItem(
             text = { Text("Visualizer", color = colors.textPrimary) },

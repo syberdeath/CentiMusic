@@ -102,7 +102,7 @@ fun CallScreen(onFinished: () -> Unit) {
     BackHandler(enabled = state.primary?.phase == CallPhase.Ringing) { /* answer or decline */ }
 
     Box(Modifier.fillMaxSize()) {
-        SuiteBackdrop(intensity = 0.7f)
+        SuiteBackdrop(intensity = 0.7f, quiet = false)
         if (call != null) CallContent(call, state.secondary, audio)
     }
 }

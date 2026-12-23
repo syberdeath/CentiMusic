@@ -104,6 +104,9 @@ class MusicRepository(
         .flowOn(Dispatchers.Default)
         .stateIn(scope, SharingStarted.Eagerly, Library())
 
+    /** Every song as tagged in its file, hidden folders and duplicates included. */
+    fun originals(): List<Song> = mediaStoreSongs.value + importedSongs.value
+
     /** The song as tagged in the file, before any edit made in CentiMusic. */
     fun original(id: String): Song? =
         mediaStoreSongs.value.firstOrNull { it.id == id } ?: importedSongs.value.firstOrNull { it.id == id }

@@ -166,7 +166,7 @@ fun BoxScope.SuiteScene(theme: KeyboardThemeId, modifier: Modifier = Modifier, i
     val c = theme.suite?.let { SuiteKeys.colorsOf(it) } ?: SuiteKeys.colors.takeIf { theme == KeyboardThemeId.CENTIMUSIC } ?: return
     // Clipped: the keyboard keeps transparent room above its keys for popups, and the scene must not show there.
     Box(modifier.matchParentSize().clipToBounds()) {
-        CompositionLocalProvider(LocalNmColors provides c) { SuiteBackdrop(intensity = intensity) }
+        CompositionLocalProvider(LocalNmColors provides c) { SuiteBackdrop(intensity = intensity, quiet = false) }
         // A light veil of the theme colour keeps the scene behind the keys, not on them.
         Box(Modifier.matchParentSize().drawBehind { drawRect(c.background.copy(alpha = 0.12f)) })
     }

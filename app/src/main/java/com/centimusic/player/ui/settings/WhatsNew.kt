@@ -1,0 +1,70 @@
+package com.centimusic.player.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import com.centimusic.player.ui.theme.NmTheme
+import com.centimusic.player.ui.theme.Spacing
+
+private class Release(val title: String, val date: String, val items: List<String>)
+
+/** Newest first. Add an entry at the top with each update. */
+private val Changelog = listOf(
+    Release(
+        "Lyrics, landscape, backup and a widget",
+        "Dec 23, 2026",
+        listOf(
+            "Lyrics on Now Playing that follow the song. Tap a line to jump to it",
+            "Lyrics come from the song itself or .lrc files, with no internet",
+            "Turn your phone: Now Playing puts the cover beside the controls in every theme, and the tabs move to the side",
+            "Back up playlists, favorites, themes and settings to one file, and restore them",
+            "A player widget for your home screen, in your theme's colors",
+            "Calmer backgrounds behind lists and settings, so text is easier to read",
+        ),
+    ),
+)
+
+@Composable
+internal fun WhatsNewDialog(onDismiss: () -> Unit) {
+    val colors = NmTheme.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        shape = RoundedCornerShape(20),
+        title = { Text("What's new", style = NmTheme.type.sectionTitle, color = colors.textPrimary) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Changelog.forEach { release ->
+                    Text(release.title, style = NmTheme.type.title, color = colors.textPrimary)
+                    Text(release.date, style = NmTheme.type.bodySmall, color = colors.textSecondary)
+                    Spacer(Modifier.height(Spacing.m))
+                    release.items.forEach { item ->
+                        Row(Modifier.padding(bottom = Spacing.s)) {
+                            Box(Modifier.padding(top = 8.dp).size(5.dp).clip(CircleShape).background(colors.accent))
+                            Spacer(Modifier.width(Spacing.m))
+                            Text(item, style = NmTheme.type.body, color = colors.textSecondary)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done", color = colors.accent) } },
+    )
+}

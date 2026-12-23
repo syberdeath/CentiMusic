@@ -96,6 +96,8 @@ data class UserPreferences(
     val monochromeArt: Boolean = false,
     /** Sound settings applied by the playback service to the player's own audio session. */
     val equalizer: EqualizerSettings = EqualizerSettings(),
+    /** Folder of .lrc files (a system folder permission), or empty. */
+    val lyricsFolder: String = "",
 ) {
     /** The current theme's chosen visualizer, or null for its default. */
     val pulseStyle: PulseStyle? get() = pulseStyles[themeMode]
@@ -148,6 +150,7 @@ class PreferencesRepository(private val context: Context) {
         val eqGains = stringPreferencesKey("eq_gains")
         val eqBass = floatPreferencesKey("eq_bass_boost")
         val eqVirtualizer = floatPreferencesKey("eq_virtualizer")
+        val lyricsFolder = stringPreferencesKey("lyrics_folder")
         val resumeIndex = intPreferencesKey("resume_index")
         val resumePosition = longPreferencesKey("resume_position")
     }
@@ -189,6 +192,7 @@ class PreferencesRepository(private val context: Context) {
                 bassBoost = p[Keys.eqBass] ?: 0f,
                 virtualizer = p[Keys.eqVirtualizer] ?: 0f,
             ),
+            lyricsFolder = p[Keys.lyricsFolder] ?: "",
         )
     }
 
@@ -254,6 +258,7 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setLastFullSplashDay(value: String) = context.dataStore.edit { it[Keys.lastFullSplashDay] = value }
     suspend fun setAlwaysFullSplash(value: Boolean) = context.dataStore.edit { it[Keys.alwaysFullSplash] = value }
     suspend fun setGlyphArtwork(value: Boolean) = context.dataStore.edit { it[Keys.glyphArtwork] = value }
+    suspend fun setLyricsFolder(value: String) = context.dataStore.edit { it[Keys.lyricsFolder] = value }
     suspend fun setMonochromeArt(value: Boolean) = context.dataStore.edit { it[Keys.monochromeArt] = value }
     suspend fun setFolderHidden(folder: String, hidden: Boolean) = context.dataStore.edit {
         val current = it[Keys.hiddenFolders] ?: emptySet()
@@ -278,6 +283,48 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setBassBoost(value: Float) = context.dataStore.edit { it[Keys.eqBass] = value.coerceIn(0f, 1f) }
     suspend fun setVirtualizer(value: Float) = context.dataStore.edit { it[Keys.eqVirtualizer] = value.coerceIn(0f, 1f) }
+
+    /** The settings that belong in a backup, by kind. What only makes sense on this phone is left out. */
+    private object BackedUp {
+        val flags = with(Keys) {
+            listOf(
+                rememberModes, shuffle, resume, pauseOnDisconnect, skipSilence, ignoreShort, hideDuplicates,
+                pulseEnabled, pulseBattery, alwaysFullSplash, glyphArtwork, monochromeArt, eqEnabled,
+            ) + ThemeMode.entries.flatMap { listOf(pulseEnabledFor(it), pulseBatteryFor(it)) }
+        }.associateBy { it.name }
+        val numbers = mapOf(Keys.repeat to 0..2, Keys.fadeSeconds to 0..8).mapKeys { it.key.name }
+        val levels = with(Keys) {
+            listOf(eqBass, eqVirtualizer).associate { it.name to 0f..1f } +
+                (listOf(pulseIntensity) + ThemeMode.entries.map { pulseIntensityFor(it) }).associate { it.name to 0.5f..1.5f } +
+                (listOf(pulseSensitivity) + ThemeMode.entries.map { pulseSensitivityFor(it) }).associate { it.name to 0.5f..2f }
+        }
+        val words = with(Keys) {
+            listOf(theme, sort, pulseStyle, splashChoice, greetingName, eqPreset, eqGains) + ThemeMode.entries.map { pulseStyleFor(it) }
+        }.associateBy { it.name }
+        val names: Set<String> = flags.keys + numbers.keys + levels.keys + words.keys + Keys.hiddenFolders.name
+    }
+
+    suspend fun exportSettings(): Map<String, Any> =
+        context.dataStore.data.first().asMap().entries.filter { it.key.name in BackedUp.names }.associate { it.key.name to it.value }
+
+    /**
+     * Puts settings from a backup back. Only known names with the right kind of value are used, and
+     * numbers are kept in range, so a damaged file can't leave settings the app can't read.
+     */
+    suspend fun importSettings(values: Map<String, Any>) {
+        context.dataStore.edit { p ->
+            values.forEach { (name, value) ->
+                when (value) {
+                    is Boolean -> BackedUp.flags[name]?.let { p[it] = value }
+                    is Int -> BackedUp.numbers[name]?.let { p[intPreferencesKey(name)] = value.coerceIn(it) }
+                    is Float -> BackedUp.levels[name]?.let { p[floatPreferencesKey(name)] = value.coerceIn(it) }
+                    is String -> BackedUp.words[name]?.let { p[it] = value }
+                    is Set<*> -> if (name == Keys.hiddenFolders.name) p[Keys.hiddenFolders] = value.filterIsInstance<String>().toSet()
+                }
+            }
+        }
+        shareTheme(current().themeMode)
+    }
 
     suspend fun savePlaybackModes(shuffle: Boolean, repeatMode: Int) = context.dataStore.edit {
         it[Keys.shuffle] = shuffle

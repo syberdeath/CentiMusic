@@ -1,5 +1,7 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.theme.screenInsets
+import com.centimusic.player.ui.player.PlayerColumn
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -231,7 +233,7 @@ private fun GalaxyNowPlaying(model: NowPlayingModel) {
     val haptics = rememberHaptics()
     Box(Modifier.fillMaxSize().background(Gx.Space)) {
         Canvas(Modifier.fillMaxSize().graphicsLayer()) { drawGalaxySky(t = 0f, stars = 110) }
-        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        PlayerColumn(Modifier.fillMaxSize().screenInsets()) {
             NowPlayingTopBar(model, closeTint = Gx.White, title = {
                 Text("NOW ORBITING", style = type.dotCaption.copy(fontSize = 13.sp, lineHeight = 17.sp), maxLines = 1, color = Gx.Star)
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Gx.Pink)

@@ -1,5 +1,7 @@
 package com.centimusic.player
 
+import com.centimusic.player.data.backup.BackupRepository
+import com.centimusic.player.data.lyrics.LyricsRepository
 import android.content.Context
 import com.centimusic.player.data.database.AppDatabase
 import com.centimusic.player.data.media.MusicRepository
@@ -26,6 +28,9 @@ class AppContainer(context: Context) {
     val favorites = FavoritesRepository(database.favoriteDao(), scope)
     val playlists = PlaylistRepository(database.playlistDao(), music.library)
     val history = HistoryRepository(database.historyDao())
+
+    val lyrics by lazy { LyricsRepository(appContext, preferences) }
+    val backup by lazy { BackupRepository(appContext, database, music, preferences) }
 
     /** Created on first use from the UI; the playback service itself doesn't need a controller. */
     val player: PlayerConnection by lazy { PlayerConnection(appContext, scope, music.library) }

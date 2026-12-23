@@ -1,5 +1,7 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.theme.screenInsets
+import com.centimusic.player.ui.player.PlayerColumn
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -249,7 +251,7 @@ private fun JazzNowPlaying(model: NowPlayingModel) {
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {
             drawJazzClub(Offset(size.width * 0.5f, size.height * 0.36f), size.width * 0.42f, t = 0f, pelmet = false)
         }
-        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        PlayerColumn(Modifier.fillMaxSize().screenInsets()) {
             NowPlayingTopBar(model, closeTint = Jz.Cream, title = {
                 Text("Now spinning", style = type.brand.copy(fontSize = 18.sp, lineHeight = 22.sp), maxLines = 1, color = Jz.Gold)
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = Jz.WineHi)

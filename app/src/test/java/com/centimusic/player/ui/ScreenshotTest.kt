@@ -138,7 +138,9 @@ class ScreenshotTest {
     @Test fun pulsesClassical() = pulses("10_pulses_classical", ThemeMode.CLASSICAL, time = 6.8f, level = 0.8f)
 
     /** Each theme's own Now Playing layout, with fake audio and no player behind it. */
-    private fun nowPlaying(name: String, mode: ThemeMode) {
+    private fun nowPlaying(name: String, mode: ThemeMode) = withModel(name, mode) { com.centimusic.player.ui.theme.LocalThemeUi.current.NowPlaying(it) }
+
+    private fun withModel(name: String, mode: ThemeMode, content: @androidx.compose.runtime.Composable (com.centimusic.player.ui.player.NowPlayingModel) -> Unit) {
         captureRoboImage("build/screenshots/$name.png") {
             CentiMusicTheme(mode) {
                 val pulse = androidx.compose.runtime.remember {
@@ -167,7 +169,7 @@ class ScreenshotTest {
                     ),
                 )
                 Box(Modifier.fillMaxSize().background(NmTheme.colors.background)) {
-                    com.centimusic.player.ui.theme.LocalThemeUi.current.NowPlaying(model)
+                    content(model)
                 }
             }
         }
@@ -194,6 +196,62 @@ class ScreenshotTest {
     @Test fun nowPlayingKawaii() = nowPlaying("30_now_playing_kawaii", ThemeMode.KAWAII)
     @Test fun nowPlayingWestern() = nowPlaying("30_now_playing_western", ThemeMode.WESTERN)
     @Test fun nowPlayingClassical() = nowPlaying("30_now_playing_classical", ThemeMode.CLASSICAL)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeJarvis() = nowPlaying("90_landscape_jarvis", ThemeMode.JARVIS)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeDark() = nowPlaying("90_landscape_dark", ThemeMode.DARK)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeLight() = nowPlaying("90_landscape_light", ThemeMode.LIGHT)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeReggae() = nowPlaying("90_landscape_reggae", ThemeMode.REGGAE)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeNothingDark() = nowPlaying("90_landscape_nothing_dark", ThemeMode.NOTHING_DARK)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeNothingLight() = nowPlaying("90_landscape_nothing_light", ThemeMode.NOTHING_LIGHT)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeNeon() = nowPlaying("90_landscape_neon", ThemeMode.NEON)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeCafe() = nowPlaying("90_landscape_cafe", ThemeMode.CAFE)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeGalaxy() = nowPlaying("90_landscape_galaxy", ThemeMode.GALAXY)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeJazz() = nowPlaying("90_landscape_jazz", ThemeMode.JAZZ)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeOcean() = nowPlaying("90_landscape_ocean", ThemeMode.OCEAN)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeArcade() = nowPlaying("90_landscape_arcade", ThemeMode.ARCADE)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeSynth() = nowPlaying("90_landscape_synth", ThemeMode.SYNTH)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeForest() = nowPlaying("90_landscape_forest", ThemeMode.FOREST)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeWinter() = nowPlaying("90_landscape_winter", ThemeMode.WINTER)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeCassette() = nowPlaying("90_landscape_cassette", ThemeMode.CASSETTE)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeRock() = nowPlaying("90_landscape_rock", ThemeMode.ROCK)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeGraffiti() = nowPlaying("90_landscape_graffiti", ThemeMode.GRAFFITI)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeKawaii() = nowPlaying("90_landscape_kawaii", ThemeMode.KAWAII)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeWestern() = nowPlaying("90_landscape_western", ThemeMode.WESTERN)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeClassical() = nowPlaying("90_landscape_classical", ThemeMode.CLASSICAL)
+
+    /** The smallest phone people still turn sideways, and a tablet. */
+    @Config(qualifiers = "w568dp-h320dp-land-xhdpi") @Test fun landscapeSmall() = nowPlaying("91_landscape_small_jarvis", ThemeMode.JARVIS)
+    @Config(qualifiers = "w568dp-h320dp-land-xhdpi") @Test fun landscapeSmallReggae() = nowPlaying("91_landscape_small_reggae", ThemeMode.REGGAE)
+    @Config(qualifiers = "w1280dp-h800dp-land-mdpi") @Test fun landscapeTablet() = nowPlaying("91_landscape_tablet_dark", ThemeMode.DARK)
+    @Config(qualifiers = "w1280dp-h800dp-land-mdpi") @Test fun landscapeTabletScene() = nowPlaying("91_landscape_tablet_winter", ThemeMode.WINTER)
+
+    private val words = listOf(
+        "Streetlights hum a quiet tune", "Every window holds a moon", "", "I drive until the signal fades",
+        "Through the silver and the shade, a long line that wraps onto a second row", "Turn it up and let it glow", "Midnight circuit, take it slow",
+        "Home is where the static ends", "Round again, around the bend",
+    )
+
+    private fun lyrics(name: String, mode: ThemeMode, state: com.centimusic.player.ui.player.LyricsState) = withModel(name, mode) {
+        com.centimusic.player.ui.player.LyricsView(it, state, {}, {}, {}, {})
+    }
+
+    // The model is at 1:24, so the fifth line is lit.
+    private fun timed() = com.centimusic.player.ui.player.LyricsState.Ready(
+        com.centimusic.player.data.lyrics.Lyrics(
+            words.mapIndexed { i, w -> com.centimusic.player.data.lyrics.LyricLine(i * 20_000L, w) }, true, com.centimusic.player.data.lyrics.LyricsSource.EMBEDDED,
+        ),
+    )
+
+    @Test fun lyricsJarvis() = lyrics("92_lyrics_jarvis", ThemeMode.JARVIS, timed())
+    @Test fun lyricsNothingLight() = lyrics("92_lyrics_nothing_light", ThemeMode.NOTHING_LIGHT, timed())
+    @Test fun lyricsNeon() = lyrics("92_lyrics_neon", ThemeMode.NEON, timed())
+    @Test fun lyricsWinter() = lyrics("92_lyrics_winter", ThemeMode.WINTER, timed())
+    @Test fun lyricsNone() = lyrics("92_lyrics_none_dark", ThemeMode.DARK, com.centimusic.player.ui.player.LyricsState.None)
+    @Test fun lyricsUntimed() = lyrics(
+        "92_lyrics_untimed_cafe", ThemeMode.CAFE,
+        com.centimusic.player.ui.player.LyricsState.Ready(com.centimusic.player.data.lyrics.Lyrics(words.map { com.centimusic.player.data.lyrics.LyricLine(0, it) }, false)),
+    )
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun lyricsLandscape() = lyrics("93_lyrics_landscape_neon", ThemeMode.NEON, timed())
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun lyricsLandscapeNone() = lyrics("93_lyrics_landscape_none", ThemeMode.LIGHT, com.centimusic.player.ui.player.LyricsState.None)
 
     /** Each theme's navigation bar and backdrop. */
     @Test fun navBars() {

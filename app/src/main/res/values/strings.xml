@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CentiMusic</string>
+    <string name="widget_player_name">Player</string>
+    <string name="widget_player_description">The song that is playing, with play, next and previous.</string>
 </resources>

@@ -161,7 +161,7 @@ fun ChatScreen(
     }
 
     Box(Modifier.fillMaxSize().background(c.background)) {
-    SuiteBackdrop(intensity = 0.55f)
+    SuiteBackdrop(intensity = 0.55f, quiet = false)
     Column(Modifier.fillMaxSize().imePadding()) {
         TopBar(
             name = name,

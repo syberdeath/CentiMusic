@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CentiContact</string>
+    <string name="widget_favourites_name">Favourites</string>
+    <string name="widget_favourites_description">Your favourite people. Tap one to call.</string>
 </resources>

@@ -1,5 +1,8 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.player.LyricsButton
+import com.centimusic.player.ui.theme.screenInsets
+import com.centimusic.player.ui.player.PlayerColumn
 import com.centimusic.player.ui.components.likeBurst
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -220,7 +223,7 @@ private fun NothingNowPlaying(model: NowPlayingModel, t: NothingTheme) {
     val red = t.red
     val muted = t.muted
     Box(Modifier.fillMaxSize().background(t.paper)) {
-        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        PlayerColumn(Modifier.fillMaxSize().screenInsets()) {
             NowPlayingTopBar(model, closeTint = ink, title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(if (model.playback.isPlaying) red else muted))
@@ -229,7 +232,7 @@ private fun NothingNowPlaying(model: NowPlayingModel, t: NothingTheme) {
                 }
                 if (model.status.isNotEmpty()) Text(model.status, style = type.caption, color = red)
             }) {
-                NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = muted, iconSize = 20.dp)
+                LyricsButton(model, tint = muted)
                 NowPlayingMoreButton(model, tint = ink)
             }
 

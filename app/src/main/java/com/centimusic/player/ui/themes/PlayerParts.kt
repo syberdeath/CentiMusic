@@ -151,10 +151,10 @@ internal fun PlayPauseGlyph(model: NowPlayingModel, tint: Color, size: Dp = 26.d
     )
 }
 
-/** Top-bar actions every theme carries: output, queue and more. */
+/** Top-bar actions every theme carries: lyrics, queue and more. */
 @Composable
 internal fun PlayerTopActions(model: NowPlayingModel, tint: Color, dim: Color) {
-    NmIconButton(outputIcon(model.output.kind), "Output: ${model.output.name}", model.actions.outputSettings, tint = dim, iconSize = 20.dp)
+    com.centimusic.player.ui.player.LyricsButton(model, tint = dim)
     NmIconButton(NmIcons.Queue, "Queue", model.actions.openQueue, tint = tint, iconSize = 20.dp)
     com.centimusic.player.ui.player.NowPlayingMoreButton(model, tint = tint)
 }

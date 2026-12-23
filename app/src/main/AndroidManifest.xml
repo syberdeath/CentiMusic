@@ -59,5 +59,22 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+
+        <!-- Home screen widget; its buttons go to a receiver only this app can call. -->
+        <receiver
+            android:name=".widget.PlayerWidget"
+            android:exported="true"
+            android:label="@string/widget_player_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.centi.kit.LOOK_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_player_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.PlayerWidgetButtons"
+            android:exported="false" />
     </application>
 </manifest>

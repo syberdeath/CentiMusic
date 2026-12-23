@@ -72,7 +72,7 @@ object SettingsLook {
 fun SettingsScene(theme: KeyboardThemeId, modifier: Modifier = Modifier) {
     val c = SettingsLook.suiteColors(theme) ?: return
     Box(modifier.fillMaxSize()) {
-        CompositionLocalProvider(KitLocalNmColors provides c) { SuiteBackdrop(intensity = 0.8f) }
+        CompositionLocalProvider(KitLocalNmColors provides c) { SuiteBackdrop(intensity = 0.8f, quiet = false) }
         // Lets the scenery show at the top, behind the title, and quietens it behind the cards.
         Box(
             Modifier.fillMaxSize().drawBehind {

@@ -85,6 +85,10 @@ fun HomeScreen() {
         item(key = "hero") {
             val prefsFlow = LocalAppContainer.current.preferences.preferences
             val name by remember(prefsFlow) { prefsFlow.map { it.greetingName } }.collectAsStateWithLifecycle(initialValue = "")
+            if (com.centimusic.player.ui.theme.isShortScreen) {
+                ShortHero(if (name.isBlank()) timeOfDayGreeting() else "${timeOfDayGreeting()}, ${name.trim()}", navigator::settings)
+                return@item
+            }
             // Each theme draws its own hero (orb, dot glyph, vinyl…) around the same greeting.
             com.centimusic.player.ui.theme.LocalThemeUi.current.HomeHero(
                 compact = compactHero,
@@ -199,6 +203,19 @@ fun HomeScreen() {
                 }
             }
         }
+    }
+}
+
+/** On a phone lying on its side the big hero becomes one line, so the music starts right away. */
+@Composable
+private fun ShortHero(greeting: String, onSettings: () -> Unit) {
+    val colors = NmTheme.colors
+    Row(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(start = Spacing.gutter, end = Spacing.xs, top = Spacing.s, bottom = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(greeting, style = NmTheme.type.screenTitle, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        NmIconButton(NmIcons.MoreVertical, "Settings", onSettings, tint = colors.textPrimary)
     }
 }
 

@@ -1,5 +1,9 @@
 package com.centimusic.player.ui.themes
 
+import com.centimusic.player.ui.player.LyricsButton
+import com.centimusic.player.ui.theme.isWideScreen
+import com.centimusic.player.ui.theme.screenInsets
+import com.centimusic.player.ui.player.PlayerColumn
 import com.centimusic.player.ui.components.likeBurst
 import com.centimusic.player.ui.components.DancingRobot
 import com.centimusic.player.ui.components.HeroBrand
@@ -212,6 +216,7 @@ object JarvisTheme : ThemeUi {
 @Composable
 private fun JarvisNowPlaying(model: NowPlayingModel) {
     val colors = NmTheme.colors
+    val wide = isWideScreen
     val type = NmTheme.type
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
@@ -228,7 +233,7 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
         scan.snapTo(0f)
         scan.animateTo(1f, androidx.compose.animation.core.tween(950, easing = androidx.compose.animation.core.LinearEasing))
     }
-    Column(
+    PlayerColumn(
         Modifier
             .fillMaxSize()
             .background(colors.background)
@@ -244,7 +249,7 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
                     ),
                 )
             }
-            .systemBarsPadding(),
+            .screenInsets(),
     ) {
         NowPlayingTopBar(model, closeTint = NmTheme.colors.textPrimary, title = {
             Text("[ NOW PLAYING ]", style = type.dotCaption.copy(fontSize = 16.sp, lineHeight = 20.sp), maxLines = 1, color = colors.textSecondary)
@@ -256,6 +261,7 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
             maxLines = 1,
             )
         }) {
+            LyricsButton(model, tint = colors.textSecondary)
             NmIconButton(NmIcons.Pulse, "Visualizer", model.actions.visualizer, tint = colors.accent)
             NowPlayingMoreButton(model)
         }
@@ -352,7 +358,7 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
                 }
             }
             Spacer(Modifier.height(Spacing.s))
-            WaveformStrip(model.pulse)
+            if (!wide) WaveformStrip(model.pulse)
             NeonSeekBar(model.positionMs, model.playback.durationMs, model.playback.isPlaying, model.actions.seek, onScrub = model.actions.scrub)
             Row(Modifier.fillMaxWidth()) {
                 Text(model.shownPositionMs.formatDuration(), style = type.dotCaption, color = if (model.scrubbing) colors.accent else colors.textSecondary)
@@ -367,7 +373,8 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
                 HudButton(NmIcons.Next, "Next track", model.actions.next, enabled = model.playback.hasNext, size = 54.dp, iconSize = 24.dp)
                 HudButton(if (model.repeatOne) NmIcons.RepeatOne else NmIcons.Repeat, model.repeatLabel, model.actions.cycleRepeat, active = model.repeatOn, size = 44.dp, iconSize = 20.dp)
             }
-            VolumeControl()
+            // On its side the phone's own volume keys do this job.
+            if (!wide) VolumeControl()
             Row(
                 Modifier.fillMaxWidth().padding(top = Spacing.xs, bottom = Spacing.s),
                 verticalAlignment = Alignment.CenterVertically,

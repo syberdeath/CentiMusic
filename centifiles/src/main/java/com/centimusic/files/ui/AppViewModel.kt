@@ -1,5 +1,6 @@
 package com.centimusic.files.ui
 
+import com.centimusic.files.widget.StorageWidget
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -136,6 +137,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Free space, the bin and the index. Cheap when nothing changed, so it runs on every return to the app. */
     suspend fun loadOverview(force: Boolean = false) {
         _volumes.value = repo.volumes()
+        StorageWidget().refresh(getApplication())
         _binItems.value = repo.binItems()
         repo.index.current()
         repo.index.refresh(force)

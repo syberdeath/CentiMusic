@@ -1,5 +1,6 @@
 package com.centi.kit.components
 
+import androidx.compose.ui.draw.drawWithContent
 import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
@@ -291,9 +292,15 @@ fun SuiteWordmark(name: String, tagline: String, modifier: Modifier = Modifier) 
  * Original line art.
  */
 @Composable
-fun SuiteBackdrop(modifier: Modifier = Modifier, intensity: Float = 1f) {
+fun SuiteBackdrop(modifier: Modifier = Modifier, intensity: Float = 1f, quiet: Boolean = true) {
     val colors = NmTheme.colors
-    Canvas(modifier.fillMaxSize()) {
+    val page = colors.background
+    // Scenery stays clear behind the header and steps back where lists and text sit.
+    val veil = if (quiet) Modifier.drawWithContent {
+        drawContent()
+        drawRect(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.10f to page.copy(alpha = 0f), 0.30f to page.copy(alpha = 0.55f), 1f to page.copy(alpha = 0.55f)))
+    } else Modifier
+    Canvas(modifier.fillMaxSize().then(veil)) {
         when (colors.scene) {
             com.centi.kit.theme.Scene.EMO -> { emoScene(intensity); return@Canvas }
             com.centi.kit.theme.Scene.ZEN -> { zenScene(intensity); return@Canvas }

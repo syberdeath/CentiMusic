@@ -19,6 +19,10 @@ no streaming and no network permission.
 | **Search** | Accent- and case-insensitive search over songs, artists, albums and playlists, recent searches with per-item delete and Clear, and a "Your artists" shortcut row drawn from your own library. |
 | **Playlists** | Create, rename, delete, add/remove songs, drag to reorder, play, shuffle, song count and total duration. Stored in Room. |
 | **Now Playing** | JARVIS-style HUD player: circular artwork that turns slowly while playing, ten audio-reactive visualizers around it, live waveform strip, neon seek bar with scrubbing, glowing circular controls (shuffle, previous, play/pause, next, repeat off/all/one), media volume slider, like, add to playlist, audio output, queue, more options, sleep timer and speed. |
+| **Lyrics** | Follows the song line by line; tap a line to jump to it. Offline: read from the song file's tag (MP3, FLAC, Ogg, Opus, M4A), a `.lrc` file you choose, or a lyrics folder. |
+| **Landscape** | Every Now Playing theme puts the cover beside the controls, and the tabs move to the side on short screens. |
+| **Backup** | Playlists, favorites, play counts, song edits, themes and settings in one JSON file. Restoring adds to what is there. |
+| **Widget** | Player widget with cover, previous, play/pause and next, in the shared theme. CentiContact has a favourites widget and CentiFiles a storage widget. |
 | **Queue** | Mirrors the real ExoPlayer playlist in play order: now playing, up next, tap to jump, remove, drag to reorder (when shuffle is off), clear. |
 | **Playback** | Media3 ExoPlayer inside a `MediaSessionService`: background playback, media notification, lock-screen and Bluetooth/headset controls, audio focus, pause on "becoming noisy", skip silence, missing-file skipping, and queue/position restore (including Android's media resumption). |
 | **Launch** | Animated splash: the dot equalizer from the app icon bounces, the CentiMusic wordmark types out in dot-matrix, then "Made by Vincent with ♥" fades in. It continues seamlessly from the system launch screen (AndroidX SplashScreen), plays once per launch, and can be skipped with a tap. |

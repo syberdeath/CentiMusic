@@ -1,5 +1,7 @@
 package com.centimusic.files
 
+import com.centimusic.files.ui.Tab
+import com.centimusic.files.widget.StorageWidget
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,6 +31,7 @@ class MainActivity : ComponentActivity() {
             "SYSTEM" -> ThemeMode.SYSTEM
             else -> null
         }?.let { LookStore.get(this).seedIfUnset(Look(theme = it)) }
+        if (savedInstanceState == null && intent.getBooleanExtra(StorageWidget.EXTRA_STORAGE, false)) vm.selectTab(Tab.STORAGE)
         setContent {
             CentiTheme(rememberSharedLook()) {
                 CompositionLocalProvider(LocalSuiteApp provides SuiteApp.FILES) { AppRoot(vm, onExit = { finish() }) }
