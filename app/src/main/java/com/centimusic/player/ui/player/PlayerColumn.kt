@@ -67,7 +67,7 @@ internal fun PlayerColumn(modifier: Modifier = Modifier, content: @Composable Pl
         val stackWidth = minOf(w - stageWidth, 560.dp.roundToPx())
         // Controls are drawn for a phone's width: a tablet shows them larger, and a very small phone
         // shrinks them a little instead of cutting the last button off.
-        val zoom = if (h >= 600.dp.roundToPx()) 1.35f else minOf(1f, stackWidth / 320.dp.toPx())
+        val zoom = if (h >= 600.dp.roundToPx()) 1.35f else minOf(1f, stackWidth / 360.dp.toPx())
         val stage = measurables.filter { it.layoutId == STAGE }.map { it.measure(Constraints.fixed(stageWidth, h)) }
         val stack = measurables.filter { it.layoutId != STAGE }.map { it.measure(Constraints(maxWidth = (stackWidth / zoom).toInt())) }
         val tall = stack.sumOf { it.height }
