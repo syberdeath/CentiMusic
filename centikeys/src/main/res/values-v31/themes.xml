@@ -7,6 +7,6 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowSplashScreenBackground">#FF080808</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/avd_launch_icon</item>
-        <item name="android:windowSplashScreenAnimationDuration">1000</item>
+        <item name="android:windowSplashScreenAnimationDuration">420</item>
     </style>
 </resources>

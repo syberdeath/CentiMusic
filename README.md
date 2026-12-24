@@ -25,7 +25,7 @@ no streaming and no network permission.
 | **Widget** | Player widget with cover, previous, play/pause and next, in the shared theme. CentiContact has a favourites widget and CentiFiles a storage widget. |
 | **Queue** | Mirrors the real ExoPlayer playlist in play order: now playing, up next, tap to jump, remove, drag to reorder (when shuffle is off), clear. |
 | **Playback** | Media3 ExoPlayer inside a `MediaSessionService`: background playback, media notification, lock-screen and Bluetooth/headset controls, audio focus, pause on "becoming noisy", skip silence, missing-file skipping, and queue/position restore (including Android's media resumption). |
-| **Launch** | Animated splash: the dot equalizer from the app icon bounces, the CentiMusic wordmark types out in dot-matrix, then "Made by Vincent with ♥" fades in. It continues seamlessly from the system launch screen (AndroidX SplashScreen), plays once per launch, and can be skipped with a tap. |
+| **Launch** | Animated splash: the dot equalizer bounces, the CentiMusic wordmark types out in dot-matrix, then "Made by Vincent with ♥" fades in. It continues seamlessly from the system launch screen (AndroidX SplashScreen), plays once per launch, and can be skipped with a tap. |
 | **Visualizer** | Full-screen black dot-matrix waveform driven by the music's measured loudness, a red dot that tracks the real playback position (tap/drag to seek), track title/artist/artwork and Media3-synced controls. See below. |
 | **Settings** | Theme (System/Light/Dark, applied instantly), remember shuffle & repeat, resume last queue, pause on disconnect, skip silence, ignore short audio, rescan, import, clear search history, privacy, about, version. Stored in DataStore. |
 
@@ -179,8 +179,9 @@ artwork is original.
   - Charcoal glass cards with fine borders, red filter pills, a capsule search field.
   - A glowing red call button, a glowing red FAB and a glowing send button.
   - A subtle backdrop of armour plates with faint red seams, and an arc ring around portraits.
-- **Icons:** each launcher icon is a dotted glyph (notes, handset, person, speech bubble) inside a red arc
-  ring on black, with one red dot. Each has a monochrome layer for themed icons.
+- **Icons:** each launcher icon is a plain white symbol on one colour: note on red, handset on green, person on
+  orange, speech bubble on blue, folder on yellow, calculator on gray, keyboard on purple. Each has a
+  monochrome layer for themed icons.
 - **Themes:** CentiSuite is the default. Nothing Dark, Nothing Light and follow the system are still
   there, as are the accent colours and pure black.
 - **One look for all three:**

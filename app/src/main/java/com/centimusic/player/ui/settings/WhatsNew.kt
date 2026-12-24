@@ -28,6 +28,11 @@ private class Release(val title: String, val date: String, val items: List<Strin
 /** Newest first. Add an entry at the top with each update. */
 private val Changelog = listOf(
     Release(
+        "New app icon",
+        "Dec 24, 2026",
+        listOf("A simple icon: a white note on red"),
+    ),
+    Release(
         "Lyrics, landscape, backup and a widget",
         "Dec 23, 2026",
         listOf(

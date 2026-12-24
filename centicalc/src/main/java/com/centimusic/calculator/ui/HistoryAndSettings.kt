@@ -125,9 +125,10 @@ fun SettingsScreen(vm: CalcViewModel) {
                 SettingsCard {
                     Column(Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.s)) {
                         Text("Redesigned, with all your themes", style = NmTheme.type.title, color = c.textPrimary)
-                        Text("Dec 23, 2026", style = NmTheme.type.bodySmall, color = c.textSecondary)
+                        Text("Dec 24, 2026", style = NmTheme.type.bodySmall, color = c.textSecondary)
                         Spacer(Modifier.height(Spacing.s))
                         listOf(
+                            "New app icon: a white calculator on gray",
                             "All 21 CentiMusic themes, each with its own key shape and borders, shared with your other Centi apps",
                             "Unit converter: length, weight, temperature, volume, area, speed, time, data, energy and pressure",
                             "Tools: tip and split, discount, percent and loan payments",

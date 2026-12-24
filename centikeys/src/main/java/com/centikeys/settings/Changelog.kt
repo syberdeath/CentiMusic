@@ -6,6 +6,11 @@ data class Release(val title: String, val date: String, val items: List<String>)
 /** CentiKeys updates, newest first. Add a new entry at the top with each update. */
 val Changelog = listOf(
     Release(
+        "New app icon",
+        "Dec 24, 2026",
+        listOf("A simple icon: a white keyboard on purple", "The launch animation shows the new icon"),
+    ),
+    Release(
         "Cleaner settings",
         "Dec 22, 2026",
         listOf(

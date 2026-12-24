@@ -174,7 +174,7 @@ private val SplashBlack = Color(0xFF080808)
 private const val APP_NAME = "CentiMusic"
 private const val SCRAMBLE = "ABCDEFGHJKLMNPRSTUVWXYZ0123456789#*+"
 
-// The CentiMusic mark on its 108-unit grid (same as res/drawable/ic_launcher_foreground.xml).
+// The CentiMusic equalizer mark on a 108-unit grid.
 private val restHeights = intArrayOf(2, 4, 6, 3, 5)
 private val columnX = floatArrayOf(36f, 45f, 54f, 63f, 72f)
 private const val BASELINE = 71f

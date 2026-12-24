@@ -1,118 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launch animation (Android 12+): the key drops in and presses, the K types in row by row, and the red dot lights. -->
+<!-- Launch animation (Android 12+): the keyboard from the app icon pops in. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
         <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-            <group android:name="key" android:pivotX="54" android:pivotY="54" android:scaleX="0.6" android:scaleY="0.6">
-                <path android:fillColor="#FF8E8E93" android:pathData="M43.00,36.50 h22.00 a10.0,10.0 0 0 1 10.0,10.0 v17.00 a10.0,10.0 0 0 1 -10.0,10.0 h-22.00 a10.0,10.0 0 0 1 -10.0,-10.0 v-17.00 a10.0,10.0 0 0 1 10.0,-10.0 Z" />
-                <group android:name="face" android:translateY="0">
-                    <path android:fillColor="#FFF4F4F6" android:pathData="M43.00,31.50 h22.00 a10.0,10.0 0 0 1 10.0,10.0 v17.00 a10.0,10.0 0 0 1 -10.0,10.0 h-22.00 a10.0,10.0 0 0 1 -10.0,-10.0 v-17.00 a10.0,10.0 0 0 1 10.0,-10.0 Z" />
-                    <group android:name="row0" android:pivotX="51.4" android:pivotY="38.20" android:scaleX="0" android:scaleY="0">
-                        <path android:fillColor="#FF111114" android:pathData="M41.65,38.20 a1.55,1.55 0 1,0 3.10,0 a1.55,1.55 0 1,0 -3.10,0 Z M58.05,38.20 a1.55,1.55 0 1,0 3.10,0 a1.55,1.55 0 1,0 -3.10,0 Z" />
-                    </group>
-                    <group android:name="row1" android:pivotX="51.4" android:pivotY="42.30" android:scaleX="0" android:scaleY="0">
-                        <path android:fillColor="#FF111114" android:pathData="M41.65,42.30 a1.55,1.55 0 1,0 3.10,0 a1.55,1.55 0 1,0 -3.10,0 Z M53.95,42.30 a1.55,1.55 0 1,0 3.10,0 a1.55,1.55 0 1,0 -3.10,0 Z" />
-                    </group>
-                    <group android:name="row2" android:pivotX="51.4" android:pivotY="46.40" android:scaleX="0" android:scaleY="0">
-                        <path android:fillColor="#FF111114" android:pathData="M41.65,46.40 a1.55,1.55 0 1,0 3.10,0 a1.55,1.55 0 1,0 -3.10,0 Z M49.85,46.40 a1.55,1.55 0 1,0 3.10,0 a1.55,1.55 0 1,0 -3.10,0 Z" />
-                    </group>
-                    <group android:name="row3" android:pivotX="51.4" android:pivotY="50.50" android:scaleX="0" android:scaleY="0">
-                        <path android:fillColor="#FF111114" android:pathData="M41.65,50.50 a1.55,1.55 0 1,0 3.10,0 a1.55,1.55 0 1,0 -3.10,0 Z M45.75,50.50 a1.55,1.55 0 1,0 3.10,0 a1.55,1.55 0 1,0 -3.10,0 Z" />
-                    </group>
-                    <group android:name="row4" android:pivotX="51.4" android:pivotY="54.60" android:scaleX="0" android:scaleY="0">
-                        <path android:fillColor="#FF111114" android:pathData="M41.65,54.60 a1.55,1.55 0 1,0 3.10,0 a1.55,1.55 0 1,0 -3.10,0 Z M49.85,54.60 a1.55,1.55 0 1,0 3.10,0 a1.55,1.55 0 1,0 -3.10,0 Z" />
-                    </group>
-                    <group android:name="row5" android:pivotX="51.4" android:pivotY="58.70" android:scaleX="0" android:scaleY="0">
-                        <path android:fillColor="#FF111114" android:pathData="M41.65,58.70 a1.55,1.55 0 1,0 3.10,0 a1.55,1.55 0 1,0 -3.10,0 Z M53.95,58.70 a1.55,1.55 0 1,0 3.10,0 a1.55,1.55 0 1,0 -3.10,0 Z" />
-                    </group>
-                    <group android:name="row6" android:pivotX="51.4" android:pivotY="62.80" android:scaleX="0" android:scaleY="0">
-                        <path android:fillColor="#FF111114" android:pathData="M41.65,62.80 a1.55,1.55 0 1,0 3.10,0 a1.55,1.55 0 1,0 -3.10,0 Z M58.05,62.80 a1.55,1.55 0 1,0 3.10,0 a1.55,1.55 0 1,0 -3.10,0 Z" />
-                    </group>
-                    <group android:name="dot" android:pivotX="68.7" android:pivotY="37.8" android:scaleX="0" android:scaleY="0">
-                        <path android:fillColor="#FFE5182B" android:pathData="M66.40,37.80 a2.3,2.3 0 1,0 4.60,0 a2.3,2.3 0 1,0 -4.60,0 Z" />
-                    </group>
-                </group>
+            <group android:name="keyboard" android:pivotX="54" android:pivotY="54" android:scaleX="0.6" android:scaleY="0.6">
+                <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M36,38.5 h36 a5.5,5.5 0 0 1 5.5,5.5 v20 a5.5,5.5 0 0 1 -5.5,5.5 h-36 a5.5,5.5 0 0 1 -5.5,-5.5 v-20 a5.5,5.5 0 0 1 5.5,-5.5 Z M37.3,44.1 h2.4 a1.1,1.1 0 0 1 1.1,1.1 v2.4 a1.1,1.1 0 0 1 -1.1,1.1 h-2.4 a1.1,1.1 0 0 1 -1.1,-1.1 v-2.4 a1.1,1.1 0 0 1 1.1,-1.1 Z M45.1,44.1 h2.4 a1.1,1.1 0 0 1 1.1,1.1 v2.4 a1.1,1.1 0 0 1 -1.1,1.1 h-2.4 a1.1,1.1 0 0 1 -1.1,-1.1 v-2.4 a1.1,1.1 0 0 1 1.1,-1.1 Z M52.8,44.1 h2.4 a1.1,1.1 0 0 1 1.1,1.1 v2.4 a1.1,1.1 0 0 1 -1.1,1.1 h-2.4 a1.1,1.1 0 0 1 -1.1,-1.1 v-2.4 a1.1,1.1 0 0 1 1.1,-1.1 Z M60.5,44.1 h2.4 a1.1,1.1 0 0 1 1.1,1.1 v2.4 a1.1,1.1 0 0 1 -1.1,1.1 h-2.4 a1.1,1.1 0 0 1 -1.1,-1.1 v-2.4 a1.1,1.1 0 0 1 1.1,-1.1 Z M68.3,44.1 h2.4 a1.1,1.1 0 0 1 1.1,1.1 v2.4 a1.1,1.1 0 0 1 -1.1,1.1 h-2.4 a1.1,1.1 0 0 1 -1.1,-1.1 v-2.4 a1.1,1.1 0 0 1 1.1,-1.1 Z M37.3,51.8 h2.4 a1.1,1.1 0 0 1 1.1,1.1 v2.4 a1.1,1.1 0 0 1 -1.1,1.1 h-2.4 a1.1,1.1 0 0 1 -1.1,-1.1 v-2.4 a1.1,1.1 0 0 1 1.1,-1.1 Z M45.1,51.8 h2.4 a1.1,1.1 0 0 1 1.1,1.1 v2.4 a1.1,1.1 0 0 1 -1.1,1.1 h-2.4 a1.1,1.1 0 0 1 -1.1,-1.1 v-2.4 a1.1,1.1 0 0 1 1.1,-1.1 Z M52.8,51.8 h2.4 a1.1,1.1 0 0 1 1.1,1.1 v2.4 a1.1,1.1 0 0 1 -1.1,1.1 h-2.4 a1.1,1.1 0 0 1 -1.1,-1.1 v-2.4 a1.1,1.1 0 0 1 1.1,-1.1 Z M60.5,51.8 h2.4 a1.1,1.1 0 0 1 1.1,1.1 v2.4 a1.1,1.1 0 0 1 -1.1,1.1 h-2.4 a1.1,1.1 0 0 1 -1.1,-1.1 v-2.4 a1.1,1.1 0 0 1 1.1,-1.1 Z M68.3,51.8 h2.4 a1.1,1.1 0 0 1 1.1,1.1 v2.4 a1.1,1.1 0 0 1 -1.1,1.1 h-2.4 a1.1,1.1 0 0 1 -1.1,-1.1 v-2.4 a1.1,1.1 0 0 1 1.1,-1.1 Z M45,59.7 h18 a2,2 0 0 1 2,2 v0.6 a2,2 0 0 1 -2,2 h-18 a2,2 0 0 1 -2,-2 v-0.6 a2,2 0 0 1 2,-2 Z" />
             </group>
         </vector>
     </aapt:attr>
-    <target android:name="key">
+    <target android:name="keyboard">
         <aapt:attr name="android:animation">
             <set>
                 <objectAnimator android:propertyName="scaleX" android:valueFrom="0.6" android:valueTo="1" android:duration="420" android:interpolator="@android:anim/overshoot_interpolator" />
                 <objectAnimator android:propertyName="scaleY" android:valueFrom="0.6" android:valueTo="1" android:duration="420" android:interpolator="@android:anim/overshoot_interpolator" />
-            </set>
-        </aapt:attr>
-    </target>
-    <target android:name="face">
-        <aapt:attr name="android:animation">
-            <set android:ordering="sequentially">
-                <objectAnimator android:propertyName="translateY" android:valueFrom="0" android:valueTo="3" android:duration="110" android:startOffset="430" />
-                <objectAnimator android:propertyName="translateY" android:valueFrom="3" android:valueTo="0" android:duration="200" android:interpolator="@android:anim/overshoot_interpolator" />
-            </set>
-        </aapt:attr>
-    </target>
-    <target android:name="row0">
-        <aapt:attr name="android:animation">
-            <set>
-                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:duration="160" android:startOffset="470" android:interpolator="@android:anim/decelerate_interpolator" />
-                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:duration="160" android:startOffset="470" android:interpolator="@android:anim/decelerate_interpolator" />
-            </set>
-        </aapt:attr>
-    </target>
-    <target android:name="row1">
-        <aapt:attr name="android:animation">
-            <set>
-                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:duration="160" android:startOffset="525" android:interpolator="@android:anim/decelerate_interpolator" />
-                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:duration="160" android:startOffset="525" android:interpolator="@android:anim/decelerate_interpolator" />
-            </set>
-        </aapt:attr>
-    </target>
-    <target android:name="row2">
-        <aapt:attr name="android:animation">
-            <set>
-                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:duration="160" android:startOffset="580" android:interpolator="@android:anim/decelerate_interpolator" />
-                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:duration="160" android:startOffset="580" android:interpolator="@android:anim/decelerate_interpolator" />
-            </set>
-        </aapt:attr>
-    </target>
-    <target android:name="row3">
-        <aapt:attr name="android:animation">
-            <set>
-                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:duration="160" android:startOffset="635" android:interpolator="@android:anim/decelerate_interpolator" />
-                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:duration="160" android:startOffset="635" android:interpolator="@android:anim/decelerate_interpolator" />
-            </set>
-        </aapt:attr>
-    </target>
-    <target android:name="row4">
-        <aapt:attr name="android:animation">
-            <set>
-                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:duration="160" android:startOffset="690" android:interpolator="@android:anim/decelerate_interpolator" />
-                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:duration="160" android:startOffset="690" android:interpolator="@android:anim/decelerate_interpolator" />
-            </set>
-        </aapt:attr>
-    </target>
-    <target android:name="row5">
-        <aapt:attr name="android:animation">
-            <set>
-                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:duration="160" android:startOffset="745" android:interpolator="@android:anim/decelerate_interpolator" />
-                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:duration="160" android:startOffset="745" android:interpolator="@android:anim/decelerate_interpolator" />
-            </set>
-        </aapt:attr>
-    </target>
-    <target android:name="row6">
-        <aapt:attr name="android:animation">
-            <set>
-                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:duration="160" android:startOffset="800" android:interpolator="@android:anim/decelerate_interpolator" />
-                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:duration="160" android:startOffset="800" android:interpolator="@android:anim/decelerate_interpolator" />
-            </set>
-        </aapt:attr>
-    </target>
-    <target android:name="dot">
-        <aapt:attr name="android:animation">
-            <set>
-                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:duration="260" android:startOffset="880" android:interpolator="@android:anim/overshoot_interpolator" />
-                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:duration="260" android:startOffset="880" android:interpolator="@android:anim/overshoot_interpolator" />
             </set>
         </aapt:attr>
     </target>

@@ -119,6 +119,11 @@ private class Release(val title: String, val date: String, val items: List<Strin
 /** Newest first. Add an entry at the top with each update. */
 private val Changelog = listOf(
     Release(
+        "New app icon",
+        "Dec 24, 2026",
+        listOf("A simple icon: a white folder on yellow"),
+    ),
+    Release(
         "Storage widget",
         "Dec 23, 2026",
         listOf("Free space on your home screen, in your theme's colors. Tap it to see what uses the space", "Calmer backgrounds behind lists"),
