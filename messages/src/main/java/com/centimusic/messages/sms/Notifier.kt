@@ -21,6 +21,7 @@ import com.centimusic.messages.data.SmsRepository
 object Notifier {
     private const val CHANNEL_MESSAGES = "messages"
     private const val CHANNEL_CODES = "codes"
+    private const val PICTURE_ID = -2
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
@@ -101,6 +102,29 @@ object Notifier {
 
         try {
             NotificationManagerCompat.from(context).notify(id, builder.build())
+        } catch (_: SecurityException) {
+        }
+    }
+
+    /** A picture message came while CentiMessage is the SMS app; it can't be shown here. */
+    fun showPictureMessage(context: Context) {
+        createChannels(context)
+        val text = "CentiMessage can't open picture messages. Ask the sender to send it another way, or switch back to your old SMS app and ask them to resend it."
+        val open = PendingIntent.getActivity(
+            context, PICTURE_ID, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Someone sent a picture message")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(PICTURE_ID, n)
         } catch (_: SecurityException) {
         }
     }

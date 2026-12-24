@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
     private fun handle(intent: Intent?) {
         intent ?: return
         val address = intent.getStringExtra(EXTRA_ADDRESS)
-            ?: intent.data?.takeIf { it.scheme == "sms" || it.scheme == "smsto" }?.schemeSpecificPart?.substringBefore('?')
+            ?: intent.data?.takeIf { it.scheme in setOf("sms", "smsto", "mms", "mmsto") }?.schemeSpecificPart?.substringBefore('?')
         if (!address.isNullOrBlank()) openRequests.value = address
     }
 

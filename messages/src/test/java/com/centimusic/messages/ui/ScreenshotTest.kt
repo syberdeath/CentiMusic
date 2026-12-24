@@ -177,6 +177,10 @@ class ScreenshotTest {
         SettingsScreen(Settings(), unread = 0, onChange = {}, onMarkAllRead = {}, onBack = {})
     }
 
+    @Test fun smsAppDialog() = shot("31_sms_app_dialog") {
+        com.centimusic.messages.ui.settings.SmsAppDialog(onConfirm = {}, onDismiss = {})
+    }
+
     @Test fun calls() = shot("11_calls_ironman") {
         Box(Modifier.fillMaxSize()) {
             CallsScreen(threads, onOpen = {}, onProfile = {}, onSettings = {}, bottomInset = 80.dp)

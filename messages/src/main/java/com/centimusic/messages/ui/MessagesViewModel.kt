@@ -11,6 +11,7 @@ import com.centimusic.messages.data.ContactInfo
 import com.centimusic.messages.data.PhoneContact
 import com.centimusic.messages.data.Settings
 import com.centimusic.messages.data.Sms
+import com.centimusic.messages.data.SmsBox
 import com.centimusic.messages.data.SmsRepository
 import com.centimusic.messages.data.Thread
 import com.centimusic.messages.sms.Notifier
@@ -38,11 +39,17 @@ class MessagesViewModel(private val app: Application) : AndroidViewModel(app) {
     private val _hasSms = MutableStateFlow(smsGranted())
     val hasSms: StateFlow<Boolean> = _hasSms.asStateFlow()
 
+    private val _smsApp = MutableStateFlow(SmsBox.isSmsApp(app))
+
+    /** True while CentiMessage is the phone's chosen SMS app. */
+    val smsApp: StateFlow<Boolean> = _smsApp.asStateFlow()
+
     val canSend: Boolean get() = granted(Manifest.permission.SEND_SMS)
 
     fun refreshPermissions() {
         val now = smsGranted()
         if (now != _hasSms.value) _hasSms.value = now
+        _smsApp.value = SmsBox.isSmsApp(app)
         repo.refreshNames()
     }
 

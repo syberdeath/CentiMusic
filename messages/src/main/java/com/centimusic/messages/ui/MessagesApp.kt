@@ -70,6 +70,9 @@ import com.centimusic.messages.ui.people.ContactsScreen
 import com.centimusic.messages.ui.permission.PermissionScreen
 import com.centimusic.messages.ui.profile.ProfileScreen
 import com.centimusic.messages.ui.settings.SettingsScreen
+import com.centimusic.messages.ui.settings.SmsAppDialog
+import com.centimusic.messages.ui.settings.askToBeSmsApp
+import com.centimusic.messages.ui.settings.defaultAppsSettings
 import com.centimusic.messages.ui.theme.NmIcons
 import com.centi.kit.components.SuiteBackdrop
 import com.centi.kit.theme.NmTheme
@@ -242,7 +245,27 @@ private fun SettingsPage(
     onBack: (() -> Unit)?,
     bottomInset: Dp = 0.dp,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val smsApp by vm.smsApp.collectAsStateWithLifecycle()
+    var asking by rememberSaveable { mutableStateOf(false) }
+    var refused by rememberSaveable { mutableStateOf(false) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+    ) {
+        vm.refreshPermissions()
+        refused = !vm.smsApp.value
+    }
+    if (asking) SmsAppDialog(
+        onConfirm = {
+            asking = false
+            runCatching { ask.launch(askToBeSmsApp(context)) }.onFailure { refused = true }
+        },
+        onDismiss = { asking = false },
+    )
     SettingsScreen(
+        smsApp = smsApp,
+        smsAppRefused = refused,
+        onSmsApp = { if (smsApp) runCatching { context.startActivity(defaultAppsSettings()) } else asking = true },
         settings = settings,
         unread = threads.orEmpty().filter { !it.blocked }.sumOf { it.unread },
         onChange = vm::updateSettings,

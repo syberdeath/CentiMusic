@@ -241,8 +241,11 @@ If a companion app isn't installed, the phone's own app is used.
 - **Other screens:** a conversation view with outlined or filled bubbles, profiles, and Calls /
   Contacts tabs.
 - **Settings:** from the gear in the header, as in CentiDial. It has the shared look plus bubble style, text size, code chips and notification options.
-- **Running alongside the default SMS app:** CentiMessage doesn't replace it. Read, pinned, starred,
-  muted and blocked states are kept inside the app, and MMS isn't shown.
+- **Beside the phone's SMS app, or as it:** by default CentiMessage doesn't replace your SMS app, and read,
+  pinned, starred, muted and blocked states are kept inside the app. Android holds back texts made for
+  automatic code filling (SMS Retriever and WebOTP) for three hours from every app except the SMS app, so
+  Settings → *Get every code* can make CentiMessage the SMS app. It then saves and sends texts itself.
+  MMS and RCS aren't supported either way.
 
 ### CentiFiles
 

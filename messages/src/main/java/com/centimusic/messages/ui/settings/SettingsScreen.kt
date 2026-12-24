@@ -80,6 +80,9 @@ fun SettingsScreen(
     blocked: List<Thread> = emptyList(),
     onUnblock: (address: String) -> Unit = {},
     bottomInset: Dp = 0.dp,
+    smsApp: Boolean = false,
+    smsAppRefused: Boolean = false,
+    onSmsApp: () -> Unit = {},
 ) {
     val c = NmTheme.colors
     val t = NmTheme.type
@@ -107,6 +110,20 @@ fun SettingsScreen(
                     style = t.screenTitle,
                     color = c.textPrimary,
                     modifier = Modifier.padding(horizontal = Spacing.gutter),
+                )
+            }
+
+            GroupLabel(if (smsApp) "SMS app" else "Missing codes?")
+            SettingsCard {
+                Action(
+                    NmIcons.Chat,
+                    if (smsApp) "CentiMessage is your SMS app" else "Get every code",
+                    when {
+                        smsApp -> "All codes arrive right away. Tap to change"
+                        smsAppRefused -> "Not switched. If Android blocked it, open App info, tap ⋮, then Allow restricted settings, and try again"
+                        else -> "Android hides some codes, such as BOTIM's, until CentiMessage is your SMS app"
+                    },
+                    onClick = onSmsApp,
                 )
             }
 

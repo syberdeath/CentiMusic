@@ -34,6 +34,40 @@ class SmsClassifierTest {
     }
 
     @Test
+    fun findsCodesWithoutASpaceAfterTheColon() {
+        assertEquals("482913", SmsClassifier.otp("Your BOTIM verification code is:482913"))
+        assertEquals("7731", SmsClassifier.otp("OTP:7731. Do not share it."))
+    }
+
+    @Test
+    fun findsCodesInAutoFillTexts() {
+        // The "<#>" start and the 11-character ending are what let an app fill the code in by itself.
+        assertEquals("482913", SmsClassifier.otp("<#> 482913 is your BOTIM verification code.\nFA+9qCX9VSu"))
+        assertEquals("482913", SmsClassifier.otp("Your code is 482913.\n\n@example.com #482913"))
+    }
+
+    @Test
+    fun findsCodesSplitInTwo() {
+        assertEquals("482913", SmsClassifier.otp("Your WhatsApp code: 482-913"))
+        assertEquals("482913", SmsClassifier.otp("482 913 is your verification code"))
+        assertNull(SmsClassifier.otp("For your code call +971 50 123 4567"))
+        assertNull(SmsClassifier.otp("For your code call 800-123-456"))
+    }
+
+    @Test
+    fun findsArabicCodes() {
+        assertEquals("482913", SmsClassifier.otp("رمز التحقق الخاص بك هو 482913"))
+        assertEquals("4829", SmsClassifier.otp("رمز التحقق: \u0664\u0668\u0662\u0669"))
+    }
+
+    @Test
+    fun otpIgnoresDirhamAmountsButNotWordsEndingInX() {
+        assertEquals("640512", SmsClassifier.otp("AED 1500 at LULU. OTP for this purchase is 640512"))
+        assertEquals("4821", SmsClassifier.otp("Login code for Dropbox 4821"))
+        assertNull(SmsClassifier.otp("Your code will be sent at 10:3045 to card XX4321"))
+    }
+
+    @Test
     fun prettySenders() {
         assertEquals("HDFCBK", SmsClassifier.prettySender("VM-HDFCBK-S"))
         assertEquals("HDFCBK", SmsClassifier.prettySender("AD-HDFCBK"))

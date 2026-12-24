@@ -31,12 +31,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.thread
 
 /**
  * The phone's real SMS, read from Android's SMS provider and kept live with a content observer.
  *
- * CentiMessage runs alongside the default SMS app: Android lets it read and send texts, but only the
- * default app may change the provider, so "seen" and "pinned" are kept in this app's own preferences.
+ * CentiMessage can run beside the phone's SMS app, and then only that app may change the provider, so
+ * "seen" and "pinned" are kept in this app's own preferences. As the SMS app itself it writes through [SmsBox].
  */
 class SmsRepository(private val context: Context) {
     private val resolver = context.contentResolver
@@ -201,10 +202,11 @@ class SmsRepository(private val context: Context) {
         out.values.toList()
     }
 
-    /** Sends [text] to [address] with the default SIM. Android records it in the SMS provider itself. */
+    /** Sends [text] to [address] with the default SIM. Android records it, unless this is the phone's SMS app. */
     fun send(address: String, text: String): Boolean {
         val body = text.trim()
         if (body.isEmpty() || address.isBlank()) return false
+        val row = if (SmsBox.isSmsApp(context)) SmsBox.startOutgoing(context, address, body) else null
         return try {
             val sms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 context.getSystemService(SmsManager::class.java)
@@ -214,7 +216,7 @@ class SmsRepository(private val context: Context) {
             }
             val parts = sms.divideMessage(body)
             val sent = PendingIntent.getBroadcast(
-                context, 0, Intent(context, SentReceiver::class.java),
+                context, 0, Intent(context, SentReceiver::class.java).setData(row),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             if (parts.size > 1) {
@@ -224,6 +226,8 @@ class SmsRepository(private val context: Context) {
             }
             true
         } catch (_: Exception) {
+            // The words are still in the text box, so don't leave a second copy behind.
+            row?.let { SmsBox.discard(context, it) }
             false
         }
     }
@@ -247,6 +251,7 @@ class SmsRepository(private val context: Context) {
 
     fun markSeen(threadId: Long) {
         prefs.edit().putLong("seen_$threadId", System.currentTimeMillis()).apply()
+        thread { SmsBox.markRead(context, listOf(threadId)) }
         prefsVersion.update { it + 1 }
     }
 
@@ -256,6 +261,7 @@ class SmsRepository(private val context: Context) {
         val edit = prefs.edit()
         threadIds.forEach { edit.putLong("seen_$it", now) }
         edit.apply()
+        thread { SmsBox.markRead(context, threadIds) }
         prefsVersion.update { it + 1 }
     }
 
