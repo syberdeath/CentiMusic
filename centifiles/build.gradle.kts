@@ -66,6 +66,12 @@ android {
     }
 }
 
+tasks.withType<Test>().configureEach {
+    // Robolectric fetches its Android images itself; Google's mirror doesn't turn build machines away.
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+    systemProperty("robolectric.dependency.repo.id", "google-maven-central")
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.profileinstaller)
