@@ -1,7 +1,6 @@
 package com.centimusic.player.ui.themes
 
 import com.centimusic.player.ui.player.LyricsButton
-import com.centimusic.player.ui.theme.isWideScreen
 import com.centimusic.player.ui.theme.screenInsets
 import com.centimusic.player.ui.player.PlayerColumn
 import com.centimusic.player.ui.components.likeBurst
@@ -73,6 +72,7 @@ import com.centimusic.player.ui.components.rememberEmissionClock
 import com.centimusic.player.ui.components.rememberHaptics
 import com.centimusic.player.ui.player.NowPlayingArtwork
 import com.centimusic.player.ui.player.NowPlayingModel
+import com.centimusic.player.ui.player.SpectrumFooter
 import com.centimusic.player.ui.player.NowPlayingMoreButton
 import com.centimusic.player.ui.player.nowPlayingGestures
 import com.centimusic.player.ui.pulse.PulseHalo
@@ -360,11 +360,8 @@ private fun NeonNowPlaying(model: NowPlayingModel) {
                 )
             }
             Spacer(Modifier.height(Spacing.m))
-            if (!isWideScreen) BandBars(model.pulse, Modifier.padding(horizontal = Spacing.gutter).height(30.dp), bars = 40, mirrored = true, rest = Nn.Line) { f ->
-                androidx.compose.ui.graphics.lerp(Nn.Cyan, Nn.Magenta, f)
-            }
-            Spacer(Modifier.height(Spacing.s))
             NeonUpNext(model)
+            SpectrumFooter(model.pulse)
         }
     }
 }

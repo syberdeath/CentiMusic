@@ -164,38 +164,6 @@ fun DrawScope.drawReggaeRule() {
     drawLine(tricolor(endX = size.width), Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), strokeWidth = 1f * density, alpha = 0.45f)
 }
 
-/**
- * The bottom frequency visualizer: bars from the measured spectrum, bass on the left, coloured
- * red to yellow to green across, with a faint reflection. Redraws per audio frame only.
- */
-@Composable
-fun ReggaeFrequencyBars(pulse: ArtworkPulse, modifier: Modifier, bars: Int = 48) {
-    val sens = com.centimusic.player.ui.pulse.LocalPulseSettings.current.sensitivity
-    Canvas(modifier) {
-        val bands = pulse.bands
-        val a = pulse.activity
-        pulse.level // per-frame tick
-        val step = size.width / bars
-        val w = step * 0.62f
-        val base = size.height * 0.78f
-        val brush = tricolor(endX = size.width)
-        for (i in 0 until bars) {
-            val x01 = i / (bars - 1f)
-            val v = if (bands.isEmpty()) 0f else {
-                val x = x01 * (bands.size - 1)
-                val lo = x.toInt().coerceIn(0, bands.size - 1)
-                val hi = (lo + 1).coerceAtMost(bands.size - 1)
-                (bands[lo] + (bands[hi] - bands[lo]) * (x - lo)) * sens
-            }
-            val h = (2.dp.toPx() + base * 0.96f * (v * a).coerceIn(0f, 1f))
-            val x = step * i + (step - w) / 2f
-            drawRoundRect(brush, topLeft = Offset(x, base - h), size = Size(w, h), cornerRadius = CornerRadius(w / 2f), alpha = 0.55f + 0.45f * a)
-            // Reflection.
-            drawRoundRect(brush, topLeft = Offset(x, base + 2.dp.toPx()), size = Size(w, h * 0.22f), cornerRadius = CornerRadius(w / 2f), alpha = 0.16f * a)
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------------------------
 // Components (called by the shared components when the Reggae theme is on)
 // ---------------------------------------------------------------------------------------------

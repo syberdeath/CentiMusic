@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -23,6 +23,7 @@ import com.centimusic.player.ui.settings.LockPulseDialog
 import com.centimusic.player.ui.settings.PositionRow
 import com.centimusic.player.ui.theme.CentiMusicTheme
 import com.centimusic.player.ui.themes.themeUi
+import com.centimusic.player.ui.player.spectrumLook
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -99,9 +100,10 @@ class LockPulseTest {
                 themes.toList().chunked(2).forEach { row ->
                     Row {
                         row.forEach { theme ->
-                            Canvas(Modifier.weight(1f).size(if (themes.size == 1) 272.dp else 200.dp)) {
+                            Canvas(Modifier.weight(1f).aspectRatio(1f / (LOCK_PULSE + LOCK_BARS))) {
                                 val history = FloatArray(72) { i -> 0.4f + 0.4f * kotlin.math.sin(i * 0.4f) }
-                                lockPulse(PulseStyle.defaultFor(theme), themeUi(theme).colors, null, 0.75f, history, PulseTestHook.fakeBands(0.8f, 4f), 4f)
+                                val colors = themeUi(theme).colors
+                                lockScene(PulseStyle.defaultFor(theme), colors, spectrumLook(theme, colors), null, 0.75f, history, PulseTestHook.fakeBands(0.8f, 4f), 4f)
                             }
                         }
                     }

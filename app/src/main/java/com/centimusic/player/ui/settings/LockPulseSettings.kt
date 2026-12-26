@@ -49,7 +49,7 @@ internal fun LockPulseSettings(position: LockPulsePosition, onPosition: (LockPul
 
     GroupLabel("Lock screen")
     SettingsCard {
-        ToggleRow(NmIcons.Shield, "Show on lock screen", "The pulse and cover, while music plays and the screen is on", on) {
+        ToggleRow(NmIcons.Shield, "Show on lock screen", "The pulse, cover and bars, while music plays and the screen is on", on) {
             if (on) LockPulse.turnOff() else { failed = false; asking = true }
         }
         if (on) PositionRow(position, onPosition)

@@ -151,9 +151,10 @@ class LockPulseService : AccessibilityService() {
 
     private fun layout(): WindowManager.LayoutParams {
         val m = resources.displayMetrics
-        val side = (minOf(m.widthPixels, m.heightPixels) * 0.68f).toInt()
+        val short = minOf(m.widthPixels, m.heightPixels)
+        val tall = (short * (LOCK_PULSE + LOCK_BARS)).toInt()
         return WindowManager.LayoutParams(
-            side, side,
+            short, tall,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             // Touches go to the lock screen; the window only hears that there was one, so it can step aside.
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -162,7 +163,7 @@ class LockPulseService : AccessibilityService() {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = (m.heightPixels * prefs.lockPulsePosition.y - side / 2f).toInt().coerceIn(0, maxOf(0, m.heightPixels - side))
+            y = (m.heightPixels * prefs.lockPulsePosition.y - short * LOCK_PULSE / 2f).toInt().coerceIn(0, maxOf(0, m.heightPixels - tall))
             title = "CentiMusic pulse"
         }
     }

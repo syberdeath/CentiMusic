@@ -76,6 +76,7 @@ import com.centimusic.player.ui.components.rememberEmissionClock
 import com.centimusic.player.ui.components.rememberHaptics
 import com.centimusic.player.ui.player.NowPlayingArtwork
 import com.centimusic.player.ui.player.NowPlayingModel
+import com.centimusic.player.ui.player.ThemeSpectrum
 import com.centimusic.player.ui.player.NowPlayingMoreButton
 import com.centimusic.player.ui.player.nowPlayingGestures
 import com.centimusic.player.ui.pulse.PulseHalo
@@ -399,7 +400,7 @@ private fun DarkNowPlaying(model: NowPlayingModel) {
                         drawPineForest(size.height, size.height * 0.55f, Color(0xFF0A0808), 0.95f, salt = 3)
                         drawDeadTree(Offset(size.width * 0.12f, size.height), size.height * 0.9f, Color(0xFF050404), 0.9f)
                     }
-                    EmoWaveform(model.pulse, Modifier.fillMaxSize().padding(horizontal = Spacing.s), bars = 52)
+                    ThemeSpectrum(model.pulse, Modifier.fillMaxSize().padding(horizontal = Spacing.s), bars = 52)
                 }
             }
         }

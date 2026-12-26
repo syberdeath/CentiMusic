@@ -130,14 +130,17 @@ internal fun extractArtColors(bitmap: android.graphics.Bitmap): ArtColors? {
 // Press feedback
 // ---------------------------------------------------------------------------------------------
 
-/** Clickable that springs down to 92% while pressed, with the theme's ripple. */
-fun Modifier.springClick(enabled: Boolean = true, role: Role = Role.Button, onClick: () -> Unit): Modifier = composed {
+/**
+ * Clickable that springs down to 92% while pressed. Android's [ripple] fills the whole box, which
+ * shows as a square behind round buttons and pills, so only ask for it after clipping to a shape.
+ */
+fun Modifier.springClick(enabled: Boolean = true, role: Role = Role.Button, ripple: Boolean = false, onClick: () -> Unit): Modifier = composed {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.92f else 1f, spring(dampingRatio = 0.55f, stiffness = 700f), label = "press")
     this
         .graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(interactionSource = interaction, indication = LocalIndication.current, enabled = enabled, role = role, onClick = onClick)
+        .clickable(interactionSource = interaction, indication = if (ripple) LocalIndication.current else null, enabled = enabled, role = role, onClick = onClick)
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -65,6 +65,7 @@ import com.centimusic.player.ui.components.rememberEmissionClock
 import com.centimusic.player.ui.components.rememberHaptics
 import com.centimusic.player.ui.player.NowPlayingArtwork
 import com.centimusic.player.ui.player.NowPlayingModel
+import com.centimusic.player.ui.player.SpectrumFooter
 import com.centimusic.player.ui.player.nowPlayingGestures
 import com.centimusic.player.ui.pulse.PulseHalo
 import com.centimusic.player.ui.pulse.PulseMode
@@ -356,6 +357,7 @@ private fun CafeNowPlaying(model: NowPlayingModel) {
             }
             Spacer(Modifier.height(Spacing.m))
             CafeUpNext(model)
+            SpectrumFooter(model.pulse)
         }
     }
 }

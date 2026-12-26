@@ -1,7 +1,6 @@
 package com.centimusic.player.ui.themes
 
 import com.centimusic.player.ui.player.LyricsButton
-import com.centimusic.player.ui.theme.isWideScreen
 import com.centimusic.player.ui.theme.screenInsets
 import com.centimusic.player.ui.player.PlayerColumn
 import com.centimusic.player.ui.components.likeBurst
@@ -80,6 +79,7 @@ import com.centimusic.player.ui.components.rememberEmissionClock
 import com.centimusic.player.ui.components.rememberHaptics
 import com.centimusic.player.ui.player.NowPlayingArtwork
 import com.centimusic.player.ui.player.NowPlayingModel
+import com.centimusic.player.ui.player.SpectrumFooter
 import com.centimusic.player.ui.player.NowPlayingMoreButton
 import com.centimusic.player.ui.player.nowPlayingGestures
 import com.centimusic.player.ui.pulse.PulseHalo
@@ -411,7 +411,7 @@ private fun ReggaeNowPlaying(model: NowPlayingModel) {
                 )
             }
             // Bottom frequency visualizer.
-            if (!isWideScreen) ReggaeFrequencyBars(model.pulse, Modifier.fillMaxWidth().height(70.dp).padding(horizontal = Spacing.s))
+            SpectrumFooter(model.pulse)
         }
     }
 }

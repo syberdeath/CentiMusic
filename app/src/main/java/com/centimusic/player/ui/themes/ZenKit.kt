@@ -195,31 +195,6 @@ fun DrawScope.drawZenScene(sun: Offset, sunR: Float, mountains: Boolean = true, 
     if (petals > 0) drawZenPetals(petals, 0.75f)
 }
 
-/** The bottom waveform: thin ink bars, mirrored, the centre few tipped in sakura pink. */
-@Composable
-fun ZenWaveform(pulse: ArtworkPulse, modifier: Modifier, bars: Int = 64) {
-    val sens = com.centimusic.player.ui.pulse.LocalPulseSettings.current.sensitivity
-    Canvas(modifier) {
-        val bands = pulse.bands
-        val a = pulse.activity
-        pulse.level
-        val step = size.width / bars
-        val mid = size.height / 2f
-        for (i in 0 until bars) {
-            val d = kotlin.math.abs(i - (bars - 1) / 2f) / ((bars - 1) / 2f)
-            val v = if (bands.isEmpty()) 0f else {
-                val x = d * (bands.size - 1)
-                val lo = x.toInt().coerceIn(0, bands.size - 1)
-                val hi = (lo + 1).coerceAtMost(bands.size - 1)
-                ((bands[lo] + (bands[hi] - bands[lo]) * (x - lo)) * sens).coerceIn(0f, 1f)
-            }
-            val h = 1.5.dp.toPx() + mid * 0.9f * v * a
-            val x = step * i + step / 2f
-            drawLine(if (d < 0.12f) Zn.Sakura else Zn.Ink, Offset(x, mid - h), Offset(x, mid + h), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round, alpha = 0.25f + 0.45f * a)
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------------------------
 // Components (called by the shared components when the Light theme is on)
 // ---------------------------------------------------------------------------------------------

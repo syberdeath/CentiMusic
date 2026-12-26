@@ -94,7 +94,7 @@ class ScreenshotTest {
                     Text("Midnight Circuit", style = NmTheme.type.trackTitle, color = colors.textPrimary)
                     Text("Arc Lights", style = NmTheme.type.title, color = colors.textSecondary)
                     Spacer(Modifier.height(12.dp))
-                    com.centimusic.player.ui.player.WaveformStrip(pulse)
+                    com.centimusic.player.ui.player.SpectrumFooter(pulse)
                     com.centimusic.player.ui.player.NeonSeekBar(positionMs = 84_000, durationMs = 214_000, playing = false, onSeek = {})
                     Spacer(Modifier.height(8.dp))
                     Row(

@@ -7,6 +7,8 @@ import android.graphics.Canvas
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -18,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -26,6 +29,9 @@ import androidx.media3.common.C
 import com.centimusic.player.data.preferences.PulseStyle
 import com.centimusic.player.data.preferences.UserPreferences
 import com.centimusic.player.playback.AudioLevelMeter
+import com.centimusic.player.ui.player.SpectrumLook
+import com.centimusic.player.ui.player.spectrumBars
+import com.centimusic.player.ui.player.spectrumLook
 import com.centimusic.player.ui.pulse.PulseEngine
 import com.centimusic.player.ui.pulse.drawPulse
 import com.centimusic.player.ui.theme.NmColors
@@ -47,7 +53,7 @@ internal fun DrawScope.lockPulse(
     val r = half * ART
     if (cover == null) {
         drawCircle(colors.surfaceHigh, r)
-        noteMark(androidx.compose.ui.geometry.Offset(center.x - r * 0.12f, center.y + r * 0.32f), r * 0.42f, colors.accent)
+        noteMark(Offset(center.x - r * 0.12f, center.y + r * 0.32f), r * 0.42f, colors.accent)
     } else {
         // Fills the circle; a cover that isn't square loses its edges.
         val scale = r * 2f / minOf(cover.width, cover.height)
@@ -60,7 +66,31 @@ internal fun DrawScope.lockPulse(
     drawCircle(colors.accent, r, style = Stroke(1.5f * density), alpha = 0.8f)
 }
 
-/** Draws the pulse from the sound that is playing, only while its window is up. */
+/** The pulse's square and the bars under it, as shares of the short side of the screen. */
+internal const val LOCK_PULSE = 0.68f
+internal const val LOCK_BARS = 0.24f
+
+/** [lockPulse] with the theme's bars under it. The size must be 1 wide by [LOCK_PULSE] + [LOCK_BARS] tall. */
+internal fun DrawScope.lockScene(
+    style: PulseStyle, colors: NmColors, look: SpectrumLook, cover: ImageBitmap?, level: Float, history: FloatArray, bands: FloatArray,
+    time: Float, sensitivity: Float = 1f, detail: Float = 1f,
+) {
+    val side = size.width * LOCK_PULSE
+    val margin = size.width * 0.07f
+    inset(margin, side, margin, 0f) {
+        // A plate with soft edges in the theme's colour, so the bars read on any wallpaper.
+        for (k in 0 until 4) {
+            val grow = margin * (0.7f - k * 0.2f)
+            drawRoundRect(colors.background, Offset(-grow, -grow * 0.5f), Size(size.width + 2f * grow, size.height + grow * 0.5f), CornerRadius(margin + grow), alpha = 0.18f)
+        }
+        spectrumBars(look, bands, 1f, sensitivity)
+    }
+    inset((size.width - side) / 2f, 0f, (size.width - side) / 2f, size.height - side) {
+        lockPulse(style, colors, cover, level, history, bands, time, sensitivity, detail)
+    }
+}
+
+/** Draws the pulse and bars from the sound that is playing, only while its window is up. */
 @SuppressLint("ViewConstructor")
 internal class LockPulseView(
     context: Context,
@@ -72,6 +102,7 @@ internal class LockPulseView(
     private val scope = CanvasDrawScope()
     private var prefs = UserPreferences()
     private var colors = themeUi(prefs.themeMode).colors
+    private var look = spectrumLook(prefs.themeMode, colors)
     private var image: ImageBitmap? = null
     private var notBeforeUs = Long.MIN_VALUE
 
@@ -96,6 +127,7 @@ internal class LockPulseView(
     fun apply(p: UserPreferences) {
         prefs = p
         colors = themeUi(p.themeMode).colors
+        look = spectrumLook(p.themeMode, colors)
     }
 
     fun newSong() {
@@ -164,8 +196,8 @@ internal class LockPulseView(
 
     override fun onDraw(canvas: Canvas) {
         scope.draw(Density(context), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(canvas), Size(width.toFloat(), height.toFloat())) {
-            lockPulse(
-                prefs.pulseStyle ?: PulseStyle.defaultFor(prefs.themeMode), colors, image, engine.level, engine.history, engine.bands,
+            lockScene(
+                prefs.pulseStyle ?: PulseStyle.defaultFor(prefs.themeMode), colors, look, image, engine.level, engine.history, engine.bands,
                 time * prefs.pulseIntensity, prefs.pulseSensitivity, if (prefs.pulseBatterySaver) 0.5f else 1f,
             )
         }

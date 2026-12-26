@@ -49,9 +49,14 @@ and slide transitions when the track changes. The ≈BPM readout is an estimate 
 Fonts are bundled under `app/src/main/res/font/` and are all under the SIL Open Font License 1.1:
 Doto, Inter, Playfair Display, Chakra Petch, Share Tech Mono and Poppins.
 
+### Spectrum bars
+
+Every theme's Now Playing ends in a row of bars mirrored about the centre, bass in the middle, in the theme's
+colours (`ui/player/ThemeSpectrum`). They follow the measured frequency bands.
+
 ### Pulse on the lock screen
 
-Pulse visualizer → *Show on lock screen* draws the current theme's pulse round the cover over the phone's own
+Pulse visualizer → *Show on lock screen* draws the current theme's pulse round the cover, with its bars underneath, over the phone's own
 lock screen while music plays. Android keeps ordinary overlays below the lock screen, so this uses an
 accessibility overlay (`lockscreen/LockPulseService`). On a rooted phone one tap turns it on; without root it
 is switched on in Accessibility settings. It asks for no screen content, lets every touch through, fades away

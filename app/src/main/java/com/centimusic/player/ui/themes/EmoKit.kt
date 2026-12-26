@@ -349,38 +349,6 @@ fun DrawScope.drawEmoScene(moon: Offset, moonR: Float, skyline: Boolean = true, 
     if (petals > 0) drawStillPetals(petals, 0.55f)
 }
 
-/**
- * The bottom waveform: red bars mirrored about the centre, bass in the middle, a white glint on
- * the loud ones and a dim reflection. Redraws per audio frame only.
- */
-@Composable
-fun EmoWaveform(pulse: ArtworkPulse, modifier: Modifier, bars: Int = 56) {
-    val sens = com.centimusic.player.ui.pulse.LocalPulseSettings.current.sensitivity
-    Canvas(modifier) {
-        val bands = pulse.bands
-        val a = pulse.activity
-        pulse.level // per-frame tick
-        val step = size.width / bars
-        val w = step * 0.5f
-        val base = size.height * 0.8f
-        for (i in 0 until bars) {
-            val d = abs(i - (bars - 1) / 2f) / ((bars - 1) / 2f)
-            val v = if (bands.isEmpty()) 0f else {
-                val x = d * (bands.size - 1)
-                val lo = x.toInt().coerceIn(0, bands.size - 1)
-                val hi = (lo + 1).coerceAtMost(bands.size - 1)
-                ((bands[lo] + (bands[hi] - bands[lo]) * (x - lo)) * sens).coerceIn(0f, 1f)
-            }
-            val h = 2.dp.toPx() + base * 0.95f * v * a * (1f - 0.35f * d)
-            val x = step * i + (step - w) / 2f
-            drawRoundRect(Em.Red, topLeft = Offset(x - w, base - h), size = Size(w * 3f, h), cornerRadius = CornerRadius(w), alpha = 0.08f * a)
-            drawRoundRect(Brush.verticalGradient(listOf(Em.Red, Em.Blood), startY = base - h, endY = base), topLeft = Offset(x, base - h), size = Size(w, h), cornerRadius = CornerRadius(w / 2f), alpha = 0.6f + 0.4f * a)
-            if (v > 0.55f) drawCircle(Em.White, radius = w * 0.45f, center = Offset(x + w / 2f, base - h), alpha = a * (v - 0.4f))
-            drawRoundRect(Em.Red, topLeft = Offset(x, base + 2.dp.toPx()), size = Size(w, h * 0.2f), cornerRadius = CornerRadius(w / 2f), alpha = 0.14f * a)
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------------------------
 // Components (called by the shared components when the Dark theme is on)
 // ---------------------------------------------------------------------------------------------

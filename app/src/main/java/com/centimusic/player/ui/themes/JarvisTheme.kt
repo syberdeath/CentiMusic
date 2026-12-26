@@ -78,7 +78,7 @@ import com.centimusic.player.ui.player.NowPlayingArtwork
 import com.centimusic.player.ui.player.NowPlayingModel
 import com.centimusic.player.ui.player.NowPlayingMoreButton
 import com.centimusic.player.ui.player.VolumeControl
-import com.centimusic.player.ui.player.WaveformStrip
+import com.centimusic.player.ui.player.SpectrumFooter
 import com.centimusic.player.ui.player.nowPlayingGestures
 import com.centimusic.player.ui.pulse.PulseHalo
 import com.centimusic.player.ui.pulse.PulseMode
@@ -358,7 +358,6 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
                 }
             }
             Spacer(Modifier.height(Spacing.s))
-            if (!wide) WaveformStrip(model.pulse)
             NeonSeekBar(model.positionMs, model.playback.durationMs, model.playback.isPlaying, model.actions.seek, onScrub = model.actions.scrub)
             Row(Modifier.fillMaxWidth()) {
                 Text(model.shownPositionMs.formatDuration(), style = type.dotCaption, color = if (model.scrubbing) colors.accent else colors.textSecondary)
@@ -408,6 +407,7 @@ private fun JarvisNowPlaying(model: NowPlayingModel) {
                 HudButton(NmIcons.Queue, "Queue", model.actions.openQueue, size = 40.dp, iconSize = 18.dp)
                 HudButton(NmIcons.MoreHorizontal, "Song options", model.actions.songOptions, size = 40.dp, iconSize = 18.dp)
             }
+            SpectrumFooter(model.pulse)
         }
     }
 }

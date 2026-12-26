@@ -64,6 +64,7 @@ import com.centimusic.player.ui.components.rememberEmissionClock
 import com.centimusic.player.ui.components.rememberHaptics
 import com.centimusic.player.ui.player.NowPlayingArtwork
 import com.centimusic.player.ui.player.NowPlayingModel
+import com.centimusic.player.ui.player.SpectrumFooter
 import com.centimusic.player.ui.player.NowPlayingMoreButton
 import com.centimusic.player.ui.player.nowPlayingGestures
 import com.centimusic.player.ui.pulse.PulseHalo
@@ -327,6 +328,7 @@ private fun NothingNowPlaying(model: NowPlayingModel, t: NothingTheme) {
             }
             Spacer(Modifier.height(Spacing.m))
             NothingUpNext(model, t)
+            SpectrumFooter(model.pulse)
         }
     }
 }
