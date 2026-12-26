@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -78,12 +77,7 @@ internal fun DrawScope.lockScene(
     val side = size.width * LOCK_PULSE
     val margin = size.width * 0.07f
     inset(margin, side, margin, 0f) {
-        // A plate with soft edges in the theme's colour, so the bars read on any wallpaper.
-        for (k in 0 until 4) {
-            val grow = margin * (0.7f - k * 0.2f)
-            drawRoundRect(colors.background, Offset(-grow, -grow * 0.5f), Size(size.width + 2f * grow, size.height + grow * 0.5f), CornerRadius(margin + grow), alpha = 0.18f)
-        }
-        spectrumBars(look, bands, 1f, sensitivity)
+        spectrumBars(look, bands, 1f, sensitivity, backing = colors.background)
     }
     inset((size.width - side) / 2f, 0f, (size.width - side) / 2f, size.height - side) {
         lockPulse(style, colors, cover, level, history, bands, time, sensitivity, detail)

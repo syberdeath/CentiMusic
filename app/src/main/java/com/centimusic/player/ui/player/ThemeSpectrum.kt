@@ -8,9 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
@@ -60,21 +62,37 @@ fun ThemeSpectrum(pulse: ArtworkPulse, modifier: Modifier, bars: Int = 52) {
     }
 }
 
-/** The bars of [ThemeSpectrum], also drawn on the lock screen. [a] is 1 while playing and eases to 0 on pause. */
-internal fun DrawScope.spectrumBars(look: SpectrumLook, bands: FloatArray, a: Float, sens: Float, bars: Int = 52) {
+/**
+ * The bars of [ThemeSpectrum], also drawn on the lock screen. [a] is 1 while playing and eases to 0 on pause.
+ * [backing] adds a soft edge of that colour that follows the bars, so they read on any wallpaper.
+ */
+internal fun DrawScope.spectrumBars(look: SpectrumLook, bands: FloatArray, a: Float, sens: Float, bars: Int = 52, backing: Color? = null) {
     val step = size.width / bars
     val w = step * 0.5f
     val base = size.height * 0.8f
     val round = if (look.square) CornerRadius.Zero else CornerRadius(w / 2f)
-    for (i in 0 until bars) {
-        val d = abs(i - (bars - 1) / 2f) / ((bars - 1) / 2f)
-        val v = if (bands.isEmpty()) 0f else {
-            val x = d * (bands.size - 1)
-            val lo = x.toInt().coerceIn(0, bands.size - 1)
-            val hi = (lo + 1).coerceAtMost(bands.size - 1)
-            ((bands[lo] + (bands[hi] - bands[lo]) * (x - lo)) * sens).coerceIn(0f, 1f)
+    fun away(i: Int) = abs(i - (bars - 1) / 2f) / ((bars - 1) / 2f)
+    fun loud(i: Int): Float {
+        if (bands.isEmpty()) return 0f
+        val x = away(i) * (bands.size - 1)
+        val lo = x.toInt().coerceIn(0, bands.size - 1)
+        val hi = (lo + 1).coerceAtMost(bands.size - 1)
+        return ((bands[lo] + (bands[hi] - bands[lo]) * (x - lo)) * sens).coerceIn(0f, 1f)
+    }
+    fun tall(i: Int) = 2.dp.toPx() + base * 0.95f * loud(i) * a * (1f - 0.35f * away(i))
+    if (backing != null) for (k in 0 until 6) {
+        // One path a layer, so neighbours that overlap don't add up to darker stripes.
+        val grow = step * (0.3f + 0.25f * k)
+        val edge = Path()
+        for (i in 0 until bars) {
+            val x = step * (i + 0.5f)
+            edge.addRoundRect(RoundRect(x - w / 2f - grow, base - tall(i) - grow, x + w / 2f + grow, base + grow, CornerRadius(w / 2f + grow)))
         }
-        val h = 2.dp.toPx() + base * 0.95f * v * a * (1f - 0.35f * d)
+        drawPath(edge, backing, alpha = 0.14f * a)
+    }
+    for (i in 0 until bars) {
+        val v = loud(i)
+        val h = tall(i)
         val x = step * i + (step - w) / 2f
         val x01 = i / (bars - 1f)
         val tip = look.tip(x01)
