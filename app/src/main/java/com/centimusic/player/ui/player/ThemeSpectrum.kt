@@ -64,12 +64,12 @@ fun ThemeSpectrum(pulse: ArtworkPulse, modifier: Modifier, bars: Int = 52) {
 
 /**
  * The bars of [ThemeSpectrum], also drawn on the lock screen. [a] is 1 while playing and eases to 0 on pause.
- * [backing] adds a soft edge of that colour that follows the bars, so they read on any wallpaper.
+ * [backing] adds a soft edge of that colour that follows the bars, so they read on any wallpaper. [grounded] stands them on the lower edge, with no reflection.
  */
-internal fun DrawScope.spectrumBars(look: SpectrumLook, bands: FloatArray, a: Float, sens: Float, bars: Int = 52, backing: Color? = null) {
+internal fun DrawScope.spectrumBars(look: SpectrumLook, bands: FloatArray, a: Float, sens: Float, bars: Int = 52, backing: Color? = null, grounded: Boolean = false) {
     val step = size.width / bars
     val w = step * 0.5f
-    val base = size.height * 0.8f
+    val base = if (grounded) size.height else size.height * 0.8f
     val round = if (look.square) CornerRadius.Zero else CornerRadius(w / 2f)
     fun away(i: Int) = abs(i - (bars - 1) / 2f) / ((bars - 1) / 2f)
     fun loud(i: Int): Float {
@@ -103,7 +103,7 @@ internal fun DrawScope.spectrumBars(look: SpectrumLook, bands: FloatArray, a: Fl
             if (look.square) drawRect(look.cap, Offset(x, base - h - w * 0.5f), Size(w, w * 0.8f), alpha = glint)
             else drawCircle(look.cap, radius = w * 0.45f, center = Offset(x + w / 2f, base - h), alpha = glint)
         }
-        drawRoundRect(tip, topLeft = Offset(x, base + 2.dp.toPx()), size = Size(w, h * 0.2f), cornerRadius = round, alpha = 0.14f * a)
+        if (!grounded) drawRoundRect(tip, topLeft = Offset(x, base + 2.dp.toPx()), size = Size(w, h * 0.2f), cornerRadius = round, alpha = 0.14f * a)
     }
 }
 

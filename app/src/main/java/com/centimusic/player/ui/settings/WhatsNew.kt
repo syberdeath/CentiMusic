@@ -32,7 +32,8 @@ private val Changelog = listOf(
         "Dec 26, 2026",
         listOf(
             "The moving bars from the Dark theme now sit at the bottom of Now Playing in every theme, in its own colors",
-            "The lock screen pulse has the same bars under it",
+            "The same bars run along the bottom edge of the lock screen, behind its buttons",
+            "The lock screen pulse always shows the cover of the song that is playing",
             "Tapping play no longer flashes a square behind the button",
         ),
     ),

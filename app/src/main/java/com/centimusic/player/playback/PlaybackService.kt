@@ -200,7 +200,7 @@ class PlaybackService : MediaSessionService() {
             publishToWidget(player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE)
             // Steps aside at once when a call or another app silences the music.
             LockPulse.song.value = LockPulse.Song(
-                player.currentMediaItem?.mediaId,
+                player.currentMediaItem?.toSong(),
                 playing = player.playWhenReady && player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
                     (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING),
             )

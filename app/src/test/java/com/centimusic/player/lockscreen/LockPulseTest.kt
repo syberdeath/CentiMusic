@@ -93,6 +93,16 @@ class LockPulseTest {
         assertTrue(gone)
     }
 
+    @Test fun barsFadeWithThePulse() {
+        var locked = true
+        val view = LockPulseView(context, { locked }, {})
+        for (ms in 1_000L..2_000L step 16) view.tick(ms)
+        assertTrue(view.bars.alpha > 0.9f)
+        locked = false
+        for (ms in 2_016L..3_000L step 16) if (!view.tick(ms)) break
+        assertTrue(view.bars.alpha == 0f)
+    }
+
     private fun lock(name: String, vararg themes: ThemeMode) = captureRoboImage("build/screenshots/$name.png") {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) { cloverScene(1f, Clover.Leaf) }
@@ -100,10 +110,10 @@ class LockPulseTest {
                 themes.toList().chunked(2).forEach { row ->
                     Row {
                         row.forEach { theme ->
-                            Canvas(Modifier.weight(1f).aspectRatio(1f / (LOCK_PULSE + LOCK_BARS))) {
+                            Canvas(Modifier.weight(1f).aspectRatio(1f)) {
                                 val history = FloatArray(72) { i -> 0.4f + 0.4f * kotlin.math.sin(i * 0.4f) }
                                 val colors = themeUi(theme).colors
-                                lockScene(PulseStyle.defaultFor(theme), colors, spectrumLook(theme, colors), null, 0.75f, history, PulseTestHook.fakeBands(0.8f, 4f), 4f)
+                                lockPulse(PulseStyle.defaultFor(theme), colors, null, 0.75f, history, PulseTestHook.fakeBands(0.8f, 4f), 4f)
                             }
                         }
                     }
@@ -117,6 +127,18 @@ class LockPulseTest {
         "95_lock_pulse_themes", ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT, ThemeMode.DARK, ThemeMode.LIGHT,
         ThemeMode.JARVIS, ThemeMode.REGGAE, ThemeMode.KAWAII, ThemeMode.GALAXY,
     )
+
+    @Test fun lockScreenBars() = captureRoboImage("build/screenshots/95_lock_bars.png") {
+        Column(Modifier.fillMaxWidth()) {
+            listOf(ThemeMode.CLOVER, ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT, ThemeMode.REGGAE).forEach { theme ->
+                Canvas(Modifier.fillMaxWidth().aspectRatio(1f / LOCK_BARS)) {
+                    cloverScene(1f, Clover.Leaf)
+                    val colors = themeUi(theme).colors
+                    lockBars(spectrumLook(theme, colors), colors, PulseTestHook.fakeBands(0.8f, 4f))
+                }
+            }
+        }
+    }
 
     @Test fun lockScreenDialog() = captureRoboImage("build/screenshots/95_lock_pulse_dialog.png") {
         CentiMusicTheme(ThemeMode.CLOVER) { LockPulseDialog(busy = false, failed = true, {}, {}, {}) }

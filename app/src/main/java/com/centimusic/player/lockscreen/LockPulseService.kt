@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.PowerManager
 import android.util.Log
 import android.view.Gravity
@@ -17,15 +18,15 @@ import androidx.core.content.ContextCompat
 import com.centimusic.player.CentiMusicApp
 import com.centimusic.player.data.media.ArtworkLoader
 import com.centimusic.player.data.preferences.UserPreferences
+import com.centimusic.player.data.media.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Shows the pulse over the lock screen while music plays. Android keeps ordinary overlays below the
@@ -40,6 +41,7 @@ class LockPulseService : AccessibilityService() {
 
     private var scope: CoroutineScope? = null
     private var view: LockPulseView? = null
+    private var coverJob: Job? = null
     private var prefs = UserPreferences()
 
     /** Another app is in front of the lock screen: a call, an alarm or the camera. */
@@ -73,7 +75,7 @@ class LockPulseService : AccessibilityService() {
             }
         }
         s.launch { LockPulse.song.collect { update() } }
-        s.launch { LockPulse.song.map { it.id }.distinctUntilChanged().collectLatest { id -> view?.let { loadCover(it, id) } } }
+        s.launch { LockPulse.song.map { it.track }.distinctUntilChanged().collect { track -> view?.let { showCover(it, track) } } }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -130,43 +132,64 @@ class LockPulseService : AccessibilityService() {
         val added = runCatching { windows.addView(v, layout()) }.onFailure { Log.w(TAG, "Couldn't show the lock screen pulse", it) }
         if (added.isFailure) return
         view = v
-        scope?.launch { loadCover(v, LockPulse.song.value.id) }
+        runCatching { windows.addView(v.bars, barsLayout()) }.onFailure { Log.w(TAG, "Couldn't show the lock screen bars", it) }
+        showCover(v, LockPulse.song.value.track)
     }
 
     private fun remove() {
         val v = view ?: return
         view = null
+        coverJob?.cancel()
         runCatching { windows.removeViewImmediate(v) }
+        runCatching { windows.removeViewImmediate(v.bars) }
     }
 
-    private suspend fun loadCover(v: LockPulseView, id: String?) {
+    /** Loads the cover the media card shows. A slow load for the song before is dropped, so it can't land last. */
+    private fun showCover(v: LockPulseView, track: Song?) {
+        coverJob?.cancel()
         v.newSong()
-        val song = id?.let { withTimeoutOrNull(4_000) { container.music.awaitLibrary() }?.byId?.get(it) }
-        v.cover = song?.let { ArtworkLoader.load(this, it, 512) }
+        coverJob = scope?.launch { v.cover = track?.let { ArtworkLoader.load(this@LockPulseService, it, 512) } }
     }
 
     private fun place() {
-        view?.let { v -> runCatching { windows.updateViewLayout(v, layout()) } }
+        val v = view ?: return
+        runCatching { windows.updateViewLayout(v, layout()) }
+        runCatching { windows.updateViewLayout(v.bars, barsLayout()) }
     }
 
     private fun layout(): WindowManager.LayoutParams {
         val m = resources.displayMetrics
-        val short = minOf(m.widthPixels, m.heightPixels)
-        val tall = (short * (LOCK_PULSE + LOCK_BARS)).toInt()
-        return WindowManager.LayoutParams(
-            short, tall,
+        val side = (minOf(m.widthPixels, m.heightPixels) * LOCK_PULSE).toInt()
+        return overlay(side, side).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = (m.heightPixels * prefs.lockPulsePosition.y - side / 2f).toInt().coerceIn(0, maxOf(0, m.heightPixels - side))
+            title = "CentiMusic pulse"
+        }
+    }
+
+    /** The whole width of the screen, down to its very edge behind the navigation bar. */
+    private fun barsLayout(): WindowManager.LayoutParams {
+        val m = resources.displayMetrics
+        return overlay(WindowManager.LayoutParams.MATCH_PARENT, (minOf(m.widthPixels, m.heightPixels) * LOCK_BARS).toInt()).apply {
+            gravity = Gravity.BOTTOM
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                fitInsetsTypes = 0
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            }
+            title = "CentiMusic bars"
+        }
+    }
+
+    private fun overlay(width: Int, height: Int) =
+        WindowManager.LayoutParams(
+            width, height,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             // Touches go to the lock screen; the window only hears that there was one, so it can step aside.
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT,
-        ).apply {
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = (m.heightPixels * prefs.lockPulsePosition.y - short * LOCK_PULSE / 2f).toInt().coerceIn(0, maxOf(0, m.heightPixels - tall))
-            title = "CentiMusic pulse"
-        }
-    }
+        )
 
     private companion object {
         const val TAG = "LockPulse"

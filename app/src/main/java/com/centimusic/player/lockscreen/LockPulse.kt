@@ -2,6 +2,7 @@ package com.centimusic.player.lockscreen
 
 import android.content.ComponentName
 import android.content.Context
+import com.centimusic.player.data.media.Song as Track
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -11,7 +12,7 @@ import java.util.concurrent.TimeUnit
 
 /** Links the player, the lock screen overlay ([LockPulseService]) and its switch in the settings. */
 object LockPulse {
-    data class Song(val id: String? = null, val playing: Boolean = false)
+    data class Song(val track: Track? = null, val playing: Boolean = false)
 
     /** What the player is playing; the playback service keeps it up to date. */
     val song = MutableStateFlow(Song())

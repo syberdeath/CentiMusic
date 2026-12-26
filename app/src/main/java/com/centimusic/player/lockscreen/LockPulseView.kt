@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -19,7 +20,6 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -65,26 +65,26 @@ internal fun DrawScope.lockPulse(
     drawCircle(colors.accent, r, style = Stroke(1.5f * density), alpha = 0.8f)
 }
 
-/** The pulse's square and the bars under it, as shares of the short side of the screen. */
+/** The pulse's square and the height of the bars, as shares of the short side of the screen. */
 internal const val LOCK_PULSE = 0.68f
-internal const val LOCK_BARS = 0.24f
+internal const val LOCK_BARS = 0.4f
 
-/** [lockPulse] with the theme's bars under it. The size must be 1 wide by [LOCK_PULSE] + [LOCK_BARS] tall. */
-internal fun DrawScope.lockScene(
-    style: PulseStyle, colors: NmColors, look: SpectrumLook, cover: ImageBitmap?, level: Float, history: FloatArray, bands: FloatArray,
-    time: Float, sensitivity: Float = 1f, detail: Float = 1f,
-) {
-    val side = size.width * LOCK_PULSE
-    val margin = size.width * 0.07f
-    inset(margin, side, margin, 0f) {
-        spectrumBars(look, bands, 1f, sensitivity, backing = colors.background)
+/**
+ * The theme's bars along the bottom edge of the lock screen. Overlays draw above the lock screen's
+ * own buttons, so gaps are left where the fingerprint, torch and camera buttons sit.
+ */
+internal fun DrawScope.lockBars(look: SpectrumLook, colors: NmColors, bands: FloatArray, sensitivity: Float = 1f) {
+    val w = size.width
+    val buttons = Path().apply {
+        fun button(x: Float, up: Float, r: Float) = addOval(Rect(Offset(w * x, size.height - w * up), w * r))
+        button(0.5f, 0.192f, 0.096f)
+        button(0.0856f, 0.12f, 0.062f)
+        button(1f - 0.0856f, 0.12f, 0.062f)
     }
-    inset((size.width - side) / 2f, 0f, (size.width - side) / 2f, size.height - side) {
-        lockPulse(style, colors, cover, level, history, bands, time, sensitivity, detail)
-    }
+    clipPath(buttons, ClipOp.Difference) { spectrumBars(look, bands, 1f, sensitivity, backing = colors.background, grounded = true) }
 }
 
-/** Draws the pulse and bars from the sound that is playing, only while its window is up. */
+/** Draws the pulse from the sound that is playing, and drives the [bars],, only while its window is up. */
 @SuppressLint("ViewConstructor")
 internal class LockPulseView(
     context: Context,
@@ -106,6 +106,22 @@ internal class LockPulseView(
     private var time = 0f
     private var last = 0L
     private var nextCheck = 0L
+
+    /** The bars along the bottom, in a window of their own; they fade and move with the pulse. */
+    val bars: View = object : View(context) {
+        private val scope = CanvasDrawScope()
+
+        init {
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+            alpha = 0f
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            scope.draw(Density(context), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(canvas), Size(width.toFloat(), height.toFloat())) {
+                lockBars(look, colors, engine.bands, prefs.pulseSensitivity)
+            }
+        }
+    }
 
     var cover: Bitmap? = null
         set(value) {
@@ -165,7 +181,11 @@ internal class LockPulseView(
         val show = !leaving && now >= quietUntil
         fade = (fade + if (show) dt / 0.5f else -dt / 0.2f).coerceIn(0f, 1f)
         alpha = fade
-        if (fade > 0f) invalidate()
+        bars.alpha = fade
+        if (fade > 0f) {
+            invalidate()
+            bars.invalidate()
+        }
     }
 
     override fun onAttachedToWindow() {
@@ -190,8 +210,8 @@ internal class LockPulseView(
 
     override fun onDraw(canvas: Canvas) {
         scope.draw(Density(context), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(canvas), Size(width.toFloat(), height.toFloat())) {
-            lockScene(
-                prefs.pulseStyle ?: PulseStyle.defaultFor(prefs.themeMode), colors, look, image, engine.level, engine.history, engine.bands,
+            lockPulse(
+                prefs.pulseStyle ?: PulseStyle.defaultFor(prefs.themeMode), colors, image, engine.level, engine.history, engine.bands,
                 time * prefs.pulseIntensity, prefs.pulseSensitivity, if (prefs.pulseBatterySaver) 0.5f else 1f,
             )
         }

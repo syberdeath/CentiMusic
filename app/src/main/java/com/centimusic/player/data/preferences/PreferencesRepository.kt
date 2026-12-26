@@ -58,7 +58,7 @@ enum class ThemeMode(val label: String, val description: String) {
 enum class LockPulsePosition(val label: String, val y: Float) {
     TOP("Top", 0.34f),
     MIDDLE("Middle", 0.54f),
-    BOTTOM("Bottom", 0.72f),
+    BOTTOM("Bottom", 0.66f),
 }
 
 data class UserPreferences(
