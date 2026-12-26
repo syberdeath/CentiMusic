@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.centi.kit.components.cloverMascot
 import com.centi.kit.look.ThemeMode
 import kotlin.math.PI
 import kotlin.math.abs
@@ -67,6 +68,7 @@ fun DrawScope.themeMascot(theme: ThemeMode, t: Float) {
         }
         ThemeMode.WESTERN -> westernCactusMascot(t)
         ThemeMode.CLASSICAL -> classicalOwlMascot(t)
+        ThemeMode.CLOVER -> cloverMascot(t)
     }
 }
 

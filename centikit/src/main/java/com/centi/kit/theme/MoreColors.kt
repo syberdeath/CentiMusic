@@ -223,3 +223,25 @@ val ClassicalNmColors = NmColors(
     accentDeep = Color(0xFF9E2235),
     scene = Scene.CLASSICAL,
 )
+
+/** Clover: night fading into leaf green, pale sage lines and a lucky clover. */
+val CloverNmColors = NmColors(
+    isDark = true,
+    background = Color(0xFF141B0D),
+    surface = Color(0xFF1F2A18),
+    surfaceHigh = Color(0xFF2A3822),
+    textPrimary = Color(0xFFF1F5E6),
+    textSecondary = Color(0xFFC0CFB1),
+    textTertiary = Color(0xFFA8BA9A),
+    accent = Color(0xFFB5D3A1),
+    onAccent = Color(0xFF17210F),
+    divider = Color(0xFF34452B),
+    inverse = Color(0xFFB5D3A1),
+    onInverse = Color(0xFF17210F),
+    gold = Color(0xFFEFE4A0),
+    cardBorder = Color(0xFF34452B),
+    hud = Color(0xFFEFE4A0),
+    positive = Color(0xFFEFE4A0),
+    accentDeep = Color(0xFF3C6A37),
+    scene = Scene.CLOVER,
+)

@@ -133,6 +133,7 @@ class ScreenshotTest {
     @Test fun contactsOcean() = shot("14_contacts_ocean", ThemeMode.OCEAN) { Home(Tab.Contacts) }
     @Test fun contactsRock() = shot("15_contacts_rock", ThemeMode.ROCK) { Home(Tab.Contacts) }
     @Test fun contactsGraffiti() = shot("15_contacts_graffiti", ThemeMode.GRAFFITI) { Home(Tab.Contacts) }
+    @Test fun contactsClover() = shot("15_contacts_clover", ThemeMode.CLOVER) { Home(Tab.Contacts) }
     @Test fun contactsKawaii() = shot("15_contacts_kawaii", ThemeMode.KAWAII) { Home(Tab.Contacts) }
     @Test fun contactsWestern() = shot("15_contacts_western", ThemeMode.WESTERN) { Home(Tab.Contacts) }
     @Test fun contactsClassical() = shot("15_contacts_classical", ThemeMode.CLASSICAL) { Home(Tab.Contacts) }

@@ -31,7 +31,7 @@ no streaming and no network permission.
 
 ### Themes
 
-Settings → Theme opens four live preview cards. Each theme is its own module under `ui/themes/`
+Settings → Theme opens live previews of all twenty-two themes. Each theme is its own module under `ui/themes/`
 (`ThemeUi`): backdrop, navigation bar, home hero, Now Playing layout, mini player, type and components.
 The choice is saved and applies at once.
 
@@ -41,12 +41,21 @@ The choice is saved and applies at once.
 | Light | Japanese minimalism: paper white, misty mountains under a pale sun, a torii, cherry-blossom branches and petals, a small red seal, Playfair Display titles over Inter, white cards on soft shadows, sakura-pink accents | The round cover on a white mat with a thin visualizer around it, spacious centred title, a fine ink progress line with a sakura thumb, quiet controls round an ink play button, a thin waveform and an "Up next" card |
 | JARVIS (default) | Black with red neon HUD, Chakra Petch and Share Tech Mono | Three-layer reactor with a boot-up animation and a scan line on track change; live readouts: source format and bitrate, level in dBFS, ≈BPM, sample rate |
 | Reggae | A neon tropical night session across the whole app: Poppins type, deep black into forest green under a glowing sunset with palm silhouettes, dark cards with red-yellow-green neon edges, yellow pill buttons, library chips, playlist cards with vibe badges (palm, wave, vinyl, sun, heart) | The cover as a turning vinyl record ringed by animated red, yellow and green rings, the Reggae Pulse around it, title and artist with favourite and add-to-playlist, a red-to-yellow progress bar, shuffle, previous, a neon play ring, next and repeat, and a tricolour frequency visualizer along the bottom |
+| Clover | Fine sage line-art on a fade from night to leaf green: a clover in a double square frame, dashed lines and thin circles, Comfortaa titles over Poppins | A round cover inside the double frame with the pulse between them, a clover play button and a sage-to-butter progress bar |
 
 Shared across themes: accent colours taken from the current cover, springy press feedback on controls,
 and slide transitions when the track changes. The ≈BPM readout is an estimate from beat onsets.
 
 Fonts are bundled under `app/src/main/res/font/` and are all under the SIL Open Font License 1.1:
 Doto, Inter, Playfair Display, Chakra Petch, Share Tech Mono and Poppins.
+
+### Pulse on the lock screen
+
+Pulse visualizer → *Show on lock screen* draws the current theme's pulse round the cover over the phone's own
+lock screen while music plays. Android keeps ordinary overlays below the lock screen, so this uses an
+accessibility overlay (`lockscreen/LockPulseService`). On a rooted phone one tap turns it on; without root it
+is switched on in Accessibility settings. It asks for no screen content, lets every touch through, fades away
+while the screen is touched or another app (a call, the camera) is in front, and stops with the screen.
 
 ### Pulse visualizer
 

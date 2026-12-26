@@ -1,0 +1,173 @@
+package com.centimusic.player.lockscreen
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.media3.common.C
+import com.centimusic.player.data.preferences.PulseStyle
+import com.centimusic.player.data.preferences.UserPreferences
+import com.centimusic.player.playback.AudioLevelMeter
+import com.centimusic.player.ui.pulse.PulseEngine
+import com.centimusic.player.ui.pulse.drawPulse
+import com.centimusic.player.ui.theme.NmColors
+import com.centimusic.player.ui.themes.noteMark
+import com.centimusic.player.ui.themes.themeUi
+import kotlin.math.roundToInt
+
+/** Cover size as a share of the overlay. */
+private const val ART = 0.5f
+
+/** The cover with the theme's pulse round it, on a soft patch of the theme's colour so it reads on any wallpaper. */
+internal fun DrawScope.lockPulse(
+    style: PulseStyle, colors: NmColors, cover: ImageBitmap?, level: Float, history: FloatArray, bands: FloatArray,
+    time: Float, sensitivity: Float = 1f, detail: Float = 1f,
+) {
+    val half = size.minDimension / 2f
+    drawCircle(Brush.radialGradient(0f to colors.background.copy(alpha = 0.8f), 0.55f to colors.background.copy(alpha = 0.55f), 1f to Color.Transparent, center = center, radius = half), half)
+    drawPulse(style, 1f, level, history, bands, ART, time, colors.textPrimary, colors.accent, colors.textPrimary, colors.accent2, sensitivity, detail)
+    val r = half * ART
+    if (cover == null) {
+        drawCircle(colors.surfaceHigh, r)
+        noteMark(center, r * 0.5f, colors.accent)
+    } else {
+        // Fills the circle; a cover that isn't square loses its edges.
+        val scale = r * 2f / minOf(cover.width, cover.height)
+        val w = (cover.width * scale).roundToInt()
+        val h = (cover.height * scale).roundToInt()
+        clipPath(Path().apply { addOval(Rect(center, r)) }) {
+            drawImage(cover, dstOffset = IntOffset((center.x - w / 2f).roundToInt(), (center.y - h / 2f).roundToInt()), dstSize = IntSize(w, h))
+        }
+    }
+    drawCircle(colors.accent, r, style = Stroke(1.5f * density), alpha = 0.8f)
+}
+
+/** Draws the pulse from the sound that is playing, only while its window is up. */
+@SuppressLint("ViewConstructor")
+internal class LockPulseView(
+    context: Context,
+    /** False once the phone is unlocked or the music stops. */
+    private val stillWanted: () -> Boolean,
+    private val onGone: () -> Unit,
+) : View(context) {
+    private val engine = PulseEngine(72)
+    private val scope = CanvasDrawScope()
+    private var prefs = UserPreferences()
+    private var colors = themeUi(prefs.themeMode).colors
+    private var image: ImageBitmap? = null
+    private var notBeforeUs = Long.MIN_VALUE
+
+    private var leaving = false
+    private var quietUntil = 0L
+    private var fade = 0f
+    private var time = 0f
+    private var last = 0L
+    private var nextCheck = 0L
+
+    var cover: Bitmap? = null
+        set(value) {
+            field = value
+            image = value?.asImageBitmap()
+        }
+
+    init {
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        alpha = 0f
+    }
+
+    fun apply(p: UserPreferences) {
+        prefs = p
+        colors = themeUi(p.themeMode).colors
+    }
+
+    fun newSong() {
+        engine.reset()
+        notBeforeUs = AudioLevelMeter.audibleUs.takeIf { it != C.TIME_UNSET } ?: Long.MIN_VALUE
+    }
+
+    fun fadeIn() {
+        leaving = false
+    }
+
+    fun fadeOut() {
+        leaving = true
+    }
+
+    private val frame = object : Runnable {
+        override fun run() {
+            if (!isAttachedToWindow) return
+            val now = SystemClock.uptimeMillis()
+            // 60 pictures a second at most, or 30 in battery-friendly mode, whatever the screen can do.
+            if (now - last >= if (prefs.pulseBatterySaver) 30 else 14) {
+                val dt = ((now - last) / 1000f).coerceIn(0f, 0.1f)
+                last = now
+                if (now >= nextCheck) {
+                    nextCheck = now + 300
+                    if (!stillWanted()) leaving = true
+                }
+                step(dt, now)
+                if (leaving && fade <= 0f) {
+                    onGone()
+                    return
+                }
+            }
+            postOnAnimation(this)
+        }
+    }
+
+    private fun step(dt: Float, now: Long) {
+        engine.step(dt, { out -> AudioLevelMeter.snapshotBands(out, notBeforeUs) }) { out -> AudioLevelMeter.snapshot(out, notBeforeUs) }
+        time += dt
+        val show = !leaving && now >= quietUntil
+        fade = (fade + if (show) dt / 0.5f else -dt / 0.2f).coerceIn(0f, 1f)
+        alpha = fade
+        if (fade > 0f) invalidate()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        AudioLevelMeter.acquire()
+        last = SystemClock.uptimeMillis()
+        postOnAnimation(frame)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(frame)
+        AudioLevelMeter.release()
+        super.onDetachedFromWindow()
+    }
+
+    /** The screen was touched somewhere (a PIN, a notification): out of the way until it's left alone. */
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) quietUntil = SystemClock.uptimeMillis() + 2_500
+        return false
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        scope.draw(Density(context), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(canvas), Size(width.toFloat(), height.toFloat())) {
+            lockPulse(
+                prefs.pulseStyle ?: PulseStyle.defaultFor(prefs.themeMode), colors, image, engine.level, engine.history, engine.bands,
+                time * prefs.pulseIntensity, prefs.pulseSensitivity, if (prefs.pulseBatterySaver) 0.5f else 1f,
+            )
+        }
+    }
+}

@@ -22,6 +22,7 @@ import com.centimusic.player.MainActivity
 import com.centimusic.player.CentiMusicApp
 import com.centimusic.player.R
 import com.centimusic.player.data.preferences.ResumePoint
+import com.centimusic.player.lockscreen.LockPulse
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
@@ -116,6 +117,7 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         saveStateBlocking()
         publishToWidget(playing = false)
+        LockPulse.song.value = LockPulse.Song()
         session?.run {
             player.release()
             release()
@@ -196,6 +198,12 @@ class PlaybackService : MediaSessionService() {
         override fun onEvents(player: Player, events: Player.Events) {
             if (events.contains(Player.EVENT_TIMELINE_CHANGED)) scheduleQueueSave()
             publishToWidget(player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE)
+            // Steps aside at once when a call or another app silences the music.
+            LockPulse.song.value = LockPulse.Song(
+                player.currentMediaItem?.mediaId,
+                playing = player.playWhenReady && player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
+                    (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING),
+            )
             if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_IS_PLAYING_CHANGED)) {
                 if (!restoring) saveResumePoint()
             }

@@ -3,4 +3,6 @@
     <string name="app_name">CentiMusic</string>
     <string name="widget_player_name">Player</string>
     <string name="widget_player_description">The song that is playing, with play, next and previous.</string>
+    <string name="lock_pulse_name">CentiMusic lock screen pulse</string>
+    <string name="lock_pulse_description">Shows the music pulse on your lock screen while a song plays. It only draws a picture: it can\'t read your screen, your typing or your messages, and touches go straight through it.</string>
 </resources>

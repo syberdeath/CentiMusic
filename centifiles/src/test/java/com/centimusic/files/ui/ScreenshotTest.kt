@@ -102,6 +102,7 @@ class ScreenshotTest {
     @Test fun homeLight() = shot("files_home_light", ThemeMode.NOTHING_LIGHT)
     @Test fun homeJarvis() = shot("files_home_jarvis", ThemeMode.IRON_MAN)
     @Test fun homeReggae() = shot("files_home_reggae", ThemeMode.REGGAE)
+    @Test fun homeClover() = shot("files_home_clover", ThemeMode.CLOVER)
     @Test fun homeKawaii() = shot("files_home_kawaii", ThemeMode.KAWAII)
     @Test fun homeNeon() = shot("files_home_neon", ThemeMode.NEON)
 

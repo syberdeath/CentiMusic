@@ -160,7 +160,7 @@ private fun splashLook(mode: ThemeMode): SplashLook = when (mode) {
         drawOceanWaves(horizon, t = 0f, sunX = size.width * 0.5f, bubbles = 24)
     }
     ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
-    ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL,
+    ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER,
     -> {
         val st = com.centimusic.player.ui.themes.sceneTheme(mode)!!
         val c = st.c
@@ -358,7 +358,7 @@ fun AnimatedSplash(
                 ThemeMode.JAZZ -> Mascot(size = 72.dp, reactive = false) { jazzCatMascot(it) }
                 ThemeMode.OCEAN -> Mascot(size = 72.dp, reactive = false) { oceanWhaleMascot(it) }
                 ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
-                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL,
+                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER,
                 -> com.centimusic.player.ui.themes.SceneMascot(com.centimusic.player.ui.themes.sceneTheme(config.theme)!!, size = 72.dp)
             }
         }

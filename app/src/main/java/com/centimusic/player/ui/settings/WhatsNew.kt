@@ -28,6 +28,14 @@ private class Release(val title: String, val date: String, val items: List<Strin
 /** Newest first. Add an entry at the top with each update. */
 private val Changelog = listOf(
     Release(
+        "Clover, and a pulse on the lock screen",
+        "Dec 26, 2026",
+        listOf(
+            "A new Clover theme: fine sage lines, a framed clover and deep leaf green, with eight pulses of its own",
+            "The pulse can now show on your lock screen while music plays. Turn it on in Settings, Pulse visualizer",
+        ),
+    ),
+    Release(
         "New app icon",
         "Dec 24, 2026",
         listOf("A simple icon: a white note on red"),

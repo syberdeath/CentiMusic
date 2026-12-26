@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
+import com.centi.kit.components.clover
+import com.centi.kit.components.cloverFrame
 import com.centimusic.player.data.preferences.PulseStyle
 import com.centimusic.player.ui.themes.boltPath
 import com.centimusic.player.ui.themes.heartPath
@@ -25,8 +27,8 @@ import kotlin.math.sin
 
 /*
  * Visualizers for the later themes: Retro Arcade, Synthwave Sunset, Enchanted Forest, Winter
- * Wonderland, Cassette Walkman, Rock Stage, Street Graffiti, Kawaii Pastel, Desert Western and
- * Classical Concert Hall. Six each, built from a few shared moves (radial bars, orbiting tokens,
+ * Wonderland, Cassette Walkman, Rock Stage, Street Graffiti, Kawaii Pastel, Desert Western,
+ * Classical Concert Hall (six each) and Clover (eight), built from a few shared moves (radial bars, orbiting tokens,
  * bursts, falling bits, wave rings) dressed in each theme's own shapes and colours.
  */
 
@@ -117,6 +119,19 @@ internal object MorePulse {
             PulseStyle.HARP_STRINGS -> harp(g, accent, dot)
             PulseStyle.METRONOME -> metronome(g, accent, dot)
             PulseStyle.ORCHESTRA_WAVE -> orchestra(g, accent, a2, dot)
+
+            // Clover.
+            PulseStyle.CLOVER_BLOOM -> cloverBloom(g, accent, a2)
+            PulseStyle.CLOVER_RING -> orbit(g, 16, 0.4f, 0.03f) { p, r, i, al -> clover(p, r * (0.9f + 1.5f * g.band(i, 16)), if (i % 4 == 0) a2 else accent, al, g.time * 20f + i * 30f) }
+            PulseStyle.STEM_BARS -> radialBars(g, 60, { _, _ -> accent }, 2f, StrokeCap.Round, cap = a2)
+            PulseStyle.LUCKY_FRAME -> luckyFrame(g, accent, a2)
+            PulseStyle.DASHED_ORBIT -> dashedOrbit(g, accent, a2)
+            PulseStyle.CLOVER_DRIFT -> fall(g, 30) { p, r, i, al -> clover(p, r * 2f, if (i % 5 == 0) a2 else accent, al, g.time * 40f + i * 50f, line = if (i % 2 == 0) 1.2f * density else null) }
+            PulseStyle.MEADOW_WAVE -> for (k in 0 until 5) waveRing(g, g.bandStart + g.room * (0.12f + 0.16f * k), g.room * 0.12f, 4f + k, 1.2f - 0.4f * k, if (k == 2) a2 else accent, 1.4f * density, g.activity * (0.95f - 0.15f * k))
+            PulseStyle.COZY_HEARTS -> {
+                drawCircle(accent, g.bandStart + g.room * 0.08f * g.level, center, g.activity * 0.7f, Stroke(1.4f * density))
+                burst(g, 20, 0.3f) { p, r, i, al -> drawPath(heartPath(p, r * 1.5f), if (i % 3 == 0) a2 else accent, al, if (i % 2 == 0) Stroke(1.4f * density) else androidx.compose.ui.graphics.drawscope.Fill) }
+            }
 
             else -> radialBars(g, 40, { _, _ -> accent }, 3f, StrokeCap.Round)
         }
@@ -795,5 +810,46 @@ private fun DrawScope.orchestra(g: Geometry, gold: Color, red: Color, ivory: Col
     for (k in 0 until 3) {
         val base = g.bandStart + g.room * (0.15f + 0.28f * k)
         waveRing(g, base, g.room * 0.08f * (0.3f + parts[k]), 5f + 3f * k, 1f + 0.6f * k, cols[k], (1.5f + 1.5f * parts[k]) * density, g.activity * (0.5f + 0.5f * parts[k]))
+    }
+}
+
+// ---- Clover --------------------------------------------------------------------------------------
+
+/** Four rounded leaves opening round the cover, in three fine outlines that follow each other. */
+private fun DrawScope.cloverBloom(g: Geometry, sage: Color, butter: Color) {
+    for (k in 0 until 3) {
+        val open = g.room * (0.30f + 0.42f * g.bass + 0.12f * g.level) * (1f - 0.24f * k)
+        val turn = g.time * 0.12f + k * 0.06f
+        val path = polarRing(center.x, center.y, 160) { i, ang ->
+            g.bandStart + g.room * 0.05f * k + open * abs(sin(ang * 2f + turn)) + g.room * 0.12f * g.band(i, 160)
+        }
+        if (k == 0) drawPath(path, sage, 0.10f * g.activity)
+        drawPath(path, sage, g.activity * (1f - 0.28f * k), Stroke((2f - 0.4f * k) * density))
+    }
+    // A dewdrop in each fold.
+    for (i in 0 until 4) {
+        val a = (i * TAU / 4f) - g.time * 0.06f
+        dotAt(butter, a, g.bandStart + g.room * (0.16f + 0.4f * g.onset), (1.8f + 1.6f * g.level) * density, g.activity * (0.5f + 0.5f * g.level))
+    }
+}
+
+/** Square frames with corner handles turning between thin rings. */
+private fun DrawScope.luckyFrame(g: Geometry, sage: Color, butter: Color) {
+    for (k in 0 until 2) {
+        // A square's corners reach 1.41 times its half side, so this keeps them on the canvas.
+        val half = (g.bandEnd - 3f * density) / 1.42f * (0.93f + 0.07f * (if (k == 0) g.bass else g.treble))
+        rotate((if (k == 0) 1f else -1f) * g.time * 9f + 45f * k, center) { cloverFrame(center, half, if (k == 0) sage else butter, g.activity * (0.9f - 0.35f * k), gap = 4f * density) }
+    }
+    drawCircle(sage, g.bandStart + g.room * 0.30f * g.level, center, g.activity * 0.8f, Stroke(1.6f * density))
+}
+
+/** Dashed rings, each driven by its own part of the sound. */
+private fun DrawScope.dashedOrbit(g: Geometry, sage: Color, butter: Color) {
+    val parts = listOf(g.bass, g.mid, g.treble, g.level)
+    parts.forEachIndexed { k, v ->
+        val r = g.bandStart + g.room * (0.10f + 0.24f * k) + g.room * 0.10f * v
+        val n = 20 + 8 * k
+        val turn = g.time * (if (k % 2 == 0) 14f else -10f)
+        for (i in 0 until n) arcAt(if (k == 2) butter else sage, r, i * 360f / n + turn, 360f / n * (0.35f + 0.35f * v), (1.4f + 2.6f * v) * density, g.activity * (0.45f + 0.55f * v), StrokeCap.Round)
     }
 }

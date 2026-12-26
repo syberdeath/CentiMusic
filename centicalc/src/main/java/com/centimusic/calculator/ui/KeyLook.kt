@@ -55,6 +55,7 @@ fun keyLook(scene: Scene, isDark: Boolean): KeyLook = when (scene) {
     Scene.KAWAII -> KeyLook(KeyShape.PILL, KeyBorder.RAISED, operators = listOf(Color(0xFFFFD3E5), Color(0xFFD3E9FF), Color(0xFFD5F5E3), Color(0xFFFFE9C7)))
     Scene.WESTERN -> KeyLook(KeyShape.TICKET, KeyBorder.BOLD, Color(0xFF9C7434))
     Scene.CLASSICAL -> KeyLook(KeyShape.TICKET, KeyBorder.DOUBLE, Color(0xFFB08F45))
+    Scene.CLOVER -> KeyLook(KeyShape.SOFT, KeyBorder.DOUBLE, Color(0xFF5F8A5C))
 }
 
 /** What a key is for, which decides its colour. */

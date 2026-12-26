@@ -108,6 +108,7 @@ internal fun DrawScope.moreEmblem(c: NmColors, charge: Float, pulse: Float, spin
             drawLine(c.accent, Offset(o.x + s * 0.15f, o.y + s * 0.45f), Offset(o.x + s * 0.15f, o.y - s * 0.9f), r * 0.06f)
             drawLine(c.accent, Offset(o.x + s * 0.15f, o.y - s * 0.9f), Offset(o.x + s * 0.7f, o.y - s * 0.4f), r * 0.06f, StrokeCap.Round)
         }
+        Scene.CLOVER -> drawPath(com.centi.kit.components.cloverPath(o, s * 1.15f, spin * 0.5f), c.accent)
         else -> drawCircle(c.accent, s, o)
     }
 }

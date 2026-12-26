@@ -57,6 +57,7 @@ fun themeUi(mode: ThemeMode): ThemeUi = when (mode) {
     ThemeMode.KAWAII -> KawaiiTheme
     ThemeMode.WESTERN -> WesternTheme
     ThemeMode.CLASSICAL -> ClassicalTheme
+    ThemeMode.CLOVER -> CloverTheme
 }
 
 data class AppTab(val route: String, val label: String, val icon: ImageVector)

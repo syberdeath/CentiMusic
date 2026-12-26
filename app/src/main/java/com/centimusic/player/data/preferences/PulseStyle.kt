@@ -166,7 +166,16 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
     CHANDELIER(ThemeMode.CLASSICAL, "Chandelier", "Crystal drops that sparkle with the music"),
     HARP_STRINGS(ThemeMode.CLASSICAL, "Harp Strings", "Golden harp strings round the cover"),
     METRONOME(ThemeMode.CLASSICAL, "Metronome", "A swinging pendulum keeping time"),
-    ORCHESTRA_WAVE(ThemeMode.CLASSICAL, "Orchestra Wave", "Layered waves for strings, brass and winds");
+    ORCHESTRA_WAVE(ThemeMode.CLASSICAL, "Orchestra Wave", "Layered waves for strings, brass and winds"),
+
+    CLOVER_BLOOM(ThemeMode.CLOVER, "Clover Bloom", "Four leaves that open round the cover with the bass"),
+    CLOVER_RING(ThemeMode.CLOVER, "Clover Ring", "Little clovers that grow with their own frequency"),
+    STEM_BARS(ThemeMode.CLOVER, "Stem Bars", "Fine sage bars, each tipped with a dewdrop"),
+    LUCKY_FRAME(ThemeMode.CLOVER, "Lucky Frame", "Thin rings and turning square frames"),
+    DASHED_ORBIT(ThemeMode.CLOVER, "Dashed Orbit", "Dashed rings that turn against each other"),
+    CLOVER_DRIFT(ThemeMode.CLOVER, "Clover Drift", "Clovers floating down past the cover"),
+    MEADOW_WAVE(ThemeMode.CLOVER, "Meadow Wave", "Soft lines that sway like grass in the wind"),
+    COZY_HEARTS(ThemeMode.CLOVER, "Cozy Hearts", "Outlined hearts drifting out on the beat");
 
     companion object {
         /** Saved value meaning "use the theme's own visualizer". */
@@ -195,6 +204,7 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
             ThemeMode.KAWAII -> HEART_BOUNCE
             ThemeMode.WESTERN -> CAMPFIRE
             ThemeMode.CLASSICAL -> SHEET_MUSIC
+            ThemeMode.CLOVER -> CLOVER_BLOOM
         }
 
         fun forTheme(theme: ThemeMode): List<PulseStyle> = entries.filter { it.family == theme }

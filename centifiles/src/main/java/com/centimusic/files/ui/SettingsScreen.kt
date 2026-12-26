@@ -134,7 +134,7 @@ private val Changelog = listOf(
         listOf(
             "Sizes and folders show at once: CentiFiles remembers your storage and updates only what changed",
             "Every folder shows how big it is, without waiting",
-            "All 21 CentiMusic themes, shared with your other Centi apps",
+            "All 22 CentiMusic themes, shared with your other Centi apps",
             "New design for every screen, with a Storage tab: space by type, largest folders and largest files",
             "Recycle bin: deleted files can be brought back for 30 days, with Undo right after you delete",
             "Make zip files and extract them",

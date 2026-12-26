@@ -196,7 +196,7 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                 ThemeMode.JAZZ -> Brush.verticalGradient(listOf(Color(0xFF15100D), colors.background))
                 ThemeMode.OCEAN -> Brush.verticalGradient(listOf(Color(0xFF0B4A5A), colors.background))
                 ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
-                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL -> Brush.verticalGradient(listOf(colors.background, colors.background))
+                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER -> Brush.verticalGradient(listOf(colors.background, colors.background))
             },
         ),
     ) {
@@ -252,7 +252,7 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                     ThemeMode.JAZZ -> "Now spinning"
                     ThemeMode.OCEAN -> "Now drifting"
                     ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
-                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL -> sceneTheme(mode)!!.npTitle
+                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER -> sceneTheme(mode)!!.npTitle
                 },
                 style = type.dotCaption,
                 color = when (mode) {
@@ -292,7 +292,7 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                                 ThemeMode.JAZZ -> Brush.radialGradient(listOf(Color(0xFF9B2638), Color(0xFF7A1E2C), Color(0xFF050404), Color(0xFF050404)))
                                 ThemeMode.OCEAN -> Brush.linearGradient(listOf(Color(0xFFF2D6A2), Color(0xFF2EC4B6), Color(0xFF073B4C)))
                                 ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
-                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL -> Brush.linearGradient(listOf(colors.accent2, colors.accent, colors.accent3))
+                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER -> Brush.linearGradient(listOf(colors.accent2, colors.accent, colors.accent3))
                             },
                         ),
                 )
@@ -335,7 +335,7 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                         drawCircle(Color.White, 3.5.dp.toPx(), Offset(size.width * 0.4f, y))
                     }
                     ThemeMode.CAFE, ThemeMode.JAZZ, ThemeMode.OCEAN, ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
-                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL -> {
+                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER -> {
                         drawLine(colors.divider, Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         drawLine(colors.accent, Offset(0f, y), Offset(size.width * 0.4f, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         drawCircle(colors.textPrimary, 3.5.dp.toPx(), Offset(size.width * 0.4f, y))
@@ -371,7 +371,7 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                             ThemeMode.JAZZ -> Brush.verticalGradient(listOf(Color(0xFFE8C766), colors.accent))
                             ThemeMode.OCEAN -> Brush.linearGradient(listOf(colors.accent, colors.accent))
                             ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
-                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL -> Brush.linearGradient(listOf(colors.accent, colors.accent2))
+                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER -> Brush.linearGradient(listOf(colors.accent, colors.accent2))
                         },
                     ),
                 contentAlignment = Alignment.Center,
@@ -390,7 +390,7 @@ private fun ThemeMiniPlayer(mode: ThemeMode, pulse: ArtworkPulse, modifier: Modi
                         ThemeMode.GALAXY -> Color.White
                         ThemeMode.JAZZ, ThemeMode.OCEAN -> colors.onAccent
                         ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
-                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL -> colors.onAccent
+                ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER -> colors.onAccent
                     },
                     modifier = Modifier.size(14.dp),
                 )
@@ -459,6 +459,7 @@ fun VisualizerSettingsScreen() {
                 }
             }
         }
+        item { LockPulseSettings(prefs.lockPulsePosition, vm::setLockPulsePosition) }
         item {
             GroupLabel("Motion")
             SettingsCard {

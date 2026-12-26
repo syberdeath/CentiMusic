@@ -135,6 +135,7 @@ class ScreenshotTest {
     @Test fun pulsesGraffiti() = pulses("10_pulses_graffiti", ThemeMode.GRAFFITI, time = 5.9f, level = 0.8f)
     @Test fun pulsesKawaii() = pulses("10_pulses_kawaii", ThemeMode.KAWAII, time = 6.2f, level = 0.8f)
     @Test fun pulsesWestern() = pulses("10_pulses_western", ThemeMode.WESTERN, time = 6.5f, level = 0.8f)
+    @Test fun pulsesClover() = pulses("10_pulses_clover", ThemeMode.CLOVER, time = 5.2f, level = 0.8f)
     @Test fun pulsesClassical() = pulses("10_pulses_classical", ThemeMode.CLASSICAL, time = 6.8f, level = 0.8f)
 
     /** Each theme's own Now Playing layout, with fake audio and no player behind it. */
@@ -195,6 +196,8 @@ class ScreenshotTest {
     @Test fun nowPlayingGraffiti() = nowPlaying("30_now_playing_graffiti", ThemeMode.GRAFFITI)
     @Test fun nowPlayingKawaii() = nowPlaying("30_now_playing_kawaii", ThemeMode.KAWAII)
     @Test fun nowPlayingWestern() = nowPlaying("30_now_playing_western", ThemeMode.WESTERN)
+    @Test fun nowPlayingClover() = nowPlaying("30_now_playing_clover", ThemeMode.CLOVER)
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeClover() = nowPlaying("90_landscape_clover", ThemeMode.CLOVER)
     @Test fun nowPlayingClassical() = nowPlaying("30_now_playing_classical", ThemeMode.CLASSICAL)
     @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeJarvis() = nowPlaying("90_landscape_jarvis", ThemeMode.JARVIS)
     @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeDark() = nowPlaying("90_landscape_dark", ThemeMode.DARK)

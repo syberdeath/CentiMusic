@@ -16,10 +16,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** The twenty-one CentiMusic personalities, Nothing first. Each has its own UI, layouts and visualizers. */
+/** The twenty-two CentiMusic personalities, Nothing first. Each has its own UI, layouts and visualizers. */
 enum class ThemeMode(val label: String, val description: String) {
     NOTHING_DARK("Nothing Dark", "Dot-matrix type, pure black, white dots and one red light"),
     NOTHING_LIGHT("Nothing Light", "Dot-matrix type on clean white paper with a red dot"),
+    CLOVER("Clover", "A lucky clover in fine sage lines on deep leaf green"),
     DARK("Dark", "Emo / Gothic: a red moon, falling petals and glowing red"),
     LIGHT("Light", "Japanese minimalism: sakura, mountains and calm white"),
     JARVIS("JARVIS", "Futuristic AI reactor with red neon HUD"),
@@ -51,6 +52,13 @@ enum class ThemeMode(val label: String, val description: String) {
             else -> entries.firstOrNull { it.name == name } ?: DEFAULT
         }
     }
+}
+
+/** Where the lock screen pulse sits, as a share of the screen's height. */
+enum class LockPulsePosition(val label: String, val y: Float) {
+    TOP("Top", 0.34f),
+    MIDDLE("Middle", 0.54f),
+    BOTTOM("Bottom", 0.72f),
 }
 
 data class UserPreferences(
@@ -98,6 +106,7 @@ data class UserPreferences(
     val equalizer: EqualizerSettings = EqualizerSettings(),
     /** Folder of .lrc files (a system folder permission), or empty. */
     val lyricsFolder: String = "",
+    val lockPulsePosition: LockPulsePosition = LockPulsePosition.MIDDLE,
 ) {
     /** The current theme's chosen visualizer, or null for its default. */
     val pulseStyle: PulseStyle? get() = pulseStyles[themeMode]
@@ -151,6 +160,7 @@ class PreferencesRepository(private val context: Context) {
         val eqBass = floatPreferencesKey("eq_bass_boost")
         val eqVirtualizer = floatPreferencesKey("eq_virtualizer")
         val lyricsFolder = stringPreferencesKey("lyrics_folder")
+        val lockPulsePosition = stringPreferencesKey("lock_pulse_position")
         val resumeIndex = intPreferencesKey("resume_index")
         val resumePosition = longPreferencesKey("resume_position")
     }
@@ -193,6 +203,7 @@ class PreferencesRepository(private val context: Context) {
                 virtualizer = p[Keys.eqVirtualizer] ?: 0f,
             ),
             lyricsFolder = p[Keys.lyricsFolder] ?: "",
+            lockPulsePosition = LockPulsePosition.entries.firstOrNull { it.name == p[Keys.lockPulsePosition] } ?: LockPulsePosition.MIDDLE,
         )
     }
 
@@ -233,6 +244,7 @@ class PreferencesRepository(private val context: Context) {
                 ThemeMode.KAWAII -> com.centi.kit.look.ThemeMode.KAWAII
                 ThemeMode.WESTERN -> com.centi.kit.look.ThemeMode.WESTERN
                 ThemeMode.CLASSICAL -> com.centi.kit.look.ThemeMode.CLASSICAL
+                ThemeMode.CLOVER -> com.centi.kit.look.ThemeMode.CLOVER
             }
             store.share(kit)
         }
@@ -259,6 +271,7 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setAlwaysFullSplash(value: Boolean) = context.dataStore.edit { it[Keys.alwaysFullSplash] = value }
     suspend fun setGlyphArtwork(value: Boolean) = context.dataStore.edit { it[Keys.glyphArtwork] = value }
     suspend fun setLyricsFolder(value: String) = context.dataStore.edit { it[Keys.lyricsFolder] = value }
+    suspend fun setLockPulsePosition(value: LockPulsePosition) = context.dataStore.edit { it[Keys.lockPulsePosition] = value.name }
     suspend fun setMonochromeArt(value: Boolean) = context.dataStore.edit { it[Keys.monochromeArt] = value }
     suspend fun setFolderHidden(folder: String, hidden: Boolean) = context.dataStore.edit {
         val current = it[Keys.hiddenFolders] ?: emptySet()
@@ -299,7 +312,7 @@ class PreferencesRepository(private val context: Context) {
                 (listOf(pulseSensitivity) + ThemeMode.entries.map { pulseSensitivityFor(it) }).associate { it.name to 0.5f..2f }
         }
         val words = with(Keys) {
-            listOf(theme, sort, pulseStyle, splashChoice, greetingName, eqPreset, eqGains) + ThemeMode.entries.map { pulseStyleFor(it) }
+            listOf(theme, sort, pulseStyle, splashChoice, greetingName, eqPreset, eqGains, lockPulsePosition) + ThemeMode.entries.map { pulseStyleFor(it) }
         }.associateBy { it.name }
         val names: Set<String> = flags.keys + numbers.keys + levels.keys + words.keys + Keys.hiddenFolders.name
     }

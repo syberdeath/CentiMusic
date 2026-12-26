@@ -129,7 +129,7 @@ fun SettingsScreen(vm: CalcViewModel) {
                         Spacer(Modifier.height(Spacing.s))
                         listOf(
                             "New app icon: a white calculator on gray",
-                            "All 21 CentiMusic themes, each with its own key shape and borders, shared with your other Centi apps",
+                            "All 22 CentiMusic themes, each with its own key shape and borders, shared with your other Centi apps",
                             "Unit converter: length, weight, temperature, volume, area, speed, time, data, energy and pressure",
                             "Tools: tip and split, discount, percent and loan payments",
                             "Memory keys, and copy and paste for numbers",

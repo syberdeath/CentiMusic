@@ -402,7 +402,8 @@ fun SectionHeader(
             com.centimusic.player.data.preferences.ThemeMode.GRAFFITI,
             com.centimusic.player.data.preferences.ThemeMode.KAWAII,
             com.centimusic.player.data.preferences.ThemeMode.WESTERN,
-            com.centimusic.player.data.preferences.ThemeMode.CLASSICAL -> {
+            com.centimusic.player.data.preferences.ThemeMode.CLASSICAL,
+            com.centimusic.player.data.preferences.ThemeMode.CLOVER -> {
                 val st = com.centimusic.player.ui.themes.sceneTheme(NmTheme.mode)
                 androidx.compose.foundation.Canvas(Modifier.padding(end = Spacing.s).size(14.dp)) {
                     if (st != null) with(st) { token(center, size.minDimension * 0.5f, 0) }

@@ -149,6 +149,8 @@ object SuiteKeys {
         ThemeMode.WESTERN -> k(0xFF24150F, 0xFF42291D, 0xFFF6E7C8, 0xFFE5803A, 0xFF9C7434, KeyShape.TICKET, BorderStyle.BOLD)
         // Gilded frames on wine-red velvet.
         ThemeMode.CLASSICAL -> k(0xFF1C0A0E, 0xFF32161C, 0xFFF5EBDD, 0xFFD9B45A, 0xFFB08F45, KeyShape.TICKET, BorderStyle.DOUBLE)
+        // Fine double frames in sage, like the framed clover.
+        ThemeMode.CLOVER -> k(0xFF141B0D, 0xFF26331F, 0xFFF1F5E6, 0xFFB5D3A1, 0xFF5F8A5C, KeyShape.SOFT, BorderStyle.DOUBLE)
         else -> null
     }
 

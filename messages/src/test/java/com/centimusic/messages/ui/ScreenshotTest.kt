@@ -133,6 +133,7 @@ class ScreenshotTest {
     @Test fun inboxGraffiti() = shot("29_inbox_graffiti", Palette.GRAFFITI, content = inbox())
     @Test fun inboxWestern() = shot("29_inbox_western", Palette.WESTERN, content = inbox())
     @Test fun loadingArcade() = shot("30_loading_arcade", Palette.ARCADE, content = inbox(null))
+    @Test fun loadingClover() = shot("30_loading_clover", Palette.CLOVER, content = inbox(null))
     @Test fun loadingKawaii() = shot("30_loading_kawaii", Palette.KAWAII, content = inbox(null))
     @Test fun loadingClassical() = shot("30_loading_classical", Palette.CLASSICAL, content = inbox(null))
     @Test fun loadingCafe() = shot("28_loading_cafe", Palette.CAFE, content = inbox(null))

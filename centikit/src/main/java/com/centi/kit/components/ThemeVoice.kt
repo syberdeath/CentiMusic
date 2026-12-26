@@ -201,5 +201,13 @@ fun DrawScope.themeVoice(colors: NmColors, phase: Float) {
         Scene.CLASSICAL -> for (k in 0 until 4) curve(1f, 1f - k * 0.17f) { f ->
             h * (0.17f + k * 0.22f) + 2.4f * px * taper(f) * sin(f * (18f + 3 * k)) * abs(sin(phase * 2f + k * 0.9f))
         }
+        // A row of clovers opening and closing on one stem.
+        Scene.CLOVER -> {
+            drawLine(ink, Offset(w * 0.02f, mid), Offset(w * 0.98f, mid), 1f * px, alpha = 0.35f)
+            for (b in 0 until 9) {
+                val v = level(b)
+                clover(Offset(w * (b + 0.5f) / 9, mid), (3.4f + 5.2f * v) * px, ink, 0.55f + 0.45f * v, rotDeg = 12f * sin(phase + b))
+            }
+        }
     }
 }

@@ -60,6 +60,20 @@
             </intent-filter>
         </service>
 
+        <!-- Draws the pulse over the lock screen; the user turns it on in the Pulse settings. -->
+        <service
+            android:name=".lockscreen.LockPulseService"
+            android:exported="true"
+            android:label="@string/lock_pulse_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/lock_pulse_service" />
+        </service>
+
         <!-- Home screen widget; its buttons go to a receiver only this app can call. -->
         <receiver
             android:name=".widget.PlayerWidget"
