@@ -3,7 +3,6 @@ package com.centimusic.player.lockscreen
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Looper
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +31,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -85,14 +83,13 @@ class LockPulseTest {
     @Test fun leavesWhenThePhoneIsUnlocked() {
         var locked = true
         var gone = false
-        val activity = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
-        val view = LockPulseView(activity, { locked }, { gone = true })
-        activity.setContentView(view)
-        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+        val view = LockPulseView(context, { locked }, { gone = true })
+        // Frames are given by hand: a test has no screen refresh to wait for.
+        for (ms in 1_000L..2_000L step 16) assertTrue(view.tick(ms))
         assertTrue("fades in", view.alpha > 0.9f)
         locked = false
-        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
-        assertTrue("goes away", gone)
+        assertTrue("goes away", (2_016L..3_000L step 16).any { !view.tick(it) })
+        assertTrue(gone)
     }
 
     private fun lock(name: String, vararg themes: ThemeMode) = captureRoboImage("build/screenshots/$name.png") {

@@ -47,7 +47,7 @@ internal fun DrawScope.lockPulse(
     val r = half * ART
     if (cover == null) {
         drawCircle(colors.surfaceHigh, r)
-        noteMark(center, r * 0.5f, colors.accent)
+        noteMark(androidx.compose.ui.geometry.Offset(center.x - r * 0.12f, center.y + r * 0.32f), r * 0.42f, colors.accent)
     } else {
         // Fills the circle; a cover that isn't square loses its edges.
         val scale = r * 2f / minOf(cover.width, cover.height)
@@ -113,24 +113,24 @@ internal class LockPulseView(
 
     private val frame = object : Runnable {
         override fun run() {
-            if (!isAttachedToWindow) return
-            val now = SystemClock.uptimeMillis()
-            // 60 pictures a second at most, or 30 in battery-friendly mode, whatever the screen can do.
-            if (now - last >= if (prefs.pulseBatterySaver) 30 else 14) {
-                val dt = ((now - last) / 1000f).coerceIn(0f, 0.1f)
-                last = now
-                if (now >= nextCheck) {
-                    nextCheck = now + 300
-                    if (!stillWanted()) leaving = true
-                }
-                step(dt, now)
-                if (leaving && fade <= 0f) {
-                    onGone()
-                    return
-                }
-            }
-            postOnAnimation(this)
+            if (isAttachedToWindow && tick(SystemClock.uptimeMillis())) postOnAnimation(this)
         }
+    }
+
+    /** One screen refresh at [now] (ms). False once the pulse has faded out for good. */
+    internal fun tick(now: Long): Boolean {
+        // 60 pictures a second at most, or 30 in battery-friendly mode, whatever the screen can do.
+        if (now - last < if (prefs.pulseBatterySaver) 30 else 14) return true
+        val dt = ((now - last) / 1000f).coerceIn(0f, 0.1f)
+        last = now
+        if (now >= nextCheck) {
+            nextCheck = now + 300
+            if (!stillWanted()) leaving = true
+        }
+        step(dt, now)
+        if (!leaving || fade > 0f) return true
+        onGone()
+        return false
     }
 
     private fun step(dt: Float, now: Long) {

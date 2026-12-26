@@ -45,7 +45,7 @@ internal fun DrawScope.moreScene(scene: Scene, intensity: Float) {
         Scene.KAWAII -> kawaiiScene(intensity)
         Scene.WESTERN -> westernScene(intensity)
         Scene.CLASSICAL -> classicalScene(intensity)
-        Scene.CLOVER -> cloverScene(intensity)
+        Scene.CLOVER -> cloverScene(intensity * 0.55f)
         else -> Unit
     }
 }
