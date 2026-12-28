@@ -85,7 +85,7 @@ class WallpaperTheme internal constructor(c: SceneColors) : SceneTheme(
     /** One large scalloped shape with a pill and a dot, turning slowly. */
     private fun DrawScope.shapes(at: Offset, r: Float, t: Float, level: Float) {
         drawPath(cookie(at, r * (1f + 0.06f * level), 12, t * 0.05f), soft)
-        val pill = at + Offset(-r * 1.15f, r * 0.62f)
+        val pill = at + Offset(-r * 1.1f, -r * 0.5f)
         rotate(-28f + 4f * sin(t * 0.25f), pill) {
             drawRoundRect(soft2, pill - Offset(r * 0.62f, r * 0.24f), Size(r * 1.24f, r * 0.48f), CornerRadius(r * 0.24f))
         }
