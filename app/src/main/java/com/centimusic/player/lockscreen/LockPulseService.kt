@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import com.centimusic.player.CentiMusicApp
 import com.centimusic.player.data.media.ArtworkLoader
 import com.centimusic.player.data.preferences.UserPreferences
+import com.centimusic.player.ui.themes.WallpaperTheme
 import com.centimusic.player.data.media.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +90,8 @@ class LockPulseService : AccessibilityService() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        WallpaperTheme.refresh(this)
+        view?.apply(prefs)
         place()
     }
 
@@ -127,6 +130,7 @@ class LockPulseService : AccessibilityService() {
             return
         }
         view?.let { it.fadeIn(); return }
+        WallpaperTheme.refresh(this)
         val v = LockPulseView(this, stillWanted = ::wanted, onGone = ::remove)
         v.apply(prefs)
         val added = runCatching { windows.addView(v, layout()) }.onFailure { Log.w(TAG, "Couldn't show the lock screen pulse", it) }

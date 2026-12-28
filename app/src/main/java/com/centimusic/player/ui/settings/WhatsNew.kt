@@ -28,6 +28,14 @@ private class Release(val title: String, val date: String, val items: List<Strin
 /** Newest first. Add an entry at the top with each update. */
 private val Changelog = listOf(
     Release(
+        "Wallpaper theme",
+        "Dec 28, 2026",
+        listOf(
+            "A new theme that takes its colors from your wallpaper (Material You) and changes when your wallpaper does",
+            "It is light or dark with your phone, and has eight pulses of its own",
+        ),
+    ),
+    Release(
         "Spectrum in every theme",
         "Dec 26, 2026",
         listOf(

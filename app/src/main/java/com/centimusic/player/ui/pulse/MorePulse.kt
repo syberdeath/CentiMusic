@@ -14,7 +14,9 @@ import com.centi.kit.components.clover
 import com.centi.kit.components.cloverFrame
 import com.centimusic.player.data.preferences.PulseStyle
 import com.centimusic.player.ui.themes.boltPath
+import com.centimusic.player.ui.themes.cookie
 import com.centimusic.player.ui.themes.heartPath
+import com.centimusic.player.ui.themes.wallShape
 import com.centimusic.player.ui.themes.leaf
 import com.centimusic.player.ui.themes.noteMark
 import com.centimusic.player.ui.themes.snowflake
@@ -119,6 +121,30 @@ internal object MorePulse {
             PulseStyle.HARP_STRINGS -> harp(g, accent, dot)
             PulseStyle.METRONOME -> metronome(g, accent, dot)
             PulseStyle.ORCHESTRA_WAVE -> orchestra(g, accent, a2, dot)
+
+            // Wallpaper.
+            PulseStyle.SCALLOP_BLOOM -> for (k in 0 until 3) {
+                val r = g.bandStart + g.room * (0.14f + 0.18f * k + (0.34f - 0.06f * k) * (if (k == 0) g.bass else if (k == 1) g.mid else g.treble))
+                val path = cookie(center, r, 12, g.time * (if (k % 2 == 0) 0.12f else -0.09f))
+                if (k == 0) drawPath(path, accent, 0.14f * g.activity)
+                drawPath(path, if (k == 1) a2 else accent, g.activity * (0.95f - 0.25f * k), Stroke((3f - 0.6f * k) * density))
+            }
+            PulseStyle.PILL_BARS -> radialBars(g, 32, { i, _ -> if (i % 4 == 3) a2 else accent }, 7f, StrokeCap.Round)
+            PulseStyle.SHAPE_PARADE -> orbit(g, 14, 0.45f, 0.03f) { p, r, i, al -> wallShape(p, r * (0.8f + 1.5f * g.band(i, 14)), i, if (i % 3 == 1) a2 else accent, al, g.time * 0.5f + i) }
+            PulseStyle.TONAL_RINGS -> listOf(g.treble to 0.62f, g.mid to 0.38f, g.bass to 0.16f).forEachIndexed { k, (v, at) ->
+                drawCircle(if (k == 1) a2 else accent, g.bandStart + g.room * (at + 0.36f * v), center, g.activity * (0.16f + 0.13f * k))
+            }
+            PulseStyle.WAVY_RING -> {
+                waveRing(g, g.bandStart + g.room * 0.30f, g.room * 0.24f, 14f, 3f, accent, 4.5f * density, g.activity)
+                waveRing(g, g.bandStart + g.room * 0.66f, g.room * 0.20f, 18f, -2.4f, a2, 3f * density, g.activity * 0.8f)
+            }
+            PulseStyle.PILL_ORBIT -> for (k in 0 until 2) for (i in 0 until 8) {
+                val v = g.band(i + k * 8, 16)
+                val turn = g.time * (if (k == 0) 16f else -12f)
+                arcAt(if (k == 0) accent else a2, g.bandStart + g.room * (0.28f + 0.4f * k), i * 45f + turn, 12f + 18f * v, (3f + 8f * v) * density, g.activity * (0.5f + 0.5f * v), StrokeCap.Round)
+            }
+            PulseStyle.SHAPE_CONFETTI -> burst(g, 26, 0.4f) { p, r, i, al -> wallShape(p, r * 1.5f, i, if (i % 3 == 1) a2 else accent, al, g.time + i) }
+            PulseStyle.PEBBLE_DRIFT -> fall(g, 32) { p, r, i, al -> wallShape(p, r * 1.7f, i, if (i % 3 == 1) a2 else accent, al, g.time * 0.6f + i) }
 
             // Clover.
             PulseStyle.CLOVER_BLOOM -> cloverBloom(g, accent, a2)

@@ -16,11 +16,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** The twenty-two CentiMusic personalities, Nothing first. Each has its own UI, layouts and visualizers. */
+/** The twenty-three CentiMusic personalities, Nothing first. Each has its own UI, layouts and visualizers. */
 enum class ThemeMode(val label: String, val description: String) {
     NOTHING_DARK("Nothing Dark", "Dot-matrix type, pure black, white dots and one red light"),
     NOTHING_LIGHT("Nothing Light", "Dot-matrix type on clean white paper with a red dot"),
     CLOVER("Clover", "A lucky clover in fine sage lines on deep leaf green"),
+    WALLPAPER("Wallpaper", "Material You: colors taken from your wallpaper, light or dark with your phone"),
     DARK("Dark", "Emo / Gothic: a red moon, falling petals and glowing red"),
     LIGHT("Light", "Japanese minimalism: sakura, mountains and calm white"),
     JARVIS("JARVIS", "Futuristic AI reactor with red neon HUD"),
@@ -212,6 +213,8 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[Keys.theme] = mode.name }
         shareTheme(mode)
+        // The other apps see Wallpaper as Nothing, so that change alone may not redraw the widget.
+        runCatching { com.centimusic.player.widget.PlayerWidget().refresh(context) }
     }
 
     /**
@@ -245,6 +248,7 @@ class PreferencesRepository(private val context: Context) {
                 ThemeMode.WESTERN -> com.centi.kit.look.ThemeMode.WESTERN
                 ThemeMode.CLASSICAL -> com.centi.kit.look.ThemeMode.CLASSICAL
                 ThemeMode.CLOVER -> com.centi.kit.look.ThemeMode.CLOVER
+                ThemeMode.WALLPAPER -> com.centimusic.player.ui.themes.WallpaperTheme.current.kitTheme
             }
             store.share(kit)
         }

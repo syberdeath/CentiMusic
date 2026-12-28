@@ -234,7 +234,7 @@ private fun aboutLook(mode: ThemeMode): AboutLook = when (mode) {
         drawOceanWaves(horizon, t = 0f, sunX = size.width * 0.8f, bubbles = 8, layers = 4)
     }
     ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
-    ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER,
+    ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER, ThemeMode.WALLPAPER,
     -> {
         val st = com.centimusic.player.ui.themes.sceneTheme(mode)!!
         AboutLook(
@@ -298,7 +298,7 @@ private fun AboutMascot(mode: ThemeMode, modifier: Modifier) {
         ThemeMode.JAZZ -> Mascot(modifier, size = s, reactive = false) { jazzCatMascot(it) }
         ThemeMode.OCEAN -> Mascot(modifier, size = s, reactive = false) { oceanWhaleMascot(it) }
         ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
-        ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER,
+        ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER, ThemeMode.WALLPAPER,
         -> com.centimusic.player.ui.themes.SceneMascot(com.centimusic.player.ui.themes.sceneTheme(mode)!!, modifier, size = s)
     }
 }
@@ -421,7 +421,7 @@ private fun AboutRule(mode: ThemeMode, look: AboutLook) {
             drawPath(p, look.accent, style = Stroke(1.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
         }
         ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
-        ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER,
+        ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER, ThemeMode.WALLPAPER,
         -> {
             // A rule with three of the theme's own tokens in the middle.
             val st = com.centimusic.player.ui.themes.sceneTheme(mode)!!

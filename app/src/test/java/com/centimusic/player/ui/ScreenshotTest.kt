@@ -135,6 +135,17 @@ class ScreenshotTest {
     @Test fun pulsesGraffiti() = pulses("10_pulses_graffiti", ThemeMode.GRAFFITI, time = 5.9f, level = 0.8f)
     @Test fun pulsesKawaii() = pulses("10_pulses_kawaii", ThemeMode.KAWAII, time = 6.2f, level = 0.8f)
     @Test fun pulsesWestern() = pulses("10_pulses_western", ThemeMode.WESTERN, time = 6.5f, level = 0.8f)
+    /** The Wallpaper theme as it would look for a wallpaper whose main colour is [seed]. */
+    private fun wallpaper(seed: Long, dark: Boolean) {
+        val w = com.centimusic.player.ui.themes.WallpaperTheme
+        w.use(w.scheme(dark, w.shadesOf(androidx.compose.ui.graphics.Color(seed))))
+    }
+
+    @Test fun pulsesWallpaper() { wallpaper(0xFFFFB59D, true); pulses("10_pulses_wallpaper", ThemeMode.WALLPAPER, time = 5.4f, level = 0.8f) }
+    @Test fun nowPlayingWallpaperPeach() { wallpaper(0xFFFFB59D, true); nowPlaying("30_now_playing_wallpaper_peach", ThemeMode.WALLPAPER) }
+    @Test fun nowPlayingWallpaperLight() { wallpaper(0xFF8A5A2B, false); nowPlaying("30_now_playing_wallpaper_light", ThemeMode.WALLPAPER) }
+    @Test fun nowPlayingWallpaperGreen() { wallpaper(0xFF4C8C3F, true); nowPlaying("30_now_playing_wallpaper_green", ThemeMode.WALLPAPER) }
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi") @Test fun landscapeWallpaper() { wallpaper(0xFFFFB59D, true); nowPlaying("90_landscape_wallpaper", ThemeMode.WALLPAPER) }
     @Test fun pulsesClover() = pulses("10_pulses_clover", ThemeMode.CLOVER, time = 5.2f, level = 0.8f)
     @Test fun pulsesClassical() = pulses("10_pulses_classical", ThemeMode.CLASSICAL, time = 6.8f, level = 0.8f)
 

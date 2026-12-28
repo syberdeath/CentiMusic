@@ -148,7 +148,7 @@ private fun DrawScope.drawLikeBurst(mode: ThemeMode, p: Float, ink: Color, accen
                 drawLine(col, Offset(pos.x + s * 0.44f, pos.y), Offset(pos.x + s * 0.44f, pos.y - s * 2f), s * 0.18f, alpha = fade)
             }
             ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
-            ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER,
+            ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER, ThemeMode.WALLPAPER,
             -> {
                 // The theme's own token: pixels, leaves, snowflakes, picks, hearts, stars...
                 val st = com.centimusic.player.ui.themes.sceneTheme(mode)
@@ -255,7 +255,7 @@ fun TrackChangeOverlay(songKey: Any?, enabled: Boolean, modifier: Modifier = Mod
             ThemeMode.JAZZ -> curtainCall(p)
             ThemeMode.OCEAN -> waveWash(p)
             ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
-            ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER,
+            ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.KAWAII, ThemeMode.WESTERN, ThemeMode.CLASSICAL, ThemeMode.CLOVER, ThemeMode.WALLPAPER,
             -> com.centimusic.player.ui.themes.sceneTheme(mode)?.let { st -> with(st) { transition(p) } }
             ThemeMode.JARVIS -> Unit
         }

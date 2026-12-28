@@ -175,7 +175,16 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
     DASHED_ORBIT(ThemeMode.CLOVER, "Dashed Orbit", "Dashed rings that turn against each other"),
     CLOVER_DRIFT(ThemeMode.CLOVER, "Clover Drift", "Clovers floating down past the cover"),
     MEADOW_WAVE(ThemeMode.CLOVER, "Meadow Wave", "Soft lines that sway like grass in the wind"),
-    COZY_HEARTS(ThemeMode.CLOVER, "Cozy Hearts", "Outlined hearts drifting out on the beat");
+    COZY_HEARTS(ThemeMode.CLOVER, "Cozy Hearts", "Outlined hearts drifting out on the beat"),
+
+    SCALLOP_BLOOM(ThemeMode.WALLPAPER, "Scallop Bloom", "Soft scalloped rings that swell with the bass"),
+    PILL_BARS(ThemeMode.WALLPAPER, "Pill Bars", "Chunky rounded bars in your two main colors"),
+    SHAPE_PARADE(ThemeMode.WALLPAPER, "Shape Parade", "Little shapes circling, each growing with its own frequency"),
+    TONAL_RINGS(ThemeMode.WALLPAPER, "Tonal Rings", "Layered shades for bass, middle and treble"),
+    WAVY_RING(ThemeMode.WALLPAPER, "Wavy Ring", "Two thick wavy lines rolling past each other"),
+    PILL_ORBIT(ThemeMode.WALLPAPER, "Pill Orbit", "Curved pills that thicken as they turn"),
+    SHAPE_CONFETTI(ThemeMode.WALLPAPER, "Shape Confetti", "Shapes popping out from the cover on the beat"),
+    PEBBLE_DRIFT(ThemeMode.WALLPAPER, "Pebble Drift", "Soft shapes floating down past the cover");
 
     companion object {
         /** Saved value meaning "use the theme's own visualizer". */
@@ -205,6 +214,7 @@ enum class PulseStyle(val family: ThemeMode, val label: String, val description:
             ThemeMode.WESTERN -> CAMPFIRE
             ThemeMode.CLASSICAL -> SHEET_MUSIC
             ThemeMode.CLOVER -> CLOVER_BLOOM
+            ThemeMode.WALLPAPER -> SCALLOP_BLOOM
         }
 
         fun forTheme(theme: ThemeMode): List<PulseStyle> = entries.filter { it.family == theme }

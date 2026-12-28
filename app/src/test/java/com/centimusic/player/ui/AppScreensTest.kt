@@ -157,6 +157,7 @@ class AppScreensTest {
     @Test fun aboutGraffiti() = about("82_about_graffiti", com.centimusic.player.data.preferences.ThemeMode.GRAFFITI)
     @Test fun aboutKawaii() = about("82_about_kawaii", com.centimusic.player.data.preferences.ThemeMode.KAWAII)
     @Test fun aboutWestern() = about("82_about_western", com.centimusic.player.data.preferences.ThemeMode.WESTERN)
+    @Test fun aboutWallpaper() = about("82_about_wallpaper", com.centimusic.player.data.preferences.ThemeMode.WALLPAPER)
     @Test fun aboutClover() = about("82_about_clover", com.centimusic.player.data.preferences.ThemeMode.CLOVER)
     @Test fun aboutClassical() = about("82_about_classical", com.centimusic.player.data.preferences.ThemeMode.CLASSICAL)
 
@@ -180,6 +181,7 @@ class AppScreensTest {
     @Test fun splashGraffiti() = splash("83_splash_graffiti", com.centimusic.player.data.preferences.ThemeMode.GRAFFITI)
     @Test fun splashKawaii() = splash("83_splash_kawaii", com.centimusic.player.data.preferences.ThemeMode.KAWAII)
     @Test fun splashWestern() = splash("83_splash_western", com.centimusic.player.data.preferences.ThemeMode.WESTERN)
+    @Test fun splashWallpaper() = splash("83_splash_wallpaper", com.centimusic.player.data.preferences.ThemeMode.WALLPAPER)
     @Test fun splashClover() = splash("83_splash_clover", com.centimusic.player.data.preferences.ThemeMode.CLOVER)
     @Test fun splashClassical() = splash("83_splash_classical", com.centimusic.player.data.preferences.ThemeMode.CLASSICAL)
 
@@ -211,6 +213,7 @@ class AppScreensTest {
     @Test fun homeGraffiti() = screen("81_home_graffiti", Routes.HOME, com.centimusic.player.data.preferences.ThemeMode.GRAFFITI)
     @Test fun homeKawaii() = screen("81_home_kawaii", Routes.HOME, com.centimusic.player.data.preferences.ThemeMode.KAWAII)
     @Test fun homeWestern() = screen("81_home_western", Routes.HOME, com.centimusic.player.data.preferences.ThemeMode.WESTERN)
+    @Test fun homeWallpaper() = screen("81_home_wallpaper", Routes.HOME, com.centimusic.player.data.preferences.ThemeMode.WALLPAPER)
     @Test fun homeClover() = screen("81_home_clover", Routes.HOME, com.centimusic.player.data.preferences.ThemeMode.CLOVER)
     @Test fun homeClassical() = screen("81_home_classical", Routes.HOME, com.centimusic.player.data.preferences.ThemeMode.CLASSICAL)
     @Test fun libraryWinter() = screen("84_library_winter", Routes.LIBRARY, com.centimusic.player.data.preferences.ThemeMode.WINTER)
