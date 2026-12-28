@@ -112,6 +112,7 @@ enum class KeyboardThemeId(val label: String, val tagline: String, val suite: Th
     CM_NOTHING_DARK("Nothing Dark", ThemeMode.NOTHING_DARK.description, ThemeMode.NOTHING_DARK),
     CM_NOTHING_LIGHT("Nothing Light", ThemeMode.NOTHING_LIGHT.description, ThemeMode.NOTHING_LIGHT),
     CM_CLOVER("Clover", ThemeMode.CLOVER.description, ThemeMode.CLOVER),
+    CM_WALLPAPER("Wallpaper", ThemeMode.WALLPAPER.description, ThemeMode.WALLPAPER),
     CM_EMO("Emo", ThemeMode.EMO.description, ThemeMode.EMO),
     CM_ZEN("Zen", ThemeMode.ZEN.description, ThemeMode.ZEN),
     CM_IRON_MAN("JARVIS", ThemeMode.IRON_MAN.description, ThemeMode.IRON_MAN),

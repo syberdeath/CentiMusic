@@ -201,6 +201,13 @@ fun DrawScope.themeVoice(colors: NmColors, phase: Float) {
         Scene.CLASSICAL -> for (k in 0 until 4) curve(1f, 1f - k * 0.17f) { f ->
             h * (0.17f + k * 0.22f) + 2.4f * px * taper(f) * sin(f * (18f + 3 * k)) * abs(sin(phase * 2f + k * 0.9f))
         }
+        // A thick rolling squiggle with a dot riding it.
+        Scene.WALLPAPER -> {
+            fun y(f: Float) = mid + mid * 0.6f * taper(f) * sin(f * 26f - phase * 2f) * (0.6f + 0.4f * sin(phase + f * 4f))
+            curve(2.8f, 0.9f, 128) { f -> y(f) }
+            val at = 0.5f + 0.42f * sin(phase)
+            drawCircle(ink, 4.2f * px, Offset(w * at, y(at)))
+        }
         // A row of clovers opening and closing on one stem.
         Scene.CLOVER -> {
             drawLine(ink, Offset(w * 0.02f, mid), Offset(w * 0.98f, mid), 1f * px, alpha = 0.35f)

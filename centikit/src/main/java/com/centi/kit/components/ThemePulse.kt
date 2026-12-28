@@ -204,6 +204,10 @@ private class Pulse(private val d: DrawScope, private val ink: Color, private va
             }
             // Five fine strings, each trembling a little.
             Scene.CLASSICAL -> for (k in 0 until 5) edge(180, 0.007f, 0.95f - k * 0.13f) { a -> PICTURE + 0.06f + k * 0.07f + 0.014f * sin(a * 8f + k) * sin(t * 5f - k * 0.9f) }
+            // Two scalloped rings swelling in turn, over a soft fill.
+            Scene.WALLPAPER -> for (k in 0 until 3) edge(168, if (k == 1) 0.022f else 0.014f, if (k == 0) 0.20f else 1.1f - k * 0.3f, filled = k == 0) { a ->
+                PICTURE + 0.10f + maxOf(0, k - 1) * 0.13f + 0.035f * sin(t * 3f - k * 0.9f) + 0.026f * cos(a * 12f + (if (k == 2) -1f else 1f) * t * 0.9f)
+            }
             // Soft four-lobed rings, turning slowly like a clover in the wind.
             Scene.CLOVER -> for (k in 0 until 3) edge(160, 0.010f, 0.95f - k * 0.27f) { a -> PICTURE + 0.05f + k * 0.10f + 0.045f * abs(sin(a * 2f + t * 0.35f)) + 0.018f * sin(t * 1.6f - k * 0.8f) }
         }

@@ -93,6 +93,25 @@ class LockPulseTest {
         assertTrue(gone)
     }
 
+    @Test fun oneTapLeavesThePulseAlone() {
+        val view = LockPulseView(context, { true }, {})
+        for (ms in 1_000L..2_000L step 16) view.tick(ms)
+        view.touched(2_010)
+        for (ms in 2_016L..4_000L step 16) { view.tick(ms); assertTrue("still there", view.alpha > 0.9f) }
+        // Typing a PIN: out of the way, and back soon after.
+        view.touched(4_010); view.touched(4_300)
+        for (ms in 4_316L..5_000L step 16) view.tick(ms)
+        assertEquals(0f, view.alpha)
+        for (ms in 5_016L..6_200L step 16) view.tick(ms)
+        assertTrue("comes back", view.alpha > 0.9f)
+    }
+
+    /** The media card on the lock screen ends at about 43% of its height. */
+    @Test fun middleClearsTheMediaCard() {
+        val halfOfScreen = LOCK_PULSE / 2f * 1224f / 2720f
+        assertTrue(LockPulsePosition.MIDDLE.y - halfOfScreen >= 0.43f)
+    }
+
     @Test fun barsFadeWithThePulse() {
         var locked = true
         val view = LockPulseView(context, { locked }, {})
@@ -123,6 +142,7 @@ class LockPulseTest {
     }
 
     @Test fun lockScreenClover() = lock("95_lock_pulse_clover", ThemeMode.CLOVER)
+    @Test fun lockScreenWallpaper() = lock("95_lock_pulse_wallpaper", ThemeMode.WALLPAPER)
     @Test fun lockScreenThemes() = lock(
         "95_lock_pulse_themes", ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT, ThemeMode.DARK, ThemeMode.LIGHT,
         ThemeMode.JARVIS, ThemeMode.REGGAE, ThemeMode.KAWAII, ThemeMode.GALAXY,

@@ -102,6 +102,7 @@ internal class LockPulseView(
 
     private var leaving = false
     private var quietUntil = 0L
+    private var lastTouch = Long.MIN_VALUE / 2
     private var fade = 0f
     private var time = 0f
     private var last = 0L
@@ -201,11 +202,20 @@ internal class LockPulseView(
         super.onDetachedFromWindow()
     }
 
-    /** The screen was touched somewhere (a PIN, a notification): out of the way until it's left alone. */
+    /** The screen was touched somewhere; where isn't told. */
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) quietUntil = SystemClock.uptimeMillis() + 2_500
+        if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) touched(SystemClock.uptimeMillis())
         return false
+    }
+
+    /**
+     * One tap leaves the pulse where it is. Touches in quick succession are a PIN being typed or
+     * notifications being scrolled, so it steps aside until they stop.
+     */
+    internal fun touched(now: Long) {
+        if (now - lastTouch < 1_200) quietUntil = now + 1_200
+        lastTouch = now
     }
 
     override fun onDraw(canvas: Canvas) {

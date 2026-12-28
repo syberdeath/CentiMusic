@@ -8,8 +8,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.centimusic.player.navigation.CentiMusicRoot
-import com.centimusic.player.ui.themes.WallpaperTheme
-import com.centimusic.player.widget.PlayerWidget
+import com.centi.kit.theme.WallpaperColors
+import com.centi.kit.look.LookStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -37,7 +37,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (WallpaperTheme.refresh(this)) lifecycleScope.launch { PlayerWidget().refresh(applicationContext) }
+        WallpaperColors.refresh(this)
+        LookStore.get(this).wallpaperChanged()
         container.music.refreshPermission()
     }
 

@@ -3,7 +3,7 @@ package com.centi.kit.look
 import androidx.compose.runtime.Immutable
 
 /**
- * The theme the Centi apps wear: the same twenty-two as CentiMusic. [SYSTEM] follows the phone: Dark or Light.
+ * The theme the Centi apps wear: the same twenty-three as CentiMusic. [SYSTEM] follows the phone: Dark or Light.
  */
 enum class ThemeMode(val label: String, val description: String) {
     EMO("Dark", "Emo / Gothic: a red moon, smoke and glowing red"),
@@ -13,6 +13,7 @@ enum class ThemeMode(val label: String, val description: String) {
     NOTHING_DARK("Nothing Dark", "Dot-matrix black and white, one red light"),
     NOTHING_LIGHT("Nothing Light", "Dot-matrix ink on white paper, one red dot"),
     CLOVER("Clover", "Fine sage lines, a lucky clover and deep leaf green"),
+    WALLPAPER("Wallpaper", "Material You: colors from your wallpaper, light or dark with your phone"),
     NEON("Neon", "Synthwave nights in magenta and cyan"),
     CAFE("Lo-fi Café", "Coffee browns and cream by a rainy window"),
     GALAXY("Galaxy", "Nebula purples, star blues and orbiting moons"),
@@ -33,7 +34,7 @@ enum class ThemeMode(val label: String, val description: String) {
 
 /** The themes the suite apps offer, in CentiMusic's order. */
 val SuiteThemes = listOf(
-    ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT, ThemeMode.CLOVER,
+    ThemeMode.NOTHING_DARK, ThemeMode.NOTHING_LIGHT, ThemeMode.CLOVER, ThemeMode.WALLPAPER,
     ThemeMode.EMO, ThemeMode.ZEN, ThemeMode.IRON_MAN, ThemeMode.REGGAE, ThemeMode.NEON,
     ThemeMode.CAFE, ThemeMode.GALAXY, ThemeMode.JAZZ, ThemeMode.OCEAN,
     ThemeMode.ARCADE, ThemeMode.SYNTH, ThemeMode.FOREST, ThemeMode.WINTER, ThemeMode.CASSETTE,
@@ -67,6 +68,7 @@ enum class Palette(val label: String) {
     WESTERN("Desert Western"),
     CLASSICAL("Classical Concert Hall"),
     CLOVER("Clover"),
+    WALLPAPER("Wallpaper"),
 }
 
 fun ThemeMode.palette(systemDark: Boolean): Palette = when (this) {
@@ -92,6 +94,7 @@ fun ThemeMode.palette(systemDark: Boolean): Palette = when (this) {
     ThemeMode.WESTERN -> Palette.WESTERN
     ThemeMode.CLASSICAL -> Palette.CLASSICAL
     ThemeMode.CLOVER -> Palette.CLOVER
+    ThemeMode.WALLPAPER -> Palette.WALLPAPER
     ThemeMode.SYSTEM -> if (systemDark) Palette.NOTHING_DARK else Palette.NOTHING_LIGHT
 }
 

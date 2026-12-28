@@ -311,7 +311,7 @@ fun SuiteBackdrop(modifier: Modifier = Modifier, intensity: Float = 1f, quiet: B
             com.centi.kit.theme.Scene.GALAXY -> { galaxyScene(intensity); return@Canvas }
             com.centi.kit.theme.Scene.JAZZ -> { jazzScene(intensity); return@Canvas }
             com.centi.kit.theme.Scene.OCEAN -> { oceanScene(intensity); return@Canvas }
-            com.centi.kit.theme.Scene.ARCADE, com.centi.kit.theme.Scene.SYNTH, com.centi.kit.theme.Scene.FOREST, com.centi.kit.theme.Scene.WINTER, com.centi.kit.theme.Scene.CASSETTE, com.centi.kit.theme.Scene.ROCK, com.centi.kit.theme.Scene.GRAFFITI, com.centi.kit.theme.Scene.KAWAII, com.centi.kit.theme.Scene.WESTERN, com.centi.kit.theme.Scene.CLASSICAL, com.centi.kit.theme.Scene.CLOVER -> { moreScene(colors.scene, intensity); return@Canvas }
+            com.centi.kit.theme.Scene.ARCADE, com.centi.kit.theme.Scene.SYNTH, com.centi.kit.theme.Scene.FOREST, com.centi.kit.theme.Scene.WINTER, com.centi.kit.theme.Scene.CASSETTE, com.centi.kit.theme.Scene.ROCK, com.centi.kit.theme.Scene.GRAFFITI, com.centi.kit.theme.Scene.KAWAII, com.centi.kit.theme.Scene.WESTERN, com.centi.kit.theme.Scene.CLASSICAL, com.centi.kit.theme.Scene.CLOVER, com.centi.kit.theme.Scene.WALLPAPER -> { moreScene(colors.scene, intensity); return@Canvas }
             com.centi.kit.theme.Scene.SUITE -> Unit
         }
         drawRect(colors.background)

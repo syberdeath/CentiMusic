@@ -58,8 +58,9 @@ enum class ThemeMode(val label: String, val description: String) {
 /** Where the lock screen pulse sits, as a share of the screen's height. */
 enum class LockPulsePosition(val label: String, val y: Float) {
     TOP("Top", 0.34f),
-    MIDDLE("Middle", 0.54f),
-    BOTTOM("Bottom", 0.66f),
+    /** Clear of the media card above it, on the lock screens that show one. */
+    MIDDLE("Middle", 0.59f),
+    BOTTOM("Bottom", 0.68f),
 }
 
 data class UserPreferences(
@@ -213,8 +214,6 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[Keys.theme] = mode.name }
         shareTheme(mode)
-        // The other apps see Wallpaper as Nothing, so that change alone may not redraw the widget.
-        runCatching { com.centimusic.player.widget.PlayerWidget().refresh(context) }
     }
 
     /**
@@ -248,7 +247,7 @@ class PreferencesRepository(private val context: Context) {
                 ThemeMode.WESTERN -> com.centi.kit.look.ThemeMode.WESTERN
                 ThemeMode.CLASSICAL -> com.centi.kit.look.ThemeMode.CLASSICAL
                 ThemeMode.CLOVER -> com.centi.kit.look.ThemeMode.CLOVER
-                ThemeMode.WALLPAPER -> com.centimusic.player.ui.themes.WallpaperTheme.current.kitTheme
+                ThemeMode.WALLPAPER -> com.centi.kit.look.ThemeMode.WALLPAPER
             }
             store.share(kit)
         }

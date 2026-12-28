@@ -1,17 +1,33 @@
 package com.centi.kit.look
 
+import android.content.ComponentCallbacks
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.res.Configuration
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import com.centi.kit.theme.WallpaperColors
 
 /**
  * Serves this app's look to the other Centi apps (read-only). Guarded by the signature permission
  * `com.centi.permission.LOOK`, declared in the kit's manifest.
  */
 class LookProvider : ContentProvider() {
-    override fun onCreate(): Boolean = true
+    /** Runs before anything else in the app, so the Wallpaper theme starts in the right colours and follows changes. */
+    override fun onCreate(): Boolean {
+        val app = context?.applicationContext ?: return true
+        WallpaperColors.refresh(app)
+        app.registerComponentCallbacks(object : ComponentCallbacks {
+            override fun onConfigurationChanged(newConfig: Configuration) {
+                if (WallpaperColors.refresh(app)) LookStore.get(app).wallpaperChanged()
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onLowMemory() = Unit
+        })
+        return true
+    }
 
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
         val store = LookStore.get(requireNotNull(context))

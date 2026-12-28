@@ -59,10 +59,10 @@ fun LookSection(look: Look, onChange: ((Look) -> Look) -> Unit, extra: (@Composa
     GroupLabel("Theme")
     MatchMusicCard(look, onChange)
     Spacer(Modifier.height(Spacing.m))
-    // The same twenty-two themes as CentiMusic: three across on phones, more on wide screens.
+    // The same twenty-three themes as CentiMusic: three across on phones, more on wide screens.
     val themes = listOf(
         ThemeMode.NOTHING_DARK to Palette.NOTHING_DARK, ThemeMode.NOTHING_LIGHT to Palette.NOTHING_LIGHT,
-        ThemeMode.CLOVER to Palette.CLOVER,
+        ThemeMode.CLOVER to Palette.CLOVER, ThemeMode.WALLPAPER to Palette.WALLPAPER,
         ThemeMode.EMO to Palette.EMO, ThemeMode.ZEN to Palette.ZEN,
         ThemeMode.IRON_MAN to Palette.IRON_MAN, ThemeMode.REGGAE to Palette.REGGAE,
         ThemeMode.NEON to Palette.NEON, ThemeMode.CAFE to Palette.CAFE,
@@ -153,7 +153,7 @@ private fun ThemeCard(mode: ThemeMode, palette: Palette, accent: Accent, on: Boo
                         Scene.GALAXY -> galaxyScene(0.9f)
                         Scene.JAZZ -> jazzScene(0.9f)
                         Scene.OCEAN -> oceanScene(0.9f)
-                        Scene.ARCADE, Scene.SYNTH, Scene.FOREST, Scene.WINTER, Scene.CASSETTE, Scene.ROCK, Scene.GRAFFITI, Scene.KAWAII, Scene.WESTERN, Scene.CLASSICAL, Scene.CLOVER -> moreScene(p.scene, 0.9f)
+                        Scene.ARCADE, Scene.SYNTH, Scene.FOREST, Scene.WINTER, Scene.CASSETTE, Scene.ROCK, Scene.GRAFFITI, Scene.KAWAII, Scene.WESTERN, Scene.CLASSICAL, Scene.CLOVER, Scene.WALLPAPER -> moreScene(p.scene, 0.9f)
                         Scene.SUITE -> Unit
                     }
                 }
@@ -297,7 +297,7 @@ private fun AccentRow(selected: Accent, onSelect: (Accent) -> Unit) {
                         Scene.GALAXY -> nmColors(Palette.GALAXY).accent
                         Scene.JAZZ -> nmColors(Palette.JAZZ).accent
                         Scene.OCEAN -> nmColors(Palette.OCEAN).accent
-                        Scene.ARCADE, Scene.SYNTH, Scene.FOREST, Scene.WINTER, Scene.CASSETTE, Scene.ROCK, Scene.GRAFFITI, Scene.KAWAII, Scene.WESTERN, Scene.CLASSICAL, Scene.CLOVER -> nmColors(Palette.valueOf(c.scene.name)).accent
+                        Scene.ARCADE, Scene.SYNTH, Scene.FOREST, Scene.WINTER, Scene.CASSETTE, Scene.ROCK, Scene.GRAFFITI, Scene.KAWAII, Scene.WESTERN, Scene.CLASSICAL, Scene.CLOVER, Scene.WALLPAPER -> nmColors(Palette.valueOf(c.scene.name)).accent
                         Scene.SUITE -> nmColors(if (c.isDark) Palette.NOTHING_DARK else Palette.NOTHING_LIGHT).accent
                     }
                     else -> Color(if (c.isDark) a.argb else a.lightArgb)

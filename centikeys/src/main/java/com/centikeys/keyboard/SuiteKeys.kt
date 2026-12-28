@@ -20,6 +20,7 @@ import com.centi.kit.look.ThemeMode
 import com.centi.kit.look.palette
 import com.centi.kit.theme.LocalNmColors
 import com.centi.kit.theme.NmColors
+import com.centi.kit.theme.WallpaperColors
 import com.centi.kit.theme.nmColors
 
 /**
@@ -52,6 +53,7 @@ object SuiteKeys {
 
     /** Follows the look this app holds, then asks the other Centi apps for a newer one. */
     suspend fun refresh(context: Context) {
+        WallpaperColors.refresh(context)
         val store = LookStore.get(context)
         follow(store.current, context.isNight())
         store.sync()
@@ -63,11 +65,13 @@ object SuiteKeys {
 
     /** The colours of one CentiMusic theme, on its own (not following anything). */
     fun colorsOf(mode: ThemeMode): NmColors =
-        synchronized(fixedColors) { fixedColors.getOrPut(mode) { nmColors(mode.palette(systemDark = true)) } }
+        if (mode == ThemeMode.WALLPAPER) nmColors(mode.palette(systemDark = true)) // Changes with the wallpaper.
+        else synchronized(fixedColors) { fixedColors.getOrPut(mode) { nmColors(mode.palette(systemDark = true)) } }
 
     /** The keys of one CentiMusic theme, on its own. */
     fun paletteOf(mode: ThemeMode): KeyboardPalette =
-        synchronized(fixedPalettes) { fixedPalettes.getOrPut(mode) { paletteFor(colorsOf(mode), mode) } }
+        if (mode == ThemeMode.WALLPAPER) paletteFor(colorsOf(mode), mode)
+        else synchronized(fixedPalettes) { fixedPalettes.getOrPut(mode) { paletteFor(colorsOf(mode), mode) } }
 
     fun Context.isNight(): Boolean =
         (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
@@ -76,7 +80,16 @@ object SuiteKeys {
      * Keys for [theme]: its own hand-made key set (see [designed]), or, for the Nothing themes
      * (which follow the accent chosen in CentiMusic), keys made from the suite colours.
      */
-    fun paletteFor(c: NmColors, theme: ThemeMode): KeyboardPalette = designed(theme) ?: fromSuite(c, theme)
+    fun paletteFor(c: NmColors, theme: ThemeMode): KeyboardPalette = when (theme) {
+        ThemeMode.WALLPAPER -> wallpaper(c)
+        else -> designed(theme) ?: fromSuite(c, theme)
+    }
+
+    /** Flat, soft keys in the wallpaper's colours, with no outline. */
+    private fun wallpaper(c: NmColors) = KeyboardPalette(
+        background = c.background.toArgb(), key = c.surfaceHigh.toArgb(), keyText = c.textPrimary.toArgb(),
+        accent = c.accent.toArgb(), border = c.divider.toArgb(), shape = KeyShape.SOFT, borders = BorderStyle.NONE,
+    )
 
     /** Keys from suite colours: slightly see-through so the theme's scene shows around them. */
     private fun fromSuite(c: NmColors, theme: ThemeMode): KeyboardPalette {

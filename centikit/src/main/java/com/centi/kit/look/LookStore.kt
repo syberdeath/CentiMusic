@@ -50,6 +50,11 @@ class LookStore private constructor(context: Context) {
         runCatching { app.sendBroadcast(Intent(ACTION_LOOK_CHANGED).setPackage(pkg)) }
     }
 
+    /** Redraws this app's widgets when they wear the Wallpaper theme; the wallpaper may have changed while the app slept. */
+    fun wallpaperChanged() {
+        if (current.theme == ThemeMode.WALLPAPER) announce(listOf(app.packageName))
+    }
+
     /**
      * Seeds the look from an app's own older setting, once, without beating a look chosen in one
      * of the other apps (stamp 0 loses to any real choice).

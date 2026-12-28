@@ -84,6 +84,7 @@ class KeyboardScreenshotTest {
     @Test fun cm_graffiti() = shot(KeyboardThemeId.CM_GRAFFITI)
     @Test fun cm_kawaii() = shot(KeyboardThemeId.CM_KAWAII)
     @Test fun cm_western() = shot(KeyboardThemeId.CM_WESTERN)
+    @Test fun cm_wallpaper() = shot(KeyboardThemeId.CM_WALLPAPER)
     @Test fun cm_clover() = shot(KeyboardThemeId.CM_CLOVER)
     @Test fun cm_classical() = shot(KeyboardThemeId.CM_CLASSICAL)
 

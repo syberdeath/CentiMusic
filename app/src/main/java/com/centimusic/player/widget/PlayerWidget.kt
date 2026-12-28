@@ -19,8 +19,6 @@ import com.centimusic.player.CentiMusicApp
 import com.centimusic.player.MainActivity
 import com.centimusic.player.R
 import com.centimusic.player.data.media.ArtworkLoader
-import com.centimusic.player.data.preferences.ThemeMode
-import com.centimusic.player.ui.themes.WallpaperTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -48,24 +46,12 @@ data class WidgetSong(val id: String, val title: String, val artist: String, val
 class PlayerWidget : CentiWidget() {
     override suspend fun draw(context: Context, colors: NmColors, size: WidgetSize): RemoteViews {
         val song = WidgetSong.load(context)
-        return views(context, wallpaperColors(context, colors), size, song, song?.let { cover(context, it.id) })
+        return views(context, colors, size, song, song?.let { cover(context, it.id) })
     }
 
     companion object {
         private const val COVER_PX = 256
         private var pending: Job? = null
-
-        /** The Wallpaper theme's colours when it is on; the shared look only knows the other themes. */
-        private suspend fun wallpaperColors(context: Context, shared: NmColors): NmColors {
-            val app = context.applicationContext as? CentiMusicApp ?: return shared
-            if (app.container.preferences.current().themeMode != ThemeMode.WALLPAPER) return shared
-            WallpaperTheme.refresh(context)
-            val c = WallpaperTheme.current.colors
-            return shared.copy(
-                isDark = c.isDark, background = c.background, surface = c.surface, surfaceHigh = c.surfaceHigh, textPrimary = c.textPrimary,
-                textSecondary = c.textSecondary, accent = c.accent, onAccent = c.onAccent, divider = c.divider,
-            )
-        }
 
         fun views(context: Context, colors: NmColors, size: WidgetSize, song: WidgetSong?, cover: Bitmap?): RemoteViews {
             val tall = size.height >= 108

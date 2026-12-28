@@ -24,7 +24,9 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.centi.kit.components.cloverMascot
+import com.centi.kit.components.wallpaperMascot
 import com.centi.kit.look.ThemeMode
+import com.centi.kit.theme.WallpaperColors
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -69,6 +71,7 @@ fun DrawScope.themeMascot(theme: ThemeMode, t: Float) {
         ThemeMode.WESTERN -> westernCactusMascot(t)
         ThemeMode.CLASSICAL -> classicalOwlMascot(t)
         ThemeMode.CLOVER -> cloverMascot(t)
+        ThemeMode.WALLPAPER -> wallpaperMascot(t, WallpaperColors.palette)
     }
 }
 

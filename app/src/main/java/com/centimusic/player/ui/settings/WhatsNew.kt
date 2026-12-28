@@ -28,6 +28,15 @@ private class Release(val title: String, val date: String, val items: List<Strin
 /** Newest first. Add an entry at the top with each update. */
 private val Changelog = listOf(
     Release(
+        "Wallpaper in every app",
+        "Dec 29, 2026",
+        listOf(
+            "Your other Centi apps now have the Wallpaper theme and follow CentiMusic when you pick it",
+            "The lock screen pulse sits lower, clear of the media player",
+            "One tap on the lock screen no longer hides the pulse; it only steps aside while you type a PIN or scroll",
+        ),
+    ),
+    Release(
         "Wallpaper theme",
         "Dec 28, 2026",
         listOf(

@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.centi.kit.theme.Scene
+import com.centi.kit.theme.WallpaperColors
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -29,7 +30,7 @@ private fun rnd(k: Int, salt: Int): Float {
 internal val Scene.isMore: Boolean
     get() = when (this) {
         Scene.ARCADE, Scene.SYNTH, Scene.FOREST, Scene.WINTER, Scene.CASSETTE,
-        Scene.ROCK, Scene.GRAFFITI, Scene.KAWAII, Scene.WESTERN, Scene.CLASSICAL, Scene.CLOVER -> true
+        Scene.ROCK, Scene.GRAFFITI, Scene.KAWAII, Scene.WESTERN, Scene.CLASSICAL, Scene.CLOVER, Scene.WALLPAPER -> true
         else -> false
     }
 
@@ -46,6 +47,7 @@ internal fun DrawScope.moreScene(scene: Scene, intensity: Float) {
         Scene.WESTERN -> westernScene(intensity)
         Scene.CLASSICAL -> classicalScene(intensity)
         Scene.CLOVER -> cloverScene(intensity * 0.55f)
+        Scene.WALLPAPER -> wallpaperScene(WallpaperColors.palette, intensity)
         else -> Unit
     }
 }
@@ -62,6 +64,7 @@ internal fun moreCallRing(scene: Scene): Brush? = when (scene) {
     Scene.ROCK -> Brush.sweepGradient(listOf(Color(0xFFE3262E), Color(0xFFF5B83D), Color(0xFFE3262E)))
     Scene.WESTERN -> Brush.sweepGradient(listOf(Color(0xFFF2C14E), Color(0xFFE5803A), Color(0xFFF2C14E)))
     Scene.CLASSICAL -> Brush.sweepGradient(listOf(Color(0xFFF7DE8E), Color(0xFFD9B45A), Color(0xFF8A6A24), Color(0xFFF7DE8E)))
+    Scene.WALLPAPER -> WallpaperColors.palette.run { Brush.sweepGradient(listOf(accent, accent2, accent)) }
     Scene.CLOVER -> Brush.sweepGradient(listOf(Color(0xFFB5D3A1), Color(0xFF457A40), Color(0xFFB5D3A1)))
     else -> null
 }

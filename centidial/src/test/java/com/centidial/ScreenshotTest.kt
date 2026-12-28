@@ -212,6 +212,14 @@ class ScreenshotTest {
         CallContent(call(CallPhase.Dialing), null, earpiece)
     }
 
+    @Test fun wallpaperSettings() = shot("33_wallpaper_settings", theme = ThemeMode.WALLPAPER) {
+        SettingsScreen(actions())
+    }
+
+    @Test fun ringingWallpaper() = shot("41_ringing_wallpaper", ThemeMode.WALLPAPER) {
+        CallContent(call(CallPhase.Dialing), null, earpiece)
+    }
+
     @Test fun cloverSettings() = shot("33_clover_settings", theme = ThemeMode.CLOVER) {
         SettingsScreen(actions())
     }

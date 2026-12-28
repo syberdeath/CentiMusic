@@ -6,6 +6,11 @@ data class Release(val title: String, val date: String, val items: List<String>)
 /** CentiKeys updates, newest first. Add a new entry at the top with each update. */
 val Changelog = listOf(
     Release(
+        "Wallpaper theme",
+        "Dec 29, 2026",
+        listOf("A new theme that takes its colors from your wallpaper (Material You), light or dark with your phone"),
+    ),
+    Release(
         "Clover theme",
         "Dec 26, 2026",
         listOf("A new theme with fine sage lines, a framed clover and deep leaf green behind the keys"),

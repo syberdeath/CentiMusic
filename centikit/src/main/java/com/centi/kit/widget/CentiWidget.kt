@@ -23,6 +23,7 @@ import com.centi.kit.look.Look
 import com.centi.kit.look.LookStore
 import com.centi.kit.look.palette
 import com.centi.kit.theme.NmColors
+import com.centi.kit.theme.WallpaperColors
 import com.centi.kit.theme.nmColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +60,7 @@ abstract class CentiWidget : AppWidgetProvider() {
         val manager = AppWidgetManager.getInstance(context)
         val store = LookStore.get(context)
         if (sync) withTimeoutOrNull(3_000) { store.sync() }
+        WallpaperColors.refresh(context)
         val colors = colorsFor(context, store.current)
         ids.forEach { id ->
             runCatching { manager.updateAppWidget(id, draw(context, colors, WidgetSize.of(manager.getAppWidgetOptions(id)))) }

@@ -137,7 +137,7 @@ class ScreenshotTest {
     @Test fun pulsesWestern() = pulses("10_pulses_western", ThemeMode.WESTERN, time = 6.5f, level = 0.8f)
     /** The Wallpaper theme as it would look for a wallpaper whose main colour is [seed]. */
     private fun wallpaper(seed: Long, dark: Boolean) {
-        val w = com.centimusic.player.ui.themes.WallpaperTheme
+        val w = com.centi.kit.theme.WallpaperColors
         w.use(w.scheme(dark, w.shadesOf(androidx.compose.ui.graphics.Color(seed))))
     }
 
