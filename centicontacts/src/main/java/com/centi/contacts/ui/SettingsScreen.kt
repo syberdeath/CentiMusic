@@ -140,7 +140,7 @@ fun SettingsScreen(state: ContactsUiState, vm: ContactsViewModel, nav: Nav) {
 
             GroupLabel("Contacts")
             SettingsCard {
-                NavigationRow(DialIcons.PersonAdd, "New contact", { ContactActions.add(context) })
+                NavigationRow(DialIcons.PersonAdd, "New contact", { nav.open(Page.Edit()) })
                 CardDivider()
                 NavigationRow(DialIcons.Account, "Accounts, import & export", { ContactActions.openSystemContacts(context) }, subtitle = "In the system contacts app")
                 CardDivider()

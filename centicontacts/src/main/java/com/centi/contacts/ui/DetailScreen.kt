@@ -103,7 +103,7 @@ private fun DetailBody(detail: ContactDetail, vm: ContactsViewModel, nav: Nav) {
             },
             tint = if (contact.starred) colors.accent else colors.textPrimary,
         )
-        NmIconButton(DialIcons.Edit, "Edit", { ContactActions.edit(context, contact) })
+        NmIconButton(DialIcons.Edit, "Edit", { nav.open(Page.Edit(contact.id)) })
         NmIconButton(DialIcons.Share, "Share", { ContactActions.share(context, contact) })
     }
 
@@ -153,7 +153,7 @@ private fun DetailBody(detail: ContactDetail, vm: ContactsViewModel, nav: Nav) {
                 QuickAction(DialIcons.Mail, "Email", Modifier.weight(1f), enabled = email != null) {
                     email?.let { ContactActions.email(context, it) }
                 }
-                QuickAction(DialIcons.Edit, "Edit", Modifier.weight(1f)) { ContactActions.edit(context, contact) }
+                QuickAction(DialIcons.Edit, "Edit", Modifier.weight(1f)) { nav.open(Page.Edit(contact.id)) }
             }
         }
 

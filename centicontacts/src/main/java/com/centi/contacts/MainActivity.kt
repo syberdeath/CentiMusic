@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.centi.contacts.data.SettingsStore
 import com.centi.contacts.ui.ContactRequest
 import com.centi.contacts.ui.ContactsApp
+import com.centi.contacts.ui.Page
 import com.centi.contacts.ui.components.LocalSettings
 import com.centi.kit.look.Look
 import com.centi.kit.look.LookStore
@@ -62,6 +63,19 @@ class MainActivity : ComponentActivity() {
                 "mailto" -> ContactRequest.ShowEmail(data.schemeSpecificPart.orEmpty(), ++seq)
                 else -> null
             }
+            Intent.ACTION_INSERT, Intent.ACTION_EDIT -> ContactRequest.Edit(
+                uri = data.takeIf { intent.action == Intent.ACTION_EDIT },
+                fill = Page.Edit(
+                    number = intent.getStringExtra(ContactsContract.Intents.Insert.PHONE),
+                    email = intent.getStringExtra(ContactsContract.Intents.Insert.EMAIL),
+                    name = intent.getStringExtra(ContactsContract.Intents.Insert.NAME),
+                    company = intent.getStringExtra(ContactsContract.Intents.Insert.COMPANY),
+                    title = intent.getStringExtra(ContactsContract.Intents.Insert.JOB_TITLE),
+                    note = intent.getStringExtra(ContactsContract.Intents.Insert.NOTES),
+                    address = intent.getStringExtra(ContactsContract.Intents.Insert.POSTAL),
+                ),
+                seq = ++seq,
+            )
             Intent.ACTION_INSERT_OR_EDIT -> ContactRequest.Save(
                 number = intent.getStringExtra(ContactsContract.Intents.Insert.PHONE),
                 email = intent.getStringExtra(ContactsContract.Intents.Insert.EMAIL),

@@ -57,7 +57,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,7 +84,6 @@ private val Alphabet = ('A'..'Z').map { it.toString() } + "#"
 /** Everyone, A–Z, with the favourites strip on top and a fast scroller on the right edge. */
 @Composable
 fun ContactsScreen(state: ContactsUiState, nav: Nav) {
-    val context = LocalContext.current
     val tick = rememberTick()
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
@@ -117,7 +115,7 @@ fun ContactsScreen(state: ContactsUiState, nav: Nav) {
             title = "No contacts yet",
             message = "People you add show up here, and in CentiDial.",
             actionLabel = "New contact",
-            onAction = { ContactActions.add(context) },
+            onAction = { nav.open(Page.Edit()) },
         )
         return
     }

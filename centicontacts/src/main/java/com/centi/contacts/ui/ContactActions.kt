@@ -14,8 +14,7 @@ import com.centi.contacts.data.Contact
 
 /**
  * Hand-offs to other apps. Calls and the dialer go to CentiDial when it's installed (the sister
- * app), otherwise to whatever phone app the phone uses. Creating and editing a contact use the
- * phone's own contact editor; CentiContact never declares those actions itself, so there's no loop.
+ * app), otherwise to whatever phone app the phone uses.
  */
 object ContactActions {
     /** CentiDial, the companion phone app. */
@@ -56,28 +55,6 @@ object ContactActions {
     fun map(context: Context, address: String) =
         launch(context, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(address))), "No maps app found")
 
-    /** New contact in the phone's editor, optionally pre-filled. */
-    fun add(context: Context, number: String? = null, email: String? = null, name: String? = null) {
-        val intent = Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI).apply {
-            number?.let { putExtra(ContactsContract.Intents.Insert.PHONE, it) }
-            email?.let { putExtra(ContactsContract.Intents.Insert.EMAIL, it) }
-            name?.let { putExtra(ContactsContract.Intents.Insert.NAME, it) }
-        }
-        launch(context, editorFor(context, intent), "No contacts editor found")
-    }
-
-    /** Opens the phone's editor for [contact], optionally adding a number or email to it. */
-    fun edit(context: Context, contact: Contact, number: String? = null, email: String? = null) {
-        val uri = ContactsContract.Contacts.getLookupUri(contact.id, contact.lookupKey)
-        val intent = Intent(Intent.ACTION_EDIT).setDataAndType(uri, ContactsContract.Contacts.CONTENT_ITEM_TYPE)
-            .putExtra("finishActivityOnSaveCompleted", true)
-            .apply {
-                number?.let { putExtra(ContactsContract.Intents.Insert.PHONE, it) }
-                email?.let { putExtra(ContactsContract.Intents.Insert.EMAIL, it) }
-            }
-        launch(context, editorFor(context, intent), "No contacts editor found")
-    }
-
     fun share(context: Context, contact: Contact) {
         val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_VCARD_URI, contact.lookupKey)
         val send = Intent(Intent.ACTION_SEND)
@@ -89,7 +66,7 @@ object ContactActions {
 
     /** The phone's own Contacts app: accounts, import / export, merging. */
     fun openSystemContacts(context: Context) =
-        launch(context, editorFor(context, Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI)), "No contacts app found")
+        launch(context, otherAppFor(context, Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI)), "No contacts app found")
 
     fun appSettings(context: Context) =
         launch(
@@ -100,7 +77,7 @@ object ContactActions {
 
     /** Pins [intent] to another app that handles it, never to CentiContact itself. */
     @Suppress("DEPRECATION")
-    private fun editorFor(context: Context, intent: Intent): Intent {
+    private fun otherAppFor(context: Context, intent: Intent): Intent {
         val other = runCatching { context.packageManager.queryIntentActivities(intent, 0) }.getOrDefault(emptyList())
             .mapNotNull { it.activityInfo?.packageName }
             .firstOrNull { it != context.packageName }

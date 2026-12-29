@@ -118,6 +118,25 @@ class ScreenshotTest {
         }
     }
 
+    private fun editing(contactId: Long?) = com.centi.contacts.data.ContactDraft(
+        first = if (contactId == null) "" else "Maria dela", last = if (contactId == null) "" else "Cruz",
+        phones = listOf(com.centi.contacts.data.DraftField(1, "+971 56 000 0000", 2)) +
+            if (contactId == null) emptyList() else listOf(com.centi.contacts.data.DraftField(2, "+63 917 000 0000", 1)),
+        emails = if (contactId == null) emptyList() else listOf(com.centi.contacts.data.DraftField(3, "maria@example.com", 2)),
+        company = if (contactId == null) "" else "Centi Studio",
+    ).let { d ->
+        EditingState(
+            Page.Edit(contactId), loading = false, draft = d, opened = d,
+            source = com.centi.contacts.data.ContactSource(contactId = contactId, rawId = contactId),
+            accounts = listOf(com.centi.contacts.data.ContactAccount("someone@example.com", "com.google"), com.centi.contacts.data.ContactAccount.PHONE),
+        )
+    }
+
+    @Composable private fun Editor(contactId: Long?) = EditForm(editing(contactId), {}, {}, {}, {}, {})
+
+    @Test fun newContact() = shot("16_new_contact_wallpaper", ThemeMode.WALLPAPER) { Editor(null) }
+    @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun editContact() = shot("16_edit_contact_nothing_light", ThemeMode.NOTHING_LIGHT) { Editor(7) }
+    @Test fun editContactJarvis() = shot("16_edit_contact_jarvis") { Editor(7) }
     @Test fun contactsIronMan() = shot("01_contacts_suite") { Home(Tab.Contacts) }
     @Test fun favouritesIronMan() = shot("02_favourites_suite") { Home(Tab.Favourites) }
     @Test fun groups() = shot("03_groups_suite") { Home(Tab.Groups) }

@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.centi.contacts.data.matches
@@ -40,7 +39,6 @@ import com.centi.kit.theme.Spacing
  */
 @Composable
 fun SaveScreen(page: Page.SaveTo, state: ContactsUiState, nav: Nav) {
-    val context = LocalContext.current
     val colors = NmTheme.colors
     var query by rememberSaveable { mutableStateOf("") }
     val people = remember(query, state.contacts) {
@@ -66,8 +64,7 @@ fun SaveScreen(page: Page.SaveTo, state: ContactsUiState, nav: Nav) {
             Spacer(Modifier.height(Spacing.l))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 PillButton("New contact", {
-                    ContactActions.add(context, page.number, page.email, page.name)
-                    nav.back()
+                    nav.open(Page.Edit(number = page.number, email = page.email, name = page.name))
                 }, icon = DialIcons.PersonAdd, accent = true)
             }
             Spacer(Modifier.height(Spacing.xl))
@@ -83,8 +80,7 @@ fun SaveScreen(page: Page.SaveTo, state: ContactsUiState, nav: Nav) {
                 ContactRow(
                     person,
                     onClick = {
-                        ContactActions.edit(context, person, page.number, page.email)
-                        nav.back()
+                        nav.open(Page.Edit(person.id, page.number, page.email))
                     },
                     trailing = { Icon(DialIcons.Plus, "Add to ${person.name}", tint = colors.textSecondary, modifier = Modifier.size(20.dp)) },
                 )

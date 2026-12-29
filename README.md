@@ -245,7 +245,8 @@ If a companion app isn't installed, the phone's own app is used.
 - **Contact page:** a halftone dot portrait, Call / Message / Email / Edit, and cards for numbers,
   emails, addresses and details. Star, edit or share (vCard).
 - **Permissions:** `READ_CONTACTS` / `WRITE_CONTACTS`, plus optional `CALL_PHONE`.
-- **Editing:** the full contact editor is the system's.
+- **Editing:** its own editor (`data/ContactEditor`, `ui/EditScreen`) for names, phones, emails, addresses, work and notes, with delete.
+  It answers Android's insert and edit requests, so CentiDial and CentiMessage use it too. Only changed fields are written.
 
 ### CentiMessage
 

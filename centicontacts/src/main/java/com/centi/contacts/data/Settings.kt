@@ -44,6 +44,13 @@ class SettingsStore private constructor(context: Context) {
     /** The theme older builds kept here; now the look is shared by all Centi apps (centikit). */
     val legacyTheme: String? get() = prefs.getString("theme2", null)
 
+    /** Where the last new contact was saved (account name and type), offered again for the next. */
+    var lastAccount: Pair<String?, String?>?
+        get() = if (prefs.contains("account_set")) prefs.getString("account_name", null) to prefs.getString("account_type", null) else null
+        set(value) {
+            prefs.edit().putBoolean("account_set", true).putString("account_name", value?.first).putString("account_type", value?.second).apply()
+        }
+
     fun update(change: (Settings) -> Settings) {
         val next = change(_settings.value)
         prefs.edit()

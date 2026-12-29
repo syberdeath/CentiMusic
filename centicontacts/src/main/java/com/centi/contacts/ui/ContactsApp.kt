@@ -12,8 +12,11 @@ import com.centi.kit.components.SuiteNavBar
 import com.centi.kit.components.SuiteTab
 import android.Manifest
 import android.app.Activity
+import android.content.ContentUris
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.ContactsContract
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -41,7 +44,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -89,6 +91,9 @@ sealed interface ContactRequest {
     data class ShowEmail(val email: String, override val seq: Int) : ContactRequest
 
     /** Add this number / email to a new or existing contact. */
+    /** Open the editor: for a new contact, or for the one at [uri]. */
+    data class Edit(val uri: Uri?, val fill: Page.Edit, override val seq: Int) : ContactRequest
+
     data class Save(val number: String?, val email: String?, val name: String?, override val seq: Int) : ContactRequest
 }
 
@@ -100,6 +105,12 @@ sealed interface Page {
     data class Detail(val id: Long) : Page
     data class SaveTo(val number: String?, val email: String?, val name: String?) : Page
     data object SettingsPage : Page
+
+    /** The editor: a new contact when [id] is null. The rest is filled in to start with, or added to the contact. */
+    class Edit(
+        val id: Long? = null, val number: String? = null, val email: String? = null, val name: String? = null,
+        val company: String? = null, val title: String? = null, val note: String? = null, val address: String? = null,
+    ) : Page
 }
 
 /** Places a call the way Settings says (call now or open in the dialer). */
@@ -165,9 +176,8 @@ fun ContactsApp(request: ContactRequest?) {
     var tab by rememberSaveable { mutableStateOf(if (settings.startPage == StartPage.FAVOURITES) Tab.Favourites else Tab.Contacts) }
     var query by rememberSaveable { mutableStateOf("") }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
-    val stack = remember { mutableStateListOf<Page>() }
-    // Opened by another app for one contact: Back returns to that app.
-    var finishOnEmpty by remember { mutableStateOf(false) }
+    // Kept in the view model, so turning the phone doesn't lose the page or what was typed.
+    val stack = vm.stack
 
     LaunchedEffect(request?.seq) {
         val r = request ?: return@LaunchedEffect
@@ -175,6 +185,7 @@ fun ContactsApp(request: ContactRequest?) {
             is ContactRequest.Open -> vm.contactIdFor(r.uri)?.let { Page.Detail(it) }
             is ContactRequest.ShowNumber -> vm.contactIdForNumber(r.number)?.let { Page.Detail(it) } ?: Page.SaveTo(r.number, null, null)
             is ContactRequest.ShowEmail -> vm.contactIdForEmail(r.email)?.let { Page.Detail(it) } ?: Page.SaveTo(null, r.email, null)
+            is ContactRequest.Edit -> if (r.uri == null) r.fill else vm.contactIdFor(r.uri)?.let { Page.Edit(it, r.fill.number, r.fill.email) }
             is ContactRequest.Save -> Page.SaveTo(r.number, r.email, r.name)
         }
         if (page == null) {
@@ -183,13 +194,13 @@ fun ContactsApp(request: ContactRequest?) {
         }
         stack.clear()
         stack.add(page)
-        finishOnEmpty = true
+        vm.finishOnEmpty = true
     }
 
     val back: () -> Unit = {
         if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex)
-        if (stack.isEmpty() && finishOnEmpty) {
-            finishOnEmpty = false
+        if (stack.isEmpty() && vm.finishOnEmpty) {
+            vm.finishOnEmpty = false
             (context as? Activity)?.finish()
         }
     }
@@ -197,6 +208,25 @@ fun ContactsApp(request: ContactRequest?) {
         open = { page -> stack.add(page) },
         back = back,
         openContact = { id -> stack.add(Page.Detail(id)) },
+        saved = { id ->
+            val made = (stack.lastOrNull() as? Page.Edit)?.id == null
+            stack.removeAll { it is Page.Edit || it is Page.SaveTo }
+            Toast.makeText(context, "Contact saved", Toast.LENGTH_SHORT).show()
+            // Android can give a contact a new number when it joins two entries.
+            stack.indexOfLast { it is Page.Detail }.takeIf { it >= 0 }?.let { stack[it] = Page.Detail(id) }
+            if (stack.isEmpty() && vm.finishOnEmpty) {
+                val uri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id)
+                (context as? Activity)?.setResult(Activity.RESULT_OK, Intent().setData(uri))
+                back()
+            } else if (made && stack.isEmpty()) {
+                stack.add(Page.Detail(id))
+            }
+        },
+        deleted = {
+            stack.removeAll { it is Page.Edit || it is Page.Detail }
+            Toast.makeText(context, "Contact deleted", Toast.LENGTH_SHORT).show()
+            if (stack.isEmpty()) back()
+        },
     )
 
     var openGroup by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -224,7 +254,7 @@ fun ContactsApp(request: ContactRequest?) {
                             DropdownMenuItem(
                                 text = { Text("New contact", style = NmTheme.type.body, color = colors.textPrimary) },
                                 leadingIcon = { Icon(DialIcons.PersonAdd, null, tint = colors.accent, modifier = Modifier.size(20.dp)) },
-                                onClick = { menu = false; ContactActions.add(context) },
+                                onClick = { menu = false; nav.open(Page.Edit()) },
                             )
                             DropdownMenuItem(
                                 text = { Text("Settings", style = NmTheme.type.body, color = colors.textPrimary) },
@@ -283,7 +313,7 @@ fun ContactsApp(request: ContactRequest?) {
 
             if (state.granted && stack.isEmpty()) {
                 SuiteFab(
-                    DialIcons.Plus, "New contact", { ContactActions.add(context) },
+                    DialIcons.Plus, "New contact", { nav.open(Page.Edit()) },
                     Modifier.align(Alignment.BottomEnd).padding(end = Spacing.xl, bottom = SuiteDockClearance),
                 )
             }
@@ -329,12 +359,14 @@ fun ContactsApp(request: ContactRequest?) {
                         when (page) {
                             is Page.Detail -> DetailScreen(page.id, vm, nav)
                             is Page.SaveTo -> SaveScreen(page, state, nav)
+                            is Page.Edit -> EditScreen(page, vm, nav)
                             Page.SettingsPage -> SettingsScreen(state, vm, nav)
                         }
                     }
                 }
             }
-            BackHandler(enabled = stack.isNotEmpty()) { back() }
+            // The editor asks before throwing changes away, so it handles Back itself.
+            BackHandler(enabled = stack.isNotEmpty() && stack.lastOrNull() !is Page.Edit) { back() }
             BackHandler(enabled = stack.isEmpty() && searchOpen) {
                 searchOpen = false
                 query = ""
@@ -348,5 +380,8 @@ class Nav(
     val open: (Page) -> Unit,
     val back: () -> Unit,
     val openContact: (Long) -> Unit,
+    /** The editor stored the contact with this id. */
+    val saved: (Long) -> Unit = {},
+    val deleted: () -> Unit = {},
 )
 
