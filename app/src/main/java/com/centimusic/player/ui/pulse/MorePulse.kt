@@ -125,7 +125,10 @@ internal object MorePulse {
             // Wallpaper.
             PulseStyle.SCALLOP_BLOOM -> for (k in 0 until 3) {
                 val r = g.bandStart + g.room * (0.14f + 0.18f * k + (0.34f - 0.06f * k) * (if (k == 0) g.bass else if (k == 1) g.mid else g.treble))
-                val path = cookie(center, r, 12, g.time * (if (k % 2 == 0) 0.12f else -0.09f))
+                val path = cookie(center, r, 12, g.time * (if (k % 2 == 0) 0.35f else -0.28f))
+                // Rings leave the cover one after the other.
+                val life = frac(g.time * 0.35f + k / 3f)
+                drawPath(cookie(center, g.bandStart + g.room * life, 12, g.time * 0.35f), accent, g.activity * 0.6f * (1f - life), Stroke(2f * density))
                 if (k == 0) drawPath(path, accent, 0.14f * g.activity)
                 drawPath(path, if (k == 1) a2 else accent, g.activity * (0.95f - 0.25f * k), Stroke((3f - 0.6f * k) * density))
             }
@@ -136,9 +139,10 @@ internal object MorePulse {
                 val from = g.bandStart + 4f * density
                 drawLine(if (i % 4 == 3) a2 else accent, center + dir * from, center + dir * (from + g.room * (0.06f + 0.66f * v)), 7f * density, StrokeCap.Round, alpha = g.activity * (0.6f + 0.4f * v))
             }
-            PulseStyle.SHAPE_PARADE -> orbit(g, 14, 0.45f, 0.03f) { p, r, i, al -> wallShape(p, r * (0.8f + 1.5f * g.band(i, 14)), i, if (i % 3 == 1) a2 else accent, al, g.time * 0.5f + i) }
+            PulseStyle.SHAPE_PARADE -> orbit(g, 14, 0.45f, 0.06f) { p, r, i, al -> wallShape(p, r * (0.8f + 1.5f * g.band(i, 14)), i, if (i % 3 == 1) a2 else accent, al, g.time * 1.2f + i) }
             PulseStyle.TONAL_RINGS -> listOf(g.treble to 0.62f, g.mid to 0.38f, g.bass to 0.16f).forEachIndexed { k, (v, at) ->
-                drawCircle(if (k == 1) a2 else accent, g.bandStart + g.room * (at + 0.36f * v), center, g.activity * (0.16f + 0.13f * k))
+                val turn = g.time * (if (k == 1) -0.4f else 0.3f)
+                drawPath(cookie(center, g.bandStart + g.room * (at + 0.12f + 0.36f * v), 8 + 2 * k, turn), if (k == 1) a2 else accent, g.activity * (0.16f + 0.13f * k))
             }
             PulseStyle.WAVY_RING -> {
                 waveRing(g, g.bandStart + g.room * 0.30f, g.room * 0.26f, 9f, 3f, accent, 4.5f * density, g.activity)

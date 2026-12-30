@@ -60,4 +60,12 @@ class WallpaperThemeTest {
         assertTrue(WallpaperColors.use(WallpaperColors.scheme(true, WallpaperColors.shadesOf(Color.Green))))
         assertFalse(WallpaperColors.use(WallpaperColors.scheme(true, WallpaperColors.shadesOf(Color.Green))))
     }
+
+    /** The melting shapes never outgrow their space, or they would be cut off on the play button. */
+    @Test fun shapesStayInsideTheirCircle() {
+        for (k in 0..60) {
+            val b = com.centimusic.player.ui.themes.morph(androidx.compose.ui.geometry.Offset(100f, 100f), 50f, k * 0.17f, k * 0.3f).getBounds()
+            org.junit.Assert.assertTrue("step $k: $b", b.left >= 49.9f && b.top >= 49.9f && b.right <= 150.1f && b.bottom <= 150.1f)
+        }
+    }
 }

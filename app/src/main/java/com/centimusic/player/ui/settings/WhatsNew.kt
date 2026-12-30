@@ -28,6 +28,16 @@ private class Release(val title: String, val date: String, val items: List<Strin
 /** Newest first. Add an entry at the top with each update. */
 private val Changelog = listOf(
     Release(
+        "A livelier Wallpaper theme",
+        "Dec 30, 2026",
+        listOf(
+            "Home and Now Playing move much more: shapes that melt into each other, float up and ripple with the music",
+            "A turning rim round the cover, a seek line that waves, and a play button that changes shape",
+            "Backgrounds drift while music plays, and rest when you pause",
+            "A hopping mascot, a new track-change effect, and livelier Wallpaper pulses",
+        ),
+    ),
+    Release(
         "Wallpaper in every app",
         "Dec 29, 2026",
         listOf(

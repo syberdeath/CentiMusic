@@ -219,6 +219,8 @@ abstract class SceneTheme(
     open val seekPlayed: Brush get() = Brush.horizontalGradient(listOf(c.accent, c.accent2))
     open val seekThumb: Color get() = c.ink
     open val seekThickness: Dp = 4.dp
+    /** The played part of the seek line ripples while music plays. */
+    open val seekWave: Boolean = false
     open val upNextShape: Shape = RoundedCornerShape(18.dp)
     open val npInk: Color get() = c.ink
     open val npMuted: Color get() = c.muted
@@ -419,6 +421,7 @@ private fun SceneNowPlaying(st: SceneTheme, model: NowPlayingModel) {
                 thickness = st.seekThickness,
                 thumbRadius = 6.dp,
                 playedBrush = st.seekPlayed,
+                wave = st.seekWave,
             )
             Spacer(Modifier.height(Spacing.s))
             PlayerTransport(model, ink = st.npInk, on = c.accent, off = st.npMuted.copy(alpha = 0.8f), modifier = Modifier.padding(horizontal = Spacing.l)) {

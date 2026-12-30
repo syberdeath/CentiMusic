@@ -87,7 +87,7 @@ internal fun HeroHeader(onSettings: () -> Unit, tint: Color = NmTheme.colors.tex
 
 /**
  * A seek line each theme can style: [track] and [played] colours (or [playedBrush]), line
- * [thickness] and a round thumb. Tap or drag to seek; reports scrubbing through the model.
+ * [thickness] and a round thumb. With [wave] the played part ripples while music plays. Tap or drag to seek; reports scrubbing through the model.
  */
 @Composable
 internal fun LineSeekBar(
@@ -100,6 +100,7 @@ internal fun LineSeekBar(
     thumbRadius: androidx.compose.ui.unit.Dp = 5.dp,
     playedBrush: androidx.compose.ui.graphics.Brush? = null,
     thumbRing: Color? = null,
+    wave: Boolean = false,
 ) {
     val durationState = androidx.compose.runtime.rememberUpdatedState(model.playback.durationMs)
     val actions = model.actions
@@ -111,6 +112,12 @@ internal fun LineSeekBar(
         label = "seek",
     )
     val shown = drag ?: smooth
+    // The wave lies down when paused or while dragging.
+    val swell by androidx.compose.animation.core.animateFloatAsState(
+        if (wave && model.playback.isPlaying && drag == null && model.motion.enabled) 1f else 0f,
+        androidx.compose.animation.core.tween(450),
+        label = "seekWave",
+    )
     androidx.compose.foundation.Canvas(
         modifier
             .fillMaxWidth()
@@ -128,9 +135,24 @@ internal fun LineSeekBar(
     ) {
         val y = size.height / 2f
         val th = thickness.toPx()
-        drawLine(track, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = th, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        // Under a wave the track starts at the thumb, or it would show between the crests.
+        drawLine(track, androidx.compose.ui.geometry.Offset(if (swell > 0f) size.width * shown else 0f, y), androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = th, cap = androidx.compose.ui.graphics.StrokeCap.Round)
         val x = size.width * shown
-        if (x > 0f) {
+        if (x > 0f && swell > 0f) {
+            val path = androidx.compose.ui.graphics.Path()
+            val step = 2f * density
+            var at = 0f
+            while (true) {
+                // Flat at both ends, so it meets the start and the thumb.
+                val ends = minOf(at, x - at, 14f * density) / (14f * density)
+                val dy = kotlin.math.sin(at / (6.5f * density) - model.motion.phase * 5f) * 3.6f * density * swell * ends
+                if (at == 0f) path.moveTo(at, y + dy) else path.lineTo(at, y + dy)
+                if (at >= x) break
+                at = minOf(at + step, x)
+            }
+            val line = androidx.compose.ui.graphics.drawscope.Stroke(th * 0.8f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+            if (playedBrush != null) drawPath(path, playedBrush, style = line) else drawPath(path, played, style = line)
+        } else if (x > 0f) {
             if (playedBrush != null) {
                 drawLine(playedBrush, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(x, y), strokeWidth = th, cap = androidx.compose.ui.graphics.StrokeCap.Round)
             } else {

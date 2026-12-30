@@ -99,9 +99,10 @@ internal fun PlayerSeek(
     thumbRadius: Dp = 5.dp,
     playedBrush: Brush? = null,
     thumbRing: Color? = null,
+    wave: Boolean = false,
 ) {
     Column(modifier) {
-        LineSeekBar(model, track = track, played = played, thumb = thumb, thickness = thickness, thumbRadius = thumbRadius, playedBrush = playedBrush, thumbRing = thumbRing)
+        LineSeekBar(model, track = track, played = played, thumb = thumb, thickness = thickness, thumbRadius = thumbRadius, playedBrush = playedBrush, thumbRing = thumbRing, wave = wave)
         Row(Modifier.fillMaxWidth()) {
             Text(model.shownPositionMs.formatDuration(), style = timeStyle, color = if (model.scrubbing) activeTime else timeColor)
             Spacer(Modifier.weight(1f))
