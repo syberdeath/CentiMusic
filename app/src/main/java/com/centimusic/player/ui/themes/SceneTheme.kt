@@ -74,6 +74,7 @@ import com.centimusic.player.ui.theme.NmType
 import com.centimusic.player.ui.theme.Spacing
 import com.centimusic.player.ui.theme.ThemeUi
 import com.centi.kit.look.ThemeMode as KitThemeMode
+import com.centi.kit.theme.CentiFont
 
 /** The colours of a [SceneTheme]. */
 class SceneColors(
@@ -127,7 +128,10 @@ abstract class SceneTheme(
         accent3 = c.accent3,
     )
 
-    override val type: NmType by run {
+    /** The theme's own type, or the font chosen in Settings. */
+    override val type: NmType get() = ownType.inFont(CentiFont.choice)
+
+    private val ownType: NmType = run {
         fun d(size: Float) = TextStyle(
             fontFamily = display,
             fontWeight = displayWeight,
