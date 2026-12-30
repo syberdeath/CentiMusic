@@ -133,7 +133,7 @@ object ReggaeTheme : ThemeUi {
         Font(com.centimusic.player.R.font.poppins_semibold, FontWeight.SemiBold),
         Font(com.centimusic.player.R.font.poppins_bold, FontWeight.Bold),
     )
-    override val type = NmType(
+    override val type: NmType by NmType(
         hero = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 46.sp),
         screenTitle = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 32.sp),
         trackTitle = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 25.sp, lineHeight = 31.sp),

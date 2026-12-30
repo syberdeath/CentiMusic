@@ -127,7 +127,7 @@ abstract class SceneTheme(
         accent3 = c.accent3,
     )
 
-    override val type: NmType = run {
+    override val type: NmType by run {
         fun d(size: Float) = TextStyle(
             fontFamily = display,
             fontWeight = displayWeight,

@@ -121,6 +121,8 @@ import com.centikeys.keyboard.KeyboardState
 import com.centikeys.keyboard.ShiftState
 import com.centikeys.ui.dotGrid
 import com.centikeys.keyboard.SuiteScene
+import com.centi.kit.theme.CentiFont
+import com.centi.kit.theme.FontChoice
 import com.centikeys.ui.theme.DotFamily
 import com.centikeys.ui.theme.NmIcons
 import com.centikeys.ui.theme.SansFamily
@@ -1723,19 +1725,20 @@ private fun KeyContent(spec: KeySpec, shift: ShiftState, enterKind: EnterKind, c
 }
 
 private fun labelStyle(size: TextUnit, sans: Boolean, font: KeyFont = KeyFont.DOT) = TextStyle(
-    fontFamily = when {
+    fontFamily = CentiFont.choice.family ?: when {
         sans -> SansFamily
         font == KeyFont.CLEAN -> SansFamily
         font == KeyFont.MONO -> FontFamily.Monospace
         else -> DotFamily
     },
     fontWeight = when {
+        CentiFont.choice != FontChoice.THEME -> FontWeight.Medium
         sans -> FontWeight.Normal
         font == KeyFont.CLEAN -> FontWeight.Medium
         font == KeyFont.MONO -> FontWeight.SemiBold
         else -> FontWeight.Bold
     },
-    fontSize = size,
+    fontSize = CentiFont.choice.sized(size),
     lineHeight = size,
     textAlign = TextAlign.Center,
 )

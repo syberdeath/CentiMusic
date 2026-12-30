@@ -331,6 +331,9 @@ object DialIcons {
         }
     }
 
+    /** A capital and a small "a", for fonts. */
+    val Letters by lazy { icon("Letters") { stroke("M3.4,18.2l4.8,-12.4l4.8,12.4M5,14.2h6.4M20.4,11.6v6.6M20.4,14.9a2.6,3.1 0 1,1 -5.2,0a2.6,3.1 0 1,1 5.2,0z") } }
+
     val Moon by lazy { icon("Moon") { stroke("M19,14.5a7.5,7.5 0 1,1 -9.5,-9.5a6,6 0 0,0 9.5,9.5z") } }
 
     val Sync by lazy {

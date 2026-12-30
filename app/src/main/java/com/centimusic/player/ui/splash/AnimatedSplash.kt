@@ -264,7 +264,7 @@ fun AnimatedSplash(
         finish()
     }
     val look = remember(config.theme) { splashLook(config.theme) }
-    val type = if (config.theme == ThemeMode.JARVIS) DefaultNmType else themeUi(config.theme).type
+    val type = if (config.theme == ThemeMode.JARVIS) DefaultNmType.inFont(com.centi.kit.theme.CentiFont.choice) else themeUi(config.theme).type
     LightBars(dark = !look.lightBars)
 
     // The clock is only read inside draw / graphicsLayer blocks (and a derived wordmark), so each

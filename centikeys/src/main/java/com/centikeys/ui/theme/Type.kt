@@ -8,15 +8,22 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.centi.kit.theme.CentiFont
+import com.centi.kit.theme.FontChoice
+import com.centi.kit.theme.inFont
 import com.centikeys.R
 
 /** Doto (SIL OFL) — a dot-matrix display face, bundled as static round-dot instances. */
-val DotFamily = FontFamily(
+private val DotMatrix = FontFamily(
     Font(R.font.doto_semibold, FontWeight.SemiBold),
     Font(R.font.doto_bold, FontWeight.Bold),
 )
 
-val SansFamily: FontFamily = FontFamily.SansSerif
+/** The dot-matrix face, or the font chosen in Settings. */
+val DotFamily: FontFamily get() = CentiFont.choice.family ?: DotMatrix
+
+/** The plain reading face, or the font chosen in Settings. */
+val SansFamily: FontFamily get() = CentiFont.choice.family ?: FontFamily.SansSerif
 
 @Immutable
 data class NmType(
@@ -36,20 +43,35 @@ data class NmType(
     val bodySmall: TextStyle,
     val label: TextStyle,
     val caption: TextStyle,
-)
+) {
+    /** The same scale in the chosen [font]. */
+    fun inFont(font: FontChoice): NmType = if (font == FontChoice.THEME) this else copy(
+        hero = hero.inFont(font),
+        screenTitle = screenTitle.inFont(font),
+        trackTitle = trackTitle.inFont(font),
+        brand = brand.inFont(font),
+        sectionTitle = sectionTitle.inFont(font),
+        dotCaption = dotCaption.inFont(font),
+        title = title.inFont(font),
+        body = body.inFont(font),
+        bodySmall = bodySmall.inFont(font),
+        label = label.inFont(font),
+        caption = caption.inFont(font),
+    )
+}
 
 val DefaultNmType = NmType(
-    hero = TextStyle(fontFamily = DotFamily, fontWeight = FontWeight.Bold, fontSize = 44.sp, lineHeight = 46.sp, letterSpacing = 0.02.em),
-    screenTitle = TextStyle(fontFamily = DotFamily, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = 0.02.em),
-    trackTitle = TextStyle(fontFamily = DotFamily, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 34.sp, letterSpacing = 0.03.em),
-    brand = TextStyle(fontFamily = DotFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 21.sp, letterSpacing = 0.06.em),
-    sectionTitle = TextStyle(fontFamily = DotFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 24.sp, letterSpacing = 0.03.em),
-    dotCaption = TextStyle(fontFamily = DotFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.05.em),
-    title = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 21.sp),
-    body = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.sp),
-    bodySmall = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 17.sp),
-    label = TextStyle(fontFamily = DotFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp, letterSpacing = 0.04.em),
-    caption = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.02.em),
+    hero = TextStyle(fontFamily = DotMatrix, fontWeight = FontWeight.Bold, fontSize = 44.sp, lineHeight = 46.sp, letterSpacing = 0.02.em),
+    screenTitle = TextStyle(fontFamily = DotMatrix, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = 0.02.em),
+    trackTitle = TextStyle(fontFamily = DotMatrix, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 34.sp, letterSpacing = 0.03.em),
+    brand = TextStyle(fontFamily = DotMatrix, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 21.sp, letterSpacing = 0.06.em),
+    sectionTitle = TextStyle(fontFamily = DotMatrix, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 24.sp, letterSpacing = 0.03.em),
+    dotCaption = TextStyle(fontFamily = DotMatrix, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.05.em),
+    title = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 21.sp),
+    body = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.sp),
+    bodySmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 17.sp),
+    label = TextStyle(fontFamily = DotMatrix, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp, letterSpacing = 0.04.em),
+    caption = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.02.em),
 )
 
 val LocalNmType = staticCompositionLocalOf { DefaultNmType }

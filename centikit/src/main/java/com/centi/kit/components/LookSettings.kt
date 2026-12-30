@@ -48,7 +48,7 @@ import com.centi.kit.theme.nmColors
 
 /**
  * The look section every Centi app shows first in Settings: CentiMusic's four theme cards, follow system,
- * accent and pure black. Whatever is chosen here applies to CentiDial, CentiContact and
+ * accent, pure black and font. Whatever is chosen here applies to CentiDial, CentiContact and
  * CentiMessage together.
  *
  * @param extra more appearance rows for this app (inside the same card, after the shared ones).
@@ -105,6 +105,8 @@ fun LookSection(look: Look, onChange: ((Look) -> Look) -> Unit, extra: (@Composa
         ToggleRow(DialIcons.Moon, "Pure black", "True black behind dark themes, easy on OLED", look.pureBlack) { on ->
             onChange { it.copy(pureBlack = on) }
         }
+        CardDivider()
+        FontRow(look.font) { f -> onChange { it.copy(font = f) } }
         if (extra != null) {
             CardDivider()
             extra()

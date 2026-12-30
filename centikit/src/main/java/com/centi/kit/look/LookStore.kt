@@ -3,6 +3,8 @@ package com.centi.kit.look
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.centi.kit.theme.CentiFont
+import com.centi.kit.theme.FontChoice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +22,7 @@ import kotlinx.coroutines.withContext
 class LookStore private constructor(context: Context) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("centi_look", Context.MODE_PRIVATE)
-    private val _look = MutableStateFlow(read())
+    private val _look = MutableStateFlow(read().also { CentiFont.choice = it.font })
 
     val look: StateFlow<Look> = _look.asStateFlow()
     val current: Look get() = _look.value
@@ -31,17 +33,23 @@ class LookStore private constructor(context: Context) {
     /** When the look was last chosen, in ms since the epoch; 0 = never chosen (a default). */
     val stamp: Long get() = prefs.getLong(KEY_STAMP, 0L)
 
+    /** When the font was last chosen. Separate from [stamp], as CentiMusic keeps its own theme but shares the font. */
+    val fontStamp: Long get() = prefs.getLong(KEY_FONT_STAMP, 0L)
+
     private fun read() = Look(
         theme = enumOr(prefs.getString(KEY_THEME, null), Look().theme).suiteTheme(),
         accent = enumOr(prefs.getString(KEY_ACCENT, null), Look().accent),
         pureBlack = prefs.getBoolean(KEY_PURE_BLACK, false),
+        font = enumOr(prefs.getString(KEY_FONT, null), FontChoice.THEME),
     )
 
     /** Changes the look here; the other apps pick it up the next time they come to the front. */
     fun update(change: (Look) -> Look) {
         val next = change(_look.value)
         if (next == _look.value) return
-        write(next, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val styled = next.copy(font = current.font) != current
+        write(next, if (styled) now else stamp, if (next.font != current.font) now else fontStamp)
         announce(PACKAGES)
     }
 
@@ -75,43 +83,59 @@ class LookStore private constructor(context: Context) {
         write(look, 0L)
     }
 
-    private fun write(raw: Look, stamp: Long) {
+    private fun write(raw: Look, stamp: Long, fontStamp: Long = this.fontStamp) {
         val look = raw.copy(theme = raw.theme.suiteTheme())
         prefs.edit()
             .putString(KEY_THEME, look.theme.name)
             .putString(KEY_ACCENT, look.accent.name)
             .putBoolean(KEY_PURE_BLACK, look.pureBlack)
             .putLong(KEY_STAMP, stamp)
+            .putString(KEY_FONT, look.font.name)
+            .putLong(KEY_FONT_STAMP, fontStamp)
             .apply()
+        CentiFont.choice = look.font
         _look.value = look
     }
 
-    /** Takes the newest look from the other Centi apps that are installed. */
-    suspend fun sync() = withContext(Dispatchers.IO) {
-        var best: Pair<Look, Long>? = null
+    /**
+     * Takes the newest look, and the newest font, from the other Centi apps that are installed.
+     * [fontOnly] leaves the theme alone (CentiMusic, which keeps its own).
+     */
+    suspend fun sync(fontOnly: Boolean = false) = withContext(Dispatchers.IO) {
+        var best: Theirs? = null
+        var font: Theirs? = null
         for (pkg in PACKAGES) {
             if (pkg == app.packageName) continue
             val theirs = query(pkg) ?: continue
-            if (theirs.second > (best?.second ?: stamp)) best = theirs
+            if (!fontOnly && theirs.stamp > (best?.stamp ?: stamp)) best = theirs
+            if (theirs.fontStamp > (font?.fontStamp ?: fontStamp)) font = theirs
         }
-        best?.let { (look, at) ->
-            write(look, at)
-            announce(listOf(app.packageName))
-        }
+        if (best == null && font == null) return@withContext
+        write(
+            (best?.look ?: current).copy(font = font?.look?.font ?: current.font),
+            best?.stamp ?: stamp,
+            font?.fontStamp ?: fontStamp,
+        )
+        announce(listOf(app.packageName))
     }
 
     /** The look CentiMusic is wearing now, or null when it isn't installed or can't be read. */
-    suspend fun centiMusic(): Look? = withContext(Dispatchers.IO) { query(MUSIC)?.first }
+    suspend fun centiMusic(): Look? = withContext(Dispatchers.IO) { query(MUSIC)?.look }
 
-    private fun query(pkg: String): Pair<Look, Long>? = runCatching {
+    private class Theirs(val look: Look, val stamp: Long, val fontStamp: Long)
+
+    private fun query(pkg: String): Theirs? = runCatching {
         app.contentResolver.query(uriFor(pkg), null, null, null, null)?.use { c ->
             if (!c.moveToFirst()) return@use null
             val look = Look(
                 theme = enumOr(c.getString(c.getColumnIndexOrThrow(COL_THEME)), Look().theme).suiteTheme(),
                 accent = enumOr(c.getString(c.getColumnIndexOrThrow(COL_ACCENT)), Look().accent),
                 pureBlack = c.getInt(c.getColumnIndexOrThrow(COL_PURE_BLACK)) != 0,
+                font = c.getColumnIndex(COL_FONT).let { if (it < 0) FontChoice.THEME else enumOr(c.getString(it), FontChoice.THEME) },
             )
-            look to c.getLong(c.getColumnIndexOrThrow(COL_STAMP))
+            // Builds from before fonts have no font columns; they never win.
+            val fontAt = c.getColumnIndex(COL_FONT_STAMP)
+            Theirs(look, c.getLong(c.getColumnIndexOrThrow(COL_STAMP)), if (fontAt < 0) 0L else c.getLong(fontAt))
         }
     }.getOrNull() // Not installed, older build without the provider, or a different signing key.
 
@@ -119,7 +143,7 @@ class LookStore private constructor(context: Context) {
         /** The apps that share the look. CentiMusic shares the theme it is wearing. */
         val PACKAGES = listOf(
             "com.centidial", "com.centi.contacts", "com.centimusic.messages", "com.centimusic.player",
-            "com.centimusic.files", "com.centimusic.calculator",
+            "com.centimusic.files", "com.centimusic.calculator", "com.centikeys",
         )
 
         /** Sent to each Centi app when the look changes; its home screen widgets listen for it. */
@@ -131,11 +155,15 @@ class LookStore private constructor(context: Context) {
         internal const val COL_ACCENT = "accent"
         internal const val COL_PURE_BLACK = "pure_black"
         internal const val COL_STAMP = "stamp"
+        internal const val COL_FONT = "font"
+        internal const val COL_FONT_STAMP = "font_stamp"
 
         private const val KEY_THEME = "theme"
         private const val KEY_ACCENT = "accent"
         private const val KEY_PURE_BLACK = "pure_black"
         private const val KEY_STAMP = "stamp"
+        private const val KEY_FONT = "font"
+        private const val KEY_FONT_STAMP = "font_stamp"
 
         fun uriFor(pkg: String): Uri = Uri.parse("content://$pkg.centilook/look")
 

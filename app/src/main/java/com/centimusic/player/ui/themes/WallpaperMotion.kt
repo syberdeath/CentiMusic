@@ -13,58 +13,18 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import com.centi.kit.components.cookie
+import com.centi.kit.components.morph
+import com.centi.kit.components.part
+import com.centi.kit.components.wallFloaters
 import com.centi.kit.components.wallShape
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.sin
 
 // The moving parts of the Wallpaper theme. All are drawn from a time and the music's loudness.
 
 private const val TURN = 2f * PI.toFloat()
-
-/** Distance from the middle at angle [a] for one of five soft shapes; 1 is the furthest any reaches. */
-private fun outline(shape: Int, a: Float): Float = when (shape.mod(5)) {
-    0 -> 0.94f + 0.06f * cos(12f * a)
-    1 -> 0.83f + 0.17f * cos(4f * a)
-    2 -> 0.84f / (cos(a).pow(4) + sin(a).pow(4)).pow(0.25f)
-    3 -> 0.90f + 0.10f * cos(8f * a)
-    else -> 0.86f + 0.14f * cos(5f * a)
-}
-
-/** A soft shape that keeps melting into the next one, once every whole number of [phase]. */
-internal fun morph(c: Offset, r: Float, phase: Float, turn: Float): Path = Path().apply {
-    val from = floor(phase).toInt()
-    // Rests on each shape for half the time, then eases over.
-    val p = ((phase - from - 0.5f) / 0.5f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
-    val n = 144
-    for (i in 0 until n) {
-        val a = i * TURN / n
-        val d = r * (outline(from, a) * (1f - p) + outline(from + 1, a) * p)
-        val x = c.x + d * cos(a + turn)
-        val y = c.y + d * sin(a + turn)
-        if (i == 0) moveTo(x, y) else lineTo(x, y)
-    }
-    close()
-}
-
-private fun part(x: Float) = x - floor(x)
-
-/** A fixed random number for item [i]. */
-private fun spread(i: Int, salt: Int) = part(sin(i * 12.9898f + salt * 78.233f) * 43758.547f)
-
-/** Little shapes rising through [area], turning and swaying as they go. */
-internal fun DrawScope.wallFloaters(c: SceneColors, area: Rect, n: Int, t: Float, level: Float, alpha: Float) {
-    for (i in 0 until n) {
-        val life = part(spread(i, 1) + t * (0.035f + 0.045f * spread(i, 2)))
-        val x = area.left + area.width * spread(i, 3) + sin(t * (0.5f + spread(i, 4)) + i) * 14f * density
-        val y = area.bottom - area.height * life
-        val r = (5f + 9f * spread(i, 5)) * density * (1f + 0.35f * level)
-        val fade = (sin(life * PI.toFloat()) * 1.6f).coerceIn(0f, 1f)
-        wallShape(Offset(x, y), r, i, if (i % 3 == 1) c.accent2 else c.accent, alpha * fade, t * (0.5f + spread(i, 6)) * (if (i % 2 == 0) 1f else -1f) + i)
-    }
-}
 
 /** Outlines leaving a shape of radius [r], one after the other; stronger when it is loud. */
 internal fun DrawScope.wallRipples(color: Color, at: Offset, r: Float, reach: Float, t: Float, alpha: Float, width: Float) {
@@ -108,7 +68,7 @@ internal fun DrawScope.wallPlayer(c: SceneColors, soft: Color, soft2: Color, t: 
     val two = Offset(size.width * (0.98f + 0.05f * cos(t * 0.27f)), size.height * (0.58f + 0.03f * sin(t * 0.33f)))
     drawPath(morph(one, m * 0.30f * (1f + 0.12f * level), t * 0.16f, t * 0.14f), soft2, 0.55f)
     drawPath(morph(two, m * 0.26f * (1f + 0.12f * level), t * 0.16f + 1.5f, -t * 0.16f), soft, 0.7f)
-    wallFloaters(c, Rect(0f, 0f, size.width, size.height * 0.66f), 16, t, level, 0.42f)
+    wallFloaters(c.accent, c.accent2, Rect(0f, 0f, size.width, size.height * 0.66f), 16, t, level, 0.42f)
 }
 
 /** The scalloped rim turning behind the cover. */

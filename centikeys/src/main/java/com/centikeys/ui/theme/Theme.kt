@@ -54,7 +54,7 @@ fun CentiKeysTheme(override: NmColors? = null, content: @Composable () -> Unit) 
         )
     }
 
-    CompositionLocalProvider(LocalNmColors provides colors, LocalNmType provides DefaultNmType) {
+    CompositionLocalProvider(LocalNmColors provides colors, LocalNmType provides DefaultNmType.inFont(com.centi.kit.theme.CentiFont.choice)) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }

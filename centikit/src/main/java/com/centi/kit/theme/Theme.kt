@@ -10,6 +10,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
@@ -92,7 +93,7 @@ fun CentiTheme(look: Look, textScale: Float = 1f, content: @Composable () -> Uni
     val density = LocalDensity.current
     CompositionLocalProvider(
         LocalNmColors provides colors,
-        LocalNmType provides DefaultNmType,
+        LocalNmType provides remember(look.font) { DefaultNmType.inFont(look.font) },
         LocalDensity provides Density(density.density, density.fontScale * textScale),
     ) {
         MaterialTheme(colorScheme = scheme, content = content)

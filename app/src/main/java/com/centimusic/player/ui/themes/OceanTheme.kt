@@ -116,7 +116,7 @@ object OceanTheme : ThemeUi {
         Font(com.centimusic.player.R.font.nunito_semibold, FontWeight.SemiBold),
         Font(com.centimusic.player.R.font.nunito_bold, FontWeight.Bold),
     )
-    override val type = NmType(
+    override val type: NmType by NmType(
         hero = TextStyle(fontFamily = Soft, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp),
         screenTitle = TextStyle(fontFamily = Soft, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp),
         trackTitle = TextStyle(fontFamily = Soft, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp),

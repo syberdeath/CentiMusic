@@ -78,6 +78,7 @@ import com.centimusic.player.ui.theme.NmType
 import com.centimusic.player.ui.theme.Spacing
 import com.centimusic.player.ui.theme.ThemeUi
 import com.centi.kit.look.ThemeMode as KitThemeMode
+import com.centi.kit.theme.CentiFont
 
 /** Nothing Dark: pure black, white type and one red light. */
 val NothingDarkTheme: ThemeUi = NothingTheme(dark = true)
@@ -122,7 +123,7 @@ private class NothingTheme(private val dark: Boolean) : ThemeUi {
 
     // A getter: NothingType is declared further down this file, so it is not ready yet when the
     // theme objects at the top are built.
-    override val type: NmType get() = NothingType
+    override val type: NmType get() = NothingType.inFont(CentiFont.choice)
 
     // Plain paper: no dot grid behind the lists, so the content does the talking.
     @Composable

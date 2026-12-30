@@ -1,5 +1,13 @@
 package com.centi.kit.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import android.app.ActivityOptions
 import android.content.Context
@@ -200,13 +208,18 @@ fun Modifier.glow(color: Color, radius: Dp, alpha: Float = 0.6f, corner: Dp? = n
 fun SuiteFab(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = NmTheme.colors
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+    val touch = remember { MutableInteractionSource() }
+    val pressed by touch.collectIsPressedAsState()
+    // Sinks under the finger and springs back.
+    val press by animateFloatAsState(if (pressed) 0.88f else 1f, spring(dampingRatio = 0.45f, stiffness = 700f), label = "press")
     Box(
         modifier
+            .graphicsLayer { scaleX = press; scaleY = press }
             .size(60.dp)
             .glow(colors.accent, 18.dp, 0.45f, corner = 20.dp)
             .clip(shape)
             .background(Brush.linearGradient(listOf(colors.accent, lerpTo(colors.accent, colors.accentDeep, 0.35f))))
-            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
+            .clickable(touch, LocalIndication.current, role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription, tint = colors.onAccent, modifier = Modifier.size(26.dp))
@@ -287,12 +300,12 @@ fun SuiteWordmark(name: String, tagline: String, modifier: Modifier = Modifier) 
 // ---- Backdrop ----
 
 /**
- * The CentiSuite background: black with charcoal armour plates and thin red seams that glow, set in
- * the corners so content stays clear. [reactor] adds the arc ring low in the middle (CentiMessage).
- * Original line art.
+ * The background behind every screen: the theme's scenery, with its small moving parts over it (see
+ * [sceneMotion]). The scenery itself is drawn once and kept; only the moving parts are redrawn.
+ * [quiet] fades it where lists and text sit. [moving] = false holds it still.
  */
 @Composable
-fun SuiteBackdrop(modifier: Modifier = Modifier, intensity: Float = 1f, quiet: Boolean = true) {
+fun SuiteBackdrop(modifier: Modifier = Modifier, intensity: Float = 1f, quiet: Boolean = true, moving: Boolean = true) {
     val colors = NmTheme.colors
     val page = colors.background
     // Scenery stays clear behind the header and steps back where lists and text sit.
@@ -300,18 +313,27 @@ fun SuiteBackdrop(modifier: Modifier = Modifier, intensity: Float = 1f, quiet: B
         drawContent()
         drawRect(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.10f to page.copy(alpha = 0f), 0.30f to page.copy(alpha = 0.55f), 1f to page.copy(alpha = 0.55f)))
     } else Modifier
-    Canvas(modifier.fillMaxSize().then(veil)) {
+    val time = if (moving) rememberMotionTime() else null
+    Box(modifier.fillMaxSize()) {
+        Scenery(colors, intensity, still = time == null, Modifier.graphicsLayer { if (time != null) compositingStrategy = CompositingStrategy.Offscreen }.then(veil))
+        if (time != null) Canvas(Modifier.fillMaxSize().graphicsLayer()) { sceneMotion(colors, time.floatValue, intensity * 0.75f) }
+    }
+}
+
+@Composable
+private fun Scenery(colors: com.centi.kit.theme.NmColors, intensity: Float, still: Boolean, modifier: Modifier) {
+    Canvas(modifier.fillMaxSize()) {
         when (colors.scene) {
             com.centi.kit.theme.Scene.EMO -> { emoScene(intensity); return@Canvas }
             com.centi.kit.theme.Scene.ZEN -> { zenScene(intensity); return@Canvas }
             com.centi.kit.theme.Scene.REGGAE -> { reggaeScene(intensity); return@Canvas }
-            com.centi.kit.theme.Scene.NOTHING -> { nothingScene(intensity, colors.textPrimary, colors.background, colors.accent); return@Canvas }
+            com.centi.kit.theme.Scene.NOTHING -> { nothingScene(intensity, colors.textPrimary, colors.background, colors.accent, still); return@Canvas }
             com.centi.kit.theme.Scene.NEON -> { neonScene(intensity); return@Canvas }
             com.centi.kit.theme.Scene.CAFE -> { cafeScene(intensity); return@Canvas }
             com.centi.kit.theme.Scene.GALAXY -> { galaxyScene(intensity); return@Canvas }
             com.centi.kit.theme.Scene.JAZZ -> { jazzScene(intensity); return@Canvas }
             com.centi.kit.theme.Scene.OCEAN -> { oceanScene(intensity); return@Canvas }
-            com.centi.kit.theme.Scene.ARCADE, com.centi.kit.theme.Scene.SYNTH, com.centi.kit.theme.Scene.FOREST, com.centi.kit.theme.Scene.WINTER, com.centi.kit.theme.Scene.CASSETTE, com.centi.kit.theme.Scene.ROCK, com.centi.kit.theme.Scene.GRAFFITI, com.centi.kit.theme.Scene.KAWAII, com.centi.kit.theme.Scene.WESTERN, com.centi.kit.theme.Scene.CLASSICAL, com.centi.kit.theme.Scene.CLOVER, com.centi.kit.theme.Scene.WALLPAPER -> { moreScene(colors.scene, intensity); return@Canvas }
+            com.centi.kit.theme.Scene.ARCADE, com.centi.kit.theme.Scene.SYNTH, com.centi.kit.theme.Scene.FOREST, com.centi.kit.theme.Scene.WINTER, com.centi.kit.theme.Scene.CASSETTE, com.centi.kit.theme.Scene.ROCK, com.centi.kit.theme.Scene.GRAFFITI, com.centi.kit.theme.Scene.KAWAII, com.centi.kit.theme.Scene.WESTERN, com.centi.kit.theme.Scene.CLASSICAL, com.centi.kit.theme.Scene.CLOVER, com.centi.kit.theme.Scene.WALLPAPER -> { if (!still && colors.scene == com.centi.kit.theme.Scene.WALLPAPER) drawRect(colors.background) else moreScene(colors.scene, intensity); return@Canvas }
             com.centi.kit.theme.Scene.SUITE -> Unit
         }
         drawRect(colors.background)
@@ -339,10 +361,22 @@ fun SuiteBackdrop(modifier: Modifier = Modifier, intensity: Float = 1f, quiet: B
         drawPath(plate2, colors.surface.copy(alpha = 0.7f * intensity))
         drawPath(plate2, colors.divider.copy(alpha = 0.8f * intensity), style = Stroke(1.dp.toPx()))
         // Red seams, each drawn three times: wide and faint, medium, then a bright core.
-        seam(listOf(Offset(w * 0.56f, 0f), Offset(w * 0.78f, h * 0.10f), Offset(w * 0.90f, h * 0.27f), Offset(w, h * 0.34f)), colors.accent, intensity)
-        seam(listOf(Offset(w * 0.70f, 0f), Offset(w * 0.84f, h * 0.05f), Offset(w, h * 0.06f)), colors.accent, intensity * 0.6f)
-        seam(listOf(Offset(0f, h * 0.74f), Offset(w * 0.16f, h * 0.82f), Offset(w * 0.30f, h)), colors.accent, intensity * 0.8f)
+        val seams = suiteSeams()
+        seam(seams[0], colors.accent, intensity)
+        seam(seams[1], colors.accent, intensity * 0.6f)
+        seam(seams[2], colors.accent, intensity * 0.8f)
     }
+}
+
+/** Where the glowing seams run. */
+internal fun DrawScope.suiteSeams(): List<List<Offset>> {
+    val w = size.width
+    val h = size.height
+    return listOf(
+        listOf(Offset(w * 0.56f, 0f), Offset(w * 0.78f, h * 0.10f), Offset(w * 0.90f, h * 0.27f), Offset(w, h * 0.34f)),
+        listOf(Offset(w * 0.70f, 0f), Offset(w * 0.84f, h * 0.05f), Offset(w, h * 0.06f)),
+        listOf(Offset(0f, h * 0.74f), Offset(w * 0.16f, h * 0.82f), Offset(w * 0.30f, h)),
+    )
 }
 
 private fun DrawScope.seam(points: List<Offset>, color: Color, intensity: Float) {

@@ -8,7 +8,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.centi.kit.theme.CentiFont
+import com.centi.kit.theme.FontChoice
+import com.centi.kit.theme.inFont
 import com.centimusic.player.R
+import kotlin.reflect.KProperty
 
 /** Doto (SIL OFL) — a dot-matrix display face, bundled as static round-dot instances. */
 val DotFamily = FontFamily(
@@ -36,7 +40,31 @@ data class NmType(
     val bodySmall: TextStyle,
     val label: TextStyle,
     val caption: TextStyle,
-)
+) {
+    private var restyled: Pair<FontChoice, NmType>? = null
+
+    /** The same scale in the chosen [font]; display sizes start no smaller than an ordinary face needs. */
+    fun inFont(font: FontChoice): NmType {
+        if (font == FontChoice.THEME) return this
+        restyled?.let { (made, type) -> if (made == font) return type }
+        return copy(
+            hero = hero.inFont(font, 28f),
+            screenTitle = screenTitle.inFont(font, 26f),
+            trackTitle = trackTitle.inFont(font, 22f),
+            brand = brand.inFont(font, 18f),
+            sectionTitle = sectionTitle.inFont(font, 16f),
+            dotCaption = dotCaption.inFont(font),
+            title = title.inFont(font),
+            body = body.inFont(font),
+            bodySmall = bodySmall.inFont(font),
+            label = label.inFont(font),
+            caption = caption.inFont(font),
+        ).also { restyled = font to it }
+    }
+
+    /** Lets a theme write `val type by NmType(...)` and always get it in the font chosen in Settings. */
+    operator fun getValue(owner: Any?, property: KProperty<*>): NmType = inFont(CentiFont.choice)
+}
 
 val DefaultNmType = NmType(
     hero = TextStyle(fontFamily = DotFamily, fontWeight = FontWeight.Bold, fontSize = 44.sp, lineHeight = 46.sp, letterSpacing = 0.02.em),

@@ -226,6 +226,9 @@ fun SettingsScreen() {
             SettingsCard {
                 NavigationRow(NmIcons.Appearance, "Theme", navigator::themes, value = prefs.themeMode.label, iconSize = 40.dp)
                 SettingsDivider()
+                val looks = com.centi.kit.look.LookStore.get(androidx.compose.ui.platform.LocalContext.current)
+                com.centi.kit.components.FontRow(com.centi.kit.theme.CentiFont.choice) { font -> looks.update { it.copy(font = font) } }
+                SettingsDivider()
                 if (prefs.themeMode == ThemeMode.DARK) {
                     ToggleRow(NmIcons.Disc, "Monochrome artwork", "Show covers in black and white", prefs.monochromeArt, vm::setMonochromeArt)
                     SettingsDivider()

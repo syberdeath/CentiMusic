@@ -51,6 +51,26 @@ data class NmType(
     val headline: TextStyle get() = sectionTitle.copy(fontSize = 28.sp, lineHeight = 32.sp)
     val mono: TextStyle get() = dotCaption.copy(fontSize = 11.sp, lineHeight = 14.sp)
     val monoStrong: TextStyle get() = dotCaption
+
+    /** The same scale in the chosen [font]. */
+    fun inFont(font: FontChoice): NmType = if (font == FontChoice.THEME) this else copy(
+        screenTitle = screenTitle.inFont(font),
+        callerName = callerName.inFont(font),
+        number = number.inFont(font),
+        keyDigit = keyDigit.inFont(font),
+        brand = brand.inFont(font),
+        sectionTitle = sectionTitle.inFont(font),
+        dotCaption = dotCaption.inFont(font),
+        avatar = avatar.inFont(font),
+        title = title.inFont(font),
+        body = body.inFont(font),
+        bodySmall = bodySmall.inFont(font),
+        label = label.inFont(font),
+        caption = caption.inFont(font),
+        wordmark = wordmark.inFont(font),
+        // Codes keep their wide spacing, so digits read one by one.
+        code = code.inFont(font).copy(letterSpacing = code.letterSpacing),
+    )
 }
 
 val DefaultNmType = NmType(

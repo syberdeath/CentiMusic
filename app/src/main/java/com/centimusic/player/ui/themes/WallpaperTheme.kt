@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.centi.kit.components.cookie
+import com.centi.kit.components.wallFloaters
 import com.centi.kit.components.wallShape
 import com.centi.kit.components.wallpaperMascot
 import com.centi.kit.look.ThemeMode as KitThemeMode
@@ -109,7 +110,7 @@ class WallpaperTheme internal constructor(private val p: WallpaperPalette) : Sce
     }
 
     override fun DrawScope.hero(t: Float, level: Float) {
-        wallFloaters(c, Rect(size.width * 0.48f, 0f, size.width, size.height * 0.54f), 8, t * 1.6f, level, 0.5f)
+        wallFloaters(c.accent, c.accent2, Rect(size.width * 0.48f, 0f, size.width, size.height * 0.54f), 8, t * 1.6f, level, 0.5f)
         shapes(Offset(size.width * 0.82f, size.height * 0.46f), size.height * 0.25f, t * 1.6f, level)
     }
 

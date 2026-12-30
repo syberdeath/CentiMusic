@@ -1,5 +1,8 @@
 package com.centi.kit.components
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -78,7 +81,16 @@ fun AppHeader(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = NmTheme.colors
-    val tile = RoundedCornerShape(14.dp)
+    val wall = colors.scene == com.centi.kit.theme.Scene.WALLPAPER
+    val tile = if (wall) CookieShape else RoundedCornerShape(14.dp)
+    // The mark swings whenever a page comes in.
+    val swing = remember { Animatable(0f) }
+    val moving = LocalArcMotion.current
+    LaunchedEffect(title, section.filter(Char::isLetter)) {
+        if (!moving) return@LaunchedEffect
+        swing.snapTo(-28f)
+        swing.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = 260f))
+    }
     Row(
         modifier
             .fillMaxWidth()
@@ -90,6 +102,7 @@ fun AppHeader(
         Box(
             Modifier
                 .size(42.dp)
+                .graphicsLayer { rotationZ = swing.value }
                 .clip(tile)
                 .background(colors.accent.copy(alpha = if (colors.isDark) 0.16f else 0.12f))
                 .border(1.dp, colors.accent.copy(alpha = 0.3f), tile),
@@ -179,13 +192,17 @@ fun RowScope.DockItem(
 ) {
     val colors = NmTheme.colors
     val lit by animateFloatAsState(if (selected) 1f else 0f, tween(260), label = "lit")
-    val tint = lerp(colors.textSecondary, colors.accent, lit)
+    val wall = colors.scene == com.centi.kit.theme.Scene.WALLPAPER
+    val tint = lerp(colors.textSecondary, if (wall) colors.textPrimary else colors.accent, lit)
+    val iconTint = if (wall) lerp(colors.textSecondary, colors.onAccent, lit) else tint
+    // The chosen icon hops up and settles.
+    val hop by animateFloatAsState(if (selected) 1f else 0f, if (selected) spring(dampingRatio = 0.38f, stiffness = 380f) else tween(160), label = "hop")
     Column(
         Modifier
             .weight(1f + 0.35f * lit)
             .fillMaxHeight()
             .clip(CircleShape)
-            .background(colors.accent.copy(alpha = (if (colors.isDark) 0.16f else 0.12f) * lit))
+            .background(colors.accent.copy(alpha = if (wall) 0f else (if (colors.isDark) 0.16f else 0.12f) * lit))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(color = colors.accent),
@@ -199,8 +216,19 @@ fun RowScope.DockItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box {
-            icon(tint)
+        Box(
+            Modifier
+                .graphicsLayer {
+                    val s = 0.92f + 0.12f * hop
+                    scaleX = s; scaleY = s
+                    translationY = -2.dp.toPx() * hop
+                }
+                .drawBehind {
+                    // Wallpaper: a scalloped marker rolls in behind the icon.
+                    if (wall && lit > 0f) drawPath(cookie(center, 17.dp.toPx() * hop.coerceAtLeast(0f), 8, hop * 1.4f, 0.1f), colors.accent, lit)
+                },
+        ) {
+            icon(iconTint)
             if (badge > 0) {
                 CountLed(badge, Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-6).dp))
             }

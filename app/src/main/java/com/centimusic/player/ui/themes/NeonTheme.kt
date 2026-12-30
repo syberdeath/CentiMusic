@@ -123,7 +123,7 @@ object NeonTheme : ThemeUi {
         Font(com.centimusic.player.R.font.inter_semibold, FontWeight.SemiBold),
     )
     private val tube = Shadow(Nn.Magenta.copy(alpha = 0.85f), Offset.Zero, 18f)
-    override val type = NmType(
+    override val type: NmType by NmType(
         hero = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 42.sp, shadow = tube),
         screenTitle = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 36.sp, shadow = tube),
         trackTitle = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 31.sp, shadow = tube),

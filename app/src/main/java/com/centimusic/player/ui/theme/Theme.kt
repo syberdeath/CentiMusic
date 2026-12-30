@@ -13,6 +13,7 @@ import androidx.core.view.WindowCompat
 import com.centi.kit.components.LocalSuiteApp
 import com.centi.kit.components.SuiteApp
 import com.centi.kit.look.Look
+import com.centi.kit.theme.CentiFont
 import com.centi.kit.theme.CentiTheme
 import com.centimusic.player.data.preferences.ThemeMode
 
@@ -58,7 +59,7 @@ fun CentiMusicTheme(mode: ThemeMode, content: @Composable () -> Unit) {
         error = colors.accent,
     )
 
-    val look = Look(theme = ui.kitTheme, pureBlack = dark && mode in PureBlackThemes)
+    val look = Look(theme = ui.kitTheme, pureBlack = dark && mode in PureBlackThemes, font = CentiFont.choice)
     CentiTheme(look) {
         CompositionLocalProvider(
             LocalNmColors provides colors,

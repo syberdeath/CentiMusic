@@ -77,9 +77,9 @@ class ScreenshotTest {
     private val state = ContactsUiState(loading = false, granted = true, contacts = people, groups = groups)
     private val nav = Nav(open = {}, back = {}, openContact = {})
 
-    private fun shot(name: String, theme: ThemeMode = ThemeMode.IRON_MAN, content: @Composable () -> Unit) {
+    private fun shot(name: String, theme: ThemeMode = ThemeMode.IRON_MAN, font: com.centi.kit.theme.FontChoice = com.centi.kit.theme.FontChoice.THEME, content: @Composable () -> Unit) {
         captureRoboImage("build/screenshots/$name.png") {
-            CentiTheme(Look(theme = theme)) {
+            CentiTheme(Look(theme = theme, font = font)) {
                 CompositionLocalProvider(
                     LocalSettings provides Settings(),
                     LocalSuiteApp provides SuiteApp.CONTACT,
@@ -137,6 +137,11 @@ class ScreenshotTest {
     @Test fun newContact() = shot("16_new_contact_wallpaper", ThemeMode.WALLPAPER) { Editor(null) }
     @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun editContact() = shot("16_edit_contact_nothing_light", ThemeMode.NOTHING_LIGHT) { Editor(7) }
     @Test fun editContactJarvis() = shot("16_edit_contact_jarvis") { Editor(7) }
+    @Test fun fontNunito() = shot("50_font_nunito", ThemeMode.WALLPAPER, com.centi.kit.theme.FontChoice.NUNITO) { Home(Tab.Contacts) }
+    @Test fun fontOrbitron() = shot("50_font_orbitron", font = com.centi.kit.theme.FontChoice.ORBITRON) { Home(Tab.Contacts) }
+    @Test fun fontList() = shot("50_font_list", ThemeMode.NOTHING_LIGHT) {
+        com.centi.kit.components.FontList(com.centi.kit.theme.FontChoice.LORA, {}, Modifier.fillMaxSize())
+    }
     @Test fun contactsIronMan() = shot("01_contacts_suite") { Home(Tab.Contacts) }
     @Test fun favouritesIronMan() = shot("02_favourites_suite") { Home(Tab.Favourites) }
     @Test fun groups() = shot("03_groups_suite") { Home(Tab.Groups) }

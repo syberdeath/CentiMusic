@@ -18,6 +18,7 @@ class LookProvider : ContentProvider() {
     override fun onCreate(): Boolean {
         val app = context?.applicationContext ?: return true
         WallpaperColors.refresh(app)
+        LookStore.get(app) // Reads the chosen font before the first screen is drawn.
         app.registerComponentCallbacks(object : ComponentCallbacks {
             override fun onConfigurationChanged(newConfig: Configuration) {
                 if (WallpaperColors.refresh(app)) LookStore.get(app).wallpaperChanged()
@@ -32,8 +33,8 @@ class LookProvider : ContentProvider() {
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
         val store = LookStore.get(requireNotNull(context))
         val look = store.current
-        return MatrixCursor(arrayOf(LookStore.COL_THEME, LookStore.COL_ACCENT, LookStore.COL_PURE_BLACK, LookStore.COL_STAMP), 1).apply {
-            addRow(arrayOf<Any>(look.theme.name, look.accent.name, if (look.pureBlack) 1 else 0, store.stamp))
+        return MatrixCursor(arrayOf(LookStore.COL_THEME, LookStore.COL_ACCENT, LookStore.COL_PURE_BLACK, LookStore.COL_STAMP, LookStore.COL_FONT, LookStore.COL_FONT_STAMP), 1).apply {
+            addRow(arrayOf<Any>(look.theme.name, look.accent.name, if (look.pureBlack) 1 else 0, store.stamp, look.font.name, store.fontStamp))
         }
     }
 

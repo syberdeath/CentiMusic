@@ -38,7 +38,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         WallpaperColors.refresh(this)
-        LookStore.get(this).wallpaperChanged()
+        val look = LookStore.get(this)
+        look.wallpaperChanged()
+        // The font is shared by the Centi apps; the theme stays CentiMusic's own.
+        lifecycleScope.launch { look.sync(fontOnly = true) }
         container.music.refreshPermission()
     }
 

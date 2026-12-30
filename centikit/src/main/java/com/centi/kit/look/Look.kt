@@ -1,6 +1,7 @@
 package com.centi.kit.look
 
 import androidx.compose.runtime.Immutable
+import com.centi.kit.theme.FontChoice
 
 /**
  * The theme the Centi apps wear: the same twenty-three as CentiMusic. [SYSTEM] follows the phone: Dark or Light.
@@ -112,11 +113,12 @@ enum class Accent(val label: String, val argb: Long, val darkText: Boolean = fal
     MONO("Mono", 0),
 }
 
-/** What the three apps share: theme, accent and pure black. */
+/** What the Centi apps share: theme, accent, pure black and font. */
 @Immutable
 data class Look(
     val theme: ThemeMode = ThemeMode.IRON_MAN,
     val accent: Accent = Accent.RED,
     /** True black behind dark themes, for OLED screens. */
     val pureBlack: Boolean = false,
+    val font: FontChoice = FontChoice.THEME,
 )

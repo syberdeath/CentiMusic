@@ -188,6 +188,13 @@ class ScreenshotTest {
         }
     }
 
+    @org.junit.After fun themeFont() { com.centi.kit.theme.CentiFont.choice = com.centi.kit.theme.FontChoice.THEME }
+    private fun inFont(font: com.centi.kit.theme.FontChoice, mode: ThemeMode) { com.centi.kit.theme.CentiFont.choice = font; nowPlaying("31_font_${font.name.lowercase()}_${mode.name.lowercase()}", mode) }
+    @Test fun fontNunitoJarvis() = inFont(com.centi.kit.theme.FontChoice.NUNITO, ThemeMode.JARVIS)
+    @Test fun fontInterArcade() = inFont(com.centi.kit.theme.FontChoice.INTER, ThemeMode.ARCADE)
+    @Test fun fontOrbitronReggae() = inFont(com.centi.kit.theme.FontChoice.ORBITRON, ThemeMode.REGGAE)
+    @Test fun fontCaveatNothing() = inFont(com.centi.kit.theme.FontChoice.CAVEAT, ThemeMode.NOTHING_DARK)
+    @Test fun fontComfortaaKawaii() = inFont(com.centi.kit.theme.FontChoice.COMFORTAA, ThemeMode.KAWAII)
     @Test fun nowPlayingJarvis() = nowPlaying("20_now_playing_jarvis", ThemeMode.JARVIS)
     @Test fun nowPlayingDark() = nowPlaying("21_now_playing_dark", ThemeMode.DARK)
     @Test fun nowPlayingLight() = nowPlaying("22_now_playing_light", ThemeMode.LIGHT)

@@ -27,9 +27,9 @@ class ScreenshotTest {
 
     @Before fun setUp() { vm = CalcViewModel(RuntimeEnvironment.getApplication()) }
 
-    private fun shot(name: String, theme: ThemeMode = ThemeMode.NOTHING_DARK, textScale: Float = 1f) {
+    private fun shot(name: String, theme: ThemeMode = ThemeMode.NOTHING_DARK, textScale: Float = 1f, font: com.centi.kit.theme.FontChoice = com.centi.kit.theme.FontChoice.THEME) {
         captureRoboImage("build/screenshots/$name.png") {
-            CentiTheme(Look(theme = theme), textScale) {
+            CentiTheme(Look(theme = theme, font = font), textScale) {
                 CompositionLocalProvider(LocalSuiteApp provides SuiteApp.CALC, LocalArcMotion provides false) { CalcApp(vm) }
             }
         }
@@ -68,6 +68,8 @@ class ScreenshotTest {
     @Test fun loan() { mode(Mode.TOOLS); vm.save("tool", "LOAN"); vm.save("loan_amount", "250000"); vm.save("loan_years", "25"); shot("calc_loan_galaxy", ThemeMode.GALAXY) }
 
     @Test fun history() { listOf("12*8=", "1500/12=", "99.9+0.1=").forEach { type(it) }; vm.open(Page.HISTORY); shot("calc_history") }
+    @Test fun fontMono() { type("1284.5*12"); shot("calc_font_mono", ThemeMode.OCEAN, font = com.centi.kit.theme.FontChoice.MONO) }
+    @Test fun fontComfortaa() { type("1284.5*12"); shot("calc_font_comfortaa", ThemeMode.CLOVER, font = com.centi.kit.theme.FontChoice.COMFORTAA) }
     @Test fun settings() { vm.open(Page.SETTINGS); shot("calc_settings") }
 
     @Test @Config(qualifiers = "w340dp-h620dp-xhdpi") fun small() { mode(Mode.SCIENTIFIC); type("12*8"); shot("calc_small_scientific", textScale = 1.3f) }

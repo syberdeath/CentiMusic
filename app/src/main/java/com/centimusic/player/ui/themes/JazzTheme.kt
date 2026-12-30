@@ -122,7 +122,7 @@ object JazzTheme : ThemeUi {
         Font(com.centimusic.player.R.font.inter_medium, FontWeight.Medium),
         Font(com.centimusic.player.R.font.inter_semibold, FontWeight.SemiBold),
     )
-    override val type = NmType(
+    override val type: NmType by NmType(
         hero = TextStyle(fontFamily = Marquee, fontSize = 34.sp, lineHeight = 40.sp),
         screenTitle = TextStyle(fontFamily = Marquee, fontSize = 30.sp, lineHeight = 36.sp),
         trackTitle = TextStyle(fontFamily = Marquee, fontSize = 26.sp, lineHeight = 32.sp),

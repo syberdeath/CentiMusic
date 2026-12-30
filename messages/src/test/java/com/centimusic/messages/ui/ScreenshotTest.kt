@@ -79,11 +79,12 @@ class ScreenshotTest {
         name: String,
         palette: Palette = Palette.IRON_MAN,
         bubbles: BubbleStyle = BubbleStyle.HOLO,
+        font: com.centi.kit.theme.FontChoice = com.centi.kit.theme.FontChoice.THEME,
         content: @Composable () -> Unit,
     ) {
         captureRoboImage("build/screenshots/$name.png") {
             CompositionLocalProvider(LocalMotion provides false) {
-                CentiTheme(Look(theme = ThemeMode.valueOf(palette.name))) {
+                CentiTheme(Look(theme = ThemeMode.valueOf(palette.name), font = font)) {
                     CompositionLocalProvider(
                         LocalBubbleStyle provides bubbles,
                         com.centi.kit.components.LocalSuiteApp provides com.centi.kit.components.SuiteApp.MESSAGE,
@@ -109,6 +110,8 @@ class ScreenshotTest {
         }
     }
 
+    @Test fun fontLora() = shot("50_font_lora", Palette.ZEN, font = com.centi.kit.theme.FontChoice.LORA, content = inbox())
+    @Test fun fontCaveat() = shot("50_font_caveat", Palette.EMO, font = com.centi.kit.theme.FontChoice.CAVEAT, content = inbox())
     @Test fun inboxIronMan() = shot("01_inbox_ironman", content = inbox())
     @Test fun inboxNothingDark() = shot("02_inbox_dark_emo", Palette.EMO, content = inbox())
     @Test fun inboxNothingLight() = shot("03_inbox_light_zen", Palette.ZEN, content = inbox())

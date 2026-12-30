@@ -6,6 +6,15 @@ data class Release(val title: String, val date: String, val items: List<String>)
 /** CentiKeys updates, newest first. Add a new entry at the top with each update. */
 val Changelog = listOf(
     Release(
+        "Pick your font",
+        "Dec 30, 2026",
+        listOf(
+            "Typing, Font: ten typefaces, your phone's own font, or the usual one, for the keys and these settings",
+            "The font is shared with your other Centi apps",
+            "The scenery behind these settings now moves; the keyboard itself stays still so it never distracts",
+        ),
+    ),
+    Release(
         "Wallpaper theme",
         "Dec 29, 2026",
         listOf("A new theme that takes its colors from your wallpaper (Material You), light or dark with your phone"),

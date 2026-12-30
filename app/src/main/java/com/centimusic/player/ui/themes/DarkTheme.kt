@@ -125,7 +125,7 @@ object DarkTheme : ThemeUi {
         Font(com.centimusic.player.R.font.inter_medium, FontWeight.Medium),
         Font(com.centimusic.player.R.font.inter_semibold, FontWeight.SemiBold),
     )
-    override val type = NmType(
+    override val type: NmType by NmType(
         hero = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 36.sp, lineHeight = 42.sp, letterSpacing = (-0.02).em),
         screenTitle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-0.01).em),
         trackTitle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.01).em),

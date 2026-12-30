@@ -129,7 +129,7 @@ object LightTheme : ThemeUi {
         Font(com.centimusic.player.R.font.playfair_semibold, FontWeight.SemiBold),
         Font(com.centimusic.player.R.font.playfair_bold, FontWeight.Bold),
     )
-    override val type = NmType(
+    override val type: NmType by NmType(
         hero = TextStyle(fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 36.sp, lineHeight = 42.sp),
         screenTitle = TextStyle(fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 34.sp),
         trackTitle = TextStyle(fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 25.sp, lineHeight = 31.sp),

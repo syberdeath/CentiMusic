@@ -47,8 +47,10 @@ The choice is saved and applies at once.
 Shared across themes: accent colours taken from the current cover, springy press feedback on controls,
 and slide transitions when the track changes. The ≈BPM readout is an estimate from beat onsets.
 
-Fonts are bundled under `app/src/main/res/font/` and are all under the SIL Open Font License 1.1:
-Doto, Inter, Playfair Display, Chakra Petch, Share Tech Mono and Poppins.
+Fonts are bundled under `app/src/main/res/font/` and are all under the SIL Open Font License 1.1.
+
+**Settings → Appearance → Font** replaces every theme's type with one face: the phone's own font or one of
+ten bundled ones (centikit's `FontChoice`, licences in `licenses/`). "Theme font" brings the designed ones back.
 
 ### Spectrum bars
 
@@ -203,6 +205,16 @@ artwork is original.
   - Change the theme in any of them and the other two follow the next time they open.
   - Each app serves its look through a small content provider guarded by a `signature` permission,
     so only apps signed with the same key can read it. It takes the newest when it comes to the front.
+
+### Font and moving scenery
+
+- **Font:** `FontChoice` is part of the shared look, so a font picked in any Centi app reaches the others the next
+  time they open. It carries its own time stamp: CentiMusic keeps its own theme but still shares the font, and
+  builds without fonts are ignored. In CentiKeys it sets the key letters too.
+- **Moving scenery:** `SuiteBackdrop` draws a theme's scenery once and keeps it, with `sceneMotion` over it: petals,
+  snow, bubbles, fireflies, shooting stars, falling pixels, a tumbleweed... It redraws about 30 times a second,
+  stops while the app is off screen, and holds still when the phone's animations are off. CentiMusic has its own
+  backdrops, and CentiKeys keeps the keyboard itself still.
 
 ### What's in each app
 

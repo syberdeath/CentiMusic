@@ -121,7 +121,7 @@ object GalaxyTheme : ThemeUi {
         Font(com.centimusic.player.R.font.nunito_bold, FontWeight.Bold),
     )
     private val starGlow = Shadow(Gx.Nebula.copy(alpha = 0.7f), Offset.Zero, 16f)
-    override val type = NmType(
+    override val type: NmType by NmType(
         hero = TextStyle(fontFamily = Space, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 36.sp, shadow = starGlow),
         screenTitle = TextStyle(fontFamily = Space, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 32.sp, shadow = starGlow),
         trackTitle = TextStyle(fontFamily = Space, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp, shadow = starGlow),

@@ -53,6 +53,8 @@ class SettingsScreenshotTest {
         FileOutputStream(File(dir, "$name.png")).use { bitmap!!.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    @org.junit.After fun themeFont() { com.centi.kit.theme.CentiFont.choice = com.centi.kit.theme.FontChoice.THEME }
+    @Test @Config(qualifiers = "w411dp-h2400dp-night-xhdpi") fun fontPoppins() { com.centi.kit.theme.CentiFont.choice = com.centi.kit.theme.FontChoice.POPPINS; shot(KeyboardThemeId.CM_WALLPAPER, SettingsTab.TYPING, "settings_font_poppins") }
     @Test fun reggae() = shot(KeyboardThemeId.CM_REGGAE)
     @Test fun kawaii() = shot(KeyboardThemeId.CM_KAWAII)
     @Test fun jarvis() = shot(KeyboardThemeId.CM_IRON_MAN)

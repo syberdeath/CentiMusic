@@ -267,7 +267,7 @@ private fun DrawScope.palm(base: Offset, height: Float, lean: Float, color: Colo
 // ---- Nothing (Dark and Light) ----
 
 /** A dot grid over [paper], with a dotted ring in the top-right corner and one red dot on it. */
-internal fun DrawScope.nothingScene(intensity: Float, ink: Color, paper: Color, red: Color) {
+internal fun DrawScope.nothingScene(intensity: Float, ink: Color, paper: Color, red: Color, still: Boolean = true) {
     val w = size.width
     val h = size.height
     drawRect(paper)
@@ -288,7 +288,7 @@ internal fun DrawScope.nothingScene(intensity: Float, ink: Color, paper: Color, 
         val a = i * 2f * PI.toFloat() / n
         drawCircle(ink, 1.6f * density, Offset(c.x + cos(a) * r, c.y + sin(a) * r), alpha = 0.35f * intensity)
     }
-    drawCircle(red, 4f * density, Offset(c.x + cos(2.3f) * r, c.y + sin(2.3f) * r), alpha = intensity)
+    if (still) drawCircle(red, 4f * density, Offset(c.x + cos(2.3f) * r, c.y + sin(2.3f) * r), alpha = intensity)
 }
 
 // ---- Neon ----

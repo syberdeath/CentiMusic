@@ -88,9 +88,9 @@ class ScreenshotTest {
         }
     }
 
-    private fun shot(name: String, theme: ThemeMode = ThemeMode.NOTHING_DARK, textScale: Float = 1f, content: @Composable () -> Unit = { AppScreens(vm) }) {
+    private fun shot(name: String, theme: ThemeMode = ThemeMode.NOTHING_DARK, textScale: Float = 1f, font: com.centi.kit.theme.FontChoice = com.centi.kit.theme.FontChoice.THEME, content: @Composable () -> Unit = { AppScreens(vm) }) {
         captureRoboImage("build/screenshots/$name.png") {
-            CentiTheme(Look(theme = theme), textScale) {
+            CentiTheme(Look(theme = theme, font = font), textScale) {
                 CompositionLocalProvider(LocalSuiteApp provides SuiteApp.FILES, LocalArcMotion provides false) { content() }
             }
         }
@@ -98,6 +98,8 @@ class ScreenshotTest {
 
     private fun on(vararg screens: Screen) = screens.forEach(vm::open)
 
+    @Test fun fontFredoka() = shot("files_font_fredoka", ThemeMode.KAWAII, font = com.centi.kit.theme.FontChoice.FREDOKA)
+    @Test fun fontMono() = shot("files_font_mono", font = com.centi.kit.theme.FontChoice.MONO)
     @Test fun home() = shot("files_home_dark")
     @Test fun homeLight() = shot("files_home_light", ThemeMode.NOTHING_LIGHT)
     @Test fun homeJarvis() = shot("files_home_jarvis", ThemeMode.IRON_MAN)

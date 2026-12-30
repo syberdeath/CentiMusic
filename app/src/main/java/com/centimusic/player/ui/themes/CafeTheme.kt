@@ -115,7 +115,7 @@ object CafeTheme : ThemeUi {
         Font(com.centimusic.player.R.font.nunito_semibold, FontWeight.SemiBold),
         Font(com.centimusic.player.R.font.nunito_bold, FontWeight.Bold),
     )
-    override val type = NmType(
+    override val type: NmType by NmType(
         hero = TextStyle(fontFamily = Hand, fontWeight = FontWeight.Bold, fontSize = 44.sp, lineHeight = 46.sp),
         screenTitle = TextStyle(fontFamily = Hand, fontWeight = FontWeight.Bold, fontSize = 38.sp, lineHeight = 42.sp),
         trackTitle = TextStyle(fontFamily = Hand, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 38.sp),

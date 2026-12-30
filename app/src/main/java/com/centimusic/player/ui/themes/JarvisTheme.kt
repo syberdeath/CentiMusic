@@ -131,7 +131,7 @@ object JarvisTheme : ThemeUi {
     )
     private val Readout = FontFamily(Font(com.centimusic.player.R.font.share_tech_mono, FontWeight.Normal))
     private val Mono = Display
-    override val type = NmType(
+    override val type: NmType by NmType(
         hero = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = 0.08.em),
         screenTitle = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = 0.12.em),
         trackTitle = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 27.sp, letterSpacing = 0.06.em),
@@ -148,7 +148,7 @@ object JarvisTheme : ThemeUi {
     @Composable
     override fun Backdrop() {
         // CentiSuite armour plates with faint red seams, plus a slow scan grid.
-        com.centi.kit.components.SuiteBackdrop()
+        com.centi.kit.components.SuiteBackdrop(moving = false)
     }
 
     @Composable

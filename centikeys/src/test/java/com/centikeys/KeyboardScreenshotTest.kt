@@ -34,7 +34,7 @@ class KeyboardScreenshotTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private fun shot(id: KeyboardThemeId, follow: ThemeMode? = null) {
+    private fun shot(id: KeyboardThemeId, follow: ThemeMode? = null, called: String? = null) {
         follow?.let { SuiteKeys.follow(Look(theme = it), systemDark = true) }
         rule.mainClock.autoAdvance = false
         rule.setContent {
@@ -59,9 +59,14 @@ class KeyboardScreenshotTest {
             bitmap = Bitmap.createBitmap(b, 0, b.height * 6 / 10, b.width, b.height * 4 / 10)
         }
         val dir = File("build/screenshots").apply { mkdirs() }
-        val name = follow?.let { "keys_match_${it.name.lowercase()}" } ?: "keys_${id.name.lowercase()}"
+        val name = called ?: follow?.let { "keys_match_${it.name.lowercase()}" } ?: "keys_${id.name.lowercase()}"
         FileOutputStream(File(dir, "$name.png")).use { bitmap!!.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    @org.junit.After fun themeFont() { com.centi.kit.theme.CentiFont.choice = com.centi.kit.theme.FontChoice.THEME }
+    @Test fun fontNunito() { com.centi.kit.theme.CentiFont.choice = com.centi.kit.theme.FontChoice.NUNITO; shot(KeyboardThemeId.CM_WALLPAPER, called = "keys_font_nunito") }
+    @Test fun fontOrbitron() { com.centi.kit.theme.CentiFont.choice = com.centi.kit.theme.FontChoice.ORBITRON; shot(KeyboardThemeId.CM_IRON_MAN, called = "keys_font_orbitron") }
+    @Test fun fontCaveat() { com.centi.kit.theme.CentiFont.choice = com.centi.kit.theme.FontChoice.CAVEAT; shot(KeyboardThemeId.CM_ZEN, called = "keys_font_caveat") }
 
     // Every CentiMusic theme as its own keyboard theme.
     @Test fun cm_nothing_dark() = shot(KeyboardThemeId.CM_NOTHING_DARK)

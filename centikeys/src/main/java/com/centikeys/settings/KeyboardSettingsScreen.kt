@@ -141,6 +141,9 @@ import com.centikeys.keyboard.PressStyle
 import com.centikeys.ui.theme.NmIcons
 import com.centikeys.ui.theme.LocalNmType
 import com.centikeys.ui.theme.NmTheme
+import com.centi.kit.theme.CentiFont
+import com.centi.kit.theme.FontChoice
+import com.centi.kit.theme.inFont
 import com.centikeys.ui.theme.SettingsNmType
 import com.centikeys.ui.theme.Spacing
 
@@ -148,7 +151,7 @@ import com.centikeys.ui.theme.Spacing
 @Composable
 fun KeyboardSettingsScreen(initialTab: SettingsTab = SettingsTab.THEMES) {
     // The settings read in Inter; the keyboard itself keeps its dot-matrix type.
-    CompositionLocalProvider(LocalNmType provides SettingsNmType) { SettingsPages(initialTab) }
+    CompositionLocalProvider(LocalNmType provides SettingsNmType.inFont(CentiFont.choice)) { SettingsPages(initialTab) }
 }
 
 @Composable
@@ -339,10 +342,14 @@ private fun SettingsPages(initialTab: SettingsTab) {
                             ChoiceRow("Key sound", KeySound.entries, state.saved.keySound, { it.label }, { it.description }, vm::setKeySound)
                             SettingsDivider(start = Spacing.gutter)
                             ChoiceRow("Press style", PressStyle.entries, state.saved.pressStyle, { it.label }, { it.description }, vm::setPressStyle)
-                            SettingsDivider(start = Spacing.gutter)
-                            ChoiceRow("Key font", KeyFont.entries, state.saved.keyFont, { it.label }, { null }, vm::setKeyFont)
+                            // A font chosen for the whole app also sets the keys.
+                            if (CentiFont.choice == FontChoice.THEME) {
+                                SettingsDivider(start = Spacing.gutter)
+                                ChoiceRow("Key letters", KeyFont.entries, state.saved.keyFont, { it.label }, { null }, vm::setKeyFont)
+                            }
                         }
                     }
+                    section("Font") { FontCard() }
                     section("Dictionary") { DictionaryCard(state.saved.learnWords, vm::setLearnWords) }
                     section("Voice typing") { VoiceCard() }
                 }
@@ -428,7 +435,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.section(title: Strin
 
 /** A selectable pill, used by every row of choices. */
 @Composable
-internal fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, sidePadding: Dp = 14.dp, onClick: () -> Unit) {
+internal fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, sidePadding: Dp = 14.dp, font: FontChoice = FontChoice.THEME, onClick: () -> Unit) {
     val colors = NmTheme.colors
     val fill by animateColorAsState(if (on) colors.accent else colors.surfaceHigh, label = "chipFill")
     val ink by animateColorAsState(if (on) colors.onAccent else colors.textSecondary, label = "chipInk")
@@ -442,7 +449,7 @@ internal fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, side
             .padding(horizontal = sidePadding),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = NmTheme.type.dotCaption, color = ink, maxLines = 1)
+        Text(text, style = (if (font == FontChoice.THEME) NmTheme.type else SettingsNmType).dotCaption.inFont(font), color = ink, maxLines = 1)
     }
 }
 
@@ -776,6 +783,24 @@ private fun <T> ChoiceRow(
         description(selected)?.let {
             Spacer(Modifier.height(Spacing.s))
             Text(it, style = NmTheme.type.caption, color = colors.textTertiary)
+        }
+    }
+}
+
+/** The font for the keys and these settings, shared with the other Centi apps; each name is written in itself. */
+@Composable
+private fun FontCard() {
+    val store = com.centi.kit.look.LookStore.get(LocalContext.current)
+    val chosen = CentiFont.choice
+    SettingsCard {
+        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = 14.dp)) {
+            ChipFlow {
+                FontChoice.entries.forEach { font ->
+                    Chip(font.label, font == chosen, font = font) { store.update { it.copy(font = font) } }
+                }
+            }
+            Spacer(Modifier.height(Spacing.s))
+            Text("${chosen.note}. Shared with your other Centi apps.", style = NmTheme.type.caption, color = NmTheme.colors.textTertiary)
         }
     }
 }

@@ -81,10 +81,10 @@ class ScreenshotTest {
         call = {}, open = {}, back = {}, reload = {}, openAppSettings = {}, deleteCalls = {}, clearHistory = {},
     )
 
-    private fun shot(name: String, theme: ThemeMode = ThemeMode.IRON_MAN, prefs: DialPrefs = DialPrefs(), settleMs: Long = 1500, content: @Composable () -> Unit) {
+    private fun shot(name: String, theme: ThemeMode = ThemeMode.IRON_MAN, prefs: DialPrefs = DialPrefs(), settleMs: Long = 1500, font: com.centi.kit.theme.FontChoice = com.centi.kit.theme.FontChoice.THEME, content: @Composable () -> Unit) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
-            CentiTheme(Look(theme = theme)) {
+            CentiTheme(Look(theme = theme, font = font)) {
                 CompositionLocalProvider(LocalPrefs provides prefs) {
                     Box(Modifier.fillMaxSize().background(NmTheme.colors.background)) {
                         com.centi.kit.components.SuiteBackdrop()
@@ -122,6 +122,21 @@ class ScreenshotTest {
 
     private val earpiece = AudioInfo(false, CallAudioState.ROUTE_EARPIECE, CallAudioState.ROUTE_EARPIECE or CallAudioState.ROUTE_SPEAKER)
 
+    @Test fun fontPoppinsDialer() = shot("50_font_poppins_dialer", ThemeMode.WALLPAPER, font = com.centi.kit.theme.FontChoice.POPPINS) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer, typed = "97154"))
+    }
+    @Test fun fontCaveatRecents() = shot("50_font_caveat_recents", ThemeMode.FOREST, font = com.centi.kit.theme.FontChoice.CAVEAT) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Recents, expandedRecent = 11))
+    }
+    @Test fun fontOrbitronDialer() = shot("50_font_orbitron_dialer", ThemeMode.SYNTH, font = com.centi.kit.theme.FontChoice.ORBITRON) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer, typed = "97154"))
+    }
+    @Test fun motionWallpaperRecents() = shot("51_motion_wallpaper_recents", ThemeMode.WALLPAPER) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Recents, expandedRecent = 11))
+    }
+    @Test fun motionNothingRecents() = shot("51_motion_nothing_recents", ThemeMode.NOTHING_DARK) {
+        DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Recents, expandedRecent = 11))
+    }
     @Test fun dialer() = shot("01_dialer") {
         DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Dialer, typed = "97154"))
     }
