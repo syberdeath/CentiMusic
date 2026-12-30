@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -86,6 +87,11 @@ class WallpaperTheme internal constructor(private val p: WallpaperPalette) : Sce
      */
     @Composable
     override fun Backdrop() {
+        // A still picture (preview, screenshot test) has no player behind it.
+        if (LocalInspectionMode.current) {
+            Canvas(Modifier.fillMaxSize()) { backdrop() }
+            return
+        }
         val playback by LocalAppContainer.current.player.state.collectAsStateWithLifecycle()
         val motion = rememberArtworkMotion(playback.isPlaying)
         for (first in listOf(true, false)) {

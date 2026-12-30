@@ -273,13 +273,13 @@ class ScreenshotTest {
         captureRoboImage("build/screenshots/24_nav_bars.png") {
             androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
                 ThemeMode.entries.forEach { mode ->
-                    CentiMusicTheme(mode) {
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalInspectionMode provides true) { CentiMusicTheme(mode) {
                         Box(Modifier.fillMaxWidth().weight(1f).background(NmTheme.colors.background)) {
                             com.centimusic.player.ui.theme.LocalThemeUi.current.Backdrop()
                             Text(mode.label, style = NmTheme.type.screenTitle, color = NmTheme.colors.textPrimary, modifier = Modifier.padding(24.dp))
                             com.centimusic.player.ui.theme.LocalThemeUi.current.NavBar(Routes.HOME, {}, Modifier.align(Alignment.BottomCenter))
                         }
-                    }
+                    } }
                 }
             }
         }
