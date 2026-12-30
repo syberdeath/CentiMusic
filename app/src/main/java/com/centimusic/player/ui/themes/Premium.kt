@@ -166,7 +166,10 @@ class AudioReadout {
 @Composable
 fun rememberAudioReadout(pulse: ArtworkPulse, playing: Boolean, trackKey: Any?): AudioReadout {
     val readout = remember(trackKey) { AudioReadout() }
+    // A still picture (preview, screenshot test) has no audio to measure and would never settle.
+    val still = androidx.compose.ui.platform.LocalInspectionMode.current
     LaunchedEffect(readout, playing) {
+        if (still) return@LaunchedEffect
         if (!playing) {
             readout.dbfs = null
             return@LaunchedEffect

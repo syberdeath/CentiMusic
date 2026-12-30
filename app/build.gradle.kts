@@ -74,8 +74,6 @@ android {
         // Screenshot tests render the home screen's HUD and suite bar under Robolectric.
         unitTests {
             isIncludeAndroidResources = true
-            // The screenshot tests draw a few hundred screens in one go.
-            all { it.maxHeapSize = "2g" }
             all { it.systemProperty("roborazzi.test.record", "true") }
         }
     }

@@ -154,7 +154,8 @@ class ScreenshotTest {
 
     private fun withModel(name: String, mode: ThemeMode, content: @androidx.compose.runtime.Composable (com.centimusic.player.ui.player.NowPlayingModel) -> Unit) {
         captureRoboImage("build/screenshots/$name.png") {
-            CentiMusicTheme(mode) {
+            // Marks a still picture, so endless audio measuring doesn't run until memory is gone.
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalInspectionMode provides true) { CentiMusicTheme(mode) {
                 val pulse = androidx.compose.runtime.remember {
                     com.centimusic.player.ui.pulse.ArtworkPulse(72, true).apply {
                         activityState = androidx.compose.runtime.mutableStateOf(1f)
@@ -183,7 +184,7 @@ class ScreenshotTest {
                 Box(Modifier.fillMaxSize().background(NmTheme.colors.background)) {
                     content(model)
                 }
-            }
+            } }
         }
     }
 
