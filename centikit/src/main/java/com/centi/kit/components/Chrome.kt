@@ -219,13 +219,14 @@ fun RowScope.DockItem(
         Box(
             Modifier
                 .graphicsLayer {
-                    val s = 0.92f + 0.12f * hop
+                    // Rests at its own size and place, so a badge stays inside the capsule.
+                    val s = 0.9f + 0.1f * hop
                     scaleX = s; scaleY = s
-                    translationY = -2.dp.toPx() * hop
+                    translationY = 5.dp.toPx() * (1f - hop) * lit
                 }
                 .drawBehind {
                     // Wallpaper: a scalloped marker rolls in behind the icon.
-                    if (wall && lit > 0f) drawPath(cookie(center, 17.dp.toPx() * hop.coerceAtLeast(0f), 8, hop * 1.4f, 0.1f), colors.accent, lit)
+                    if (wall && lit > 0f) drawPath(cookie(center, 16.dp.toPx() * hop.coerceAtLeast(0f), 8, hop * 1.4f, 0.1f), colors.accent, lit)
                 },
         ) {
             icon(iconTint)
