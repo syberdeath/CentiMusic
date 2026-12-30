@@ -227,7 +227,10 @@ fun SettingsScreen() {
                 NavigationRow(NmIcons.Appearance, "Theme", navigator::themes, value = prefs.themeMode.label, iconSize = 40.dp)
                 SettingsDivider()
                 val looks = com.centi.kit.look.LookStore.get(androidx.compose.ui.platform.LocalContext.current)
-                com.centi.kit.components.FontRow(com.centi.kit.theme.CentiFont.choice) { font -> looks.update { it.copy(font = font) } }
+                var pickFont by remember { mutableStateOf(false) }
+                val font = com.centi.kit.theme.CentiFont.choice
+                NavigationRow(com.centi.kit.theme.DialIcons.Letters, "Font", { pickFont = true }, value = font.label, iconSize = 40.dp)
+                if (pickFont) com.centi.kit.components.FontDialog(font, onSelect = { f -> looks.update { it.copy(font = f) }; pickFont = false }, onDismiss = { pickFont = false })
                 SettingsDivider()
                 if (prefs.themeMode == ThemeMode.DARK) {
                     ToggleRow(NmIcons.Disc, "Monochrome artwork", "Show covers in black and white", prefs.monochromeArt, vm::setMonochromeArt)
