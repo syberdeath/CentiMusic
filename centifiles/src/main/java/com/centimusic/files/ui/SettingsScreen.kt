@@ -119,6 +119,14 @@ private class Release(val title: String, val date: String, val items: List<Strin
 /** Newest first. Add an entry at the top with each update. */
 private val Changelog = listOf(
     Release(
+        "Fonts and moving backgrounds",
+        "Dec 30, 2026",
+        listOf(
+            "Pick a font in Settings: ten typefaces, your phone's own, or the theme's. It is shared with your other Centi apps",
+            "Every theme's background now moves: petals, snow, bubbles, fireflies and more",
+        ),
+    ),
+    Release(
         "Wallpaper theme",
         "Dec 29, 2026",
         listOf("A new theme that takes its colors from your wallpaper (Material You), light or dark with your phone"),
