@@ -76,6 +76,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.centidial.call.MissedCalls
 import com.centidial.call.Telephony
 import com.centidial.contacts.ExternalContacts
 import com.centidial.data.CallKind
@@ -103,7 +104,9 @@ import com.centi.kit.theme.DotGlyphs
 import com.centi.kit.theme.DotIcon
 import com.centi.kit.theme.NmTheme
 import com.centi.kit.theme.Spacing
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** A request to open the dialer, optionally with a number (from a tel: link). */
 @Immutable
@@ -232,9 +235,10 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
     }
     var confirmClear by remember { mutableStateOf(false) }
 
-    // Opening Recents marks missed calls as seen, which clears the red LED.
-    LaunchedEffect(tab, recents) {
+    // Opening Recents marks missed calls as seen, which clears the red LED and the notification.
+    LaunchedEffect(tab, recents, resumeTick) {
         if (preview != null || tab != Tab.Recents) return@LaunchedEffect
+        withContext(Dispatchers.IO) { MissedCalls.clear(context.applicationContext) }
         if (recents.any { it.kind == CallKind.Missed && it.isNew } && callLogEditor.markMissedSeen() > 0) {
             reloadVersion++
         }

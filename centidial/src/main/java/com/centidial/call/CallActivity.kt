@@ -20,6 +20,9 @@ import com.centidial.ui.call.CallScreen
 import com.centidial.ui.components.LocalPrefs
 import com.centi.kit.look.rememberSharedLook
 import com.centi.kit.theme.CentiTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -36,7 +39,8 @@ class CallActivity : ComponentActivity() {
             val prefs by DialSettings.state(this).collectAsStateWithLifecycle()
             CentiTheme(rememberSharedLook()) {
                 CompositionLocalProvider(LocalPrefs provides prefs) {
-                    CallScreen(onFinished = { finishAndRemoveTask() })
+                    // A new call may have come in while the last one was closing.
+                    CallScreen(onFinished = { if (CallManager.state.value.primary == null) finishAndRemoveTask() })
                 }
             }
         }
@@ -61,7 +65,13 @@ class CallActivity : ComponentActivity() {
         handle(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        _visible.value = true
+    }
+
     override fun onStop() {
+        _visible.value = false
         setProximity(false)
         super.onStop()
     }
@@ -88,6 +98,11 @@ class CallActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_ANSWER = "com.centidial.action.ANSWER"
+
+        private val _visible = MutableStateFlow(false)
+
+        /** Whether the call screen is on show; the pop-up steps aside while it is. */
+        val visible: StateFlow<Boolean> = _visible.asStateFlow()
 
         fun intent(context: Context): Intent =
             Intent(context, CallActivity::class.java)

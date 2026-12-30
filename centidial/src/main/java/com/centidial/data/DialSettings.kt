@@ -22,6 +22,9 @@ enum class OrbitStyle(val label: String, val description: String) {
     OFF("Off", "Just the picture"),
 }
 
+/** What an incoming call opens while the phone is in use. A locked phone always gets the call screen. */
+enum class IncomingStyle(val label: String) { FULL_SCREEN("Full screen"), POP_UP("Pop-up at the top") }
+
 enum class StartTab(val label: String) { DIALER("Dialer"), RECENTS("Recents") }
 
 data class DialPrefs(
@@ -33,6 +36,7 @@ data class DialPrefs(
     val keypadTones: Boolean = true,
     val keypadHaptics: Boolean = true,
     val t9Search: Boolean = true,
+    val incomingStyle: IncomingStyle = IncomingStyle.FULL_SCREEN,
     val flipToSilence: Boolean = false,
     val proximity: Boolean = true,
     val vibrateOnConnect: Boolean = true,
@@ -68,6 +72,7 @@ object DialSettings {
             putBoolean("keypad_tones", next.keypadTones)
             putBoolean("keypad_haptics", next.keypadHaptics)
             putBoolean("t9", next.t9Search)
+            putString("incoming_style", next.incomingStyle.name)
             putBoolean("flip_silence", next.flipToSilence)
             putBoolean("proximity", next.proximity)
             putBoolean("vibrate_connect", next.vibrateOnConnect)
@@ -100,6 +105,7 @@ object DialSettings {
             keypadTones = p.getBoolean("keypad_tones", d.keypadTones),
             keypadHaptics = p.getBoolean("keypad_haptics", d.keypadHaptics),
             t9Search = p.getBoolean("t9", d.t9Search),
+            incomingStyle = enumOr(p.getString("incoming_style", null), d.incomingStyle),
             flipToSilence = p.getBoolean("flip_silence", d.flipToSilence),
             proximity = p.getBoolean("proximity", d.proximity),
             vibrateOnConnect = p.getBoolean("vibrate_connect", d.vibrateOnConnect),

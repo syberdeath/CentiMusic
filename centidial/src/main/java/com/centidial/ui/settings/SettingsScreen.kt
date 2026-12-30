@@ -1,5 +1,6 @@
 package com.centidial.ui.settings
 
+import android.content.Context
 import android.content.Intent
 import android.telecom.TelecomManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -36,7 +37,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,11 +50,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.centidial.call.CallAlerts
 import com.centidial.call.Telephony
 import com.centidial.contacts.ExternalContacts
 import com.centidial.data.AvatarStyle
 import com.centidial.data.DialPrefs
 import com.centidial.data.DialSettings
+import com.centidial.data.IncomingStyle
 import com.centidial.data.OrbitStyle
 import com.centidial.data.StartTab
 import com.centidial.ui.components.CallerOrb
@@ -79,7 +82,16 @@ import com.centi.kit.theme.Spacing
 import kotlin.math.PI
 import kotlin.math.sin
 
-private enum class SettingsDialog { Avatar, Orbit, StartTab, ContactsApp, Privacy, About }
+private enum class SettingsDialog { Avatar, Orbit, Incoming, StartTab, ContactsApp, Privacy, About }
+
+/** Phone settings that can hide an incoming call. */
+private data class CallBlocks(val notificationsOn: Boolean, val popUpsOn: Boolean, val fullScreenOn: Boolean) {
+    companion object {
+        fun read(context: Context) = CallBlocks(
+            CallAlerts.notificationsOn(context), CallAlerts.popUpsOn(context), CallAlerts.fullScreenOn(context),
+        )
+    }
+}
 
 @Composable
 fun SettingsScreen(actions: DialerActions) {
@@ -94,7 +106,13 @@ fun SettingsScreen(actions: DialerActions) {
     val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         isDefault = Telephony.isDefaultDialer(context)
     }
-    LaunchedEffect(Unit) { isDefault = Telephony.isDefaultDialer(context) }
+    var blocks by remember { mutableStateOf(CallBlocks.read(context)) }
+    // Read again when coming back from the phone's settings.
+    LifecycleResumeEffect(Unit) {
+        isDefault = Telephony.isDefaultDialer(context)
+        blocks = CallBlocks.read(context)
+        onPauseOrDispose {}
+    }
     val version = remember {
         runCatching {
             @Suppress("DEPRECATION")
@@ -169,6 +187,43 @@ fun SettingsScreen(actions: DialerActions) {
                     subtitle = "Opened by the Contacts button, Contact and Save",
                     value = contactsApp?.label ?: "Not found",
                 )
+            }
+        }
+        item {
+            GroupLabel("Incoming calls")
+            SettingsCard {
+                NavigationRow(
+                    DialIcons.Incoming, "While using the phone", { dialog = SettingsDialog.Incoming },
+                    value = prefs.incomingStyle.label,
+                )
+                // Only what needs fixing on this phone.
+                if (!blocks.notificationsOn) {
+                    CardDivider()
+                    NavigationRow(
+                        DialIcons.Info, "Turn on notifications", { CallAlerts.openNotificationSettings(context) },
+                        subtitle = "Off now, so missed calls don't show", iconTint = colors.accent,
+                    )
+                } else if (!blocks.popUpsOn) {
+                    CardDivider()
+                    NavigationRow(
+                        DialIcons.Info, "Turn on call pop-ups", { CallAlerts.openPopUpSettings(context) },
+                        subtitle = "Set Incoming calls to pop on screen", iconTint = colors.accent,
+                    )
+                }
+                if (!blocks.fullScreenOn) {
+                    CardDivider()
+                    NavigationRow(
+                        DialIcons.Info, "Allow full screen calls", { CallAlerts.openFullScreenSettings(context) },
+                        subtitle = "Off now, so a locked phone may not light up", iconTint = colors.accent,
+                    )
+                }
+                if (CallAlerts.hasMakerSwitches()) {
+                    CardDivider()
+                    NavigationRow(
+                        DialIcons.Shield, "Lock screen and pop-ups", { CallAlerts.openMakerSettings(context) },
+                        subtitle = "If calls stay hidden, allow both here",
+                    )
+                }
             }
         }
         item {
@@ -273,6 +328,14 @@ fun SettingsScreen(actions: DialerActions) {
         SettingsDialog.Orbit -> OrbitPicker(
             selected = prefs.orbitStyle,
             onSelect = { style -> update { it.copy(orbitStyle = style) }; dialog = null },
+            onDismiss = { dialog = null },
+        )
+        SettingsDialog.Incoming -> ChoiceDialog(
+            title = "While using the phone",
+            options = IncomingStyle.entries,
+            selected = prefs.incomingStyle,
+            label = { it.label },
+            onSelect = { style -> update { it.copy(incomingStyle = style) }; dialog = null },
             onDismiss = { dialog = null },
         )
         SettingsDialog.StartTab -> ChoiceDialog(

@@ -224,6 +224,10 @@ artwork is original.
 - **CentiDial:**
   - Big dial pad with lit keys, the number in dot type and a glowing call button.
   - Recents with circular avatars, incoming and outgoing call screens.
+  - An incoming call opens the full call screen, or a pop-up while the phone is in use (Settings →
+    Incoming calls). If the phone blocks one, the other is used. Settings also lists any phone
+    setting that hides calls, with a button to fix it.
+  - Its own missed call notification: a tap opens Recents, with *Call back* and *Message* buttons.
 - **CentiContact:**
   - Search, then **All · Favorites · Groups**. Groups are read from the phone's contact groups.
   - A details screen with the photo inside the arc ring and quick Call / Message actions.

@@ -1,7 +1,9 @@
 package com.centidial
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.provider.CallLog
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -61,6 +63,10 @@ class MainActivity : ComponentActivity() {
     /** DIAL / VIEW tel: links open the keypad with the number typed in. */
     private fun handle(intent: Intent?) {
         intent ?: return
+        if (wantsRecents(intent)) {
+            request.value = DialRequest("", ++requestSeq, recents = true)
+            return
+        }
         // Opened from CentiContact or CentiMessage's bottom bar.
         when (SuiteLinks.tabFrom(intent)) {
             SuiteTab.RECENTS -> { request.value = DialRequest("", ++requestSeq, recents = true); return }
@@ -75,5 +81,18 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_KEYPAD = "com.centidial.extra.OPEN_KEYPAD"
+        private const val EXTRA_OPEN_RECENTS = "com.centidial.extra.OPEN_RECENTS"
+
+        /** What a tap on the missed call notification opens. */
+        fun recentsIntent(context: Context): Intent =
+            Intent(context, MainActivity::class.java)
+                .putExtra(EXTRA_OPEN_RECENTS, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+        /** Our own missed call notification, or Android asking for the call history. */
+        fun wantsRecents(intent: Intent): Boolean =
+            intent.getBooleanExtra(EXTRA_OPEN_RECENTS, false) ||
+                (intent.action == Intent.ACTION_VIEW &&
+                    (intent.type == CallLog.Calls.CONTENT_TYPE || intent.data?.authority == CallLog.AUTHORITY))
     }
 }

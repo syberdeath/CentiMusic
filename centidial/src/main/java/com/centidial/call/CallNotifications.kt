@@ -7,13 +7,15 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.Person
 import com.centidial.R
 
 /** The incoming-call (heads-up / full screen) and ongoing-call notifications. */
 object CallNotifications {
-    private const val CHANNEL_INCOMING = "incoming_calls"
+    const val CHANNEL_INCOMING = "incoming_calls"
     private const val CHANNEL_ONGOING = "ongoing_calls"
     private const val ID = 7
 
@@ -56,14 +58,15 @@ object CallNotifications {
         )
 
     @SuppressLint("MissingPermission") // checked through areNotificationsEnabled + SecurityException
-    fun update(context: Context, state: CallsState) {
+    /** [popUp]: a ringing call pops up (or goes full screen when locked); else it only sits in the shade. */
+    fun update(context: Context, state: CallsState, popUp: Boolean) {
         val call = state.primary
         if (call == null) {
             cancel(context)
             return
         }
         val notification = if (call.phase == CallPhase.Ringing) {
-            NotificationCompat.Builder(context, CHANNEL_INCOMING)
+            NotificationCompat.Builder(context, if (popUp) CHANNEL_INCOMING else CHANNEL_ONGOING)
                 .setSmallIcon(R.drawable.ic_call_notification)
                 .setContentTitle(call.title)
                 .setContentText("Incoming call")
@@ -73,9 +76,21 @@ object CallNotifications {
                 .setOngoing(true)
                 .setAutoCancel(false)
                 .setContentIntent(openCall(context, answer = false))
-                .setFullScreenIntent(openCall(context, answer = false), true)
-                .addAction(0, "Decline", broadcast(context, CallActionReceiver.ACTION_DECLINE, 3))
-                .addAction(0, "Answer", openCall(context, answer = true))
+                .apply {
+                    val decline = broadcast(context, CallActionReceiver.ACTION_DECLINE, 3)
+                    val answer = openCall(context, answer = true)
+                    if (popUp) {
+                        // Android's own call layout: ranked first, with coloured Answer and Decline.
+                        val caller = Person.Builder().setName(call.title).setImportant(true)
+                        if (call.number.isNotBlank()) caller.setUri(Uri.fromParts("tel", call.number, null).toString())
+                        setStyle(NotificationCompat.CallStyle.forIncomingCall(caller.build(), decline, answer))
+                        setFullScreenIntent(openCall(context, answer = false), true)
+                    } else {
+                        setSilent(true)
+                        addAction(0, "Decline", decline)
+                        addAction(0, "Answer", answer)
+                    }
+                }
                 .build()
         } else {
             val text = when (call.phase) {
