@@ -1,5 +1,10 @@
 package com.centimusic.player.lockscreen
 
+import androidx.compose.ui.geometry.Size
+import android.widget.LinearLayout
+import android.view.View
+import android.view.MotionEvent
+import android.os.SystemClock
 import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
@@ -32,7 +37,7 @@ import kotlinx.coroutines.launch
 /**
  * Shows the pulse over the lock screen while music plays. Android keeps ordinary overlays below the
  * lock screen; an accessibility overlay is the one kind an app may draw above it. The service reads
- * nothing from the screen, and touches pass through its window.
+ * nothing from the screen. Touches pass through its windows, except on the three buttons.
  */
 class LockPulseService : AccessibilityService() {
     private val container by lazy { (application as CentiMusicApp).container }
@@ -42,6 +47,8 @@ class LockPulseService : AccessibilityService() {
 
     private var scope: CoroutineScope? = null
     private var view: LockPulseView? = null
+    private var buttons: LinearLayout? = null
+    private var buttonsOn = false
     private var coverJob: Job? = null
     private var prefs = UserPreferences()
 
@@ -75,7 +82,7 @@ class LockPulseService : AccessibilityService() {
                 update()
             }
         }
-        s.launch { LockPulse.song.collect { update() } }
+        s.launch { LockPulse.song.collect { view?.show(it); update() } }
         s.launch { LockPulse.song.map { it.track }.distinctUntilChanged().collect { track -> view?.let { showCover(it, track) } } }
     }
 
@@ -116,7 +123,7 @@ class LockPulseService : AccessibilityService() {
     }
 
     private fun wanted() = LockPulse.shouldShow(
-        playing = LockPulse.song.value.playing,
+        playing = LockPulse.hasSong(LockPulse.song.value, SystemClock.elapsedRealtime()),
         screenOn = power.isInteractive,
         locked = keyguard.isKeyguardLocked,
         covered = covered,
@@ -133,10 +140,17 @@ class LockPulseService : AccessibilityService() {
         WallpaperColors.refresh(this)
         val v = LockPulseView(this, stillWanted = ::wanted, onGone = ::remove)
         v.apply(prefs)
-        val added = runCatching { windows.addView(v, layout()) }.onFailure { Log.w(TAG, "Couldn't show the lock screen pulse", it) }
+        v.show(LockPulse.song.value)
+        val added = runCatching { windows.addView(v, layout(v)) }.onFailure { Log.w(TAG, "Couldn't show the lock screen pulse", it) }
         if (added.isFailure) return
         view = v
         runCatching { windows.addView(v.bars, barsLayout()) }.onFailure { Log.w(TAG, "Couldn't show the lock screen bars", it) }
+        buttonsOn = false
+        val b = lockButtons(this) { which, down ->
+            v.press(if (down) which else -1)
+        }
+        v.onButtons = { on -> buttonsOn = on; place() }
+        runCatching { windows.addView(b, buttonsLayout(v)) }.onSuccess { buttons = b }.onFailure { Log.w(TAG, "Couldn't show the lock screen buttons", it) }
         showCover(v, LockPulse.song.value.track)
     }
 
@@ -146,6 +160,8 @@ class LockPulseService : AccessibilityService() {
         coverJob?.cancel()
         runCatching { windows.removeViewImmediate(v) }
         runCatching { windows.removeViewImmediate(v.bars) }
+        buttons?.let { b -> runCatching { windows.removeViewImmediate(b) } }
+        buttons = null
     }
 
     /** Loads the cover the media card shows. A slow load for the song before is dropped, so it can't land last. */
@@ -157,17 +173,39 @@ class LockPulseService : AccessibilityService() {
 
     private fun place() {
         val v = view ?: return
-        runCatching { windows.updateViewLayout(v, layout()) }
+        runCatching { windows.updateViewLayout(v, layout(v)) }
         runCatching { windows.updateViewLayout(v.bars, barsLayout()) }
+        buttons?.let { b -> runCatching { windows.updateViewLayout(b, buttonsLayout(v)) } }
     }
 
-    private fun layout(): WindowManager.LayoutParams {
+    /** Left, top, width and height of the player on the screen. */
+    private fun box(v: LockPulseView): android.graphics.Rect {
         val m = resources.displayMetrics
-        val side = (minOf(m.widthPixels, m.heightPixels) * LOCK_PULSE).toInt()
-        return overlay(side, side).apply {
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = (m.heightPixels * prefs.lockPulsePosition.y - side / 2f).toInt().coerceIn(0, maxOf(0, m.heightPixels - side))
-            title = "CentiMusic pulse"
+        val short = minOf(m.widthPixels, m.heightPixels)
+        return lockBox(m.widthPixels, m.heightPixels, (short * LOCK_WIDTH).toInt(), v.layout.height, prefs.lockPulsePosition.y, (short * LOCK_FOOT).toInt())
+    }
+
+    private fun layout(v: LockPulseView): WindowManager.LayoutParams {
+        val b = box(v)
+        return overlay(b.width(), b.height()).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = b.left
+            y = b.top
+            title = "CentiMusic player"
+        }
+    }
+
+    /** Only the three buttons take touches, so a swipe anywhere else still unlocks the phone. */
+    private fun buttonsLayout(v: LockPulseView): WindowManager.LayoutParams {
+        val b = box(v)
+        val t = LockPlaces(v.layout, Size(b.width().toFloat(), b.height().toFloat())).touch
+        return overlay(t.width.toInt(), t.height.toInt()).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = b.left + t.left.toInt()
+            y = b.top + t.top.toInt()
+            flags = flags and WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH.inv()
+            if (buttonsOn) flags = flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+            title = "CentiMusic buttons"
         }
     }
 
@@ -198,5 +236,37 @@ class LockPulseService : AccessibilityService() {
     private companion object {
         const val TAG = "LockPulse"
         const val SYSTEM_UI = "com.android.systemui"
+    }
+}
+
+/** Where the player goes: its top at [y] of the screen, but always clear of the [foot] at the bottom. */
+internal fun lockBox(screenW: Int, screenH: Int, width: Int, height: Float, y: Float, foot: Int): android.graphics.Rect {
+    val h = (width * height).toInt()
+    val top = (screenH * y).toInt().coerceAtMost(screenH - foot - h).coerceAtLeast(0)
+    val left = (screenW - width) / 2
+    return android.graphics.Rect(left, top, left + width, top + h)
+}
+
+/** Three see-through buttons laid over the drawn ones. [onPress] hears a finger go down and up. */
+@android.annotation.SuppressLint("ClickableViewAccessibility")
+internal fun lockButtons(context: Context, onPress: (which: Int, down: Boolean) -> Unit): LinearLayout = LinearLayout(context).apply {
+    listOf("Previous", "Play or pause", "Next").forEachIndexed { i, name ->
+        addView(
+            View(context).apply {
+                contentDescription = name
+                setOnClickListener {
+                    val c = LockPulse.controls ?: return@setOnClickListener
+                    when (i) { 0 -> c.previous(); 1 -> c.playPause(); else -> c.next() }
+                }
+                setOnTouchListener { _, e ->
+                    when (e.actionMasked) {
+                        MotionEvent.ACTION_DOWN -> onPress(i, true)
+                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> onPress(i, false)
+                    }
+                    false
+                }
+            },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f),
+        )
     }
 }

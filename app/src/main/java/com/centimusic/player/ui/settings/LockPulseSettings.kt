@@ -39,20 +39,35 @@ import kotlinx.coroutines.launch
 
 /** The switch and place for the pulse on the lock screen. */
 @Composable
-internal fun LockPulseSettings(position: LockPulsePosition, onPosition: (LockPulsePosition) -> Unit) {
+internal fun LockPulseSettings(
+    position: LockPulsePosition, onPosition: (LockPulsePosition) -> Unit,
+    hidesSystem: Boolean = false, onHidesSystem: (Boolean) -> Unit = {},
+) {
     val on by LockPulse.on.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var asking by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    var rootFailed by remember { mutableStateOf(false) }
 
     GroupLabel("Lock screen")
     SettingsCard {
-        ToggleRow(NmIcons.Shield, "Show on lock screen", "The pulse, cover and bars, while music plays and the screen is on", on) {
+        ToggleRow(NmIcons.Shield, "Show on lock screen", "A player in your theme, with its pulse, buttons and bars", on) {
             if (on) LockPulse.turnOff() else { failed = false; asking = true }
         }
         if (on) PositionRow(position, onPosition)
+        // Also offered while the player is off, so Android's own can always be brought back.
+        if (on || hidesSystem) ToggleRow(
+            NmIcons.Disc, "Hide Android's player",
+            if (rootFailed) "Root was refused. Allow CentiMusic in your root app and try again" else "So you see one player, not two. Needs root, and hides every app's player on the lock screen",
+            hidesSystem,
+        ) { hide ->
+            scope.launch {
+                rootFailed = !LockPulse.hideSystemPlayer(hide)
+                if (!rootFailed) onHidesSystem(hide)
+            }
+        }
     }
     if (asking) LockPulseDialog(
         busy = busy,
@@ -101,11 +116,11 @@ internal fun LockPulseDialog(busy: Boolean, failed: Boolean, onRoot: () -> Unit,
         onDismissRequest = onDismiss,
         containerColor = colors.surface,
         shape = RoundedCornerShape(24.dp),
-        title = { Text("Pulse on the lock screen", style = NmTheme.type.sectionTitle, color = colors.textPrimary) },
+        title = { Text("Player on the lock screen", style = NmTheme.type.sectionTitle, color = colors.textPrimary) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 Text("Android only lets an accessibility service draw over the lock screen, so CentiMusic needs that access.", style = body, color = colors.textPrimary)
-                Text("It only draws the pulse. It can't read your screen or typing, and touches go straight through.", style = body, color = colors.textSecondary)
+                Text("It only draws the player. It can't read your screen or typing, and only its three buttons take touches.", style = body, color = colors.textSecondary)
                 if (failed) Text(
                     "It didn't turn on. Allow CentiMusic in your root app (such as Magisk or KernelSU) and try again, or turn on “CentiMusic lock screen pulse” in Accessibility settings.",
                     style = body, color = colors.accent,

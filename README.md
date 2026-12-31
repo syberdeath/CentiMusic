@@ -57,13 +57,20 @@ ten bundled ones (centikit's `FontChoice`, licences in `licenses/`). "Theme font
 Every theme's Now Playing ends in a row of bars mirrored about the centre, bass in the middle, in the theme's
 colours (`ui/player/ThemeSpectrum`). They follow the measured frequency bands.
 
-### Pulse on the lock screen
+### Player on the lock screen
 
-Pulse visualizer → *Show on lock screen* draws the current theme's pulse round the cover, and its bars along the bottom edge, over the phone's own
-lock screen while music plays. Android keeps ordinary overlays below the lock screen, so this uses an
-accessibility overlay (`lockscreen/LockPulseService`). On a rooted phone one tap turns it on; without root it
-is switched on in Accessibility settings. It asks for no screen content, lets every touch through, fades away
-while the screen is touched or another app (a call, the camera) is in front, and stops with the screen.
+Pulse visualizer → *Show on lock screen* draws a whole player over the phone's own lock screen: the cover with the
+theme's pulse, the song, its progress, previous, play and next, and the theme's bars along the bottom edge.
+`LockLook` gives each theme one of four layouts with its own frame, progress line and buttons; `LockPlayer` draws them.
+Android keeps ordinary overlays below the lock screen, so this uses an accessibility overlay
+(`lockscreen/LockPulseService`). On a rooted phone one tap turns it on; without root it is switched on in
+Accessibility settings. It asks for no screen content. Only the three buttons take touches, and for two seconds after
+a touch elsewhere they don't either, as a PIN pad may be opening under them. The player steps aside for a call or the
+camera, and a paused song keeps it for ten minutes.
+
+Apps can't restyle Android's own player. *Hide Android's player* switches it off with root
+(`media_controls_lock_screen`, Android 13 and later). That is one setting for every app, so turn the switch off again
+before uninstalling CentiMusic.
 
 ### Pulse visualizer
 

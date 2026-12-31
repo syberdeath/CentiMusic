@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -44,10 +46,10 @@ private const val ART = 0.5f
 /** The cover with the theme's pulse round it, on a soft patch of the theme's colour so it reads on any wallpaper. */
 internal fun DrawScope.lockPulse(
     style: PulseStyle, colors: NmColors, cover: ImageBitmap?, level: Float, history: FloatArray, bands: FloatArray,
-    time: Float, sensitivity: Float = 1f, detail: Float = 1f,
+    time: Float, sensitivity: Float = 1f, detail: Float = 1f, patch: Boolean = true,
 ) {
     val half = size.minDimension / 2f
-    drawCircle(Brush.radialGradient(0f to colors.background.copy(alpha = 0.8f), 0.55f to colors.background.copy(alpha = 0.55f), 1f to Color.Transparent, center = center, radius = half), half)
+    if (patch) drawCircle(Brush.radialGradient(0f to colors.background.copy(alpha = 0.8f), 0.55f to colors.background.copy(alpha = 0.55f), 1f to Color.Transparent, center = center, radius = half), half)
     drawPulse(style, 1f, level, history, bands, ART, time, colors.textPrimary, colors.accent, colors.textPrimary, colors.accent2, sensitivity, detail)
     val r = half * ART
     if (cover == null) {
@@ -65,8 +67,11 @@ internal fun DrawScope.lockPulse(
     drawCircle(colors.accent, r, style = Stroke(1.5f * density), alpha = 0.8f)
 }
 
-/** The pulse's square and the height of the bars, as shares of the short side of the screen. */
-internal const val LOCK_PULSE = 0.68f
+/** The player's width and the height of the bars, as shares of the short side of the screen. */
+internal const val LOCK_WIDTH = 0.92f
+
+/** Kept free above the bottom edge for the fingerprint button. */
+internal const val LOCK_FOOT = 0.3f
 internal const val LOCK_BARS = 0.4f
 
 /**
@@ -84,7 +89,7 @@ internal fun DrawScope.lockBars(look: SpectrumLook, colors: NmColors, bands: Flo
     clipPath(buttons, ClipOp.Difference) { spectrumBars(look, bands, 1f, sensitivity, backing = colors.background, grounded = true) }
 }
 
-/** Draws the pulse from the sound that is playing, and drives the [bars],, only while its window is up. */
+/** The player with its pulse, drawn from the sound that is playing. It also drives the [bars], only while its window is up. */
 @SuppressLint("ViewConstructor")
 internal class LockPulseView(
     context: Context,
@@ -95,7 +100,9 @@ internal class LockPulseView(
     private val engine = PulseEngine(72)
     private val scope = CanvasDrawScope()
     private var prefs = UserPreferences()
-    private var colors = themeUi(prefs.themeMode).colors
+    private val measurer = TextMeasurer(createFontFamilyResolver(context), Density(context), LayoutDirection.Ltr, 0)
+    private var player = LockPlayer(prefs.themeMode, Density(context), measurer)
+    private val colors get() = player.colors
     private var look = spectrumLook(prefs.themeMode, colors)
     private var image: ImageBitmap? = null
     private var notBeforeUs = Long.MIN_VALUE
@@ -103,6 +110,7 @@ internal class LockPulseView(
     private var leaving = false
     private var quietUntil = 0L
     private var lastTouch = Long.MIN_VALUE / 2
+    private var lastPress = Long.MIN_VALUE / 2
     private var fade = 0f
     private var time = 0f
     private var last = 0L
@@ -135,9 +143,32 @@ internal class LockPulseView(
         alpha = 0f
     }
 
+    val layout: LockLayout get() = player.look.layout
+
+    /** Told when the buttons may take touches, or must let them through. */
+    var onButtons: (Boolean) -> Unit = {}
+    private var buttonsOn = false
+    private var song = LockPulse.Song()
+    private var pressed = -1
+
+    fun show(next: LockPulse.Song) {
+        song = next
+        player.setSong(next.track?.title.orEmpty(), next.track?.artist.orEmpty())
+    }
+
+    /** A finger went down on button [which], or up again (-1). It isn't a touch elsewhere on the lock screen. */
+    fun press(which: Int) {
+        pressed = which
+        if (which >= 0) {
+            lastPress = SystemClock.uptimeMillis()
+            quietUntil = 0L
+            lastTouch = Long.MIN_VALUE / 2
+        }
+    }
+
     fun apply(p: UserPreferences) {
         prefs = p
-        colors = themeUi(p.themeMode).colors
+        player = LockPlayer(p.themeMode, Density(context), measurer).also { it.setSong(song.track?.title.orEmpty(), song.track?.artist.orEmpty()) }
         look = spectrumLook(p.themeMode, colors)
     }
 
@@ -183,6 +214,12 @@ internal class LockPulseView(
         fade = (fade + if (show) dt / 0.5f else -dt / 0.2f).coerceIn(0f, 1f)
         alpha = fade
         bars.alpha = fade
+        // After a touch elsewhere a PIN pad may be opening under the player, so its buttons let touches through for a moment.
+        val takes = show && fade > 0.9f && now - lastTouch > 2_000
+        if (takes != buttonsOn) {
+            buttonsOn = takes
+            onButtons(takes)
+        }
         if (fade > 0f) {
             invalidate()
             bars.invalidate()
@@ -214,16 +251,24 @@ internal class LockPulseView(
      * notifications being scrolled, so it steps aside until they stop.
      */
     internal fun touched(now: Long) {
+        if (now - lastPress < 400) return
         if (now - lastTouch < 1_200) quietUntil = now + 1_200
         lastTouch = now
     }
 
     override fun onDraw(canvas: Canvas) {
         scope.draw(Density(context), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(canvas), Size(width.toFloat(), height.toFloat())) {
-            lockPulse(
-                prefs.pulseStyle ?: PulseStyle.defaultFor(prefs.themeMode), colors, image, engine.level, engine.history, engine.bands,
-                time * prefs.pulseIntensity, prefs.pulseSensitivity, if (prefs.pulseBatterySaver) 0.5f else 1f,
+            val at = song.positionAt(SystemClock.elapsedRealtime())
+            player.draw(
+                this, prefs.pulseStyle ?: PulseStyle.defaultFor(prefs.themeMode),
+                LockFrameState(
+                    image, song.playing, if (song.durationMs > 0) at / song.durationMs.toFloat() else 0f, clock(at), clock(song.durationMs),
+                    engine.level, engine.history, engine.bands, time * prefs.pulseIntensity, prefs.pulseSensitivity,
+                    if (prefs.pulseBatterySaver) 0.5f else 1f, pressed,
+                ),
             )
         }
     }
 }
+
+private fun clock(ms: Long): String = (ms / 1000).coerceAtLeast(0).let { "%d:%02d".format(java.util.Locale.ROOT, it / 60, it % 60) }

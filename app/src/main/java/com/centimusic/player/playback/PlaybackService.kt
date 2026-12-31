@@ -83,6 +83,11 @@ class PlaybackService : MediaSessionService() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        LockPulse.controls = LockPulse.Controls(
+            previous = { player.seekToPrevious() },
+            playPause = { androidx.media3.common.util.Util.handlePlayPauseButtonAction(player) },
+            next = { player.seekToNext() },
+        )
         session = MediaSession.Builder(this, player)
             .setSessionActivity(openApp)
             .setCallback(SessionCallback())
@@ -127,6 +132,7 @@ class PlaybackService : MediaSessionService() {
         saveStateBlocking()
         publishToWidget(playing = false)
         LockPulse.song.value = LockPulse.Song()
+        LockPulse.controls = null
         fader.release()
         session?.run {
             player.release()
@@ -204,16 +210,33 @@ class PlaybackService : MediaSessionService() {
 
     // endregion
 
+    /** Another app took the sound over, so the pause wasn't the user's. */
+    private var soundTaken = false
+
+    private fun publishToLockScreen() {
+        val ready = player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING
+        val item = player.currentMediaItem?.toSong()
+        LockPulse.song.value = LockPulse.Song(
+            item,
+            // Steps aside at once when a call or another app silences the music.
+            playing = player.playWhenReady && player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE && ready,
+            paused = !player.playWhenReady && ready && !soundTaken,
+            positionMs = player.currentPosition,
+            durationMs = player.duration.takeIf { it > 0 } ?: 0L,
+            atMs = android.os.SystemClock.elapsedRealtime(),
+            speed = player.playbackParameters.speed,
+        )
+    }
+
     private val playerListener = object : Player.Listener {
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            soundTaken = !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS
+        }
+
         override fun onEvents(player: Player, events: Player.Events) {
             if (events.contains(Player.EVENT_TIMELINE_CHANGED)) scheduleQueueSave()
             publishToWidget(player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE)
-            // Steps aside at once when a call or another app silences the music.
-            LockPulse.song.value = LockPulse.Song(
-                player.currentMediaItem?.toSong(),
-                playing = player.playWhenReady && player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
-                    (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING),
-            )
+            publishToLockScreen()
             if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_IS_PLAYING_CHANGED)) {
                 if (!restoring) saveResumePoint()
             }

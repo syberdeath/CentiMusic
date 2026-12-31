@@ -28,6 +28,15 @@ private class Release(val title: String, val date: String, val items: List<Strin
 /** Newest first. Add an entry at the top with each update. */
 private val Changelog = listOf(
     Release(
+        "A lock screen player for every theme",
+        "Dec 31, 2026",
+        listOf(
+            "The lock screen now has a full player in your theme: cover and pulse, song, progress and working buttons",
+            "Four layouts, and each theme has its own frame, progress line and buttons",
+            "Settings, Pulse visualizer, Hide Android's player: see one player instead of two (needs root)",
+        ),
+    ),
+    Release(
         "Day and night themes",
         "Dec 31, 2026",
         listOf(

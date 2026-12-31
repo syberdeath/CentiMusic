@@ -57,11 +57,13 @@ enum class ThemeMode(val label: String, val description: String) {
 }
 
 /** Where the lock screen pulse sits, as a share of the screen's height. */
+/** [y] is where the top of the player sits, as a share of the screen's height. */
 enum class LockPulsePosition(val label: String, val y: Float) {
-    TOP("Top", 0.34f),
+    TOP("Top", 0.25f),
     /** Clear of the media card above it, on the lock screens that show one. */
-    MIDDLE("Middle", 0.59f),
-    BOTTOM("Bottom", 0.68f),
+    MIDDLE("Middle", 0.435f),
+    /** As low as the fingerprint button lets it. */
+    BOTTOM("Bottom", 1f),
 }
 
 data class UserPreferences(
@@ -110,6 +112,8 @@ data class UserPreferences(
     /** Folder of .lrc files (a system folder permission), or empty. */
     val lyricsFolder: String = "",
     val lockPulsePosition: LockPulsePosition = LockPulsePosition.MIDDLE,
+    /** Android's own player is hidden on the lock screen (done with root). */
+    val lockHidesSystemPlayer: Boolean = false,
 ) {
     /** The current theme's chosen visualizer, or null for its default. */
     val pulseStyle: PulseStyle? get() = pulseStyles[themeMode]
@@ -164,6 +168,7 @@ class PreferencesRepository(private val context: Context) {
         val eqVirtualizer = floatPreferencesKey("eq_virtualizer")
         val lyricsFolder = stringPreferencesKey("lyrics_folder")
         val lockPulsePosition = stringPreferencesKey("lock_pulse_position")
+        val lockHidesSystem = booleanPreferencesKey("lock_hides_system_player")
         val resumeIndex = intPreferencesKey("resume_index")
         val resumePosition = longPreferencesKey("resume_position")
     }
@@ -211,6 +216,7 @@ class PreferencesRepository(private val context: Context) {
                 virtualizer = p[Keys.eqVirtualizer] ?: 0f,
             ),
             lyricsFolder = p[Keys.lyricsFolder] ?: "",
+            lockHidesSystemPlayer = p[Keys.lockHidesSystem] ?: false,
             lockPulsePosition = LockPulsePosition.entries.firstOrNull { it.name == p[Keys.lockPulsePosition] } ?: LockPulsePosition.MIDDLE,
         )
     }
@@ -262,6 +268,7 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setAlwaysFullSplash(value: Boolean) = context.dataStore.edit { it[Keys.alwaysFullSplash] = value }
     suspend fun setGlyphArtwork(value: Boolean) = context.dataStore.edit { it[Keys.glyphArtwork] = value }
     suspend fun setLyricsFolder(value: String) = context.dataStore.edit { it[Keys.lyricsFolder] = value }
+    suspend fun setLockHidesSystemPlayer(value: Boolean) = context.dataStore.edit { it[Keys.lockHidesSystem] = value }
     suspend fun setLockPulsePosition(value: LockPulsePosition) = context.dataStore.edit { it[Keys.lockPulsePosition] = value.name }
     suspend fun setMonochromeArt(value: Boolean) = context.dataStore.edit { it[Keys.monochromeArt] = value }
     suspend fun setFolderHidden(folder: String, hidden: Boolean) = context.dataStore.edit {

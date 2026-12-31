@@ -323,50 +323,53 @@ fun SuiteBackdrop(modifier: Modifier = Modifier, intensity: Float = 1f, quiet: B
 
 @Composable
 private fun Scenery(colors: com.centi.kit.theme.NmColors, intensity: Float, still: Boolean, modifier: Modifier) {
-    Canvas(modifier.fillMaxSize()) {
-        when (colors.scene) {
-            com.centi.kit.theme.Scene.EMO -> { emoScene(intensity); return@Canvas }
-            com.centi.kit.theme.Scene.ZEN -> { zenScene(intensity); return@Canvas }
-            com.centi.kit.theme.Scene.REGGAE -> { reggaeScene(intensity); return@Canvas }
-            com.centi.kit.theme.Scene.NOTHING -> { nothingScene(intensity, colors.textPrimary, colors.background, colors.accent, still); return@Canvas }
-            com.centi.kit.theme.Scene.NEON -> { neonScene(intensity); return@Canvas }
-            com.centi.kit.theme.Scene.CAFE -> { cafeScene(intensity); return@Canvas }
-            com.centi.kit.theme.Scene.GALAXY -> { galaxyScene(intensity); return@Canvas }
-            com.centi.kit.theme.Scene.JAZZ -> { jazzScene(intensity); return@Canvas }
-            com.centi.kit.theme.Scene.OCEAN -> { oceanScene(intensity); return@Canvas }
-            com.centi.kit.theme.Scene.ARCADE, com.centi.kit.theme.Scene.SYNTH, com.centi.kit.theme.Scene.FOREST, com.centi.kit.theme.Scene.WINTER, com.centi.kit.theme.Scene.CASSETTE, com.centi.kit.theme.Scene.ROCK, com.centi.kit.theme.Scene.GRAFFITI, com.centi.kit.theme.Scene.KAWAII, com.centi.kit.theme.Scene.WESTERN, com.centi.kit.theme.Scene.CLASSICAL, com.centi.kit.theme.Scene.CLOVER, com.centi.kit.theme.Scene.WALLPAPER -> { if (!still && colors.scene == com.centi.kit.theme.Scene.WALLPAPER) drawRect(colors.background) else moreScene(colors.scene, intensity); return@Canvas }
-            com.centi.kit.theme.Scene.SUITE -> Unit
-        }
-        drawRect(colors.background)
-        if (!colors.isDark) return@Canvas
-        val w = size.width
-        val h = size.height
-        // A deep red bloom in the top-right corner and a fainter one bottom-left.
-        drawCircle(
-            Brush.radialGradient(listOf(colors.accentDeep.copy(alpha = 0.30f * intensity), Color.Transparent), center = Offset(w, h * 0.08f), radius = w * 0.9f),
-            radius = w * 0.9f, center = Offset(w, h * 0.08f),
-        )
-        drawCircle(
-            Brush.radialGradient(listOf(colors.accentDeep.copy(alpha = 0.18f * intensity), Color.Transparent), center = Offset(0f, h * 0.95f), radius = w * 0.8f),
-            radius = w * 0.8f, center = Offset(0f, h * 0.95f),
-        )
-        // Armour plates: charcoal facets with a hairline edge.
-        val plate = Path().apply {
-            moveTo(w * 0.62f, 0f); lineTo(w, 0f); lineTo(w, h * 0.30f); lineTo(w * 0.88f, h * 0.22f); lineTo(w * 0.80f, h * 0.06f); close()
-        }
-        drawPath(plate, Brush.linearGradient(listOf(colors.surface.copy(alpha = 0.9f * intensity), colors.background), Offset(w, 0f), Offset(w * 0.6f, h * 0.25f)))
-        drawPath(plate, colors.divider.copy(alpha = 0.8f * intensity), style = Stroke(1.dp.toPx()))
-        val plate2 = Path().apply {
-            moveTo(0f, h * 0.80f); lineTo(w * 0.14f, h * 0.86f); lineTo(w * 0.24f, h); lineTo(0f, h); close()
-        }
-        drawPath(plate2, colors.surface.copy(alpha = 0.7f * intensity))
-        drawPath(plate2, colors.divider.copy(alpha = 0.8f * intensity), style = Stroke(1.dp.toPx()))
-        // Red seams, each drawn three times: wide and faint, medium, then a bright core.
-        val seams = suiteSeams()
-        seam(seams[0], colors.accent, intensity)
-        seam(seams[1], colors.accent, intensity * 0.6f)
-        seam(seams[2], colors.accent, intensity * 0.8f)
+    Canvas(modifier.fillMaxSize()) { scenery(colors, intensity, still) }
+}
+
+/** The theme's scenery, filling whatever is being drawn on. */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.scenery(colors: com.centi.kit.theme.NmColors, intensity: Float = 1f, still: Boolean = true) {
+    when (colors.scene) {
+        com.centi.kit.theme.Scene.EMO -> { emoScene(intensity); return }
+        com.centi.kit.theme.Scene.ZEN -> { zenScene(intensity); return }
+        com.centi.kit.theme.Scene.REGGAE -> { reggaeScene(intensity); return }
+        com.centi.kit.theme.Scene.NOTHING -> { nothingScene(intensity, colors.textPrimary, colors.background, colors.accent, still); return }
+        com.centi.kit.theme.Scene.NEON -> { neonScene(intensity); return }
+        com.centi.kit.theme.Scene.CAFE -> { cafeScene(intensity); return }
+        com.centi.kit.theme.Scene.GALAXY -> { galaxyScene(intensity); return }
+        com.centi.kit.theme.Scene.JAZZ -> { jazzScene(intensity); return }
+        com.centi.kit.theme.Scene.OCEAN -> { oceanScene(intensity); return }
+        com.centi.kit.theme.Scene.ARCADE, com.centi.kit.theme.Scene.SYNTH, com.centi.kit.theme.Scene.FOREST, com.centi.kit.theme.Scene.WINTER, com.centi.kit.theme.Scene.CASSETTE, com.centi.kit.theme.Scene.ROCK, com.centi.kit.theme.Scene.GRAFFITI, com.centi.kit.theme.Scene.KAWAII, com.centi.kit.theme.Scene.WESTERN, com.centi.kit.theme.Scene.CLASSICAL, com.centi.kit.theme.Scene.CLOVER, com.centi.kit.theme.Scene.WALLPAPER -> { if (!still && colors.scene == com.centi.kit.theme.Scene.WALLPAPER) drawRect(colors.background) else moreScene(colors.scene, intensity); return }
+        com.centi.kit.theme.Scene.SUITE -> Unit
     }
+    drawRect(colors.background)
+    if (!colors.isDark) return
+    val w = size.width
+    val h = size.height
+    // A deep red bloom in the top-right corner and a fainter one bottom-left.
+    drawCircle(
+        Brush.radialGradient(listOf(colors.accentDeep.copy(alpha = 0.30f * intensity), Color.Transparent), center = Offset(w, h * 0.08f), radius = w * 0.9f),
+        radius = w * 0.9f, center = Offset(w, h * 0.08f),
+    )
+    drawCircle(
+        Brush.radialGradient(listOf(colors.accentDeep.copy(alpha = 0.18f * intensity), Color.Transparent), center = Offset(0f, h * 0.95f), radius = w * 0.8f),
+        radius = w * 0.8f, center = Offset(0f, h * 0.95f),
+    )
+    // Armour plates: charcoal facets with a hairline edge.
+    val plate = Path().apply {
+        moveTo(w * 0.62f, 0f); lineTo(w, 0f); lineTo(w, h * 0.30f); lineTo(w * 0.88f, h * 0.22f); lineTo(w * 0.80f, h * 0.06f); close()
+    }
+    drawPath(plate, Brush.linearGradient(listOf(colors.surface.copy(alpha = 0.9f * intensity), colors.background), Offset(w, 0f), Offset(w * 0.6f, h * 0.25f)))
+    drawPath(plate, colors.divider.copy(alpha = 0.8f * intensity), style = Stroke(1.dp.toPx()))
+    val plate2 = Path().apply {
+        moveTo(0f, h * 0.80f); lineTo(w * 0.14f, h * 0.86f); lineTo(w * 0.24f, h); lineTo(0f, h); close()
+    }
+    drawPath(plate2, colors.surface.copy(alpha = 0.7f * intensity))
+    drawPath(plate2, colors.divider.copy(alpha = 0.8f * intensity), style = Stroke(1.dp.toPx()))
+    // Red seams, each drawn three times: wide and faint, medium, then a bright core.
+    val seams = suiteSeams()
+    seam(seams[0], colors.accent, intensity)
+    seam(seams[1], colors.accent, intensity * 0.6f)
+    seam(seams[2], colors.accent, intensity * 0.8f)
 }
 
 /** Where the glowing seams run. */

@@ -459,7 +459,7 @@ fun VisualizerSettingsScreen() {
                 }
             }
         }
-        item { LockPulseSettings(prefs.lockPulsePosition, vm::setLockPulsePosition) }
+        item { LockPulseSettings(prefs.lockPulsePosition, vm::setLockPulsePosition, prefs.lockHidesSystemPlayer, vm::setLockHidesSystemPlayer) }
         item {
             GroupLabel("Motion")
             SettingsCard {

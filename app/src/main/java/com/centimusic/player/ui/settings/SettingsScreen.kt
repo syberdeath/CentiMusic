@@ -124,6 +124,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setPulseStyle(theme: ThemeMode, style: PulseStyle?) {
         viewModelScope.launch { prefs.setPulseStyle(theme, style) }
     }
+    fun setLockHidesSystemPlayer(v: Boolean) {
+        viewModelScope.launch { prefs.setLockHidesSystemPlayer(v) }
+    }
     fun setLockPulsePosition(v: com.centimusic.player.data.preferences.LockPulsePosition) {
         viewModelScope.launch { prefs.setLockPulsePosition(v) }
     }
