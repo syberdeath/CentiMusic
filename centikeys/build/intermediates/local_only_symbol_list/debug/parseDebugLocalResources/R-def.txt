@@ -1,0 +1,16 @@
+R_DEF: Internal format may change without notice
+local
+drawable avd_launch_icon
+drawable ic_launcher_background
+drawable ic_launcher_foreground
+drawable ic_launcher_monochrome
+font doto_bold
+font doto_semibold
+font inter_medium
+font inter_regular
+font inter_semibold
+mipmap ic_launcher
+string app_name
+style Theme.CentiKeys
+xml gif_paths
+xml method

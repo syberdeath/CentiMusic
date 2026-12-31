@@ -1,0 +1,22 @@
+[
+    {
+        "merged": "com.centidial-debug-4:/drawable_ic_launcher_background.xml.flat",
+        "source": "com.centidial-main-6:/drawable/ic_launcher_background.xml"
+    },
+    {
+        "merged": "com.centidial-debug-4:/drawable_ic_call_notification.xml.flat",
+        "source": "com.centidial-main-6:/drawable/ic_call_notification.xml"
+    },
+    {
+        "merged": "com.centidial-debug-4:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.centidial-main-6:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.centidial-debug-4:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.centidial-main-6:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.centidial-debug-4:/drawable_ic_launcher_monochrome.xml.flat",
+        "source": "com.centidial-main-6:/drawable/ic_launcher_monochrome.xml"
+    }
+]

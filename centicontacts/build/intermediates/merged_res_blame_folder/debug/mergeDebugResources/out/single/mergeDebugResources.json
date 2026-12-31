@@ -1,0 +1,42 @@
+[
+    {
+        "merged": "com.centi.contacts.centicontacts-debug-4:/drawable_ic_cake.xml.flat",
+        "source": "com.centi.contacts.centicontacts-main-6:/drawable/ic_cake.xml"
+    },
+    {
+        "merged": "com.centi.contacts.centicontacts-debug-4:/drawable_ic_launcher_monochrome.xml.flat",
+        "source": "com.centi.contacts.centicontacts-main-6:/drawable/ic_launcher_monochrome.xml"
+    },
+    {
+        "merged": "com.centi.contacts.centicontacts-debug-4:/xml_widget_favourites_info.xml.flat",
+        "source": "com.centi.contacts.centicontacts-main-6:/xml/widget_favourites_info.xml"
+    },
+    {
+        "merged": "com.centi.contacts.centicontacts-debug-4:/layout_widget_person.xml.flat",
+        "source": "com.centi.contacts.centicontacts-main-6:/layout/widget_person.xml"
+    },
+    {
+        "merged": "com.centi.contacts.centicontacts-debug-4:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.centi.contacts.centicontacts-main-6:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.centi.contacts.centicontacts-debug-4:/drawable_ic_launcher_background.xml.flat",
+        "source": "com.centi.contacts.centicontacts-main-6:/drawable/ic_launcher_background.xml"
+    },
+    {
+        "merged": "com.centi.contacts.centicontacts-debug-4:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.centi.contacts.centicontacts-main-6:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.centi.contacts.centicontacts-debug-4:/layout_widget_people.xml.flat",
+        "source": "com.centi.contacts.centicontacts-main-6:/layout/widget_people.xml"
+    },
+    {
+        "merged": "com.centi.contacts.centicontacts-debug-4:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.centi.contacts.centicontacts-main-6:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.centi.contacts.centicontacts-debug-4:/layout_widget_favourites.xml.flat",
+        "source": "com.centi.contacts.centicontacts-main-6:/layout/widget_favourites.xml"
+    }
+]

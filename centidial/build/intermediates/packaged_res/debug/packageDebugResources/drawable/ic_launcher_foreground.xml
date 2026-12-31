@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CentiDial: a phone handset in white. Original artwork. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-135">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M29,53 C29,35 79,35 79,53 L79,59 Q79,63 75,63 L68,63 Q64,63 63.6,59 L63.2,54.4 C58,51.6 50,51.6 44.8,54.4 L44.4,59 Q44,63 40,63 L33,63 Q29,63 29,59 Z" />
+    </group>
+</vector>

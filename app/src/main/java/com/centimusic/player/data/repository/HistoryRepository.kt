@@ -13,6 +13,9 @@ class HistoryRepository(private val dao: HistoryDao) {
     /** Play count per media id. */
     val playCounts: Flow<Map<String, Int>> = dao.observeAllPlays().map { rows -> rows.associate { it.mediaId to it.playCount } }
 
+    /** When each media id was last played. */
+    val lastPlayed: Flow<Map<String, Long>> = dao.observeAllPlays().map { rows -> rows.associate { it.mediaId to it.playedAt } }
+
     /** Songs played at least twice, most played first. */
     val mostPlayedIds: Flow<List<String>> = dao.observeMostPlayed().map { rows -> rows.map { it.mediaId } }
 

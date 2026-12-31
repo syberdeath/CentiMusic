@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.centimusic.calculator.ToolsTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-31T12:08:45.212Z" hostname="vm" time="0.074">
+  <properties/>
+  <testcase name="splitsByPersonToTheCent" classname="com.centimusic.calculator.ToolsTest" time="0.022"/>
+  <testcase name="convertsUnits" classname="com.centimusic.calculator.ToolsTest" time="0.001"/>
+  <testcase name="typedRatesWorkBothWays" classname="com.centimusic.calculator.ToolsTest" time="0.005"/>
+  <testcase name="everyUnitConvertsBackToItself" classname="com.centimusic.calculator.ToolsTest" time="0.027"/>
+  <testcase name="memoryAddsRecallsAndClears" classname="com.centimusic.calculator.ToolsTest" time="0.0"/>
+  <testcase name="worksOutMoney" classname="com.centimusic.calculator.ToolsTest" time="0.001"/>
+  <testcase name="readsPastedNumbers" classname="com.centimusic.calculator.ToolsTest" time="0.003"/>
+  <testcase name="typesIntoTheConverter" classname="com.centimusic.calculator.ToolsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

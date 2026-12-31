@@ -28,6 +28,15 @@ private class Release(val title: String, val date: String, val items: List<Strin
 /** Newest first. Add an entry at the top with each update. */
 private val Changelog = listOf(
     Release(
+        "Songs that blend, smart playlists",
+        "Dec 31, 2026",
+        listOf(
+            "Settings, Playback, Blend between songs: the next song now starts while the last one fades away",
+            "Playlists has three that fill themselves: Most played, Not played lately and Never played",
+            "Edit info can tidy a messy file name, and use one cover, artist and album for every song of an album",
+        ),
+    ),
+    Release(
         "Pick your font",
         "Dec 30, 2026",
         listOf(

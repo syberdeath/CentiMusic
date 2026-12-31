@@ -71,6 +71,8 @@ class KeyboardPreferencesRepository(private val context: Context) {
         val pressStyle = stringPreferencesKey("press_style")
         val keyFont = stringPreferencesKey("key_font")
         val learnWords = booleanPreferencesKey("learn_words")
+        val autocorrect = booleanPreferencesKey("autocorrect")
+        val swipeTyping = booleanPreferencesKey("swipe_typing")
         val rememberEmails = booleanPreferencesKey("remember_emails")
     }
 
@@ -121,6 +123,8 @@ class KeyboardPreferencesRepository(private val context: Context) {
             pressStyle = p[Keys.pressStyle]?.let { runCatching { PressStyle.valueOf(it) }.getOrNull() } ?: PressStyle.SINK,
             keyFont = p[Keys.keyFont]?.let { runCatching { KeyFont.valueOf(it) }.getOrNull() } ?: KeyFont.DOT,
             learnWords = p[Keys.learnWords] ?: true,
+            autocorrect = p[Keys.autocorrect] ?: true,
+            swipeTyping = p[Keys.swipeTyping] ?: true,
             rememberEmails = p[Keys.rememberEmails] ?: true,
             floatX = (p[Keys.floatX] ?: 0.08f).coerceIn(0f, 1f),
             floatY = (p[Keys.floatY] ?: 0.25f).coerceIn(0f, 1f),
@@ -197,6 +201,8 @@ class KeyboardPreferencesRepository(private val context: Context) {
     suspend fun setKeySound(value: KeySound) = context.keyboardDataStore.edit { it[Keys.keySound] = value.name }
     suspend fun setPressStyle(value: PressStyle) = context.keyboardDataStore.edit { it[Keys.pressStyle] = value.name }
     suspend fun setKeyFont(value: KeyFont) = context.keyboardDataStore.edit { it[Keys.keyFont] = value.name }
+    suspend fun setAutocorrect(value: Boolean) = context.keyboardDataStore.edit { it[Keys.autocorrect] = value }
+    suspend fun setSwipeTyping(value: Boolean) = context.keyboardDataStore.edit { it[Keys.swipeTyping] = value }
     suspend fun setRememberEmails(value: Boolean) = context.keyboardDataStore.edit { it[Keys.rememberEmails] = value }
     suspend fun setLearnWords(value: Boolean) = context.keyboardDataStore.edit { it[Keys.learnWords] = value }
     suspend fun setGlyphLight(value: Boolean) = context.keyboardDataStore.edit { it[Keys.glyphLight] = value }

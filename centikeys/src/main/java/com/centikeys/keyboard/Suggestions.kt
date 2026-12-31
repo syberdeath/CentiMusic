@@ -38,17 +38,25 @@ object Suggestions {
      * Up to [limit] suggestions for [prefix]: completions in frequency order, matching the typed
      * capitalisation. Empty prefix → a few common sentence starters.
      */
-    fun suggest(prefix: String, limit: Int = 3, personal: List<String> = emptyList()): List<String> {
+    fun suggest(
+        prefix: String,
+        limit: Int = 3,
+        personal: List<String> = emptyList(),
+        lexicon: Lexicon? = null,
+        /** What the typed word would be corrected to: shown in the middle, where it stands out. */
+        fix: String? = null,
+    ): List<String> {
         if (prefix.isEmpty()) return listOf("I", "The", "Thanks").take(limit)
         val lower = prefix.lowercase()
         // The user's own words come first, then common words.
-        val matches = (personal.asSequence() + words.asSequence().filter { it.startsWith(lower) && it != lower })
+        val common = words.filter { it.startsWith(lower) && it != lower } + lexicon?.complete(lower, limit).orEmpty()
+        val matches = (personal.asSequence() + common.asSequence())
             .distinct()
             .take(limit)
             .map { matchCase(it, prefix) }
             .toList()
         // Always offer what was typed, so it can be committed as-is.
-        return (listOf(prefix) + matches).distinct().take(limit)
+        return (listOfNotNull(prefix, fix) + matches).distinct().take(limit)
     }
 
     private fun matchCase(word: String, typed: String): String = when {

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.centikeys.keyboard.StickersAndVoiceTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-31T12:12:46.038Z" hostname="vm" time="0.19">
+  <properties/>
+  <testcase name="stickerTextIsCleaned" classname="com.centikeys.keyboard.StickersAndVoiceTest" time="0.014"/>
+  <testcase name="voiceCommandsAndPunctuation" classname="com.centikeys.keyboard.StickersAndVoiceTest" time="0.001"/>
+  <testcase name="stickersEncodeAsAnimatedGifs" classname="com.centikeys.keyboard.StickersAndVoiceTest" time="0.175"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

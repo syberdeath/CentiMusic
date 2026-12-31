@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.centikeys.keyboard.KeyboardPaletteTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-31T12:12:46.005Z" hostname="vm" time="0.026">
+  <properties/>
+  <testcase name="centiMusicIsTheDefaultTheme" classname="com.centikeys.keyboard.KeyboardPaletteTest" time="0.003"/>
+  <testcase name="lettersReadOnEveryThemesKeys" classname="com.centikeys.keyboard.KeyboardPaletteTest" time="0.022"/>
+  <testcase name="badHexIsRejected" classname="com.centikeys.keyboard.KeyboardPaletteTest" time="0.0"/>
+  <testcase name="autoBottomSpaceDependsOnNavigation" classname="com.centikeys.keyboard.KeyboardPaletteTest" time="0.0"/>
+  <testcase name="hexRoundTrip" classname="com.centikeys.keyboard.KeyboardPaletteTest" time="0.0"/>
+  <testcase name="keyStyleIsKeptPerTheme" classname="com.centikeys.keyboard.KeyboardPaletteTest" time="0.001"/>
+  <testcase name="everyCentiMusicThemeIsItsOwnKeyboardTheme" classname="com.centikeys.keyboard.KeyboardPaletteTest" time="0.0"/>
+  <testcase name="customThemeUsesCustomPalette" classname="com.centikeys.keyboard.KeyboardPaletteTest" time="0.0"/>
+  <testcase name="lightnessAndContrast" classname="com.centikeys.keyboard.KeyboardPaletteTest" time="0.0"/>
+  <testcase name="bauhausNeighboursNeverMatch" classname="com.centikeys.keyboard.KeyboardPaletteTest" time="0.0"/>
+  <testcase name="slotsReadAndWrite" classname="com.centikeys.keyboard.KeyboardPaletteTest" time="0.0"/>
+  <testcase name="noTwoCentiMusicThemesShareShapeAndBorders" classname="com.centikeys.keyboard.KeyboardPaletteTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

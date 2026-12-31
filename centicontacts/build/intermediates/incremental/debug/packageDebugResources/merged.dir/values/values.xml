@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="c_black">#FF000000</color>
+    <color name="c_light">#FFF2F2F2</color>
+    <string name="app_name">CentiContact</string>
+    <string name="widget_favourites_description">Your favourite people. Tap one to call.</string>
+    <string name="widget_favourites_name">Favourites</string>
+    <style name="Theme.CentiContact" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/c_light</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

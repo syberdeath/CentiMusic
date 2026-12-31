@@ -1,0 +1,38 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.centikeys-mergeDebugResources-2:/values-v31/values-v31.xml",
+            "map": [
+                {
+                    "source": "/home/user/CentiMusic/centikeys/src/main/res/values-v31/themes.xml",
+                    "from": {
+                        "startLines": "3",
+                        "startColumns": "4",
+                        "startOffsets": "134",
+                        "endLines": "10",
+                        "endColumns": "12",
+                        "endOffsets": "688"
+                    },
+                    "to": {
+                        "startLines": "3",
+                        "startColumns": "4",
+                        "startOffsets": "146",
+                        "endLines": "10",
+                        "endColumns": "12",
+                        "endOffsets": "700"
+                    }
+                },
+                {
+                    "source": "/home/user/CentiMusic/centikit/build/intermediates/packaged_res/debug/packageDebugResources/values-v31/values-v31.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "90",
+                        "endOffsets": "141"
+                    }
+                }
+            ]
+        }
+    ]
+}

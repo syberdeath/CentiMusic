@@ -92,6 +92,7 @@ import com.centimusic.player.ui.edit.EditSongScreen
 import com.centimusic.player.ui.library.FoldersScreen
 import com.centimusic.player.ui.library.LibraryScreen
 import com.centimusic.player.ui.library.SongListScreen
+import com.centimusic.player.ui.library.SmartList
 import com.centimusic.player.ui.library.SongListSource
 import com.centimusic.player.ui.player.NowPlayingScreen
 import com.centimusic.player.ui.playlists.AddSongsScreen
@@ -282,6 +283,9 @@ private fun AppScaffold(
                     SongListScreen(SongListSource.Folder(it.stringArg("path").let { p -> if (p == "/") "" else p }))
                 }
                 dest(Routes.PLAYLISTS) { PlaylistsScreen() }
+                dest(Routes.SMART, arguments = listOf(navArgument("list") { type = NavType.StringType })) {
+                    SongListScreen(SongListSource.Smart(SmartList.valueOf(it.stringArg("list"))))
+                }
                 dest(Routes.PLAYLIST, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
                     PlaylistDetailScreen(it.arguments?.getLong("id") ?: 0L)
                 }

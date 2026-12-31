@@ -1,0 +1,22 @@
+[
+    {
+        "merged": "com.centimusic.messages-debug-5:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.centimusic.messages-main-7:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.centimusic.messages-debug-5:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.centimusic.messages-main-7:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.centimusic.messages-debug-5:/drawable_ic_launcher_monochrome.xml.flat",
+        "source": "com.centimusic.messages-main-7:/drawable/ic_launcher_monochrome.xml"
+    },
+    {
+        "merged": "com.centimusic.messages-debug-5:/drawable_ic_notification.xml.flat",
+        "source": "com.centimusic.messages-main-7:/drawable/ic_notification.xml"
+    },
+    {
+        "merged": "com.centimusic.messages-debug-5:/drawable_ic_launcher_background.xml.flat",
+        "source": "com.centimusic.messages-main-7:/drawable/ic_launcher_background.xml"
+    }
+]

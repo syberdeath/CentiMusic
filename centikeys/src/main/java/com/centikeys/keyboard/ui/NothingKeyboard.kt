@@ -49,6 +49,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import com.centikeys.keyboard.SwipePoint
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -328,6 +330,8 @@ fun NothingKeyboard(
     keyFont: KeyFont = KeyFont.DOT,
     /** Plays the key sound; the argument is true for space, delete and enter. Null = silent. */
     onKeySound: ((Boolean) -> Unit)? = null,
+    /** Sliding over the letters types a word. */
+    swipeTyping: Boolean = false,
 ) {
     val hudState = remember { HudState() }
     // Remembered so keys don't all redraw whenever anything else on the keyboard changes.
@@ -363,6 +367,7 @@ fun NothingKeyboard(
     }
     val glyphState = remember { GlyphState() }
     val pendingPress = remember { PendingPress() }
+    val swipe = remember { SwipeStroke() }
     val keyPulse: (Float) -> Unit = remember(glyphState) { { x -> glyphState.pulse(x) } }
     // Boot animation: rows rise in from the centre outwards while the Glyph strip sweeps.
     val boot = remember { androidx.compose.animation.core.Animatable(1f) }
@@ -444,6 +449,7 @@ fun NothingKeyboard(
           LocalKeyFont provides keyFont,
           LocalKeySound provides onKeySound,
           LocalPendingPress provides pendingPress,
+          LocalSwipe provides if (swipeTyping) swipe else null,
       ) {
         if (oneHanded) {
             OneHandedRail(
@@ -550,6 +556,7 @@ fun NothingKeyboard(
         if (colors.plated) {
             PlateEmblem(colors, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 14.dp).size(40.dp))
         }
+        if (swipeTyping) SwipeTrail(swipe, colors.accent, Modifier.matchParentSize())
         if (hudEffects.trail) TrailOverlay(hudState, colors.accent, Modifier.matchParentSize())
         RadialOverlay(
             hudState,
@@ -1157,6 +1164,17 @@ internal fun KeyBox(
     // Last layout position; only turned into a fraction on press, not on every layout pass.
     val position = remember { PositionHolder() }
     val presses by rememberUpdatedState(LocalPendingPress.current)
+    val swipe = LocalSwipe.current
+    val currentSwipe by rememberUpdatedState(swipe)
+    // Letters tell the stroke where they are; it asks only when a word has been drawn.
+    val letter = (spec.action as? KeyAction.Text)?.text?.singleOrNull()?.lowercaseChar()?.takeIf { it.isLetter() && row >= 0 }
+    if (swipe != null && letter != null) {
+        DisposableEffect(swipe, letter) {
+            val centre = { position.centerInRoot() }
+            swipe.letters[letter] = centre
+            onDispose { if (swipe.letters[letter] === centre) swipe.letters.remove(letter) }
+        }
+    }
     val glyph = LocalGlyphPulse.current
     val currentGlyph by rememberUpdatedState(glyph)
     val borderStyle = LocalBorderStyle.current
@@ -1409,8 +1427,29 @@ internal fun KeyBox(
                     }
                     // Layer keys wait for the finger to lift: switching early would swap the keys mid-press.
                     if (spec.action !is KeyAction.Layer) queue.pending = typeNow
+                    // Sliding well past the key draws a word instead; until then it is an ordinary press.
+                    val stroke = currentSwipe?.takeIf { (spec.action as? KeyAction.Text)?.text?.singleOrNull()?.isLetter() == true }
+                    val keyWidth = position.face.width.toFloat()
+                    val origin = position.originInRoot()
+                    val drawn = if (stroke != null && origin != null) arrayListOf(origin + down.position - faceAt) else null
+                    var sliding = false
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (drawn != null && stroke != null && origin != null && !done && alternates.isEmpty()) {
+                            drawn += origin + change.position - faceAt
+                            if (!sliding && (change.position - down.position).getDistance() > keyWidth * SWIPE_START) {
+                                sliding = true
+                                repeatJob?.cancel()
+                                longPressed = false
+                                pressed = false
+                                // Another finger no longer types this key's own letter.
+                                queue.drop(typeNow)
+                            }
+                            if (sliding) {
+                                change.consume()
+                                stroke.show(drawn)
+                            }
+                        }
                         if (alternates.isNotEmpty()) {
                             change.consume()
                             // Holding still keeps the first choice; sliding picks the one under the finger.
@@ -1442,6 +1481,9 @@ internal fun KeyBox(
                         } else {
                             hud!!.state.radialCenter = null
                         }
+                    } else if (sliding && stroke != null && drawn != null) {
+                        stroke.end()
+                        if (released) currentOnKey(stroke.toAction(drawn, keyWidth))
                     } else if (released) {
                         typeNow()
                     }
@@ -1821,7 +1863,7 @@ private fun KeyContent(spec: KeySpec, shift: ShiftState, enterKind: EnterKind, c
         }
         is KeyAction.Emoji -> Text(action.text, fontSize = (metrics.keyHeight.value * 0.5f).sp)
         // Gesture results, never the action a key is built with.
-        is KeyAction.MoveCursor, is KeyAction.DeleteWords, is KeyAction.Edit -> Unit
+        is KeyAction.MoveCursor, is KeyAction.DeleteWords, is KeyAction.Edit, is KeyAction.Swipe -> Unit
         is KeyAction.Text -> {
             val letter = spec.label.length == 1 && spec.label[0].isLetter()
             Text(
@@ -1874,6 +1916,7 @@ private fun keyDescription(spec: KeySpec, shift: ShiftState): String = when (val
     is KeyAction.MoveCursor -> "Move cursor"
     is KeyAction.DeleteWords -> "Delete words"
     is KeyAction.Edit -> a.command.name.lowercase().replace('_', ' ')
+    is KeyAction.Swipe -> ""
     is KeyAction.Layer -> when {
         a.target == KeyboardLayer.EMOJI -> "Emoji"
         spec.label == "ABC" -> "Letters"
@@ -2046,6 +2089,54 @@ internal class PendingPress {
         if (pending === own) pending = null
     }
 }
+
+/** How far, in key widths, a finger slides before it is drawing a word. */
+private const val SWIPE_START = 1.4f
+
+/** The word being drawn over the letters: where they are, and the line so far (root coordinates). */
+internal class SwipeStroke {
+    val letters = HashMap<Char, () -> Offset?>()
+    var line by mutableStateOf<List<Offset>>(emptyList())
+        private set
+    var drawing by mutableStateOf(false)
+        private set
+
+    fun show(points: List<Offset>) {
+        line = points.toList()
+        drawing = true
+    }
+
+    /** The line stays where it is and fades. */
+    fun end() {
+        drawing = false
+    }
+
+    fun toAction(points: List<Offset>, keyWidth: Float): KeyAction.Swipe {
+        val unit = keyWidth.coerceAtLeast(1f)
+        fun Offset.scaled() = SwipePoint(x / unit, y / unit)
+        val keys = letters.mapNotNull { (c, centre) -> centre()?.let { c to it.scaled() } }.toMap()
+        return KeyAction.Swipe(points.map { it.scaled() }, keys)
+    }
+}
+
+private val LocalSwipe = androidx.compose.runtime.staticCompositionLocalOf<SwipeStroke?> { null }
+
+/** The line under the finger, thinner towards where it began. */
+@Composable
+private fun SwipeTrail(stroke: SwipeStroke, color: Color, modifier: Modifier) {
+    val shown by animateFloatAsState(if (stroke.drawing) 1f else 0f, tween(if (stroke.drawing) 40 else 220), label = "swipe")
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    androidx.compose.foundation.Canvas(modifier.onGloballyPositioned { origin = it.positionInRoot() }) {
+        if (shown <= 0f) return@Canvas
+        val points = stroke.line.takeLast(TRAIL_POINTS)
+        for (i in 1 until points.size) {
+            val t = i / points.size.toFloat()
+            drawLine(color.copy(alpha = 0.85f * t * shown), points[i - 1] - origin, points[i] - origin, (2f + 4f * t).dp.toPx(), StrokeCap.Round)
+        }
+    }
+}
+
+private const val TRAIL_POINTS = 60
 
 private val LocalPendingPress = androidx.compose.runtime.staticCompositionLocalOf { PendingPress() }
 

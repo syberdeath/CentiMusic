@@ -73,7 +73,7 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         player.addListener(playerListener)
-        fader = SongFader(player, scope).also(player::addListener)
+        fader = SongFader(player, scope, ::tailPlayer).also(player::addListener)
         // Equalizer, bass boost and virtualizer ride on the player's own audio session.
         effects.attach(player.audioSessionId)
 
@@ -104,6 +104,15 @@ class PlaybackService : MediaSessionService() {
         scope.launch { restoreQueueIfEmpty(playWhenReady = false) }
     }
 
+    /** Plays out the end of a song while the next one starts, through the same equalizer. */
+    private fun tailPlayer(): ExoPlayer = ExoPlayer.Builder(this)
+        .setAudioAttributes(player.audioAttributes, /* handleAudioFocus = */ false)
+        .build()
+        .apply {
+            audioSessionId = player.audioSessionId
+            skipSilenceEnabled = player.skipSilenceEnabled
+        }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -118,6 +127,7 @@ class PlaybackService : MediaSessionService() {
         saveStateBlocking()
         publishToWidget(playing = false)
         LockPulse.song.value = LockPulse.Song()
+        fader.release()
         session?.run {
             player.release()
             release()

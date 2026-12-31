@@ -383,6 +383,10 @@ data class KeyboardSettings(
     val keyFont: KeyFont = KeyFont.DOT,
     /** Remember new words typed (on the phone only) and suggest them. */
     val learnWords: Boolean = true,
+    /** Fix typos when a word ends; backspace brings back what was typed. */
+    val autocorrect: Boolean = true,
+    /** Type a word by sliding over its letters. */
+    val swipeTyping: Boolean = true,
     /** Remember email addresses that were typed and suggest them. */
     val rememberEmails: Boolean = true,
     /** One-handed: true = keys on the right. */

@@ -22,6 +22,7 @@ import android.text.TextUtils
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
 import android.widget.Toast
@@ -95,6 +96,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     private var selecting by mutableStateOf(false)
     /** Off in password and other sensitive fields: no completions, nothing read back. */
     private var privateField = false
+    /** Web addresses are never corrected. */
+    private var addressField = false
     /** Expects an email address: only addresses are suggested. */
     private var emailField = false
     /** False in password fields and private tabs: addresses typed there are never remembered. */
@@ -102,6 +105,15 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     /** The complete address at the cursor, remembered once the user is done with it. */
     private var emailDraft: String? = null
     private var typedHere = false
+
+    /** The last word replaced (corrected or a shortcut), so backspace can bring back what was typed. */
+    private class Replaced(val typed: String, val shown: String, val correction: Boolean)
+    private var replaced: Replaced? = null
+    /** The word just typed by sliding, as committed, and the other words it could have been. */
+    private var swiped: String? = null
+    private var swipeChoices: List<String> = emptyList()
+    private var autocorrect: Autocorrect? = null
+    private var autocorrectLayout: LetterLayout? = null
     private var lastWasDelete = false
     /** Last settings seen, so a new input view draws in the right theme from its first frame. */
     private var lastSettings = KeyboardSettings()
@@ -160,6 +172,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         // Check which emoji the phone can draw now, off the main thread, so the panel opens instantly.
         lifecycleScope.launch(Dispatchers.Default) { warmUpEmoji() }
         clipboardManager.addPrimaryClipChangedListener(clipListener)
+        // The word list for corrections, completions and swiping; typing works without it meanwhile.
+        lifecycleScope.launch { runCatching { Lexicon.load(this@CentiKeyboardService) } }
     }
 
     override fun onDestroy() {
@@ -255,6 +269,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     pressStyle = settings.pressStyle,
                     keyFont = settings.keyFont,
                     onKeySound = onKeySoundFn,
+                    swipeTyping = settings.swipeTyping,
                 )
             }
         }
@@ -284,6 +299,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             // Moving on to another field: the address left behind is finished.
             rememberEmailDraft()
             typedHere = false
+            replaced = null
+            swiped = null
         }
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
         val variation = info.inputType and InputType.TYPE_MASK_VARIATION
@@ -294,6 +311,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         privateField = password || incognito || (info.inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
         // Login fields usually turn word suggestions off; addresses are still welcome there.
         emailField = !password && EmailMemory.isEmailField(info.inputType, info.imeOptions, info.hintText, info.fieldName)
+        addressField = cls == InputType.TYPE_CLASS_TEXT && variation == InputType.TYPE_TEXT_VARIATION_URI
         mayRememberEmail = !password && !incognito && (emailField || !privateField)
         enterKind = enterKindFor(info)
         // A different field (or a password field) never inherits a running microphone.
@@ -318,17 +336,28 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         updateSuggestions()
     }
 
-    private fun handleKey(action: KeyAction) {
+    /** Stands in for the app's text field in tests. */
+    @androidx.annotation.VisibleForTesting
+    internal var connectionForTest: InputConnection? = null
+
+    internal fun handleKey(action: KeyAction) {
         if (action is KeyAction.Text || action == KeyAction.Space || action == KeyAction.Backspace) {
             val now = SystemClock.uptimeMillis()
             // Typing uses the chips' spot for suggestions; once the user types on, drop them.
             if (clipActions.isNotEmpty() && now - clipActionsAtMs > 1_500L) clipActions = emptyList()
         }
         if (gifTyping && typeGifSearch(action)) return
-        val ic = currentInputConnection ?: return
+        val ic = connectionForTest ?: currentInputConnection ?: return
+        val undo = replaced
+        val slid = swiped
+        // Only the very next key can undo a correction or take back a slid word.
+        if (action != KeyAction.Shift && action !is KeyAction.Layer) {
+            replaced = null
+            swiped = null
+        }
         when (action) {
             KeyAction.Backspace, is KeyAction.DeleteWords, is KeyAction.Edit -> lastWasDelete = true
-            is KeyAction.Text, KeyAction.Space, KeyAction.Enter -> {
+            is KeyAction.Text, KeyAction.Space, KeyAction.Enter, is KeyAction.Swipe -> {
                 lastWasDelete = false
                 typedHere = true
             }
@@ -336,15 +365,20 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         }
         when (action) {
             is KeyAction.Text -> {
-                if (action.text.length == 1 && action.text[0] in ".,!?;:") learnWordBefore(ic.getTextBeforeCursor(MAX_WORD, 0))
-                ic.commitText(action.text, 1)
+                val ends = action.text.length == 1 && action.text[0] in ".,!?;:"
+                val window = if (ends) ic.getTextBeforeCursor(MAX_WORD, 0)?.toString().orEmpty() else ""
+                if (!ends || slid != null || !replaceWord(ic, window, action.text)) {
+                    if (ends) learnWordBefore(window)
+                    // Tapping on after a slid word starts the next one.
+                    val space = slid != null && action.text.firstOrNull()?.isLetterOrDigit() == true
+                    ic.commitText(if (space) " " + action.text else action.text, 1)
+                }
                 keyboardState = keyboardState.afterCharacter()
                 refresh(autoCaps = true)
             }
             KeyAction.Space -> {
                 val now = SystemClock.uptimeMillis()
                 val window = ic.getTextBeforeCursor(MAX_WORD, 0)?.toString().orEmpty()
-                learnWordBefore(window)
                 val before = window.takeLast(2)
                 // Double-tap space ends the sentence: "word␣" + space → "word. ".
                 if (now - lastSpaceMs < 400 && before.length == 2 && before[1] == ' ' && before[0].isLetterOrDigit()) {
@@ -354,7 +388,10 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                     ic.endBatchEdit()
                     lastSpaceMs = 0L
                 } else {
-                    ic.commitText(" ", 1)
+                    if (slid != null || !replaceWord(ic, window, " ")) {
+                        learnWordBefore(window)
+                        ic.commitText(" ", 1)
+                    }
                     lastSpaceMs = now
                 }
                 // Space keeps the current layer, so numbers can be typed with spaces between them;
@@ -363,7 +400,12 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             }
             KeyAction.Backspace -> {
                 val selected = ic.getSelectedText(0)
-                if (!selected.isNullOrEmpty()) ic.commitText("", 1) else sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+                when {
+                    !selected.isNullOrEmpty() -> ic.commitText("", 1)
+                    undo != null && bringBack(ic, undo) -> Unit
+                    slid != null && ic.getTextBeforeCursor(slid.length, 0)?.toString() == slid -> ic.deleteSurroundingText(slid.length, 0)
+                    else -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+                }
                 refresh(autoCaps = true)
             }
             KeyAction.Enter -> {
@@ -394,6 +436,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                 if (length > 0) ic.deleteSurroundingText(length, 0)
                 refresh(autoCaps = true)
             }
+            is KeyAction.Swipe -> typeSwipe(ic, action, afterSwipe = slid != null)
             is KeyAction.Edit -> edit(action.command)
             is KeyAction.Emoji -> {
                 ic.commitText(action.text, 1)
@@ -418,11 +461,98 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         }
     }
 
+    /**
+     * As a word ends: puts a shortcut's text or the corrected word in its place, followed by [tail].
+     * Returns false, changing nothing, when the word stays as it was typed.
+     */
+    private fun replaceWord(ic: InputConnection, window: String, tail: String): Boolean {
+        if (privateField || emailField || addressField) return false
+        // Shortcuts may hold digits; a token cut off by the window is too long to be either.
+        val token = window.takeLastWhile { !it.isWhitespace() }.trimStart('(', '"', '\'', '“', '‘')
+        if (token.isEmpty() || token.length >= MAX_WORD - 1) return false
+        val shortcut = if (token.all { it.isLetterOrDigit() }) Shortcuts.expand(this, token) else null
+        val shown = shortcut ?: correctionOf(token, window) ?: return false
+        // In the middle of a longer word there is nothing to finish yet.
+        if (ic.getTextAfterCursor(1, 0)?.firstOrNull()?.isLetterOrDigit() == true) return false
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(token.length, 0)
+        ic.commitText(shown + tail, 1)
+        ic.endBatchEdit()
+        replaced = Replaced(token, shown + tail, correction = shortcut == null)
+        if (shortcut == null) learnWordBefore(shown)
+        return true
+    }
+
+    private fun correctionOf(token: String, before: CharSequence): String? {
+        if (!lastSettings.autocorrect) return null
+        // Anything else in it (a digit, a slash, an @) means it is no plain word.
+        if (token != Suggestions.currentWord(token)) return null
+        val lexicon = Lexicon.current ?: return null
+        val layout = lastSettings.layout
+        val fixer = autocorrect?.takeIf { autocorrectLayout == layout } ?: Autocorrect(lexicon, layout).also {
+            autocorrect = it
+            autocorrectLayout = layout
+        }
+        val earlier = before.dropLast(token.length).trimEnd()
+        val start = earlier.isEmpty() || earlier.last() in ".!?\n" || '\n' in before.dropLast(token.length).takeLastWhile { it.isWhitespace() }
+        val kept = KeptWords.get(this)
+        // A word used often is meant, except the well-known slips, which only an undo keeps.
+        return fixer.fix(token, start, keep = { it in kept }, usual = { DictionaryStore.get(this).uses(it) >= USUAL_WORD })
+    }
+
+    /** Backspace right after a replacement: what was typed comes back, and stays from now on. */
+    private fun bringBack(ic: InputConnection, undo: Replaced): Boolean {
+        if (ic.getTextBeforeCursor(undo.shown.length, 0)?.toString() != undo.shown) return false
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(undo.shown.length, 0)
+        ic.commitText(undo.typed, 1)
+        ic.endBatchEdit()
+        if (undo.correction) KeptWords.add(this, undo.typed)
+        return true
+    }
+
+    private fun typeSwipe(ic: InputConnection, action: KeyAction.Swipe, afterSwipe: Boolean) {
+        if (privateField || emailField || addressField) return
+        val words = decodeSwipe(action)
+        if (words.isEmpty()) return
+        val cased = words.map {
+            val word = if (it == "i" || it.startsWith("i'")) it.replaceFirstChar { c -> c.uppercase() } else it
+            when (keyboardState.shift) {
+                ShiftState.OFF -> word
+                ShiftState.ONCE -> word.replaceFirstChar { c -> c.uppercase() }
+                ShiftState.LOCKED -> word.uppercase()
+            }
+        }
+        val window = ic.getTextBeforeCursor(MAX_WORD, 0)?.toString().orEmpty()
+        if (afterSwipe) learnWordBefore(window)
+        val last = window.lastOrNull()
+        val space = last != null && (last.isLetterOrDigit() || last in ".,!?;:)'\"")
+        ic.commitText((if (space) " " else "") + cased.first(), 1)
+        swiped = cased.first()
+        swipeChoices = cased
+        keyboardState = keyboardState.afterCharacter()
+        refresh(autoCaps = true)
+    }
+
+    private fun decodeSwipe(action: KeyAction.Swipe): List<String> {
+        val lexicon = Lexicon.current ?: return emptyList()
+        val own = if (lastSettings.learnWords) DictionaryStore.get(this).usual(2) else emptyList()
+        return SwipeDecoder(lexicon).decode(action.path, action.keys, own)
+    }
+
     private fun pickSuggestion(word: String) {
         val ic = currentInputConnection ?: return
-        val email = '@' in word
+        replaced = null
+        swiped = null
+        val email = '@' in word && word.none { it.isWhitespace() }
         val before = ic.getTextBeforeCursor(TEXT_WINDOW, 0)
-        val current = if (email) EmailMemory.tokenBefore(before) else Suggestions.currentWord(before)
+        val token = before?.toString().orEmpty().takeLastWhile { !it.isWhitespace() }
+        val current = when {
+            // A shortcut's text takes the place of the shortcut, digits and all.
+            Shortcuts.expand(this, token) == word -> token
+            email -> EmailMemory.tokenBefore(before)
+            else -> Suggestions.currentWord(before)
+        }
         typedHere = true
         lastWasDelete = false
         ic.beginBatchEdit()
@@ -434,7 +564,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             // The space typed after it in ordinary text already ends it.
             if (mayRememberEmail && EmailMemory.isAddress(word)) emailDraft = word
         } else {
-            learnWordBefore(word)
+            if (word.none { it.isWhitespace() }) learnWordBefore(word)
         }
         keyboardState = keyboardState.afterCharacter()
         refresh(autoCaps = true)
@@ -498,9 +628,20 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             commandMatch != null -> emptyList()
             // Past the @ of an address: only addresses make sense.
             token.indexOf('@') > 0 -> suggestEmails(token)
+            // Just slid: the other words it could have been.
+            swiped != null && swiped == word -> swipeChoices
+            Shortcuts.expand(this, before.toString().takeLastWhile { !it.isWhitespace() }) != null -> {
+                val name = before.toString().takeLastWhile { !it.isWhitespace() }
+                listOfNotNull(name, Shortcuts.expand(this, name))
+            }
             word.isEmpty() -> emptyList()
             else -> {
-                val words = Suggestions.suggest(word, personal = if (lastSettings.learnWords) DictionaryStore.get(this).complete(word) else emptyList())
+                val words = Suggestions.suggest(
+                    word,
+                    personal = if (lastSettings.learnWords) DictionaryStore.get(this).complete(word) else emptyList(),
+                    lexicon = Lexicon.current,
+                    fix = if (addressField) null else correctionOf(before.toString().takeLastWhile { !it.isWhitespace() }, before),
+                )
                 val email = if (token.length >= 3) suggestEmails(token).firstOrNull() else null
                 if (email != null) words.take(2) + email else words
             }
@@ -780,6 +921,10 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                 if (action.target != KeyboardLayer.LETTERS && action.target != KeyboardLayer.SYMBOLS && action.target != KeyboardLayer.MORE_SYMBOLS) gifTyping = false
                 return false
             }
+            is KeyAction.Swipe -> decodeSwipe(action).firstOrNull()?.let { word ->
+                val space = gifQuery.isNotEmpty() && !gifQuery.endsWith(' ')
+                gifQuery = (gifQuery + (if (space) " " else "") + word).take(MAX_GIF_QUERY)
+            }
             is KeyAction.MoveCursor, is KeyAction.Edit, is KeyAction.Emoji -> Unit
         }
         return true
@@ -977,6 +1122,8 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
 
     companion object {
         private const val MAX_WORD = 48
+        /** Typed this often, a word that isn't in the list is no mistake. */
+        private const val USUAL_WORD = 4
         private const val TEXT_WINDOW = 120
         private const val REFRESH_DELAY_MS = 20L
         private val CAPS_FLAGS = InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or

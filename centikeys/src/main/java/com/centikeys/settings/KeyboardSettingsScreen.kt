@@ -135,6 +135,7 @@ import com.centikeys.ui.SettingsCard
 import com.centikeys.ui.SettingsDivider
 import com.centikeys.ui.ToggleRow
 import com.centikeys.keyboard.DictionaryStore
+import com.centikeys.keyboard.KeptWords
 import com.centikeys.keyboard.KeyFont
 import com.centikeys.keyboard.KeySound
 import com.centikeys.keyboard.PressStyle
@@ -327,6 +328,10 @@ private fun SettingsPages(initialTab: SettingsTab) {
                             ToggleRow(NmIcons.Phone, "Number pad for numbers", "Phone-style pad in number and phone fields", state.saved.numberPad, vm::setNumberPad)
                             SettingsDivider()
                             ToggleRow(NmIcons.Edit, "Word suggestions", "Never shown in password fields", state.saved.suggestions, vm::setSuggestions)
+                            SettingsDivider()
+                            ToggleRow(NmIcons.Check, "Autocorrect", "Fixes typos after a space. Delete brings back what you typed", state.saved.autocorrect, vm::setAutocorrect)
+                            SettingsDivider()
+                            ToggleRow(NmIcons.Pulse, "Swipe typing", "Slide over the letters to type a word", state.saved.swipeTyping, vm::setSwipeTyping)
                         }
                     }
                     section("Light and motion") {
@@ -351,6 +356,7 @@ private fun SettingsPages(initialTab: SettingsTab) {
                     }
                     section("Font") { FontCard() }
                     section("Dictionary") { DictionaryCard(state.saved.learnWords, vm::setLearnWords) }
+                    section("Shortcuts") { ShortcutsCard() }
                     section("Email addresses") { EmailCard(state.saved.rememberEmails, vm::setRememberEmails) }
                     section("Voice typing") { VoiceCard() }
                 }
@@ -835,6 +841,7 @@ private fun DictionaryCard(learn: Boolean, onLearn: (Boolean) -> Unit) {
                     .clip(RoundedCornerShape(50))
                     .clickable(enabled = count > 0, role = Role.Button) {
                         DictionaryStore.clear(context)
+                        KeptWords.clear(context)
                         message("Dictionary cleared")
                     }
                     .padding(horizontal = Spacing.m, vertical = Spacing.s),

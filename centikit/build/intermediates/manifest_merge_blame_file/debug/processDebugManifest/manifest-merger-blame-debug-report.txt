@@ -1,0 +1,66 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.centi.kit" >
+4
+5    <uses-sdk android:minSdkVersion="26" />
+6
+7    <!--
+8        The CentiSuite apps (CentiDial, CentiContact, CentiMessage, CentiMusic) share one look: theme, accent and
+9        pure black. Each app serves its current look to the others through LookProvider. Only apps
+10        signed with the same key may hold this permission, so no other app can read or change it.
+11    -->
+12    <permission
+12-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:9:5-12:47
+13        android:name="com.centi.permission.LOOK"
+13-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:10:9-49
+14        android:label="Centi apps look"
+14-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:11:9-40
+15        android:protectionLevel="signature" />
+15-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:12:9-44
+16
+17    <uses-permission android:name="com.centi.permission.LOOK" />
+17-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:14:5-65
+17-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:14:22-62
+18
+19    <queries>
+19-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:16:5-24:15
+20        <package android:name="com.centidial" />
+20-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:17:9-49
+20-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:17:18-46
+21        <package android:name="com.centi.contacts" />
+21-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:18:9-54
+21-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:18:18-51
+22        <package android:name="com.centimusic.messages" />
+22-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:19:9-59
+22-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:19:18-56
+23        <package android:name="com.centimusic.player" />
+23-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:20:9-57
+23-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:20:18-54
+24        <package android:name="com.centimusic.files" />
+24-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:21:9-56
+24-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:21:18-53
+25        <package android:name="com.centimusic.calculator" />
+25-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:22:9-61
+25-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:22:18-58
+26        <package android:name="com.centikeys" />
+26-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:23:9-49
+26-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:23:18-46
+27    </queries>
+28
+29    <application>
+29-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:26:5-33:19
+30        <provider
+30-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:27:9-32:67
+31            android:name="com.centi.kit.look.LookProvider"
+31-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:28:13-59
+32            android:authorities="${applicationId}.centilook"
+32-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:29:13-61
+33            android:exported="true"
+33-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:30:13-36
+34            android:readPermission="com.centi.permission.LOOK"
+34-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:31:13-63
+35            android:writePermission="com.centi.permission.LOOK" />
+35-->/home/user/CentiMusic/centikit/src/main/AndroidManifest.xml:32:13-64
+36    </application>
+37
+38</manifest>

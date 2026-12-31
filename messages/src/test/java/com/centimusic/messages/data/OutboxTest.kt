@@ -5,7 +5,6 @@ import android.app.Application
 import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
-import android.telephony.SmsManager
 import com.centimusic.messages.MainActivity
 import com.centimusic.messages.sms.OutboxReceiver
 import com.centimusic.messages.ui.components.laterLabel
@@ -14,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,11 +31,18 @@ class OutboxTest {
     private val app: Application = RuntimeEnvironment.getApplication()
     private val alarms = app.getSystemService(AlarmManager::class.java)
     private val to = "+15550102030"
-    private val sent get() = shadowOf(app.getSystemService(SmsManager::class.java)).lastSentTextMessageParams
+    private class Text(val destinationAddress: String, val text: String)
+    private var sent: Text? = null
+    private val realSend = Outbox.send
+
+    @Before fun catchTexts() { Outbox.send = { _, address, body -> sent = Text(address, body); true } }
     private val waiting get() = Outbox.state(app).value
 
     /** The store lives as long as the process, which tests share. */
-    @After fun clear() = waiting.forEach { Outbox.take(app, it.id) }
+    @After fun clear() {
+        waiting.forEach { Outbox.take(app, it.id) }
+        Outbox.send = realSend
+    }
 
     @Test fun scheduledTextGoesOutAtItsTime() {
         val at = System.currentTimeMillis() + 3_600_000
@@ -45,11 +52,11 @@ class OutboxTest {
         assertNull(sent)
         val intent = shadowOf(alarm.operation).savedIntent
         OutboxReceiver().onReceive(app, intent)
-        assertEquals("Happy birthday", sent.text)
-        assertEquals(to, sent.destinationAddress)
+        assertEquals("Happy birthday", sent?.text)
+        assertEquals(to, sent?.destinationAddress)
         assertTrue(waiting.isEmpty())
         // The same alarm twice must not send it twice.
-        shadowOf(app.getSystemService(SmsManager::class.java)).clearLastSentTextMessageParams()
+        sent = null
         OutboxReceiver().onReceive(app, intent)
         assertNull(sent)
     }
@@ -66,14 +73,18 @@ class OutboxTest {
     @Test fun heldTextIsSentAfterFiveSecondsOrOnLeaving() {
         Outbox.hold(app, to, "One")
         ShadowLooper.idleMainLooper(Outbox.UNDO_MS, TimeUnit.MILLISECONDS)
-        assertEquals("One", sent.text)
+        assertEquals("One", sent?.text)
         Outbox.hold(app, to, "Two")
         Outbox.flushHeld(app)
-        assertEquals("Two", sent.text)
+        assertEquals("Two", sent?.text)
         // A new text sends the one before it.
         Outbox.hold(app, to, "Three")
         Outbox.hold(app, to, "Four")
-        assertEquals("Three", sent.text)
+        assertEquals("Three", sent?.text)
+        // One that can't be sent comes back instead of getting lost.
+        Outbox.send = { _, _, _ -> false }
+        Outbox.flushHeld(app)
+        assertEquals(listOf("Four" to true), waiting.map { it.body to it.failed })
         assertEquals("Four", waiting.single().body)
     }
 
@@ -83,7 +94,7 @@ class OutboxTest {
         Outbox.schedule(app, to, "A bit late", now - 60_000)
         Outbox.schedule(app, to, "Much too late", now - Outbox.TOO_LATE_MS - 60_000)
         OutboxReceiver().onReceive(app, Intent(Intent.ACTION_BOOT_COMPLETED))
-        assertEquals("A bit late", sent.text)
+        assertEquals("A bit late", sent?.text)
         assertEquals(listOf("Much too late" to true, "Soon" to false), waiting.map { it.body to it.failed })
         assertEquals(1, shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.size)
     }

@@ -485,22 +485,26 @@ private fun CallButtons(
     }
 }
 
+/** Red and green in every theme, so the two are never mixed up in a hurry. */
+private val CALL_RED = Color(0xFFDC1F2B)
+private val CALL_GREEN = Color(0xFF16924A)
+
 @Composable
 private fun HangUpButton(onClick: () -> Unit, size: Dp = 76.dp, label: String? = null) {
     val colors = NmTheme.colors
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(size + 20.dp), contentAlignment = Alignment.Center) {
-            HudHangRing(size + 20.dp, colors.accent)
+            HudHangRing(size + 20.dp, CALL_RED)
             Box(
                 Modifier
                     .size(size)
-                    .glow(colors.accent, 24.dp, 0.55f)
+                    .glow(CALL_RED, 24.dp, 0.55f)
                     .clip(CircleShape)
-                    .background(colors.accent)
+                    .background(CALL_RED)
                     .clickable(role = Role.Button, onClickLabel = label ?: "Hang up", onClick = onClick),
                 contentAlignment = Alignment.Center,
             ) {
-                DotIcon(DotGlyphs.HangUp, colors.onAccent, size = size * 0.4f, showGrid = false)
+                DotIcon(DotGlyphs.HangUp, Color.White, size = size * 0.4f, showGrid = false)
             }
         }
         if (label != null) {
@@ -535,17 +539,17 @@ private fun IncomingControls(call: CallInfo) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 // Same footprint as Decline (button + ring) so the two line up.
                 Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
-                    HudHangRing(112.dp, colors.textPrimary)
+                    HudHangRing(112.dp, CALL_GREEN)
                     Box(
                         Modifier
                             .scale(pulse)
                             .size(92.dp)
                             .clip(CircleShape)
-                            .background(colors.inverse)
+                            .background(CALL_GREEN)
                             .clickable(role = Role.Button, onClickLabel = "Answer") { CallManager.answer() },
                         contentAlignment = Alignment.Center,
                     ) {
-                        DotIcon(DotGlyphs.Phone, colors.onInverse, size = 37.dp, showGrid = false)
+                        DotIcon(DotGlyphs.Phone, Color.White, size = 37.dp, showGrid = false)
                     }
                 }
                 Spacer(Modifier.height(Spacing.s))

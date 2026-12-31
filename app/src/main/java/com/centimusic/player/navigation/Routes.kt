@@ -3,6 +3,7 @@ package com.centimusic.player.navigation
 import android.net.Uri
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import com.centimusic.player.ui.library.SmartList
 
 object Routes {
     const val HOME = "home"
@@ -19,6 +20,7 @@ object Routes {
     const val FOLDERS = "folders"
     const val FOLDER = "folder/{path}"
     const val PLAYLISTS = "playlists"
+    const val SMART = "smart/{list}"
     const val PLAYLIST = "playlist/{id}"
     const val PLAYLIST_ADD = "playlist/{id}/add"
     const val SETTINGS = "settings"
@@ -60,6 +62,7 @@ class Navigator(private val nav: NavHostController) {
     fun folders() = nav.navigate(Routes.FOLDERS)
     fun folder(path: String) = nav.navigate("folder/${Uri.encode(path.ifEmpty { "/" })}")
     fun playlists() = nav.navigate(Routes.PLAYLISTS)
+    fun smart(list: SmartList) = nav.navigate("smart/${list.name}")
     fun playlist(id: Long) = nav.navigate("playlist/$id")
     fun addToPlaylist(id: Long) = nav.navigate("playlist/$id/add")
     fun settings() = nav.navigate(Routes.SETTINGS) { launchSingleTop = true }

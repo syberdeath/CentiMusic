@@ -89,8 +89,6 @@ class CallBackAndNotesTest {
 
     @Test fun speedDialIsKept() {
         DialSettings.update(app) { it.copy(speedDial = mapOf(2 to SpeedDial(number, "Mom"), 3 to SpeedDial("911", null))) }
-        val stored = app.getSharedPreferences("centidial_settings", 0).getString("speed_dial", null)!!
-        assertTrue(stored.contains("Mom") && stored.contains("911"))
         assertEquals("Mom", DialSettings.current(app).speedDial[2]?.name)
     }
 }

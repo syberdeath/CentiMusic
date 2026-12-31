@@ -1,0 +1,31 @@
+R_DEF: Internal format may change without notice
+local
+dimen widget_corner
+drawable widget_card
+drawable widget_disc
+drawable widget_edge
+drawable widget_touch
+font caveat_bold
+font caveat_semibold
+font comfortaa_bold
+font comfortaa_medium
+font doto_bold
+font doto_semibold
+font fredoka_semibold
+font inter_medium
+font inter_regular
+font inter_semibold
+font lora_regular
+font lora_semibold
+font nunito_bold
+font nunito_regular
+font nunito_semibold
+font orbitron_bold
+font orbitron_medium
+font poppins_medium
+font poppins_regular
+font poppins_semibold
+font space_mono_bold
+font space_mono_regular
+id widget_card
+id widget_edge

@@ -43,6 +43,7 @@ import com.centimusic.player.ui.components.EmptyState
 import com.centimusic.player.ui.components.TextInputDialog
 import com.centimusic.player.ui.components.TopBar
 import com.centimusic.player.ui.components.bottomContentPadding
+import com.centimusic.player.ui.library.SmartList
 import com.centimusic.player.ui.theme.NmIcons
 import com.centimusic.player.ui.theme.NmTheme
 import com.centimusic.player.ui.theme.Spacing
@@ -54,6 +55,10 @@ fun PlaylistsScreen() {
     val navigator = LocalNavigator.current
     val scope = rememberCoroutineScope()
     val playlists by container.playlists.playlists.collectAsStateWithLifecycle(initialValue = null)
+    val library by container.music.library.collectAsStateWithLifecycle()
+    val counts by container.history.playCounts.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val last by container.history.lastPlayed.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val now = remember { System.currentTimeMillis() }
     var creating by remember { mutableStateOf(false) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomContentPadding(LocalChromePadding.current)) {
@@ -77,6 +82,11 @@ fun PlaylistsScreen() {
                 Text("New playlist", style = NmTheme.type.title, color = NmTheme.colors.textPrimary)
             }
         }
+        item { ListLabel("Made for you") }
+        items(SmartList.entries, key = { "smart:${it.name}" }) { smart ->
+            SmartRow(smart, smart.songs(library, counts, last, now).size) { navigator.smart(smart) }
+        }
+        item { ListLabel("Your playlists") }
         val list = playlists
         if (list != null && list.isEmpty()) {
             item { EmptyState("No playlists yet", "Create a playlist, then add songs from any song's menu.", icon = NmIcons.PlaylistAdd) }
@@ -97,6 +107,35 @@ fun PlaylistsScreen() {
             },
             onDismiss = { creating = false },
         )
+    }
+}
+
+@Composable
+private fun ListLabel(text: String) {
+    Text(
+        text, style = NmTheme.type.title, color = NmTheme.colors.textSecondary,
+        modifier = Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.l, bottom = Spacing.xs),
+    )
+}
+
+@Composable
+private fun SmartRow(list: SmartList, count: Int, onClick: () -> Unit) {
+    val icon = when (list) {
+        SmartList.MOST_PLAYED -> NmIcons.Waveform
+        SmartList.NOT_LATELY -> NmIcons.Clock
+        SmartList.NEVER -> NmIcons.Note
+    }
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Spacing.gutter, vertical = Spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircleIcon(icon, size = 56.dp)
+        Spacer(Modifier.width(Spacing.l))
+        Column(Modifier.weight(1f)) {
+            Text(list.title, style = NmTheme.type.title, color = NmTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${count.pluralSongs()} · ${list.blurb}", style = NmTheme.type.bodySmall, color = NmTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(NmIcons.ChevronRight, contentDescription = null, tint = NmTheme.colors.textTertiary, modifier = Modifier.size(18.dp))
     }
 }
 

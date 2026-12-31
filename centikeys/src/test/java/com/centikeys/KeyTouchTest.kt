@@ -18,7 +18,9 @@ import com.centikeys.keyboard.KeyAction
 import com.centikeys.keyboard.KeyboardPalettes
 import com.centikeys.keyboard.KeyboardState
 import com.centikeys.keyboard.KeyboardThemeId
+import com.centikeys.keyboard.Lexicon
 import com.centikeys.keyboard.ShiftState
+import com.centikeys.keyboard.SwipeDecoder
 import com.centikeys.keyboard.ui.NothingKeyboard
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -52,6 +54,7 @@ class KeyTouchTest {
                     },
                     haptics = false,
                     bootAnimation = false,
+                    swipeTyping = true,
                 )
             }
         }
@@ -125,5 +128,44 @@ class KeyTouchTest {
         }
         rule.mainClock.advanceTimeBy(100)
         assertEquals("Th", text)
+    }
+
+    private fun slide(word: String) {
+        val stops = word.map { area(it.toString()).center }
+        rule.onRoot().performTouchInput {
+            down(stops.first())
+            for (i in 1 until stops.size) for (s in 1..8) {
+                advanceEventTime(12)
+                moveTo(stops[i - 1] + (stops[i] - stops[i - 1]) * (s / 8f))
+            }
+            advanceEventTime(12)
+            up()
+        }
+        rule.mainClock.advanceTimeBy(300)
+    }
+
+    @Test fun slidingOverLettersDrawsAWord() {
+        show()
+        val decoder = SwipeDecoder(Lexicon(java.io.File("src/main/assets/words_en.txt").readLines().asSequence()))
+        for (word in listOf("hello", "music", "thanks", "today")) {
+            typed.clear()
+            slide(word)
+            val swipe = typed.single() as KeyAction.Swipe
+            assertEquals(word, decoder.decode(swipe.path, swipe.keys).first())
+        }
+    }
+
+    @Test fun aFingerThatDriftsStillTypesItsKey() {
+        show()
+        val g = area("g")
+        rule.onRoot().performTouchInput {
+            down(g.center)
+            advanceEventTime(20)
+            moveTo(g.center + Offset(g.width, 0f))
+            advanceEventTime(20)
+            up()
+        }
+        rule.mainClock.advanceTimeBy(100)
+        assertEquals("g", text)
     }
 }

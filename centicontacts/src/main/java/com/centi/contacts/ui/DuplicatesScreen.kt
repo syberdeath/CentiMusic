@@ -134,7 +134,7 @@ private fun GroupCard(group: DuplicateGroup, nav: Nav, onMerge: () -> Unit, onKe
         }
         Spacer(Modifier.height(Spacing.xs))
         Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.l, vertical = Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            PillButton("Different people", onKeep, Modifier.weight(1f))
+            PillButton("Keep both", onKeep, Modifier.weight(1f))
             PillButton("Merge", onMerge, Modifier.weight(1f), filled = true)
         }
     }

@@ -1,0 +1,417 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.centi.contacts"
+4    android:versionCode="1"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="35" />
+10
+11    <uses-permission android:name="android.permission.READ_CONTACTS" />
+11-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:4:5-72
+11-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:4:22-69
+12    <!-- Making, changing and deleting contacts, and starring favourites. -->
+13    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+13-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:6:5-73
+13-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:6:22-70
+14    <!-- "Call now": the call itself is placed by the phone app (CentiDial when it's the default). -->
+15    <uses-permission android:name="android.permission.CALL_PHONE" />
+15-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:8:5-69
+15-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:8:22-66
+16    <!-- Birthday reminders, also after the phone restarts. -->
+17    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+17-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:10:5-77
+17-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:10:22-74
+18    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+18-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:11:5-81
+18-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:11:22-78
+19
+20    <uses-feature
+20-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:12:5-88
+21        android:name="android.hardware.telephony"
+21-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:12:19-60
+22        android:required="false" />
+22-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:12:61-85
+23
+24    <!-- Package visibility (Android 11+): the apps we hand off to. -->
+25    <queries>
+25-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:15:5-22:15
+26
+27        <!-- CentiDial, the companion phone app. -->
+28        <package android:name="com.centidial" />
+28-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:17:9-49
+28-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:17:18-46
+29
+30        <intent>
+30-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:18:9-78
+31            <action android:name="android.intent.action.DIAL" />
+31-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:18:17-69
+31-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:18:25-66
+32        </intent>
+33        <intent>
+33-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:9-111
+34            <action android:name="android.intent.action.SENDTO" />
+34-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:17-71
+34-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:25-68
+35
+36            <data android:scheme="smsto" />
+36-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+36-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:77-99
+37        </intent>
+38        <intent>
+38-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:20:9-112
+39            <action android:name="android.intent.action.SENDTO" />
+39-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:17-71
+39-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:25-68
+40
+41            <data android:scheme="mailto" />
+41-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+41-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:77-99
+42        </intent>
+43        <intent>
+43-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:9-136
+44            <action android:name="android.intent.action.VIEW" />
+44-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:17-69
+44-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:25-66
+45
+46            <data android:mimeType="vnd.android.cursor.dir/contact" />
+46-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+46-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:75-124
+47        </intent>
+48
+49        <package android:name="com.centi.contacts" />
+49-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:21:9-54
+49-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:21:18-51
+50        <package android:name="com.centimusic.messages" />
+50-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:22:9-59
+50-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:22:18-56
+51        <package android:name="com.centimusic.player" />
+51-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:23:9-57
+51-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:23:18-54
+52        <package android:name="com.centimusic.files" />
+52-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:24:9-56
+52-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:24:18-53
+53        <package android:name="com.centimusic.calculator" />
+53-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:25:9-61
+53-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:25:18-58
+54        <package android:name="com.centikeys" />
+54-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:26:9-49
+54-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:26:18-46
+55    </queries>
+56    <!--
+57        The CentiSuite apps (CentiDial, CentiContact, CentiMessage, CentiMusic) share one look: theme, accent and
+58        pure black. Each app serves its current look to the others through LookProvider. Only apps
+59        signed with the same key may hold this permission, so no other app can read or change it.
+60    -->
+61    <permission
+61-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:12:5-15:47
+62        android:name="com.centi.permission.LOOK"
+62-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:13:9-49
+63        android:label="Centi apps look"
+63-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:14:9-40
+64        android:protectionLevel="signature" />
+64-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:15:9-44
+65
+66    <uses-permission android:name="com.centi.permission.LOOK" />
+66-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:17:5-65
+66-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:17:22-62
+67
+68    <permission
+68-->[androidx.core:core:1.15.0] /root/.gradle/caches/8.14.3/transforms/261ce8f538750c8c64982fd2eb578cca/transformed/core-1.15.0/AndroidManifest.xml:22:5-24:47
+69        android:name="com.centi.contacts.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+69-->[androidx.core:core:1.15.0] /root/.gradle/caches/8.14.3/transforms/261ce8f538750c8c64982fd2eb578cca/transformed/core-1.15.0/AndroidManifest.xml:23:9-81
+70        android:protectionLevel="signature" />
+70-->[androidx.core:core:1.15.0] /root/.gradle/caches/8.14.3/transforms/261ce8f538750c8c64982fd2eb578cca/transformed/core-1.15.0/AndroidManifest.xml:24:9-44
+71
+72    <uses-permission android:name="com.centi.contacts.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+72-->[androidx.core:core:1.15.0] /root/.gradle/caches/8.14.3/transforms/261ce8f538750c8c64982fd2eb578cca/transformed/core-1.15.0/AndroidManifest.xml:26:5-97
+72-->[androidx.core:core:1.15.0] /root/.gradle/caches/8.14.3/transforms/261ce8f538750c8c64982fd2eb578cca/transformed/core-1.15.0/AndroidManifest.xml:26:22-94
+73
+74    <application
+74-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:24:5-109:19
+75        android:allowBackup="true"
+75-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:25:9-35
+76        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+76-->[androidx.core:core:1.15.0] /root/.gradle/caches/8.14.3/transforms/261ce8f538750c8c64982fd2eb578cca/transformed/core-1.15.0/AndroidManifest.xml:28:18-86
+77        android:debuggable="true"
+78        android:enableOnBackInvokedCallback="true"
+78-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:30:9-51
+79        android:extractNativeLibs="false"
+80        android:icon="@mipmap/ic_launcher"
+80-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:26:9-43
+81        android:label="@string/app_name"
+81-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:28:9-41
+82        android:roundIcon="@mipmap/ic_launcher_round"
+82-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:27:9-54
+83        android:supportsRtl="true"
+83-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:29:9-35
+84        android:theme="@style/Theme.CentiContact" >
+84-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:31:9-50
+85        <activity
+85-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:33:9-84:20
+86            android:name="com.centi.contacts.MainActivity"
+86-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:34:13-41
+87            android:exported="true"
+87-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:35:13-36
+88            android:launchMode="singleTop"
+88-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:36:13-43
+89            android:windowSoftInputMode="adjustResize" >
+89-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:37:13-55
+90            <intent-filter>
+90-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:38:13-41:29
+91                <action android:name="android.intent.action.MAIN" />
+91-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:39:17-69
+91-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:39:25-66
+92
+93                <category android:name="android.intent.category.LAUNCHER" />
+93-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:40:17-77
+93-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:40:27-74
+94            </intent-filter>
+95            <!-- A contacts app, so CentiDial (and the system) can find it. -->
+96            <intent-filter>
+96-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:43:13-47:29
+97                <action android:name="android.intent.action.MAIN" />
+97-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:39:17-69
+97-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:39:25-66
+98
+99                <category android:name="android.intent.category.DEFAULT" />
+99-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:45:17-76
+99-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:45:27-73
+100                <category android:name="android.intent.category.APP_CONTACTS" />
+100-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:46:17-81
+100-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:46:27-78
+101            </intent-filter>
+102            <!-- CentiDial "Contact": open one contact. -->
+103            <intent-filter>
+103-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:49:13-53:29
+104                <action android:name="android.intent.action.VIEW" />
+104-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:17-69
+104-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:25-66
+105
+106                <category android:name="android.intent.category.DEFAULT" />
+106-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:45:17-76
+106-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:45:27-73
+107
+108                <data android:mimeType="vnd.android.cursor.item/contact" />
+108-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+108-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:75-124
+109            </intent-filter>
+110            <!-- CentiDial: show the contact with this number, or offer to save it. -->
+111            <intent-filter>
+111-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:55:13-60:29
+112                <action android:name="com.android.contacts.action.SHOW_OR_CREATE_CONTACT" />
+112-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:56:17-93
+112-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:56:25-90
+113
+114                <category android:name="android.intent.category.DEFAULT" />
+114-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:45:17-76
+114-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:45:27-73
+115
+116                <data android:scheme="tel" />
+116-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+116-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:77-99
+117                <data android:scheme="mailto" />
+117-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+117-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:77-99
+118            </intent-filter>
+119            <!-- The contact editor, for any app that asks for a new contact or to change one. -->
+120            <intent-filter>
+120-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:62:13-68:29
+121                <action android:name="android.intent.action.INSERT" />
+121-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:63:17-71
+121-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:63:25-68
+122
+123                <category android:name="android.intent.category.DEFAULT" />
+123-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:45:17-76
+123-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:45:27-73
+124
+125                <data android:mimeType="vnd.android.cursor.dir/contact" />
+125-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+125-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:75-124
+126                <data android:mimeType="vnd.android.cursor.dir/person" />
+126-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+126-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:75-124
+127                <data android:mimeType="vnd.android.cursor.dir/raw_contact" />
+127-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+127-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:75-124
+128            </intent-filter>
+129            <intent-filter>
+129-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:69:13-75:29
+130                <action android:name="android.intent.action.EDIT" />
+130-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:70:17-69
+130-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:70:25-66
+131
+132                <category android:name="android.intent.category.DEFAULT" />
+132-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:45:17-76
+132-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:45:27-73
+133
+134                <data android:mimeType="vnd.android.cursor.item/contact" />
+134-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+134-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:75-124
+135                <data android:mimeType="vnd.android.cursor.item/person" />
+135-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+135-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:75-124
+136                <data android:mimeType="vnd.android.cursor.item/raw_contact" />
+136-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+136-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:75-124
+137            </intent-filter>
+138            <!-- CentiDial "Save": add a number to a new or existing contact. -->
+139            <intent-filter>
+139-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:77:13-83:29
+140                <action android:name="android.intent.action.INSERT_OR_EDIT" />
+140-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:78:17-79
+140-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:78:25-76
+141
+142                <category android:name="android.intent.category.DEFAULT" />
+142-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:45:17-76
+142-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:45:27-73
+143
+144                <data android:mimeType="vnd.android.cursor.item/contact" />
+144-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+144-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:75-124
+145                <data android:mimeType="vnd.android.cursor.item/person" />
+145-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+145-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:75-124
+146                <data android:mimeType="vnd.android.cursor.item/raw_contact" />
+146-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:19:71-102
+146-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:21:75-124
+147            </intent-filter>
+148        </activity>
+149
+150        <receiver
+150-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:86:9-97:20
+151            android:name="com.centi.contacts.widget.FavouritesWidget"
+151-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:87:13-52
+152            android:exported="true"
+152-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:88:13-36
+153            android:label="@string/widget_favourites_name" >
+153-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:89:13-59
+154            <intent-filter>
+154-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:90:13-93:29
+155                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+155-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:91:17-84
+155-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:91:25-81
+156                <action android:name="com.centi.kit.LOOK_CHANGED" />
+156-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:92:17-69
+156-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:92:25-66
+157            </intent-filter>
+158
+159            <meta-data
+159-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:94:13-96:66
+160                android:name="android.appwidget.provider"
+160-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:95:17-58
+161                android:resource="@xml/widget_favourites_info" />
+161-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:96:17-63
+162        </receiver>
+163        <receiver
+163-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:99:9-108:20
+164            android:name="com.centi.contacts.BirthdayReceiver"
+164-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:100:13-45
+165            android:exported="false" >
+165-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:101:13-37
+166            <intent-filter>
+166-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:102:13-107:29
+167                <action android:name="android.intent.action.BOOT_COMPLETED" />
+167-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:103:17-79
+167-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:103:25-76
+168                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+168-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:104:17-84
+168-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:104:25-81
+169                <action android:name="android.intent.action.TIME_SET" />
+169-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:105:17-73
+169-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:105:25-70
+170                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+170-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:106:17-81
+170-->/home/user/CentiMusic/centicontacts/src/main/AndroidManifest.xml:106:25-78
+171            </intent-filter>
+172        </receiver>
+173
+174        <provider
+174-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:30:9-35:67
+175            android:name="com.centi.kit.look.LookProvider"
+175-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:31:13-59
+176            android:authorities="com.centi.contacts.centilook"
+176-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:32:13-61
+177            android:exported="true"
+177-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:33:13-36
+178            android:readPermission="com.centi.permission.LOOK"
+178-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:34:13-63
+179            android:writePermission="com.centi.permission.LOOK" />
+179-->[:centikit] /home/user/CentiMusic/centikit/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:35:13-64
+180
+181        <activity
+181-->[androidx.compose.ui:ui-test-manifest:1.7.8] /root/.gradle/caches/8.14.3/transforms/cf2264c53b2e112c98dbddcc8fce19db/transformed/ui-test-manifest-1.7.8/AndroidManifest.xml:23:9-25:39
+182            android:name="androidx.activity.ComponentActivity"
+182-->[androidx.compose.ui:ui-test-manifest:1.7.8] /root/.gradle/caches/8.14.3/transforms/cf2264c53b2e112c98dbddcc8fce19db/transformed/ui-test-manifest-1.7.8/AndroidManifest.xml:24:13-63
+183            android:exported="true" />
+183-->[androidx.compose.ui:ui-test-manifest:1.7.8] /root/.gradle/caches/8.14.3/transforms/cf2264c53b2e112c98dbddcc8fce19db/transformed/ui-test-manifest-1.7.8/AndroidManifest.xml:25:13-36
+184
+185        <provider
+185-->[androidx.emoji2:emoji2:1.3.0] /root/.gradle/caches/8.14.3/transforms/61db5c101cbf6c625a0833fdb2223829/transformed/emoji2-1.3.0/AndroidManifest.xml:24:9-32:20
+186            android:name="androidx.startup.InitializationProvider"
+186-->[androidx.emoji2:emoji2:1.3.0] /root/.gradle/caches/8.14.3/transforms/61db5c101cbf6c625a0833fdb2223829/transformed/emoji2-1.3.0/AndroidManifest.xml:25:13-67
+187            android:authorities="com.centi.contacts.androidx-startup"
+187-->[androidx.emoji2:emoji2:1.3.0] /root/.gradle/caches/8.14.3/transforms/61db5c101cbf6c625a0833fdb2223829/transformed/emoji2-1.3.0/AndroidManifest.xml:26:13-68
+188            android:exported="false" >
+188-->[androidx.emoji2:emoji2:1.3.0] /root/.gradle/caches/8.14.3/transforms/61db5c101cbf6c625a0833fdb2223829/transformed/emoji2-1.3.0/AndroidManifest.xml:27:13-37
+189            <meta-data
+189-->[androidx.emoji2:emoji2:1.3.0] /root/.gradle/caches/8.14.3/transforms/61db5c101cbf6c625a0833fdb2223829/transformed/emoji2-1.3.0/AndroidManifest.xml:29:13-31:52
+190                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+190-->[androidx.emoji2:emoji2:1.3.0] /root/.gradle/caches/8.14.3/transforms/61db5c101cbf6c625a0833fdb2223829/transformed/emoji2-1.3.0/AndroidManifest.xml:30:17-75
+191                android:value="androidx.startup" />
+191-->[androidx.emoji2:emoji2:1.3.0] /root/.gradle/caches/8.14.3/transforms/61db5c101cbf6c625a0833fdb2223829/transformed/emoji2-1.3.0/AndroidManifest.xml:31:17-49
+192            <meta-data
+192-->[androidx.lifecycle:lifecycle-process:2.8.7] /root/.gradle/caches/8.14.3/transforms/d2a79b39bcab59a683f79ed740bbc224/transformed/lifecycle-process-2.8.7/AndroidManifest.xml:29:13-31:52
+193                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+193-->[androidx.lifecycle:lifecycle-process:2.8.7] /root/.gradle/caches/8.14.3/transforms/d2a79b39bcab59a683f79ed740bbc224/transformed/lifecycle-process-2.8.7/AndroidManifest.xml:30:17-78
+194                android:value="androidx.startup" />
+194-->[androidx.lifecycle:lifecycle-process:2.8.7] /root/.gradle/caches/8.14.3/transforms/d2a79b39bcab59a683f79ed740bbc224/transformed/lifecycle-process-2.8.7/AndroidManifest.xml:31:17-49
+195            <meta-data
+195-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:29:13-31:52
+196                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+196-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:30:17-85
+197                android:value="androidx.startup" />
+197-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:31:17-49
+198        </provider>
+199
+200        <receiver
+200-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:34:9-52:20
+201            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+201-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:35:13-76
+202            android:directBootAware="false"
+202-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:36:13-44
+203            android:enabled="true"
+203-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:37:13-35
+204            android:exported="true"
+204-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:38:13-36
+205            android:permission="android.permission.DUMP" >
+205-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:39:13-57
+206            <intent-filter>
+206-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:40:13-42:29
+207                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+207-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:41:17-91
+207-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:41:25-88
+208            </intent-filter>
+209            <intent-filter>
+209-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:43:13-45:29
+210                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+210-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:44:17-85
+210-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:44:25-82
+211            </intent-filter>
+212            <intent-filter>
+212-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:46:13-48:29
+213                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+213-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:47:17-88
+213-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:47:25-85
+214            </intent-filter>
+215            <intent-filter>
+215-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:49:13-51:29
+216                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+216-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:50:17-95
+216-->[androidx.profileinstaller:profileinstaller:1.4.1] /root/.gradle/caches/8.14.3/transforms/08dde07abef3a50e68056562afda01cc/transformed/profileinstaller-1.4.1/AndroidManifest.xml:50:25-92
+217            </intent-filter>
+218        </receiver>
+219    </application>
+220
+221</manifest>

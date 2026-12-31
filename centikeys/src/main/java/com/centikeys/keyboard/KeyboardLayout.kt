@@ -14,6 +14,8 @@ sealed interface KeyAction {
     data class MoveCursor(val delta: Int) : KeyAction
     /** Swiping left from backspace: delete [count] words before the cursor. */
     data class DeleteWords(val count: Int) : KeyAction
+    /** Sliding over the letters: the line drawn and where the letters are, in key widths. */
+    data class Swipe(val path: List<SwipePoint>, val keys: Map<Char, SwipePoint>) : KeyAction
     /** A command from the text editing panel. */
     data class Edit(val command: EditCommand) : KeyAction
 }

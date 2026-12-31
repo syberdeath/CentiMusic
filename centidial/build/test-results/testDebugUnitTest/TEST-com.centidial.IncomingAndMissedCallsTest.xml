@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.centidial.IncomingAndMissedCallsTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-31T12:14:35.931Z" hostname="vm" time="0.797">
+  <properties/>
+  <testcase name="lockedPhoneUsesBothButRespectsDoNotDisturb" classname="com.centidial.IncomingAndMissedCallsTest" time="0.075"/>
+  <testcase name="popUpChoiceFallsBackToTheCallScreenWhenBlocked" classname="com.centidial.IncomingAndMissedCallsTest" time="0.096"/>
+  <testcase name="severalMissedCallsShowTheCount" classname="com.centidial.IncomingAndMissedCallsTest" time="0.051"/>
+  <testcase name="zeroMissedCallsTakesItAway" classname="com.centidial.IncomingAndMissedCallsTest" time="0.071"/>
+  <testcase name="callingThePersonBackTakesItAway" classname="com.centidial.IncomingAndMissedCallsTest" time="0.096"/>
+  <testcase name="ringingNotificationPopsUpOnlyWhenAsked" classname="com.centidial.IncomingAndMissedCallsTest" time="0.151"/>
+  <testcase name="phoneInUseOpensTheCallScreen" classname="com.centidial.IncomingAndMissedCallsTest" time="0.028"/>
+  <testcase name="androidHandsMissedCallsToCentiDial" classname="com.centidial.IncomingAndMissedCallsTest" time="0.122"/>
+  <testcase name="androidsMissedCallTapOpensCentiDial" classname="com.centidial.IncomingAndMissedCallsTest" time="0.046"/>
+  <testcase name="missedCallShowsNumberAndOpensRecents" classname="com.centidial.IncomingAndMissedCallsTest" time="0.028"/>
+  <testcase name="otherIntentsDoNotOpenRecents" classname="com.centidial.IncomingAndMissedCallsTest" time="0.028"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

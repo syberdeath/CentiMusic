@@ -144,6 +144,14 @@ class MusicRepository(
             ArtworkLoader.clear()
         }
 
+    /** Gives [ids] the same artist, album and, when [newCover] is set, cover. Their titles stay as they are. */
+    suspend fun saveAlbumEdit(ids: List<String>, artist: String, album: String, newCover: Uri?) {
+        for (id in ids) {
+            val title = library.value.byId[id]?.title ?: continue
+            saveEdit(id, title, artist, album, newCover, removeCover = false)
+        }
+    }
+
     suspend fun resetEdit(id: String) = withContext(Dispatchers.IO) {
         editDao.get(id)?.artworkPath?.let { File(it).delete() }
         editDao.delete(id)

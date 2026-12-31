@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.centikeys.KeyboardScreenshotTest" tests="40" skipped="0" failures="0" errors="0" timestamp="2026-12-31T12:12:33.745Z" hostname="vm" time="7.449">
+  <properties/>
+  <testcase name="cm_iron_man" classname="com.centikeys.KeyboardScreenshotTest" time="1.192"/>
+  <testcase name="cm_cassette" classname="com.centikeys.KeyboardScreenshotTest" time="0.207"/>
+  <testcase name="cm_graffiti" classname="com.centikeys.KeyboardScreenshotTest" time="0.174"/>
+  <testcase name="cm_emo" classname="com.centikeys.KeyboardScreenshotTest" time="0.253"/>
+  <testcase name="cm_zen" classname="com.centikeys.KeyboardScreenshotTest" time="0.185"/>
+  <testcase name="fontCaveat" classname="com.centikeys.KeyboardScreenshotTest" time="0.188"/>
+  <testcase name="own_arc" classname="com.centikeys.KeyboardScreenshotTest" time="0.25"/>
+  <testcase name="own_red" classname="com.centikeys.KeyboardScreenshotTest" time="0.169"/>
+  <testcase name="fontNunito" classname="com.centikeys.KeyboardScreenshotTest" time="0.155"/>
+  <testcase name="own_nothing" classname="com.centikeys.KeyboardScreenshotTest" time="0.154"/>
+  <testcase name="cm_arcade" classname="com.centikeys.KeyboardScreenshotTest" time="0.169"/>
+  <testcase name="cm_clover" classname="com.centikeys.KeyboardScreenshotTest" time="0.147"/>
+  <testcase name="cm_forest" classname="com.centikeys.KeyboardScreenshotTest" time="0.167"/>
+  <testcase name="cm_galaxy" classname="com.centikeys.KeyboardScreenshotTest" time="0.189"/>
+  <testcase name="cm_kawaii" classname="com.centikeys.KeyboardScreenshotTest" time="0.161"/>
+  <testcase name="emailSuggestions" classname="com.centikeys.KeyboardScreenshotTest" time="0.194"/>
+  <testcase name="own_light" classname="com.centikeys.KeyboardScreenshotTest" time="0.136"/>
+  <testcase name="cm_reggae" classname="com.centikeys.KeyboardScreenshotTest" time="0.166"/>
+  <testcase name="cm_winter" classname="com.centikeys.KeyboardScreenshotTest" time="0.165"/>
+  <testcase name="cm_classical" classname="com.centikeys.KeyboardScreenshotTest" time="0.171"/>
+  <testcase name="own_crimson_plate" classname="com.centikeys.KeyboardScreenshotTest" time="0.152"/>
+  <testcase name="fontOrbitron" classname="com.centikeys.KeyboardScreenshotTest" time="0.155"/>
+  <testcase name="own_crimson_core" classname="com.centikeys.KeyboardScreenshotTest" time="0.144"/>
+  <testcase name="own_crimson_gold" classname="com.centikeys.KeyboardScreenshotTest" time="0.153"/>
+  <testcase name="own_titanium" classname="com.centikeys.KeyboardScreenshotTest" time="0.137"/>
+  <testcase name="matchCentiMusic" classname="com.centikeys.KeyboardScreenshotTest" time="0.158"/>
+  <testcase name="cm_cafe" classname="com.centikeys.KeyboardScreenshotTest" time="0.158"/>
+  <testcase name="cm_jazz" classname="com.centikeys.KeyboardScreenshotTest" time="0.168"/>
+  <testcase name="cm_neon" classname="com.centikeys.KeyboardScreenshotTest" time="0.132"/>
+  <testcase name="cm_rock" classname="com.centikeys.KeyboardScreenshotTest" time="0.137"/>
+  <testcase name="cm_nothing_light" classname="com.centikeys.KeyboardScreenshotTest" time="0.114"/>
+  <testcase name="cm_nothing_dark" classname="com.centikeys.KeyboardScreenshotTest" time="0.111"/>
+  <testcase name="own_bauhaus" classname="com.centikeys.KeyboardScreenshotTest" time="0.124"/>
+  <testcase name="own_gold_core" classname="com.centikeys.KeyboardScreenshotTest" time="0.14"/>
+  <testcase name="cm_ocean" classname="com.centikeys.KeyboardScreenshotTest" time="0.156"/>
+  <testcase name="cm_synth" classname="com.centikeys.KeyboardScreenshotTest" time="0.128"/>
+  <testcase name="cm_wallpaper" classname="com.centikeys.KeyboardScreenshotTest" time="0.127"/>
+  <testcase name="own_dark" classname="com.centikeys.KeyboardScreenshotTest" time="0.148"/>
+  <testcase name="own_hologram" classname="com.centikeys.KeyboardScreenshotTest" time="0.169"/>
+  <testcase name="cm_western" classname="com.centikeys.KeyboardScreenshotTest" time="0.142"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

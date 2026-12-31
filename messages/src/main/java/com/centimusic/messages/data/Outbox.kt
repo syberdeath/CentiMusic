@@ -59,6 +59,9 @@ object Outbox {
 
     internal const val EXTRA_ID = "com.centimusic.messages.extra.WAITING_ID"
 
+    /** How a text leaves the phone. Tests put their own in its place. */
+    internal var send: (Context, String, String) -> Boolean = { context, address, body -> SmsRepository(context).send(address, body) }
+
     private var prefs: SharedPreferences? = null
     private val _state = MutableStateFlow<List<Waiting>>(emptyList())
     private val main = Handler(Looper.getMainLooper())
@@ -106,7 +109,7 @@ object Outbox {
     /** Sends it now. When that fails it comes back marked as failed, with a notification. */
     fun deliver(context: Context, id: Int) {
         val item = take(context, id) ?: return
-        if (!SmsRepository(context.applicationContext).send(item.address, item.body)) fail(context, item)
+        if (!send(context.applicationContext, item.address, item.body)) fail(context, item)
     }
 
     /** At start-up and after a restart, when Android has forgotten the alarms. */

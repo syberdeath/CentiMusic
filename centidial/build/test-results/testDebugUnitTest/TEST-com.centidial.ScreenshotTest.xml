@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.centidial.ScreenshotTest" tests="70" skipped="0" failures="0" errors="0" timestamp="2026-12-31T12:14:36.765Z" hostname="vm" time="26.028">
+  <properties/>
+  <testcase name="speedDialPage" classname="com.centidial.ScreenshotTest" time="6.169"/>
+  <testcase name="speedDialPick" classname="com.centidial.ScreenshotTest" time="0.444"/>
+  <testcase name="jazzDialer" classname="com.centidial.ScreenshotTest" time="1.006"/>
+  <testcase name="ringingWallpaper" classname="com.centidial.ScreenshotTest" time="0.381"/>
+  <testcase name="motionWallpaperRecents" classname="com.centidial.ScreenshotTest" time="0.416"/>
+  <testcase name="cloverSettings" classname="com.centidial.ScreenshotTest" time="0.621"/>
+  <testcase name="dialer" classname="com.centidial.ScreenshotTest" time="0.401"/>
+  <testcase name="neonDialer" classname="com.centidial.ScreenshotTest" time="0.354"/>
+  <testcase name="activeOcean" classname="com.centidial.ScreenshotTest" time="0.301"/>
+  <testcase name="oceanSettings" classname="com.centidial.ScreenshotTest" time="0.494"/>
+  <testcase name="search" classname="com.centidial.ScreenshotTest" time="0.357"/>
+  <testcase name="arcadeDialer" classname="com.centidial.ScreenshotTest" time="0.29"/>
+  <testcase name="incomingSmall" classname="com.centidial.ScreenshotTest" time="0.268"/>
+  <testcase name="winterDialer" classname="com.centidial.ScreenshotTest" time="0.292"/>
+  <testcase name="reggaeDialer" classname="com.centidial.ScreenshotTest" time="0.369"/>
+  <testcase name="fontOrbitronDialer" classname="com.centidial.ScreenshotTest" time="0.263"/>
+  <testcase name="ringingClover" classname="com.centidial.ScreenshotTest" time="0.184"/>
+  <testcase name="zenDialer" classname="com.centidial.ScreenshotTest" time="0.359"/>
+  <testcase name="nothingDarkCall" classname="com.centidial.ScreenshotTest" time="0.441"/>
+  <testcase name="ringingGalaxy" classname="com.centidial.ScreenshotTest" time="0.29"/>
+  <testcase name="callDialingArc" classname="com.centidial.ScreenshotTest" time="0.275"/>
+  <testcase name="ringingKawaii" classname="com.centidial.ScreenshotTest" time="0.263"/>
+  <testcase name="nothingDarkDialer" classname="com.centidial.ScreenshotTest" time="0.388"/>
+  <testcase name="motionNothingRecents" classname="com.centidial.ScreenshotTest" time="0.261"/>
+  <testcase name="galaxyDialer" classname="com.centidial.ScreenshotTest" time="0.347"/>
+  <testcase name="recentsWithReminder" classname="com.centidial.ScreenshotTest" time="0.523"/>
+  <testcase name="voiceMeters" classname="com.centidial.ScreenshotTest" time="0.236"/>
+  <testcase name="ringingWinter" classname="com.centidial.ScreenshotTest" time="0.209"/>
+  <testcase name="incomingReggae" classname="com.centidial.ScreenshotTest" time="0.269"/>
+  <testcase name="incomingRemind" classname="com.centidial.ScreenshotTest" time="0.159"/>
+  <testcase name="nothingLightDialerNew" classname="com.centidial.ScreenshotTest" time="0.251"/>
+  <testcase name="ringingWestern" classname="com.centidial.ScreenshotTest" time="0.269"/>
+  <testcase name="nothingDarkDialerNew" classname="com.centidial.ScreenshotTest" time="0.226"/>
+  <testcase name="dialerEmpty" classname="com.centidial.ScreenshotTest" time="0.422"/>
+  <testcase name="forestDialer" classname="com.centidial.ScreenshotTest" time="0.344"/>
+  <testcase name="reggaeCall" classname="com.centidial.ScreenshotTest" time="0.236"/>
+  <testcase name="neonSettings" classname="com.centidial.ScreenshotTest" time="0.444"/>
+  <testcase name="callIncoming" classname="com.centidial.ScreenshotTest" time="0.271"/>
+  <testcase name="cassetteDialer" classname="com.centidial.ScreenshotTest" time="0.184"/>
+  <testcase name="ringingNothingDark" classname="com.centidial.ScreenshotTest" time="0.148"/>
+  <testcase name="callerAnimations" classname="com.centidial.ScreenshotTest" time="0.237"/>
+  <testcase name="dialerSmallScreen" classname="com.centidial.ScreenshotTest" time="0.195"/>
+  <testcase name="oceanDialer" classname="com.centidial.ScreenshotTest" time="0.3"/>
+  <testcase name="synthDialer" classname="com.centidial.ScreenshotTest" time="0.228"/>
+  <testcase name="callLongNameHeld" classname="com.centidial.ScreenshotTest" time="0.2"/>
+  <testcase name="kawaiiSettings" classname="com.centidial.ScreenshotTest" time="0.261"/>
+  <testcase name="fontCaveatRecents" classname="com.centidial.ScreenshotTest" time="0.278"/>
+  <testcase name="incomingNothingLight" classname="com.centidial.ScreenshotTest" time="0.156"/>
+  <testcase name="ringingOcean" classname="com.centidial.ScreenshotTest" time="0.199"/>
+  <testcase name="ringingSynth" classname="com.centidial.ScreenshotTest" time="0.173"/>
+  <testcase name="nothingLightCall" classname="com.centidial.ScreenshotTest" time="0.178"/>
+  <testcase name="emoKeypad" classname="com.centidial.ScreenshotTest" time="0.305"/>
+  <testcase name="recentsUnknownExpanded" classname="com.centidial.ScreenshotTest" time="0.248"/>
+  <testcase name="incomingReplies" classname="com.centidial.ScreenshotTest" time="0.19"/>
+  <testcase name="afterCall" classname="com.centidial.ScreenshotTest" time="0.206"/>
+  <testcase name="callActive" classname="com.centidial.ScreenshotTest" time="0.186"/>
+  <testcase name="nothingLightRecents" classname="com.centidial.ScreenshotTest" time="0.218"/>
+  <testcase name="recents" classname="com.centidial.ScreenshotTest" time="0.243"/>
+  <testcase name="afterCallNote" classname="com.centidial.ScreenshotTest" time="0.148"/>
+  <testcase name="callDialing" classname="com.centidial.ScreenshotTest" time="0.225"/>
+  <testcase name="wallpaperSettings" classname="com.centidial.ScreenshotTest" time="0.224"/>
+  <testcase name="settings" classname="com.centidial.ScreenshotTest" time="0.327"/>
+  <testcase name="ringingNothingLight" classname="com.centidial.ScreenshotTest" time="0.166"/>
+  <testcase name="callSmallScreen" classname="com.centidial.ScreenshotTest" time="0.197"/>
+  <testcase name="cafeDialer" classname="com.centidial.ScreenshotTest" time="0.254"/>
+  <testcase name="emoSettings" classname="com.centidial.ScreenshotTest" time="0.356"/>
+  <testcase name="ringingNeon" classname="com.centidial.ScreenshotTest" time="0.166"/>
+  <testcase name="ringingRock" classname="com.centidial.ScreenshotTest" time="0.171"/>
+  <testcase name="activeNeon" classname="com.centidial.ScreenshotTest" time="0.19"/>
+  <testcase name="fontPoppinsDialer" classname="com.centidial.ScreenshotTest" time="0.17"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

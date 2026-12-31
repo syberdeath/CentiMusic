@@ -32,6 +32,11 @@ class PersonalDictionary(private val max: Int = 3_000) {
             .map { it.key }
     }
 
+    /** The words used at least [times] times. */
+    fun usual(times: Int): List<String> = counts.entries.filter { it.value >= times }.map { it.key }
+
+    fun uses(word: String): Int = counts[word.lowercase()] ?: 0
+
     fun clear() = counts.clear()
 
     /** One "word<TAB>count" per line. */

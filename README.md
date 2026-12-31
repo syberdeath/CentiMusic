@@ -171,6 +171,15 @@ they and CentiMusic are **CentiSuite**: one interface across music, phone, conta
 | CentiFiles (file manager) | `:centifiles` | `com.centimusic.files` | **CentiFiles.apk** |
 | CentiCalc (calculator) | `:centicalc` | `com.centimusic.calculator` | **CentiCalc.apk** |
 
+CentiMusic can blend songs (Settings → Blend between songs): `SongFader` lets a second player finish the old
+song while the main player, which the notification and queue follow, starts the next. Playlists include three
+that fill themselves: Most played, Not played lately and Never played.
+
+CentiKeys fixes typos when a word ends (backspace brings back what was typed, and that word is left alone
+from then on), expands your own shortcuts, and types a word when a finger slides over its letters. All of it
+runs on the phone from a bundled word list (`centikeys/src/main/assets/words_en.txt`, MIT, see `licenses/`),
+and none of it runs in password fields.
+
 CentiKeys suggests email addresses typed before (Typing → Email addresses lists them; they stay on
 the phone and are never taken from password fields or private tabs). The keys' touch areas meet, so a
 touch between two keys types the nearest one.

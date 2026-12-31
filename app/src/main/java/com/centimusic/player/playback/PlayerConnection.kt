@@ -337,11 +337,13 @@ class PlayerConnection(
     fun sleepAtEndOfSong() {
         cancelSleepTimer()
         _sleep.value = SleepTimer(endOfSong = true)
+        SongFader.holdAtEnd = true
     }
 
     fun cancelSleepTimer() {
         sleepJob?.cancel()
         sleepJob = null
+        SongFader.holdAtEnd = false
         if (_sleep.value?.endsAtMs != null) controller?.volume = 1f
         _sleep.value = null
     }

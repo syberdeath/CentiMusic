@@ -1,0 +1,25 @@
+R_DEF: Internal format may change without notice
+local
+color c_black
+color c_light
+drawable ic_cake
+drawable ic_launcher_background
+drawable ic_launcher_foreground
+drawable ic_launcher_monochrome
+id widget_hint
+id widget_name
+id widget_people
+id widget_person
+id widget_photo
+id widget_root
+id widget_rows
+layout widget_favourites
+layout widget_people
+layout widget_person
+mipmap ic_launcher
+mipmap ic_launcher_round
+string app_name
+string widget_favourites_description
+string widget_favourites_name
+style Theme.CentiContact
+xml widget_favourites_info

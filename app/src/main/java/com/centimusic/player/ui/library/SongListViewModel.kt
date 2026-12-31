@@ -25,6 +25,7 @@ sealed interface SongListSource {
     data object Liked : SongListSource { override val key = "liked" }
     data object RecentlyAdded : SongListSource { override val key = "recent" }
     data object RecentlyPlayed : SongListSource { override val key = "history" }
+    data class Smart(val list: SmartList) : SongListSource { override val key = "smart:${list.name}" }
     data class Album(val albumKey: String) : SongListSource { override val key = "album:$albumKey" }
     data class Artist(val name: String) : SongListSource { override val key = "artist:$name" }
     data class Folder(val path: String) : SongListSource { override val key = "folder:$path" }
@@ -50,6 +51,9 @@ data class SongListUiState(
     val duplicates: DuplicateFilter? = null,
 )
 
+/** What has been played: the latest ids, and how often and when last for every id. */
+private class Plays(val recent: List<String>, val counts: Map<String, Int>, val last: Map<String, Long>)
+
 data class DuplicateFilter(val enabled: Boolean, val hidden: Int)
 
 class SongListViewModel(private val container: AppContainer, private val source: SongListSource) : ViewModel() {
@@ -57,10 +61,10 @@ class SongListViewModel(private val container: AppContainer, private val source:
         container.music.library,
         container.music.scanState,
         container.favorites.likedIds,
-        container.history.recentlyPlayedIds,
+        combine(container.history.recentlyPlayedIds, container.history.playCounts, container.history.lastPlayed, ::Plays),
         container.preferences.preferences,
-    ) { library, scan, liked, played, prefs ->
-        build(library, scan, liked, played, prefs.songSort).let {
+    ) { library, scan, liked, plays, prefs ->
+        build(library, scan, liked, plays, prefs.songSort).let {
             if (source == SongListSource.AllSongs) it.copy(duplicates = DuplicateFilter(prefs.hideDuplicates, library.hiddenDuplicates)) else it
         }
     }.flowOn(Dispatchers.Default)
@@ -71,7 +75,7 @@ class SongListViewModel(private val container: AppContainer, private val source:
 
     fun unlike(song: Song) = viewModelScope.launch { container.favorites.setLiked(song, false, container.music.library.value) }
 
-    private fun build(library: Library, scan: ScanState, liked: List<String>, played: List<String>, sort: SongSort): SongListUiState {
+    private fun build(library: Library, scan: ScanState, liked: List<String>, plays: Plays, sort: SongSort): SongListUiState {
         val loading = scan == ScanState.Idle || (scan == ScanState.Scanning && library.isEmpty)
         val likedSet = container.favorites.likedSongIds(liked, library)
         fun summary(songs: List<Song>) = "${songs.size.pluralSongs()} · ${songs.sumOf { it.durationMs }.formatTotalDuration()}"
@@ -91,9 +95,14 @@ class SongListViewModel(private val container: AppContainer, private val source:
                 SongListUiState(loading, "Library", "Recently Added", summary(songs), songs, likedIds = likedSet)
             }
             SongListSource.RecentlyPlayed -> {
-                val songs = played.mapNotNull { library.byId[it] }.distinctBy { it.id }
+                val songs = plays.recent.mapNotNull { library.byId[it] }.distinctBy { it.id }
                 SongListUiState(loading, "History", "Recently Played", summary(songs), songs, likedIds = likedSet,
                     emptyTitle = "Nothing played yet", emptyMessage = "Songs you listen to will show up here.")
+            }
+            is SongListSource.Smart -> {
+                val songs = source.list.songs(library, plays.counts, plays.last, System.currentTimeMillis())
+                SongListUiState(loading, "Smart playlist", source.list.title, summary(songs), songs, likedIds = likedSet,
+                    emptyTitle = "Nothing here yet", emptyMessage = source.list.empty)
             }
             is SongListSource.Album -> {
                 val album = library.album(source.albumKey)

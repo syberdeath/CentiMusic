@@ -52,6 +52,8 @@ import com.centimusic.player.ui.components.Artwork
 import com.centimusic.player.ui.components.ConfirmDialog
 import com.centimusic.player.ui.components.PillButton
 import com.centimusic.player.ui.components.TopBar
+import com.centimusic.player.data.media.pluralSongs
+import com.centimusic.player.ui.settings.ToggleRow
 import com.centimusic.player.ui.theme.NmIcons
 import com.centimusic.player.ui.theme.NmTheme
 import com.centimusic.player.ui.theme.Spacing
@@ -80,6 +82,7 @@ fun EditSongScreen(songId: String) {
     var album by rememberSaveable { mutableStateOf<String?>(null) }
     var newCover by rememberSaveable { mutableStateOf<String?>(null) }
     var removeCover by rememberSaveable { mutableStateOf(false) }
+    var wholeAlbum by rememberSaveable { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     // Prefill once with the current (possibly already edited) values.
     LaunchedEffect(song?.id) {
@@ -115,6 +118,9 @@ fun EditSongScreen(songId: String) {
         }
         return
     }
+    // The other songs of the same album, as it is now.
+    val siblings = remember(library, songId) { library.songs.filter { it.album == song.album && it.artist == song.artist && it.id != songId } }
+    val tidy = remember(title, artist) { TidyName.of(title.orEmpty(), artist.orEmpty()) }
     val hasCustomCover = (song.artworkPath != null && !removeCover) || newCover != null
 
     Column(
@@ -168,6 +174,20 @@ fun EditSongScreen(songId: String) {
             Field("Title", title.orEmpty(), original?.title) { title = it }
             Field("Artist", artist.orEmpty(), original?.artist) { artist = it }
             Field("Album", album.orEmpty(), original?.album) { album = it }
+            if (tidy != null) {
+                PillButton("Tidy up: ${tidy.title}", {
+                    title = tidy.title
+                    tidy.artist?.let { artist = it }
+                }, icon = NmIcons.Check)
+                Spacer(Modifier.height(Spacing.s))
+            }
+            if (siblings.isNotEmpty()) {
+                ToggleRow(
+                    NmIcons.Disc, "Whole album",
+                    "Same artist, album and new cover for ${siblings.size.pluralSongs()} more",
+                    wholeAlbum, { wholeAlbum = it },
+                )
+            }
 
             Spacer(Modifier.height(Spacing.m))
             Text(
@@ -201,7 +221,10 @@ fun EditSongScreen(songId: String) {
                             newCover = newCover?.let(Uri::parse),
                             removeCover = removeCover,
                         )
-                        message("Saved")
+                        if (wholeAlbum) {
+                            container.music.saveAlbumEdit(siblings.map { it.id }, artist.orEmpty(), album.orEmpty(), newCover?.let(Uri::parse))
+                        }
+                        message(if (wholeAlbum) "Saved for the whole album" else "Saved")
                         navigator.back()
                     }
                 },

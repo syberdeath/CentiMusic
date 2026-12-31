@@ -264,7 +264,7 @@ fun SettingsScreen() {
                 SettingsDivider()
                 NavigationRow(
                     NmIcons.Waveform,
-                    "Fade between songs",
+                    "Blend between songs",
                     { dialog = SettingsDialog.Fade },
                     value = if (prefs.fadeSeconds == 0) "Off" else "${prefs.fadeSeconds} s",
                     iconSize = 40.dp,
@@ -356,7 +356,7 @@ fun SettingsScreen() {
 
     when (dialog) {
         SettingsDialog.Fade -> ChoiceDialog(
-            title = "Fade between songs",
+            title = "Blend between songs",
             options = listOf(0, 2, 4, 6, 8),
             selected = prefs.fadeSeconds,
             label = { if (it == 0) "Off (gapless)" else "$it seconds" },
