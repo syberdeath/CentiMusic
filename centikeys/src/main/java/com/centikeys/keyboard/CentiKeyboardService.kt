@@ -95,6 +95,14 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
     private var selecting by mutableStateOf(false)
     /** Off in password and other sensitive fields: no completions, nothing read back. */
     private var privateField = false
+    /** Expects an email address: only addresses are suggested. */
+    private var emailField = false
+    /** False in password fields and private tabs: addresses typed there are never remembered. */
+    private var mayRememberEmail = false
+    /** The complete address at the cursor, remembered once the user is done with it. */
+    private var emailDraft: String? = null
+    private var typedHere = false
+    private var lastWasDelete = false
     /** Last settings seen, so a new input view draws in the right theme from its first frame. */
     private var lastSettings = KeyboardSettings()
     private var lastSpaceMs = 0L
@@ -261,6 +269,7 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        rememberEmailDraft()
         // Never keep the microphone on once the keyboard is gone.
         stopVoice(backToKeys = true)
     }
@@ -271,13 +280,21 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         if (!restarting) lifecycleScope.launch { SuiteKeys.refresh(this@CentiKeyboardService) }
         // Clip chips are for something copied just now, not long ago.
         if (SystemClock.uptimeMillis() - clipActionsAtMs > CLIP_CHIPS_MS) clipActions = emptyList()
+        if (!restarting) {
+            // Moving on to another field: the address left behind is finished.
+            rememberEmailDraft()
+            typedHere = false
+        }
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
         val variation = info.inputType and InputType.TYPE_MASK_VARIATION
-        privateField = (cls == InputType.TYPE_CLASS_TEXT && variation in PASSWORD_VARIATIONS) ||
-            (cls == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) ||
-            (info.inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0 ||
-            // Incognito tabs and similar ask keyboards not to look at what is typed.
-            (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0
+        val password = (cls == InputType.TYPE_CLASS_TEXT && variation in PASSWORD_VARIATIONS) ||
+            (cls == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD)
+        // Incognito tabs and similar ask keyboards not to learn from what is typed.
+        val incognito = (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0
+        privateField = password || incognito || (info.inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
+        // Login fields usually turn word suggestions off; addresses are still welcome there.
+        emailField = !password && EmailMemory.isEmailField(info.inputType, info.imeOptions, info.hintText, info.fieldName)
+        mayRememberEmail = !password && !incognito && (emailField || !privateField)
         enterKind = enterKindFor(info)
         // A different field (or a password field) never inherits a running microphone.
         if (!restarting || privateField) stopVoice(backToKeys = true)
@@ -309,6 +326,14 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         }
         if (gifTyping && typeGifSearch(action)) return
         val ic = currentInputConnection ?: return
+        when (action) {
+            KeyAction.Backspace, is KeyAction.DeleteWords, is KeyAction.Edit -> lastWasDelete = true
+            is KeyAction.Text, KeyAction.Space, KeyAction.Enter -> {
+                lastWasDelete = false
+                typedHere = true
+            }
+            else -> Unit
+        }
         when (action) {
             is KeyAction.Text -> {
                 if (action.text.length == 1 && action.text[0] in ".,!?;:") learnWordBefore(ic.getTextBeforeCursor(MAX_WORD, 0))
@@ -342,6 +367,11 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
                 refresh(autoCaps = true)
             }
             KeyAction.Enter -> {
+                // Read now: sending or moving on may empty the field.
+                if (mayRememberEmail) {
+                    trackEmail(ic.getTextBeforeCursor(TEXT_WINDOW, 0) ?: "", ic.getTextAfterCursor(TEXT_WINDOW, 0) ?: "")
+                    rememberEmailDraft()
+                }
                 val info = currentInputEditorInfo
                 val imeAction = info?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
                 val noEnterAction = info != null && (info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
@@ -390,12 +420,22 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
 
     private fun pickSuggestion(word: String) {
         val ic = currentInputConnection ?: return
-        val current = Suggestions.currentWord(ic.getTextBeforeCursor(MAX_WORD, 0))
+        val email = '@' in word
+        val before = ic.getTextBeforeCursor(TEXT_WINDOW, 0)
+        val current = if (email) EmailMemory.tokenBefore(before) else Suggestions.currentWord(before)
+        typedHere = true
+        lastWasDelete = false
         ic.beginBatchEdit()
         if (current.isNotEmpty()) ic.deleteSurroundingText(current.length, 0)
-        ic.commitText("$word ", 1)
+        // An email field takes the address alone; a space after it would make it invalid.
+        ic.commitText(if (email && emailField) word else "$word ", 1)
         ic.endBatchEdit()
-        learnWordBefore(word)
+        if (email) {
+            // The space typed after it in ordinary text already ends it.
+            if (mayRememberEmail && EmailMemory.isAddress(word)) emailDraft = word
+        } else {
+            learnWordBefore(word)
+        }
         keyboardState = keyboardState.afterCharacter()
         refresh(autoCaps = true)
     }
@@ -423,6 +463,15 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
         val ic = currentInputConnection ?: return
         val info = currentInputEditorInfo
         val capsFlags = (info?.inputType ?: 0) and CAPS_FLAGS
+        if (emailField) {
+            val before = ic.getTextBeforeCursor(TEXT_WINDOW, 0) ?: ""
+            val after = ic.getTextAfterCursor(TEXT_WINDOW, 0) ?: ""
+            trackEmail(before, after)
+            commandMatch = null
+            suggestions = if (EmailMemory.tokenAfter(after).isEmpty()) suggestEmails(EmailMemory.tokenBefore(before)) else emptyList()
+            if (autoCaps && info != null) keyboardState = keyboardState.withAutoCaps(capsFlags != 0 && ic.getCursorCapsMode(info.inputType) != 0)
+            return
+        }
         if (privateField) {
             // Never read the text of sensitive fields; ask the editor for the caps state only.
             suggestions = emptyList()
@@ -442,17 +491,47 @@ class CentiKeyboardService : InputMethodService(), LifecycleOwner, SavedStateReg
             time = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date()),
             date = android.text.format.DateFormat.getMediumDateFormat(this).format(java.util.Date()),
         )
+        trackEmail(before, "")
         val word = Suggestions.currentWord(before)
-        suggestions = if (word.isEmpty() || commandMatch != null) {
-            emptyList()
-        } else {
-            Suggestions.suggest(word, personal = if (lastSettings.learnWords) DictionaryStore.get(this).complete(word) else emptyList())
+        val token = EmailMemory.tokenBefore(before)
+        suggestions = when {
+            commandMatch != null -> emptyList()
+            // Past the @ of an address: only addresses make sense.
+            token.indexOf('@') > 0 -> suggestEmails(token)
+            word.isEmpty() -> emptyList()
+            else -> {
+                val words = Suggestions.suggest(word, personal = if (lastSettings.learnWords) DictionaryStore.get(this).complete(word) else emptyList())
+                val email = if (token.length >= 3) suggestEmails(token).firstOrNull() else null
+                if (email != null) words.take(2) + email else words
+            }
         }
+    }
+
+    // ---- Email addresses ----------------------------------------------------------------------
+
+    private fun suggestEmails(token: String): List<String> =
+        EmailMemory.suggest(token, if (lastSettings.rememberEmails) EmailStore.get(this) else null)
+
+    /** Follows the address at the cursor. Leaving a finished one (not deleting it) remembers it. */
+    private fun trackEmail(before: CharSequence, after: CharSequence) {
+        if (!mayRememberEmail || !typedHere) return
+        val here = (EmailMemory.tokenBefore(before) + EmailMemory.tokenAfter(after)).trimEnd('.')
+        when {
+            EmailMemory.isAddress(here) -> emailDraft = here
+            here.isEmpty() && !lastWasDelete -> rememberEmailDraft()
+            else -> emailDraft = null
+        }
+    }
+
+    private fun rememberEmailDraft() {
+        val address = emailDraft ?: return
+        emailDraft = null
+        if (lastSettings.rememberEmails) EmailStore.learn(this, address)
     }
 
     /** Personal dictionary: remembers the word that ends [textBefore] (never in private fields). */
     private fun learnWordBefore(textBefore: CharSequence?) {
-        if (privateField || !lastSettings.learnWords) return
+        if (privateField || emailField || !lastSettings.learnWords) return
         val word = Suggestions.currentWord(textBefore)
         if (word.length >= 2) DictionaryStore.learn(this, word)
     }

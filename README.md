@@ -171,6 +171,10 @@ they and CentiMusic are **CentiSuite**: one interface across music, phone, conta
 | CentiFiles (file manager) | `:centifiles` | `com.centimusic.files` | **CentiFiles.apk** |
 | CentiCalc (calculator) | `:centicalc` | `com.centimusic.calculator` | **CentiCalc.apk** |
 
+CentiKeys suggests email addresses typed before (Typing → Email addresses lists them; they stay on
+the phone and are never taken from password fields or private tabs). The keys' touch areas meet, so a
+touch between two keys types the nearest one.
+
 CentiKeys' default theme, **CentiMusic**, follows the theme CentiMusic is wearing: its colours and
 its scenery behind the keys. It reads the shared look through the same signature-protected provider
 as the other apps, and picks up a change the next time the keyboard opens. Its own themes (Nothing,

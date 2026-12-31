@@ -6,6 +6,17 @@ data class Release(val title: String, val date: String, val items: List<String>)
 /** CentiKeys updates, newest first. Add a new entry at the top with each update. */
 val Changelog = listOf(
     Release(
+        "Your emails, and surer keys",
+        "Dec 31, 2026",
+        listOf(
+            "Email addresses you've typed before are suggested, also in login fields. See or remove them in Typing, Email addresses",
+            "After the @, common endings such as gmail.com are one tap",
+            "No dead spots: a touch between two keys always types the nearest one",
+            "Fast two-thumb typing keeps your letters in the right order",
+            "Swiping left from delete no longer triggers the phone's Back gesture",
+        ),
+    ),
+    Release(
         "Pick your font",
         "Dec 30, 2026",
         listOf(

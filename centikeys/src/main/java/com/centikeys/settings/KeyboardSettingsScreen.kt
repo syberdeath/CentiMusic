@@ -351,6 +351,7 @@ private fun SettingsPages(initialTab: SettingsTab) {
                     }
                     section("Font") { FontCard() }
                     section("Dictionary") { DictionaryCard(state.saved.learnWords, vm::setLearnWords) }
+                    section("Email addresses") { EmailCard(state.saved.rememberEmails, vm::setRememberEmails) }
                     section("Voice typing") { VoiceCard() }
                 }
                 SettingsTab.ABOUT -> {

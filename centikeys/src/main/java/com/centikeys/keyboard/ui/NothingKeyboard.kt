@@ -13,6 +13,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import com.centikeys.keyboard.KeyGeometry
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -356,6 +362,7 @@ fun NothingKeyboard(
         glitch.animateTo(0f, tween(260))
     }
     val glyphState = remember { GlyphState() }
+    val pendingPress = remember { PendingPress() }
     val keyPulse: (Float) -> Unit = remember(glyphState) { { x -> glyphState.pulse(x) } }
     // Boot animation: rows rise in from the centre outwards while the Glyph strip sweeps.
     val boot = remember { androidx.compose.animation.core.Animatable(1f) }
@@ -436,6 +443,7 @@ fun NothingKeyboard(
           LocalPressStyle provides pressStyle,
           LocalKeyFont provides keyFont,
           LocalKeySound provides onKeySound,
+          LocalPendingPress provides pendingPress,
       ) {
         if (oneHanded) {
             OneHandedRail(
@@ -460,78 +468,82 @@ fun NothingKeyboard(
                 )
                 .widthIn(max = metrics.maxWidth)
                 .fillMaxWidth()
-                .padding(start = 6.dp, end = 6.dp, top = glyphHeight, bottom = metrics.rowGap),
-            verticalArrangement = Arrangement.spacedBy(metrics.rowGap),
+                .padding(top = glyphHeight),
         ) {
-            if (colors.plated) {
-                PlateHeader(
-                    colors,
-                    headerTitle,
-                    headerTag,
-                    headerTagline,
-                    Modifier
-                        .fillMaxWidth()
-                        .height(22.dp)
-                        .padding(start = 12.dp, end = 58.dp, top = 4.dp),
-                )
-            }
-            if (gifTyping) {
-                GifSearchBar(colors, metrics, gifQuery, onToolbar, placeholder = if (stickers) "Type your sticker text" else "Search GIFs")
-            } else if (commandOptions.isNotEmpty() && !state.layer.isPanel) {
-                CommandStrip(colors, metrics, commandOptions, onCommand)
-            } else if (suggestions.isNotEmpty() && !state.layer.isPanel) {
-                SuggestionStrip(colors, metrics, suggestions, onSuggestion)
-            } else if (clipActions.isNotEmpty() && !state.layer.isPanel) {
-                ClipStrip(colors, metrics, clipActions, onToolbar)
-            } else {
-                Toolbar(colors, metrics, terminalText ?: toolbarText, state.layer, onKey, onToolbar)
-            }
-            if (state.layer.isPanel) {
-                // Panels take the same height as the letter rows, so the keyboard doesn't jump.
-                val rowCount = KeyboardLayouts.letterRowCount(numberRow)
-                val panelModifier = Modifier.height(metrics.keyHeight * rowCount + metrics.rowGap * (rowCount - 1))
-                when (state.layer) {
-                    KeyboardLayer.EMOJI -> EmojiPanel(colors, metrics, recentEmoji, haptics, onKey, panelModifier)
-                    KeyboardLayer.CLIPBOARD -> ClipboardPanel(colors, metrics, clipboard, haptics, onKey, onToolbar, panelModifier)
-                    KeyboardLayer.THEMES -> ThemesPanel(colors, metrics, theme, customPalette, haptics, onKey, onToolbar, panelModifier)
-                    KeyboardLayer.GIF -> GifPanel(colors, metrics, gif, gifImageLoader, haptics, onKey, onToolbar, panelModifier, stickers)
-                    KeyboardLayer.VOICE -> VoicePanel(colors, metrics, voice, onToolbar, panelModifier)
-                    KeyboardLayer.EDIT -> EditPanel(colors, metrics, selecting, haptics, onKey, panelModifier)
-                    KeyboardLayer.MORE -> MorePanel(
-                        colors, metrics, haptics, onKey, onToolbar, panelModifier,
-                        options = mapOf(
-                            KeyboardOption.NUMBER_ROW to numberRow,
-                            KeyboardOption.KEY_POPUP to keyPopup,
-                            KeyboardOption.HAPTICS to haptics,
-                            KeyboardOption.SUGGESTIONS to suggestionsOn,
-                            KeyboardOption.GLYPH to glyphLight,
-                        ),
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = KEYS_SIDE),
+                verticalArrangement = Arrangement.spacedBy(metrics.rowGap),
+            ) {
+                if (colors.plated) {
+                    PlateHeader(
+                        colors,
+                        headerTitle,
+                        headerTag,
+                        headerTagline,
+                        Modifier
+                            .fillMaxWidth()
+                            .height(22.dp)
+                            .padding(start = 12.dp, end = 58.dp, top = 4.dp),
                     )
-                    else -> Unit
+                }
+                if (gifTyping) {
+                    GifSearchBar(colors, metrics, gifQuery, onToolbar, placeholder = if (stickers) "Type your sticker text" else "Search GIFs")
+                } else if (commandOptions.isNotEmpty() && !state.layer.isPanel) {
+                    CommandStrip(colors, metrics, commandOptions, onCommand)
+                } else if (suggestions.isNotEmpty() && !state.layer.isPanel) {
+                    SuggestionStrip(colors, metrics, suggestions, onSuggestion)
+                } else if (clipActions.isNotEmpty() && !state.layer.isPanel) {
+                    ClipStrip(colors, metrics, clipActions, onToolbar)
+                } else {
+                    Toolbar(colors, metrics, terminalText ?: toolbarText, state.layer, onKey, onToolbar)
+                }
+                if (state.layer.isPanel) {
+                    // Panels take the same height as the letter rows, so the keyboard doesn't jump.
+                    val rowCount = KeyboardLayouts.letterRowCount(numberRow)
+                    val panelModifier = Modifier.height(metrics.keyHeight * rowCount + metrics.rowGap * (rowCount - 1))
+                    when (state.layer) {
+                        KeyboardLayer.EMOJI -> EmojiPanel(colors, metrics, recentEmoji, haptics, onKey, panelModifier)
+                        KeyboardLayer.CLIPBOARD -> ClipboardPanel(colors, metrics, clipboard, haptics, onKey, onToolbar, panelModifier)
+                        KeyboardLayer.THEMES -> ThemesPanel(colors, metrics, theme, customPalette, haptics, onKey, onToolbar, panelModifier)
+                        KeyboardLayer.GIF -> GifPanel(colors, metrics, gif, gifImageLoader, haptics, onKey, onToolbar, panelModifier, stickers)
+                        KeyboardLayer.VOICE -> VoicePanel(colors, metrics, voice, onToolbar, panelModifier)
+                        KeyboardLayer.EDIT -> EditPanel(colors, metrics, selecting, haptics, onKey, panelModifier)
+                        KeyboardLayer.MORE -> MorePanel(
+                            colors, metrics, haptics, onKey, onToolbar, panelModifier,
+                            options = mapOf(
+                                KeyboardOption.NUMBER_ROW to numberRow,
+                                KeyboardOption.KEY_POPUP to keyPopup,
+                                KeyboardOption.HAPTICS to haptics,
+                                KeyboardOption.SUGGESTIONS to suggestionsOn,
+                                KeyboardOption.GLYPH to glyphLight,
+                            ),
+                        )
+                        else -> Unit
+                    }
                 }
             }
+            // The keys share out all the space around them, so a touch between two keys always
+            // lands on one. Half the gap under the bar belongs to the bar, half to the top row.
+            Spacer(Modifier.height(if (rows.isEmpty()) metrics.rowGap else metrics.rowGap / 2))
             rows.forEachIndexed { rowIndex, row ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(metrics.keyHeight)
-                        .graphicsLayer {
-                            // Each row appears a little after the one above it.
-                            val p = ((boot.value * 1.8f) - rowIndex * 0.2f).coerceIn(0f, 1f)
-                            alpha = p
-                            translationY = (1f - p) * 16.dp.toPx()
-                            scaleX = 0.92f + 0.08f * p
-                        },
-                    horizontalArrangement = Arrangement.spacedBy(metrics.keyGap),
-                ) {
-                    row.forEachIndexed { column, spec ->
-                        if (spec.kind == KeyKind.GAP) {
-                            Spacer(Modifier.weight(spec.weight))
-                        } else {
-                            val curve = if (oneHanded && hudEffects.curved) (column + 0.5f) / row.size - 0.5f else null
-                            Key(spec, state.shift, enterKind, colors, metrics, haptics, keyPopup, onKey, rowIndex, column, curve, striped = row.none { it.kind == KeyKind.SPACE })
-                        }
-                    }
+                KeyRow(
+                    row,
+                    metrics,
+                    above = if (rowIndex == 0) metrics.rowGap / 2 else metrics.rowGap * KeyGeometry.GAP_ABOVE,
+                    below = if (rowIndex == rows.lastIndex) metrics.rowGap else metrics.rowGap * (1f - KeyGeometry.GAP_ABOVE),
+                    modifier = Modifier.graphicsLayer {
+                        // Each row appears a little after the one above it.
+                        val p = ((boot.value * 1.8f) - rowIndex * 0.2f).coerceIn(0f, 1f)
+                        alpha = p
+                        translationY = (1f - p) * 16.dp.toPx()
+                        scaleX = 0.92f + 0.08f * p
+                    },
+                ) { column, spec, face ->
+                    val curve = if (oneHanded && hudEffects.curved) (column + 0.5f) / row.size - 0.5f else null
+                    KeyBox(
+                        spec, state.shift, enterKind, colors, metrics, haptics, onKey, Modifier, keyPopup,
+                        rowIndex, column, curve, striped = row.none { it.kind == KeyKind.SPACE }, face = face,
+                    )
                 }
             }
         }
@@ -886,6 +898,27 @@ private fun SuggestionStrip(
     suggestions: List<String>,
     onSuggestion: (String) -> Unit,
 ) {
+    if (suggestions.any { '@' in it }) {
+        // Email addresses are long: each takes the room it needs and the row scrolls.
+        Row(
+            Modifier.fillMaxWidth().height(metrics.barHeight).horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            suggestions.forEachIndexed { i, text ->
+                if (i > 0) BarDivider(colors)
+                PressableBox({ onSuggestion(text) }, Modifier.fillMaxHeight().widthIn(min = 48.dp), label = text) {
+                    Text(
+                        text,
+                        style = TextStyle(fontFamily = SansFamily, fontSize = 16.sp),
+                        color = colors.text,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                    )
+                }
+            }
+        }
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -1010,21 +1043,47 @@ fun DotLogo(colors: KeyboardColors, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * One row of keys. Each child gets its whole touch area (see [KeyGeometry]); `face` tells it where
+ * inside that area the key itself is drawn.
+ */
 @Composable
-private fun RowScope.Key(
-    spec: KeySpec,
-    shift: ShiftState,
-    enterKind: EnterKind,
-    colors: KeyboardColors,
+private fun KeyRow(
+    row: List<KeySpec>,
     metrics: KeyboardMetrics,
-    haptics: Boolean,
-    popup: Boolean,
-    onKey: (KeyAction) -> Unit,
-    row: Int,
-    column: Int,
-    curve: Float?,
-    striped: Boolean = true,
-) = KeyBox(spec, shift, enterKind, colors, metrics, haptics, onKey, Modifier.weight(spec.weight).fillMaxHeight(), popup, row, column, curve, striped)
+    above: Dp,
+    below: Dp,
+    modifier: Modifier,
+    key: @Composable (column: Int, spec: KeySpec, face: () -> IntRect) -> Unit,
+) {
+    // Written while measuring, just before each key is measured and reads its own entry.
+    val faces = remember { ArrayList<IntRect>() }
+    androidx.compose.ui.layout.Layout(
+        content = {
+            var n = 0
+            row.forEachIndexed { column, spec ->
+                if (spec.kind != KeyKind.GAP) {
+                    val i = n++
+                    key(column, spec) { faces[i] }
+                }
+            }
+        },
+        modifier = modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val cells = KeyGeometry.cells(row, constraints.maxWidth, KEYS_SIDE.toPx(), metrics.keyGap.toPx())
+        val top = above.roundToPx()
+        val keyHeight = metrics.keyHeight.roundToPx()
+        val height = top + keyHeight + below.roundToPx()
+        faces.clear()
+        cells.mapTo(faces) { IntRect(it.keyLeft - it.left, top, it.keyRight - it.left, top + keyHeight) }
+        val placeables = measurables.mapIndexed { i, m ->
+            m.measure(androidx.compose.ui.unit.Constraints.fixed(cells[i].right - cells[i].left, height))
+        }
+        layout(constraints.maxWidth, height) {
+            placeables.forEachIndexed { i, p -> p.place(cells[i].left, 0) }
+        }
+    }
+}
 
 /** One key: glass drawing, press animation, haptics, and backspace repeat. */
 @Composable
@@ -1045,6 +1104,8 @@ internal fun KeyBox(
     curve: Float? = null,
     /** False for the bottom row: its comma and period keep the function-key colour on row-coloured themes. */
     striped: Boolean = true,
+    /** Where the key is drawn inside its touch area; null = it fills it. */
+    face: (() -> IntRect)? = null,
 ) {
     val hud = LocalHud.current
     val reactorOn = hud?.effects?.reactor == true && spec.kind == KeyKind.SPACE
@@ -1095,6 +1156,7 @@ internal fun KeyBox(
     var swipeWords by remember { mutableIntStateOf(0) }
     // Last layout position; only turned into a fraction on press, not on every layout pass.
     val position = remember { PositionHolder() }
+    val presses by rememberUpdatedState(LocalPendingPress.current)
     val glyph = LocalGlyphPulse.current
     val currentGlyph by rememberUpdatedState(glyph)
     val borderStyle = LocalBorderStyle.current
@@ -1146,9 +1208,256 @@ internal fun KeyBox(
     }
     val corner = metrics.corner
 
+    // The outer box is the touch area; the key is drawn in the one inside it.
     Box(
         modifier
             .zIndex(if (pressed) 1f else 0f)
+            // Swiping left from backspace starts at the screen edge; keep it from being a Back gesture.
+            .then(if (spec.action == KeyAction.Backspace) Modifier.systemGestureExclusion() else Modifier)
+            .semantics {
+                role = Role.Button
+                contentDescription = keyDescription(spec, shift)
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    // Typing with two thumbs: a key still held under the other one is typed first,
+                    // so letters come out in the order they were touched, not the order of lifting.
+                    val queue = presses
+                    queue.flush()
+                    val spec = currentSpec
+                    val faceAt = Offset(position.face.left.toFloat(), position.face.top.toFloat())
+                    // This handler is installed once; read settings fresh for every press.
+                    val haptics = currentHaptics
+                    val hud = currentHud
+                    val glyph = currentGlyph
+                    val pressStyle = currentPressStyle
+                    var altMoved = false
+                    val repeats = spec.action == KeyAction.Backspace
+                    pressed = true
+                    if (haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    keySound?.invoke(spec.kind == KeyKind.SPACE || repeats || spec.action == KeyAction.Enter)
+                    if (pressStyle == PressStyle.RIPPLE) {
+                        rippleAt = down.position - faceAt
+                        scope.launch {
+                            ripple.snapTo(0f)
+                            ripple.animateTo(1f, tween(420))
+                        }
+                    }
+                    glyph?.invoke(position.centerFraction())
+                    if (hud != null) {
+                        position.centerInRoot()?.let { hud.state.press(it) }
+                        if (spec.action == KeyAction.Enter) hud.state.flare()
+                        if (hud.effects.shockwave) {
+                            shockAt = down.position - faceAt
+                            scope.launch {
+                                shock.snapTo(0f)
+                                shock.animateTo(1f, tween(380))
+                            }
+                        }
+                    }
+                    var repeatJob: Job? = null
+                    longPressed = false
+                    if (spec.action == KeyAction.Space || repeats) {
+                        // Space: slide to move the cursor. Backspace: hold to repeat, swipe left to
+                        // delete whole words (one more word for every further step left).
+                        val space = spec.action == KeyAction.Space
+                        val slop = viewConfiguration.touchSlop * 1.5f
+                        val step = if (space) 9.dp.toPx() else 32.dp.toPx()
+                        var repeated = false
+                        var sliding = false
+                        var lastX = down.position.x
+                        var words = 0
+                        if (repeats) {
+                            repeatJob = scope.launch {
+                                delay(420)
+                                repeated = true
+                                while (true) {
+                                    currentOnKey(KeyAction.Backspace)
+                                    delay(55)
+                                }
+                            }
+                        }
+                        var released = false
+                        var done = false
+                        val typeNow = {
+                            if (!sliding && !repeated && !done) {
+                                done = true
+                                repeatJob?.cancel()
+                                currentOnKey(spec.action)
+                            }
+                        }
+                        queue.pending = typeNow
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                released = true
+                                break
+                            }
+                            val dx = change.position.x - down.position.x
+                            if (!sliding && !repeated && !done && kotlin.math.abs(dx) > slop && (space || dx < 0)) {
+                                sliding = true
+                                repeatJob?.cancel()
+                                lastX = change.position.x
+                            }
+                            if (sliding) {
+                                change.consume()
+                                if (space) {
+                                    val steps = ((change.position.x - lastX) / step).toInt()
+                                    if (steps != 0) {
+                                        currentOnKey(KeyAction.MoveCursor(steps))
+                                        lastX += steps * step
+                                        if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                    }
+                                } else {
+                                    val n = 1 + ((-dx - slop) / step).toInt().coerceAtLeast(0)
+                                    if (n != words) {
+                                        words = n
+                                        swipeWords = n
+                                        if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                    }
+                                }
+                            }
+                        }
+                        queue.drop(typeNow)
+                        repeatJob?.cancel()
+                        pressed = false
+                        swipeWords = 0
+                        if (released) {
+                            when {
+                                done -> Unit
+                                space && !sliding -> currentOnKey(KeyAction.Space)
+                                !space && sliding -> currentOnKey(KeyAction.DeleteWords(words))
+                                !space && !repeated -> currentOnKey(KeyAction.Backspace)
+                            }
+                        }
+                        return@awaitEachGesture
+                    }
+                    val hint = spec.hint
+                    // Emoji key: hold to open the radial command menu.
+                    val radialKey = hud != null && spec.action == KeyAction.Layer(KeyboardLayer.EMOJI)
+                    var radialOpen = false
+                    if (radialKey) {
+                        repeatJob = scope.launch {
+                            delay(420)
+                            position.centerInRoot()?.let {
+                                hud!!.state.openRadial(Offset(maxOf(it.x, RADIAL_RADIUS.toPx() + 24.dp.toPx()), it.y))
+                                radialOpen = true
+                                if (haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            }
+                        }
+                    }
+                    val alts = spec.alternates
+                    if (alts.isNotEmpty()) {
+                        // Hold: a row of choices above the key; slide to one and lift to type it.
+                        val keyWidth = position.face.width.toFloat()
+                        val cell = maxOf(keyWidth, 30.dp.toPx())
+                        repeatJob = scope.launch {
+                            delay(LONG_PRESS_MS)
+                            // The first choice (the digit on the top row) sits over the key, and the row runs
+                            // right; near the right edge it runs left instead, mirrored. Then it's nudged
+                            // (and squeezed if needed) to stay on screen.
+                            val edge = 4.dp.toPx()
+                            val (keyX, screenWidth) = position.horizontalSpan() ?: (0f to keyWidth * 10f)
+                            val fit = minOf(cell, (screenWidth - edge * 2) / alts.size)
+                            val rowWidth = fit * alts.size
+                            val runLeft = keyX + rowWidth > screenWidth - edge
+                            val shown = if (runLeft) alts.reversed() else alts
+                            altLeft = (if (runLeft) keyWidth - rowWidth else 0f)
+                                .coerceAtMost(screenWidth - edge - keyX - rowWidth)
+                                .coerceAtLeast(edge - keyX)
+                            altCell = fit
+                            altIndex = if (runLeft) shown.lastIndex else 0
+                            altMoved = false
+                            alternates = shown
+                            longPressed = true
+                            if (haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        }
+                    } else if (hint != null) {
+                        repeatJob = scope.launch {
+                            delay(LONG_PRESS_MS)
+                            longPressed = true
+                            if (haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        }
+                    }
+                    // Type on release even if the finger drifted off the key (common when typing fast);
+                    // only a cancelled gesture (e.g. the keyboard closing) types nothing.
+                    var released = false
+                    var done = false
+                    val typeNow = {
+                        if (!done) {
+                            done = true
+                            repeatJob?.cancel()
+                            val chosen = alternates.getOrNull(altIndex)
+                            // A capital that came or went during the press (after a shifted letter, or
+                            // at the start of a sentence) counts; any other change of key doesn't.
+                            val latest = currentSpec.action
+                            val own = spec.action
+                            val sameLetter = own is KeyAction.Text && latest is KeyAction.Text && own.text.equals(latest.text, ignoreCase = true)
+                            currentOnKey(
+                                when {
+                                    chosen != null -> KeyAction.Text(chosen)
+                                    longPressed && hint != null -> KeyAction.Text(hint)
+                                    sameLetter -> latest
+                                    else -> own
+                                },
+                            )
+                            alternates = emptyList()
+                            longPressed = false
+                        }
+                    }
+                    // Layer keys wait for the finger to lift: switching early would swap the keys mid-press.
+                    if (spec.action !is KeyAction.Layer) queue.pending = typeNow
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (alternates.isNotEmpty()) {
+                            change.consume()
+                            // Holding still keeps the first choice; sliding picks the one under the finger.
+                            if (kotlin.math.abs(change.position.x - down.position.x) > viewConfiguration.touchSlop / 2) altMoved = true
+                            val i = ((change.position.x - faceAt.x - altLeft) / altCell).toInt().coerceIn(0, alternates.size - 1)
+                            if (altMoved && i != altIndex) {
+                                altIndex = i
+                                if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            }
+                        }
+                        if (radialOpen) {
+                            change.consume()
+                            position.originInRoot()?.let { o ->
+                                hud!!.state.hoverRadial(o + change.position - faceAt, RADIAL_RADIUS.toPx(), 40.dp.toPx())
+                            }
+                        }
+                        if (!change.pressed) {
+                            released = true
+                            break
+                        }
+                    }
+                    queue.drop(typeNow)
+                    repeatJob?.cancel()
+                    pressed = false
+                    if (radialOpen) {
+                        // Lifting on an item runs it; a cancelled gesture just closes the menu.
+                        if (released) {
+                            hud!!.state.releaseRadial()
+                        } else {
+                            hud!!.state.radialCenter = null
+                        }
+                    } else if (released) {
+                        typeNow()
+                    }
+                    alternates = emptyList()
+                    longPressed = false
+                }
+            },
+    ) {
+    Box(
+        Modifier
+            .layout { measurable, c ->
+                val r = face?.invoke() ?: IntRect(0, 0, c.maxWidth, c.maxHeight)
+                position.face = r
+                val p = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(r.width, r.height))
+                layout(c.maxWidth, c.maxHeight) { p.place(r.left, r.top) }
+            }
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -1335,207 +1644,7 @@ internal fun KeyBox(
                     }
                 }
             }
-            .semantics {
-                role = Role.Button
-                contentDescription = keyDescription(spec, shift)
-            }
-            .onGloballyPositioned { position.coords = it }
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    val spec = currentSpec
-                    // This handler is installed once; read settings fresh for every press.
-                    val haptics = currentHaptics
-                    val hud = currentHud
-                    val glyph = currentGlyph
-                    val pressStyle = currentPressStyle
-                    var altMoved = false
-                    val repeats = spec.action == KeyAction.Backspace
-                    pressed = true
-                    if (haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    keySound?.invoke(spec.kind == KeyKind.SPACE || repeats || spec.action == KeyAction.Enter)
-                    if (pressStyle == PressStyle.RIPPLE) {
-                        rippleAt = down.position
-                        scope.launch {
-                            ripple.snapTo(0f)
-                            ripple.animateTo(1f, tween(420))
-                        }
-                    }
-                    glyph?.invoke(position.centerFraction())
-                    if (hud != null) {
-                        position.centerInRoot()?.let { hud.state.press(it) }
-                        if (spec.action == KeyAction.Enter) hud.state.flare()
-                        if (hud.effects.shockwave) {
-                            shockAt = down.position
-                            scope.launch {
-                                shock.snapTo(0f)
-                                shock.animateTo(1f, tween(380))
-                            }
-                        }
-                    }
-                    var repeatJob: Job? = null
-                    longPressed = false
-                    if (spec.action == KeyAction.Space || repeats) {
-                        // Space: slide to move the cursor. Backspace: hold to repeat, swipe left to
-                        // delete whole words (one more word for every further step left).
-                        val space = spec.action == KeyAction.Space
-                        val slop = viewConfiguration.touchSlop * 1.5f
-                        val step = if (space) 9.dp.toPx() else 32.dp.toPx()
-                        var repeated = false
-                        var sliding = false
-                        var lastX = down.position.x
-                        var words = 0
-                        if (repeats) {
-                            repeatJob = scope.launch {
-                                delay(420)
-                                repeated = true
-                                while (true) {
-                                    currentOnKey(KeyAction.Backspace)
-                                    delay(55)
-                                }
-                            }
-                        }
-                        var released = false
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) {
-                                released = true
-                                break
-                            }
-                            val dx = change.position.x - down.position.x
-                            if (!sliding && !repeated && kotlin.math.abs(dx) > slop && (space || dx < 0)) {
-                                sliding = true
-                                repeatJob?.cancel()
-                                lastX = change.position.x
-                            }
-                            if (sliding) {
-                                change.consume()
-                                if (space) {
-                                    val steps = ((change.position.x - lastX) / step).toInt()
-                                    if (steps != 0) {
-                                        currentOnKey(KeyAction.MoveCursor(steps))
-                                        lastX += steps * step
-                                        if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                    }
-                                } else {
-                                    val n = 1 + ((-dx - slop) / step).toInt().coerceAtLeast(0)
-                                    if (n != words) {
-                                        words = n
-                                        swipeWords = n
-                                        if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                    }
-                                }
-                            }
-                        }
-                        repeatJob?.cancel()
-                        pressed = false
-                        swipeWords = 0
-                        if (released) {
-                            when {
-                                space && !sliding -> currentOnKey(KeyAction.Space)
-                                !space && sliding -> currentOnKey(KeyAction.DeleteWords(words))
-                                !space && !repeated -> currentOnKey(KeyAction.Backspace)
-                            }
-                        }
-                        return@awaitEachGesture
-                    }
-                    val hint = spec.hint
-                    // Emoji key: hold to open the radial command menu.
-                    val radialKey = hud != null && spec.action == KeyAction.Layer(KeyboardLayer.EMOJI)
-                    var radialOpen = false
-                    if (radialKey) {
-                        repeatJob = scope.launch {
-                            delay(420)
-                            position.centerInRoot()?.let {
-                                hud!!.state.openRadial(Offset(maxOf(it.x, RADIAL_RADIUS.toPx() + 24.dp.toPx()), it.y))
-                                radialOpen = true
-                                if (haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                            }
-                        }
-                    }
-                    val alts = spec.alternates
-                    if (alts.isNotEmpty()) {
-                        // Hold: a row of choices above the key; slide to one and lift to type it.
-                        val keyWidth = size.width.toFloat()
-                        val cell = maxOf(keyWidth, 30.dp.toPx())
-                        repeatJob = scope.launch {
-                            delay(LONG_PRESS_MS)
-                            // The first choice (the digit on the top row) sits over the key, and the row runs
-                            // right; near the right edge it runs left instead, mirrored. Then it's nudged
-                            // (and squeezed if needed) to stay on screen.
-                            val edge = 4.dp.toPx()
-                            val (keyX, screenWidth) = position.horizontalSpan() ?: (0f to keyWidth * 10f)
-                            val fit = minOf(cell, (screenWidth - edge * 2) / alts.size)
-                            val rowWidth = fit * alts.size
-                            val runLeft = keyX + rowWidth > screenWidth - edge
-                            val shown = if (runLeft) alts.reversed() else alts
-                            altLeft = (if (runLeft) keyWidth - rowWidth else 0f)
-                                .coerceAtMost(screenWidth - edge - keyX - rowWidth)
-                                .coerceAtLeast(edge - keyX)
-                            altCell = fit
-                            altIndex = if (runLeft) shown.lastIndex else 0
-                            altMoved = false
-                            alternates = shown
-                            longPressed = true
-                            if (haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        }
-                    } else if (hint != null) {
-                        repeatJob = scope.launch {
-                            delay(LONG_PRESS_MS)
-                            longPressed = true
-                            if (haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        }
-                    }
-                    // Type on release even if the finger drifted off the key (common when typing fast);
-                    // only a cancelled gesture (e.g. the keyboard closing) types nothing.
-                    var released = false
-                    while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        if (alternates.isNotEmpty()) {
-                            change.consume()
-                            // Holding still keeps the first choice; sliding picks the one under the finger.
-                            if (kotlin.math.abs(change.position.x - down.position.x) > viewConfiguration.touchSlop / 2) altMoved = true
-                            val i = ((change.position.x - altLeft) / altCell).toInt().coerceIn(0, alternates.size - 1)
-                            if (altMoved && i != altIndex) {
-                                altIndex = i
-                                if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                            }
-                        }
-                        if (radialOpen) {
-                            change.consume()
-                            position.originInRoot()?.let { o ->
-                                hud!!.state.hoverRadial(o + change.position, RADIAL_RADIUS.toPx(), 40.dp.toPx())
-                            }
-                        }
-                        if (!change.pressed) {
-                            released = true
-                            break
-                        }
-                    }
-                    repeatJob?.cancel()
-                    pressed = false
-                    if (radialOpen) {
-                        // Lifting on an item runs it; a cancelled gesture just closes the menu.
-                        if (released) {
-                            hud!!.state.releaseRadial()
-                        } else {
-                            hud!!.state.radialCenter = null
-                        }
-                    } else if (released) {
-                        val chosen = alternates.getOrNull(altIndex)
-                        currentOnKey(
-                            when {
-                                chosen != null -> KeyAction.Text(chosen)
-                                longPressed && hint != null -> KeyAction.Text(hint)
-                                else -> spec.action
-                            },
-                        )
-                    }
-                    alternates = emptyList()
-                    longPressed = false
-                }
-            },
+            .onGloballyPositioned { position.coords = it },
         contentAlignment = Alignment.Center,
     ) {
         if (swipeWords > 0) {
@@ -1572,6 +1681,7 @@ internal fun KeyBox(
             // The popup shows on long-press even when popups are off, so the digit choice is visible.
             KeyPopup(if (longPressed && spec.hint != null) spec.hint else spec.label, colors, metrics)
         }
+    }
     }
 }
 
@@ -1919,9 +2029,32 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSampleKey(
     }
 }
 
+/** Space between the keys and the sides of the keyboard. */
+private val KEYS_SIDE = 6.dp
+
+/** The key held down right now, typed early if another one is touched before it's let go. */
+internal class PendingPress {
+    var pending: (() -> Unit)? = null
+
+    fun flush() {
+        val p = pending
+        pending = null
+        p?.invoke()
+    }
+
+    fun drop(own: () -> Unit) {
+        if (pending === own) pending = null
+    }
+}
+
+private val LocalPendingPress = androidx.compose.runtime.staticCompositionLocalOf { PendingPress() }
+
 /** A key's last layout coordinates, read only when it's pressed. */
 private class PositionHolder {
     var coords: androidx.compose.ui.layout.LayoutCoordinates? = null
+
+    /** The drawn key inside its touch area. */
+    var face = IntRect.Zero
 
     fun originInRoot(): Offset? = coords?.takeIf { it.isAttached }?.positionInRoot()
 

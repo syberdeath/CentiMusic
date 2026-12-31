@@ -383,6 +383,8 @@ data class KeyboardSettings(
     val keyFont: KeyFont = KeyFont.DOT,
     /** Remember new words typed (on the phone only) and suggest them. */
     val learnWords: Boolean = true,
+    /** Remember email addresses that were typed and suggest them. */
+    val rememberEmails: Boolean = true,
     /** One-handed: true = keys on the right. */
     val oneHandedRight: Boolean = true,
     /** Floating keyboard position: left edge and distance up from the bottom, as screen fractions. */

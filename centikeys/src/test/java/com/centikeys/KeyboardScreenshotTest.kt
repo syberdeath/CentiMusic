@@ -34,7 +34,7 @@ class KeyboardScreenshotTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private fun shot(id: KeyboardThemeId, follow: ThemeMode? = null, called: String? = null) {
+    private fun shot(id: KeyboardThemeId, follow: ThemeMode? = null, called: String? = null, words: List<String> = listOf("Hello", "there", "friend")) {
         follow?.let { SuiteKeys.follow(Look(theme = it), systemDark = true) }
         rule.mainClock.autoAdvance = false
         rule.setContent {
@@ -43,7 +43,7 @@ class KeyboardScreenshotTest {
                     palette = id.palette(KeyboardPalettes.CustomDefault),
                     state = KeyboardState(),
                     onKey = {},
-                    suggestions = listOf("Hello", "there", "friend"),
+                    suggestions = words,
                     theme = id,
                     bootAnimation = false,
                 )
@@ -67,6 +67,8 @@ class KeyboardScreenshotTest {
     @Test fun fontNunito() { com.centi.kit.theme.CentiFont.choice = com.centi.kit.theme.FontChoice.NUNITO; shot(KeyboardThemeId.CM_WALLPAPER, called = "keys_font_nunito") }
     @Test fun fontOrbitron() { com.centi.kit.theme.CentiFont.choice = com.centi.kit.theme.FontChoice.ORBITRON; shot(KeyboardThemeId.CM_IRON_MAN, called = "keys_font_orbitron") }
     @Test fun fontCaveat() { com.centi.kit.theme.CentiFont.choice = com.centi.kit.theme.FontChoice.CAVEAT; shot(KeyboardThemeId.CM_ZEN, called = "keys_font_caveat") }
+
+    @Test fun emailSuggestions() = shot(KeyboardThemeId.CM_IRON_MAN, called = "keys_emails", words = listOf("maria.santos@example.com", "maria@gmail.com", "maria@yahoo.com"))
 
     // Every CentiMusic theme as its own keyboard theme.
     @Test fun cm_nothing_dark() = shot(KeyboardThemeId.CM_NOTHING_DARK)

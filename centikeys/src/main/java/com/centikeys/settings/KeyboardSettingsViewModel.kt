@@ -104,6 +104,10 @@ class KeyboardSettingsViewModel(private val repo: KeyboardPreferencesRepository)
     fun setKeyFont(v: com.centikeys.keyboard.KeyFont) {
         viewModelScope.launch { repo.setKeyFont(v) }
     }
+    fun setRememberEmails(v: Boolean) {
+        viewModelScope.launch { repo.setRememberEmails(v) }
+    }
+
     fun setLearnWords(v: Boolean) {
         viewModelScope.launch { repo.setLearnWords(v) }
     }
