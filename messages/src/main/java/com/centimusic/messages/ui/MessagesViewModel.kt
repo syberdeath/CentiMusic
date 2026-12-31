@@ -8,12 +8,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.centimusic.messages.data.AppSettings
 import com.centimusic.messages.data.ContactInfo
+import com.centimusic.messages.data.Outbox
 import com.centimusic.messages.data.PhoneContact
 import com.centimusic.messages.data.Settings
 import com.centimusic.messages.data.Sms
 import com.centimusic.messages.data.SmsBox
 import com.centimusic.messages.data.SmsRepository
 import com.centimusic.messages.data.Thread
+import com.centimusic.messages.data.Waiting
 import com.centimusic.messages.sms.Notifier
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -71,7 +73,16 @@ class MessagesViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun contactInfo(address: String): ContactInfo = repo.contactInfo(address)
 
-    fun send(address: String, text: String): Boolean = repo.send(address, text)
+    /** Sends at once, or after the few seconds in which it can be undone. */
+    fun send(address: String, text: String): Boolean =
+        if (settings.value.undoSend && canSend) Outbox.hold(app, address, text) else repo.send(address, text)
+
+    /** Texts still to go out. */
+    val waiting: StateFlow<List<Waiting>> = Outbox.state(app)
+    fun waitingFor(address: String, all: List<Waiting>): List<Waiting> = all.filter { repo.sameAddress(it.address, address) }
+    fun schedule(address: String, text: String, at: Long): Boolean = canSend && Outbox.schedule(app, address, text, at)
+    fun takeBack(id: Int): Waiting? = Outbox.take(app, id)
+    fun sendNow(id: Int) = Outbox.deliver(app, id)
 
     fun togglePin(threadId: Long) = repo.togglePin(threadId)
 

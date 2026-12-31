@@ -4,7 +4,10 @@ import com.centimusic.calculator.engine.CalcState
 import com.centimusic.calculator.engine.Calculator
 import com.centimusic.calculator.engine.Entry
 import com.centimusic.calculator.engine.Key
+import com.centimusic.calculator.engine.Money
 import com.centimusic.calculator.engine.NumberFormat
+import com.centimusic.calculator.engine.Rates
+import com.centimusic.calculator.engine.Split
 import com.centimusic.calculator.engine.Tok
 import com.centimusic.calculator.engine.Tools
 import com.centimusic.calculator.engine.UnitGroup
@@ -18,6 +21,36 @@ class ToolsTest {
 
     private fun press(vararg keys: Key, start: CalcState = CalcState()) = keys.fold(start, Calculator::reduce)
     private fun digit(c: Char) = Key.Digit(c)
+
+    @Test fun typedRatesWorkBothWays() {
+        val store = mutableMapOf<String, String>()
+        val rates = Rates({ store[it].orEmpty() }, { k, v -> store[k] = v })
+        assertNull(rates.convert(5.0, Money.USD, Money.PHP))
+        assertEquals("", rates.text(Money.USD, Money.PHP))
+        rates.set(Money.USD, Money.PHP, "58.5", 7)
+        assertEquals(585.0, rates.convert(10.0, Money.USD, Money.PHP)!!, 1e-9)
+        assertEquals(10.0, rates.convert(585.0, Money.PHP, Money.USD)!!, 1e-9)
+        assertEquals("0.017094", rates.text(Money.PHP, Money.USD))
+        assertEquals(7L, rates.setAt(Money.PHP, Money.USD))
+        // Typing the other direction replaces it, so the two never disagree.
+        rates.set(Money.PHP, Money.USD, "0.02", 8)
+        assertEquals("50", rates.text(Money.USD, Money.PHP))
+        rates.set(Money.PHP, Money.USD, "0", 9)
+        assertNull(rates.convert(1.0, Money.USD, Money.PHP))
+        assertEquals(3.0, rates.convert(3.0, Money.EUR, Money.EUR)!!, 0.0)
+    }
+
+    @Test fun splitsByPersonToTheCent() {
+        val r = Split.of(listOf(20.0, 10.0), shared = 10.0, percent = 10.0)
+        assertEquals(44.0, r.total, 1e-9)
+        assertEquals(listOf(27.5, 16.5), r.each)
+        val thirds = Split.of(listOf(0.0, 0.0, 0.0), shared = 100.0, percent = 0.0)
+        assertEquals(100.0, thirds.each.sum(), 1e-9)
+        assertEquals(listOf(33.33, 33.33, 33.34), thirds.each.sorted())
+        val people = listOf(Split.Person("Ana", "12.5"), Split.Person("", ""))
+        assertEquals(people, Split.read(Split.write(people)))
+        assertEquals(emptyList<Split.Person>(), Split.read(""))
+    }
 
     @Test fun convertsUnits() {
         assertEquals(160.9344, UnitGroup.LENGTH.of(100.0, "mi", "km"), 1e-9)

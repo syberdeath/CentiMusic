@@ -1,5 +1,6 @@
 package com.centimusic.calculator.ui
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -22,9 +24,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,10 +37,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -44,17 +50,27 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.centi.kit.components.CardDivider
+import com.centi.kit.components.ChoiceDialog
 import com.centi.kit.components.FilterPill
 import com.centi.kit.components.FilterPills
 import com.centi.kit.components.NmIconButton
+import com.centi.kit.components.PillButton
 import com.centi.kit.components.SettingsCard
 import com.centi.kit.theme.DialIcons
 import com.centi.kit.theme.NmTheme
 import com.centi.kit.theme.Spacing
+import com.centimusic.calculator.engine.Money
 import com.centimusic.calculator.engine.NumberFormat
+import com.centimusic.calculator.engine.Rates
+import com.centimusic.calculator.engine.Split
 import com.centimusic.calculator.engine.Tools
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Currency
+import java.util.Locale
 
-private enum class Tool(val label: String) { TIP("Tip & split"), DISCOUNT("Discount"), PERCENT("Percent"), LOAN("Loan") }
+private enum class Tool(val label: String) { TIP("Tip & split"), SPLIT("Split by person"), CURRENCY("Currency"), DISCOUNT("Discount"), PERCENT("Percent"), LOAN("Loan") }
 
 /** Small forms for the sums people look up: what's typed is kept for next time. */
 @Composable
@@ -68,6 +84,8 @@ fun ToolsPage(vm: CalcViewModel) {
         ) {
             when (tool) {
                 Tool.TIP -> TipTool(vm)
+                Tool.SPLIT -> SplitTool(vm)
+                Tool.CURRENCY -> CurrencyTool(vm)
                 Tool.DISCOUNT -> DiscountTool(vm)
                 Tool.PERCENT -> PercentTool(vm)
                 Tool.LOAN -> LoanTool(vm)
@@ -102,6 +120,134 @@ private fun TipTool(vm: CalcViewModel) {
         Presets(listOf("5", "10", "15", "20"), percent)
         CardDivider()
         Stepper("People", count, { people.set("$it") })
+    }
+}
+
+/** Everyone pays for their own things, plus a part of what was shared. */
+@Composable
+private fun SplitTool(vm: CalcViewModel) {
+    val c = NmTheme.colors
+    val context = LocalContext.current
+    var people by remember { mutableStateOf(Split.read(vm.saved("split_people", "")).ifEmpty { List(2) { Split.Person("", "") } }) }
+    fun update(list: List<Split.Person>) { people = list; vm.save("split_people", Split.write(list)) }
+    fun change(i: Int, person: Split.Person) = update(people.toMutableList().also { it[i] = person })
+    fun nameOf(i: Int) = people[i].name.ifBlank { "Person ${i + 1}" }
+    val shared = rememberField(vm, "split_shared", "")
+    val percent = rememberField(vm, "split_percent", "0")
+    val r = Split.of(people.map { it.own }, shared.value, percent.value)
+
+    Answer(vm, "Total", r.total, people.indices.take(3).map { nameOf(it) to NumberFormat.money(r.each[it]) })
+    people.forEachIndexed { i, person ->
+        SettingsCard {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = Spacing.gutter, end = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+                BasicTextField(
+                    person.name, { v -> change(i, person.copy(name = v.filterNot { it.isISOControl() }.take(24))) },
+                    singleLine = true,
+                    textStyle = NmTheme.type.title.copy(color = c.textPrimary),
+                    cursorBrush = SolidColor(c.accent),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                    modifier = Modifier.weight(1f).semantics { contentDescription = "Name of person ${i + 1}" },
+                    decorationBox = { inner ->
+                        Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                            if (person.name.isEmpty()) Text("Person ${i + 1}", style = NmTheme.type.title, color = c.textSecondary)
+                            inner()
+                        }
+                    },
+                )
+                Text("Pays ${NumberFormat.money(r.each[i])}", style = NmTheme.type.title, color = c.accent, maxLines = 1)
+                if (people.size > 2) {
+                    NmIconButton(DialIcons.Close, "Remove ${nameOf(i)}", { update(people.filterIndexed { n, _ -> n != i }) }, iconSize = 18.dp, tint = c.textSecondary)
+                } else Spacer(Modifier.width(Spacing.m))
+            }
+            CardDivider()
+            NumberField("Had", Field(person.amount) { change(i, person.copy(amount = it)) })
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        if (people.size < 20) PillButton("Add person", { update(people + Split.Person("", "")) }, icon = DialIcons.Plus)
+        PillButton("Share", {
+            val text = people.indices.joinToString("\n") { "${nameOf(it)}: ${NumberFormat.money(r.each[it])}" } + "\nTotal: ${NumberFormat.money(r.total)}"
+            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+        }, icon = DialIcons.Share)
+    }
+    SettingsCard {
+        NumberField("Shared by all", shared)
+        CardDivider()
+        NumberField("Tip and tax", percent, "%")
+        Presets(listOf("0", "5", "10", "15"), percent)
+    }
+}
+
+/** Converts money at the rate the user typed; it is kept for next time. */
+@Composable
+private fun CurrencyTool(vm: CalcViewModel) {
+    val home = remember { runCatching { Currency.getInstance(Locale.getDefault()).currencyCode }.getOrNull() }
+    fun money(name: String, default: Money) = Money.entries.find { it.name == vm.saved(name, "") } ?: default
+    var from by remember { mutableStateOf(money("currency_from", Money.USD)) }
+    var to by remember { mutableStateOf(money("currency_to", Money.entries.find { it.name == home && it != Money.USD } ?: Money.EUR)) }
+    fun choose(a: Money, b: Money) { from = a; to = b; vm.save("currency_from", a.name); vm.save("currency_to", b.name) }
+    val amount = rememberField(vm, "currency_amount", "1")
+    val rates = remember { Rates({ vm.saved(it, "") }, vm::save) }
+    // Read again whenever a rate is typed.
+    var typed by remember { mutableIntStateOf(0) }
+    val rate = remember(from, to, typed) { rates.text(from, to) }
+    val result = remember(from, to, typed, amount.text) { rates.convert(amount.value, from, to) }
+    val since = remember(from, to, typed) { rates.setAt(from, to) }
+    var picking by remember { mutableIntStateOf(0) }
+
+    if (result == null) SettingsCard {
+        Text(
+            "Type how much one ${from.name} is in ${to.name} below. CentiCalc has no internet access, so it keeps the rate you give it.",
+            style = NmTheme.type.body, color = NmTheme.colors.textSecondary, modifier = Modifier.padding(Spacing.gutter),
+        )
+    } else Answer(
+        vm, to.label, result,
+        listOf(
+            "One ${from.name}" to "$rate ${to.name}",
+            "Rate typed" to (since?.let { DateTimeFormatter.ofPattern("d MMM yyyy").format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())) } ?: "—"),
+        ),
+    )
+    SettingsCard {
+        NumberField("Amount", amount, from.name)
+        CardDivider()
+        MoneyRow("From", from) { picking = 1 }
+        CardDivider()
+        MoneyRow("To", to) { picking = 2 }
+        CardDivider()
+        NumberField("1 ${from.name} is", Field(rate) { rates.set(from, to, it, System.currentTimeMillis()); typed++ }, to.name)
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter)) { PillButton("Swap", { choose(to, from) }, icon = DialIcons.Swap) }
+
+    if (picking != 0) {
+        ChoiceDialog(
+            if (picking == 1) "Convert from" else "Convert to", Money.entries, if (picking == 1) from else to, { "${it.name}  ${it.label}" },
+            onSelect = {
+                // Choosing the other side's currency swaps the two.
+                val other = if (picking == 1) to else from
+                if (it == other) choose(to, from) else if (picking == 1) choose(it, to) else choose(from, it)
+                picking = 0
+            },
+            onDismiss = { picking = 0 },
+        )
+    }
+}
+
+@Composable
+private fun MoneyRow(label: String, money: Money, onClick: () -> Unit) {
+    val c = NmTheme.colors
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.DropdownList, onClickLabel = "Change currency", onClick = onClick)
+            .heightIn(min = 60.dp).padding(horizontal = Spacing.gutter),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = NmTheme.type.title, color = c.textPrimary)
+        Spacer(Modifier.width(Spacing.l))
+        Text(
+            "${money.label} (${money.name})", style = NmTheme.type.title, color = c.textSecondary, textAlign = TextAlign.End,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(Spacing.xs))
+        Icon(CalcIcons.Down, null, tint = c.textSecondary, modifier = Modifier.size(18.dp))
     }
 }
 

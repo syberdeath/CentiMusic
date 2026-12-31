@@ -129,6 +129,32 @@ object Notifier {
         }
     }
 
+    /** A text could not be sent; tapping opens that chat, where it can be tried again. */
+    fun showNotSent(context: Context, address: String) {
+        createChannels(context)
+        val id = ("not sent " + address.lowercase()).hashCode() and 0x7fffffff
+        val open = PendingIntent.getActivity(
+            context, id,
+            Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_ADDRESS, address)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Your text to ${SmsRepository(context).displayName(address)} wasn't sent")
+            .setContentText("Tap to open the chat and try again")
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_ERROR)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(id, n)
+        } catch (_: SecurityException) {
+        }
+    }
+
     fun cancelAll(context: Context) = NotificationManagerCompat.from(context).cancelAll()
 
     fun cancelFor(context: Context, address: String) {

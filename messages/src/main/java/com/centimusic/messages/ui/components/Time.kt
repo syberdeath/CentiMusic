@@ -35,4 +35,12 @@ fun dayLabel(at: Long, now: Long = System.currentTimeMillis(), zone: ZoneId = Zo
     }
 }
 
+/** When a waiting text goes out: "Today 19:00", "Tomorrow 9:00" or "Mon 4 Jan, 9:00". */
+fun laterLabel(at: Long, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String =
+    when (ChronoUnit.DAYS.between(now.date(zone), at.date(zone))) {
+        0L -> "Today ${clockTime(at, zone)}"
+        1L -> "Tomorrow ${clockTime(at, zone)}"
+        else -> "${DateTimeFormatter.ofPattern("EEE d MMM").format(at.date(zone))}, ${clockTime(at, zone)}"
+    }
+
 fun sameDay(a: Long, b: Long, zone: ZoneId = ZoneId.systemDefault()) = a.date(zone) == b.date(zone)

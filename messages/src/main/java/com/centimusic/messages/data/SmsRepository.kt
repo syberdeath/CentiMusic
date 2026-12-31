@@ -216,7 +216,7 @@ class SmsRepository(private val context: Context) {
             }
             val parts = sms.divideMessage(body)
             val sent = PendingIntent.getBroadcast(
-                context, 0, Intent(context, SentReceiver::class.java).setData(row),
+                context, address.hashCode(), Intent(context, SentReceiver::class.java).setData(row).putExtra(SentReceiver.EXTRA_TO, address),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             if (parts.size > 1) {

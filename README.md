@@ -232,6 +232,8 @@ artwork is original.
     Incoming calls). If the phone blocks one, the other is used. Settings also lists any phone
     setting that hides calls, with a button to fix it.
   - Its own missed call notification: a tap opens Recents, with *Call back* and *Message* buttons.
+  - Speed dial: hold 2–9 on the keypad. Call-back reminders and notes on each call in Recents.
+  - While a call rings: answer, decline, decline with a quick reply, or decline and be reminded.
 - **CentiContact:**
   - Search, then **All · Favorites · Groups**. Groups are read from the phone's contact groups.
   - A details screen with the photo inside the arc ring and quick Call / Message actions.
@@ -284,6 +286,10 @@ If a companion app isn't installed, the phone's own app is used.
   automatic code filling (SMS Retriever and WebOTP) for three hours from every app except the SMS app, so
   Settings → *Get every code* can make CentiMessage the SMS app. It then saves and sends texts itself.
   MMS and RCS aren't supported either way.
+- **Send later:** write a text, tap the clock and pick a time. Waiting texts show in the chat and under *Scheduled texts*;
+  they survive a restart. If the phone was off for more than six hours, it asks before sending.
+- **Undo send:** a sent text waits five seconds, or until you leave the app. It can be turned off in Settings.
+- **Saved replies:** the note button in an empty text box.
 
 ### CentiFiles
 
@@ -300,6 +306,7 @@ If a companion app isn't installed, the phone's own app is used.
 - Basic and scientific calculator with memory and history, a unit converter, and tools for tips,
   discounts, percentages and loans. Each theme has its own key shape and border (`KeyLook.kt`), the
   same ones CentiKeys uses. It asks for no phone permissions.
+- **Currency:** converts at a rate you type, kept per pair (no internet access). **Split by person:** own items, shared items, tip and tax.
 
 ### Building them
 

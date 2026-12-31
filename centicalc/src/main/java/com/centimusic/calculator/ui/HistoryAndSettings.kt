@@ -125,9 +125,11 @@ fun SettingsScreen(vm: CalcViewModel) {
                 SettingsCard {
                     Column(Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.s)) {
                         Text("Redesigned, with all your themes", style = NmTheme.type.title, color = c.textPrimary)
-                        Text("Dec 30, 2026", style = NmTheme.type.bodySmall, color = c.textSecondary)
+                        Text("Dec 31, 2026", style = NmTheme.type.bodySmall, color = c.textSecondary)
                         Spacer(Modifier.height(Spacing.s))
                         listOf(
+                            "Currency converter: you type the rate once and it is kept",
+                            "Split a bill by person, with shared items, tip and tax, and share the result",
                             "Pick a font in Settings: ten typefaces, your phone's own, or the theme's",
                             "Every theme's background now moves: petals, snow, bubbles, fireflies and more",
                             "New app icon: a white calculator on gray",

@@ -126,6 +126,8 @@ fun InboxScreen(
     onSettings: () -> Unit,
     now: Long = System.currentTimeMillis(),
     bottomInset: Dp = 0.dp,
+    scheduled: Int = 0,
+    onScheduled: () -> Unit = {},
 ) {
     val c = NmTheme.colors
     val t = NmTheme.type
@@ -167,6 +169,7 @@ fun InboxScreen(
                     MenuItem(if (unread > 0) "Mark all as read ($unread)" else "Mark all as read", enabled = unread > 0) {
                         menu = false; onMarkAllRead()
                     }
+                    if (scheduled > 0) MenuItem("Scheduled texts ($scheduled)") { menu = false; onScheduled() }
                     MenuItem("Settings") { menu = false; onSettings() }
                 }
             }

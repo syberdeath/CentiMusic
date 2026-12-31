@@ -153,6 +153,29 @@ class ScreenshotTest {
     }
     @Test fun inboxLoading() = shot("04_inbox_loading", content = inbox(null))
 
+    private val waiting = listOf(
+        com.centimusic.messages.data.Waiting(1, "+46701234567", "Can't wait. Send it over when it's ready", now, held = true),
+        com.centimusic.messages.data.Waiting(2, "+46701234567", "Happy birthday! 🎂", now + 24 * 60 * min),
+        com.centimusic.messages.data.Waiting(3, "+46701234567", "Call me when you land", now + 72 * 60 * min, failed = true),
+    )
+    private fun chatWaiting() = @Composable {
+        ChatScreen(
+            "+46701234567", "Ava Lindqvist", personal.dropLast(1), canReply = true, onBack = {}, onSend = { true }, waiting = waiting,
+            savedReplies = listOf("On my way"), incomingDraft = "See you at the studio",
+        )
+    }
+    @Test fun chatWaitingReggae() = shot("40_chat_waiting_reggae", Palette.REGGAE, content = chatWaiting())
+    @Test fun chatWaitingLight() = shot("40_chat_waiting_light", Palette.NOTHING_LIGHT, content = chatWaiting())
+    @Test fun scheduled() = shot("41_scheduled", Palette.NOTHING_DARK) {
+        com.centimusic.messages.ui.chat.ScheduledScreen(waiting.drop(1), { "Ava Lindqvist" }, onOpen = {}, onBack = {})
+    }
+    @Test fun sendLater() = shot("42_send_later", Palette.REGGAE) {
+        com.centimusic.messages.ui.chat.SendLaterDialog(onPick = {}, onDismiss = {})
+    }
+    @Test fun savedReplies() = shot("43_saved_replies", Palette.NOTHING_LIGHT) {
+        com.centimusic.messages.ui.chat.SavedRepliesDialog(com.centimusic.messages.data.DEFAULT_REPLIES, onSave = {}, onDismiss = {})
+    }
+
     @Test fun personalChat() = shot("05_chat_personal_ironman") {
         ChatScreen("+46701234567", "Ava Lindqvist", personal, canReply = true, onBack = {}, onSend = { true }, starred = setOf(21L))
     }

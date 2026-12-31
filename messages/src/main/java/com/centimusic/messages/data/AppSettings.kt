@@ -22,7 +22,13 @@ data class Settings(
     val autoClearCodes: Boolean = true,
     /** Show only the sender on the lock screen, never the text. */
     val hideOnLockScreen: Boolean = true,
+    /** Hold a text for a few seconds so it can be undone. */
+    val undoSend: Boolean = true,
+    /** Texts kept to send again with a tap. */
+    val savedReplies: List<String> = DEFAULT_REPLIES,
 )
+
+val DEFAULT_REPLIES = listOf("On my way", "Running 10 minutes late", "Can't talk now. What's up?", "Thank you!")
 
 /** Small preferences store shared by the UI and the SMS receiver. */
 class AppSettings private constructor(context: Context) {
@@ -39,6 +45,10 @@ class AppSettings private constructor(context: Context) {
         copyAction = prefs.getBoolean("copy_action", true),
         autoClearCodes = prefs.getBoolean("auto_clear_codes", true),
         hideOnLockScreen = prefs.getBoolean("hide_on_lock", true),
+        undoSend = prefs.getBoolean("undo_send", true),
+        savedReplies = prefs.getString("saved_replies", null)?.let { json ->
+            runCatching { org.json.JSONArray(json).let { a -> List(a.length()) { a.getString(it) } } }.getOrNull()
+        } ?: DEFAULT_REPLIES,
     )
 
     fun update(change: (Settings) -> Settings) {
@@ -51,6 +61,8 @@ class AppSettings private constructor(context: Context) {
             .putBoolean("copy_action", s.copyAction)
             .putBoolean("auto_clear_codes", s.autoClearCodes)
             .putBoolean("hide_on_lock", s.hideOnLockScreen)
+            .putBoolean("undo_send", s.undoSend)
+            .putString("saved_replies", org.json.JSONArray(s.savedReplies).toString())
             .apply()
         _state.value = s
     }

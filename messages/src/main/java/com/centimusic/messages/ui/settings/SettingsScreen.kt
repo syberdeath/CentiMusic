@@ -1,6 +1,7 @@
 package com.centimusic.messages.ui.settings
 
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings as AndroidSettings
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -32,7 +33,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +69,8 @@ import com.centi.kit.components.TopBar
 import com.centi.kit.look.LookStore
 import com.centi.kit.look.rememberSharedLook
 import com.centi.kit.theme.DialIcons
+import com.centi.kit.time.Alarms
+import com.centimusic.messages.ui.chat.SavedRepliesDialog
 import com.centi.kit.theme.NmTheme
 import com.centimusic.messages.ui.theme.bubbleStyle
 import com.centi.kit.theme.Spacing
@@ -90,6 +95,13 @@ fun SettingsScreen(
 
     val look = rememberSharedLook()
     val lookStore = remember { LookStore.get(context) }
+
+    var editingReplies by remember { mutableStateOf(false) }
+    if (editingReplies) SavedRepliesDialog(
+        settings.savedReplies,
+        onSave = { list -> onChange { it.copy(savedReplies = list) }; editingReplies = false },
+        onDismiss = { editingReplies = false },
+    )
 
     Column(Modifier.fillMaxSize().background(c.background)) {
         if (onBack != null) {
@@ -145,6 +157,24 @@ fun SettingsScreen(
                     label = { it.label },
                     onSelect = { size -> onChange { it.copy(textSize = size) } },
                 )
+            }
+
+            GroupLabel("Sending")
+            SettingsCard {
+                Toggle(DialIcons.Back, "Undo send", "Wait 5 seconds, so you can take a text back", settings.undoSend) { v ->
+                    onChange { it.copy(undoSend = v) }
+                }
+                CardDivider()
+                Action(DialIcons.Note, "Saved replies", settings.savedReplies.firstOrNull() ?: "None yet") { editingReplies = true }
+                // Android may hold a text back some minutes while the phone sleeps, unless this is allowed.
+                if (!Alarms.canBeExact(context)) {
+                    CardDivider()
+                    Action(DialIcons.Clock, "Send on the minute", "Scheduled texts can be a few minutes late until you allow alarms") {
+                        runCatching {
+                            context.startActivity(Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", context.packageName, null)))
+                        }
+                    }
+                }
             }
 
             GroupLabel("Inbox")

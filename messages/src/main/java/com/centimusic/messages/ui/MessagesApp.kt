@@ -59,7 +59,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.centimusic.messages.OpenRequest
 import com.centimusic.messages.ui.chat.ChatScreen
+import com.centimusic.messages.ui.chat.ScheduledScreen
 import com.centimusic.messages.ui.components.LedBadge
 import com.centimusic.messages.ui.components.LocalMotion
 import com.centimusic.messages.ui.components.Reactor
@@ -88,6 +90,7 @@ enum class Tab(val label: String, val icon: ImageVector) {
 /** Pages pushed over the tabs, written as "kind:address". */
 private object Route {
     const val SETTINGS = "settings"
+    const val SCHEDULED = "scheduled"
     fun chat(address: String) = "chat:$address"
     fun search(address: String) = "search:$address"
     fun profile(address: String) = "profile:$address"
@@ -98,12 +101,14 @@ private val BAR = 80.dp
 
 /** Permission gate, then three tabs with chats, profiles and settings pushed over them. */
 @Composable
-fun MessagesApp(openRequests: MutableStateFlow<String?>, vm: MessagesViewModel = viewModel()) {
+fun MessagesApp(openRequests: MutableStateFlow<OpenRequest?>, vm: MessagesViewModel = viewModel()) {
     val hasSms by vm.hasSms.collectAsStateWithLifecycle()
     val threads by vm.threads.collectAsStateWithLifecycle()
     val request by openRequests.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val starred by vm.starred.collectAsStateWithLifecycle()
+    val waiting by vm.waiting.collectAsStateWithLifecycle()
+    var incoming by rememberSaveable { mutableStateOf<String?>(null) }
     var tab by rememberSaveable { mutableStateOf(Tab.CHATS) }
     var stack by rememberSaveable { mutableStateOf(listOf<String>()) }
     val motion = LocalMotion.current
@@ -116,7 +121,7 @@ fun MessagesApp(openRequests: MutableStateFlow<String?>, vm: MessagesViewModel =
 
     // A tapped notification opens that sender's chat.
     LaunchedEffect(request) {
-        request?.let { stack = listOf(Route.chat(it)); openRequests.value = null }
+        request?.let { stack = listOf(Route.chat(it.address)); incoming = it.draft; openRequests.value = null }
     }
     BackHandler(enabled = stack.isNotEmpty()) { pop() }
     BackHandler(enabled = stack.isEmpty() && tab != Tab.CHATS) { tab = Tab.CHATS }
@@ -160,6 +165,8 @@ fun MessagesApp(openRequests: MutableStateFlow<String?>, vm: MessagesViewModel =
                                 onMarkAllRead = vm::markAllRead,
                                 onSettings = { push(Route.SETTINGS) },
                                 bottomInset = bottomInset,
+                                scheduled = waiting.count { !it.held },
+                                onScheduled = { push(Route.SCHEDULED) },
                             )
                             Tab.CALLS -> CallsScreen(
                                 threads = threads,
@@ -178,6 +185,12 @@ fun MessagesApp(openRequests: MutableStateFlow<String?>, vm: MessagesViewModel =
                     }
                 }
                 route == Route.SETTINGS -> SettingsPage(vm, settings, threads, onBack = ::pop)
+                route == Route.SCHEDULED -> ScheduledScreen(
+                    items = waiting.filter { !it.held },
+                    nameOf = vm::displayName,
+                    onOpen = { push(Route.chat(it)) },
+                    onBack = ::pop,
+                )
                 kind == "profile" -> {
                     val thread = vm.threadFor(address, threads)
                     val info = remember(address) { vm.contactInfo(address) }
@@ -226,6 +239,14 @@ fun MessagesApp(openRequests: MutableStateFlow<String?>, vm: MessagesViewModel =
                         onToggleStar = vm::toggleStar,
                         onProfile = { push(Route.profile(address)) },
                         startSearch = kind == "search",
+                        waiting = remember(waiting, address) { vm.waitingFor(address, waiting) },
+                        onSchedule = { text, at -> vm.schedule(address, text, at) },
+                        onTakeBack = { vm.takeBack(it.id) },
+                        onSendNow = { vm.sendNow(it.id) },
+                        savedReplies = settings.savedReplies,
+                        onSaveReplies = { list -> vm.updateSettings { it.copy(savedReplies = list) } },
+                        incomingDraft = incoming,
+                        onDraftTaken = { incoming = null },
                     )
                 }
             }

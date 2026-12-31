@@ -64,6 +64,16 @@ class ScreenshotTest {
     @Test fun convertCafe() { mode(Mode.CONVERT); vm.save("group", "TEMPERATURE"); vm.save("amount", "-40"); shot("calc_convert_cafe", ThemeMode.CAFE) }
 
     @Test fun tip() { mode(Mode.TOOLS); vm.save("tip_bill", "86.40"); vm.save("tip_people", "3"); shot("calc_tip_dark") }
+    @Test fun split() {
+        mode(Mode.TOOLS); vm.save("tool", "SPLIT"); vm.save("split_people", "Ana\u001F24.50\nBen\u001F18\n\u001F31.20"); vm.save("split_shared", "12"); vm.save("split_percent", "10")
+        shot("calc_split_reggae", ThemeMode.REGGAE)
+    }
+    @Test fun currency() {
+        mode(Mode.TOOLS); vm.save("tool", "CURRENCY"); vm.save("currency_from", "USD"); vm.save("currency_to", "PHP"); vm.save("currency_amount", "250"); vm.save("rate_USD_PHP", "58.5"); vm.save("rate_date_USD_PHP", "1767200000000")
+        shot("calc_currency_dark")
+    }
+    @Test fun currencyWithoutARate() { mode(Mode.TOOLS); vm.save("tool", "CURRENCY"); vm.save("currency_from", "EUR"); vm.save("currency_to", "AED"); shot("calc_currency_empty", ThemeMode.NOTHING_LIGHT) }
+
     @Test fun percent() { mode(Mode.TOOLS); vm.save("tool", "PERCENT"); shot("calc_percent_light", ThemeMode.NOTHING_LIGHT) }
     @Test fun loan() { mode(Mode.TOOLS); vm.save("tool", "LOAN"); vm.save("loan_amount", "250000"); vm.save("loan_years", "25"); shot("calc_loan_galaxy", ThemeMode.GALAXY) }
 

@@ -61,6 +61,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -71,12 +72,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
 import com.centi.kit.components.SuiteBackdrop
+import com.centi.kit.components.NmIconButton
 import com.centi.kit.components.glow
+import com.centi.kit.theme.DialIcons
 import com.centimusic.messages.data.BubbleStyle
 import com.centimusic.messages.data.Sender
 import com.centimusic.messages.data.Sms
 import com.centimusic.messages.data.SmsClassifier
 import com.centimusic.messages.data.Status
+import com.centimusic.messages.data.Waiting
 import com.centimusic.messages.sms.copyToClipboard
 import com.centimusic.messages.ui.components.Avatar
 import com.centimusic.messages.ui.components.TechLines
@@ -86,6 +90,7 @@ import com.centimusic.messages.ui.components.dayLabel
 import com.centimusic.messages.ui.components.dotGrid
 import com.centimusic.messages.ui.components.entrance
 import com.centimusic.messages.ui.components.pressable
+import com.centimusic.messages.ui.components.laterLabel
 import com.centimusic.messages.ui.components.sameDay
 import com.centimusic.messages.ui.inbox.CopyChip
 import com.centimusic.messages.ui.inbox.SearchField
@@ -100,6 +105,7 @@ private const val GROUP_GAP = 5 * 60_000L
 private sealed interface ChatRow {
     val key: String
     data class Day(val at: Long) : ChatRow { override val key = "day-$at" }
+    data class Later(val item: Waiting) : ChatRow { override val key = "w-${item.id}" }
     data class Bubble(val sms: Sms, val first: Boolean) : ChatRow { override val key = "m-${sms.id}" }
 }
 
@@ -112,7 +118,6 @@ private fun rows(messages: List<Sms>): List<ChatRow> = buildList {
     }
 }
 
-/** Opens the phone app's dialer with [address] filled in. */
 /** Puts the number on CentiDial's keypad, or the phone's own dialer when CentiDial isn't installed. */
 fun dial(context: android.content.Context, address: String?) {
     val intent = if (address != null) Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", address, null)) else Intent(Intent.ACTION_DIAL)
@@ -145,6 +150,14 @@ fun ChatScreen(
     onToggleStar: (Long) -> Unit = {},
     onProfile: () -> Unit = {},
     startSearch: Boolean = false,
+    waiting: List<Waiting> = emptyList(),
+    onSchedule: (text: String, at: Long) -> Boolean = { _, _ -> false },
+    onTakeBack: (Waiting) -> Waiting? = { null },
+    onSendNow: (Waiting) -> Unit = {},
+    savedReplies: List<String> = emptyList(),
+    onSaveReplies: (List<String>) -> Unit = {},
+    incomingDraft: String? = null,
+    onDraftTaken: () -> Unit = {},
 ) {
     val c = NmTheme.colors
     val context = LocalContext.current
@@ -154,9 +167,22 @@ fun ChatScreen(
     val list = rememberLazyListState()
     val q = query.trim()
     val visible = if (searching && q.isNotEmpty()) messages.filter { it.body.contains(q, true) } else messages
-    val items = remember(visible) { rows(visible).asReversed() }
+    // What still has to go out sits under the last text, in the order it will be sent.
+    val items = remember(visible, waiting, searching) {
+        (rows(visible) + if (searching) emptyList() else waiting.map { ChatRow.Later(it) }).asReversed()
+    }
+    val held = waiting.lastOrNull { it.held }
+    var picking by rememberSaveable(address) { mutableStateOf(false) }
+    var editingReplies by remember { mutableStateOf(false) }
 
-    LaunchedEffect(messages.lastOrNull()?.id) {
+    // Put back in the text box without losing what is being written there.
+    fun restore(item: Waiting) {
+        onTakeBack(item)?.let { draft = if (draft.isBlank()) it.body else it.body + "\n" + draft }
+    }
+
+    LaunchedEffect(incomingDraft) { incomingDraft?.let { draft = it; onDraftTaken() } }
+
+    LaunchedEffect(messages.lastOrNull()?.id, waiting.size) {
         if (list.firstVisibleItemIndex <= 2) list.animateScrollToItem(0)
     }
 
@@ -188,8 +214,8 @@ fun ChatScreen(
                 .dotGrid(c.textTertiary.copy(alpha = if (c.isDark) 0.10f else 0.14f), step = 14.dp, radius = 0.8.dp),
         ) {
             when {
-                messages.isEmpty() -> EmptyChat(name, address, photoUri)
-                visible.isEmpty() -> Text(
+                messages.isEmpty() && waiting.isEmpty() -> EmptyChat(name, address, photoUri)
+                items.isEmpty() -> Text(
                     "No messages match \"$q\"",
                     style = NmTheme.type.body,
                     color = c.textSecondary,
@@ -205,6 +231,13 @@ fun ChatScreen(
                     itemsIndexed(items, key = { _, it -> it.key }) { index, row ->
                         when (row) {
                             is ChatRow.Day -> DayChip(row.at)
+                            is ChatRow.Later -> LaterBubble(
+                                row.item,
+                                onSendNow = { onSendNow(row.item) },
+                                onEdit = { restore(row.item) },
+                                onDelete = { onTakeBack(row.item) },
+                                modifier = Modifier.animateItem(),
+                            )
                             is ChatRow.Bubble -> Bubble(
                                 row,
                                 starred = row.sms.id in starred,
@@ -218,7 +251,15 @@ fun ChatScreen(
         }
 
         if (canReply) {
-            Composer(draft, { draft = it }, onSend = { if (onSend(draft)) draft = "" })
+            AnimatedVisibility(held != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                UndoBar { held?.let(::restore) }
+            }
+            Composer(
+                draft, { draft = it }, onSend = { if (onSend(draft)) draft = "" },
+                onLater = { picking = true },
+                savedReplies = savedReplies,
+                onEditReplies = { editingReplies = true },
+            )
         } else {
             Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
                 Row(
@@ -238,6 +279,72 @@ fun ChatScreen(
             }
         }
     }
+    }
+
+    if (picking) SendLaterDialog(
+        onPick = { at -> if (onSchedule(draft, at)) draft = ""; picking = false },
+        onDismiss = { picking = false },
+    )
+    if (editingReplies) SavedRepliesDialog(
+        savedReplies,
+        onSave = { onSaveReplies(it); editingReplies = false },
+        onDismiss = { editingReplies = false },
+    )
+}
+
+/** Shown for the few seconds in which a text can be taken back. */
+@Composable
+private fun UndoBar(onUndo: () -> Unit) {
+    val c = NmTheme.colors
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.l).clip(RoundedCornerShape(16.dp)).background(c.surfaceHigh)
+            .padding(start = Spacing.l, end = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Sending…", style = NmTheme.type.body, color = c.textPrimary, modifier = Modifier.weight(1f))
+        Box(
+            Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onUndo).heightIn(min = 48.dp).padding(horizontal = Spacing.l),
+            contentAlignment = Alignment.Center,
+        ) { Text("Undo", style = NmTheme.type.title, color = c.accent) }
+    }
+}
+
+/** A text that hasn't gone out yet; tapping it offers to send, change or delete it. */
+@Composable
+private fun LaterBubble(item: Waiting, onSendNow: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+    val c = NmTheme.colors
+    val t = NmTheme.type
+    var menu by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
+    val maxWidth = (LocalConfiguration.current.screenWidthDp * 0.76f).dp
+    Box(modifier.fillMaxWidth().padding(top = Spacing.m), contentAlignment = Alignment.CenterEnd) {
+        Box {
+            Column(
+                Modifier.widthIn(min = 96.dp, max = maxWidth).clip(shape).background(c.surface).border(1.dp, c.divider, shape)
+                    .clickable(enabled = !item.held, onClickLabel = "Options") { menu = true }
+                    .padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 8.dp),
+            ) {
+                Text(item.body, style = t.body.copy(fontSize = 16.sp, lineHeight = 22.sp), color = c.textPrimary, modifier = Modifier.padding(end = 4.dp))
+                Spacer(Modifier.height(4.dp))
+                Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    if (!item.held) Icon(DialIcons.Clock, null, tint = c.accent, modifier = Modifier.size(14.dp))
+                    Text(
+                        when {
+                            item.held -> "Sending…"
+                            item.failed -> "Not sent. Tap to try again"
+                            else -> laterLabel(item.at)
+                        },
+                        style = t.bodySmall.copy(fontSize = 12.sp),
+                        color = if (item.failed) c.accent else c.textSecondary,
+                    )
+                }
+            }
+            DropdownMenu(menu, { menu = false }, containerColor = c.surfaceHigh, shape = RoundedCornerShape(16.dp)) {
+                MenuItem(if (item.failed) "Try again" else "Send now") { menu = false; onSendNow() }
+                MenuItem("Edit") { menu = false; onEdit() }
+                MenuItem("Delete") { menu = false; onDelete() }
+            }
+        }
     }
 }
 
@@ -432,8 +539,16 @@ private fun EmptyChat(name: String, address: String, photoUri: String?) {
 }
 
 @Composable
-private fun Composer(value: String, onChange: (String) -> Unit, onSend: () -> Unit) {
+private fun Composer(
+    value: String,
+    onChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onLater: () -> Unit,
+    savedReplies: List<String>,
+    onEditReplies: () -> Unit,
+) {
     val c = NmTheme.colors
+    var replies by remember { mutableStateOf(false) }
     val ready = value.isNotBlank()
     val sendBg by animateColorAsState(if (ready) c.accent else c.surfaceHigh, tween(200), label = "sendBg")
     val sendFg by animateColorAsState(if (ready) c.onAccent else c.textTertiary, tween(200), label = "sendFg")
@@ -444,14 +559,17 @@ private fun Composer(value: String, onChange: (String) -> Unit, onSend: () -> Un
             Modifier.fillMaxWidth().padding(start = Spacing.l, end = Spacing.m, top = Spacing.s, bottom = Spacing.s),
             verticalAlignment = Alignment.Bottom,
         ) {
-            Box(
+            Row(
                 Modifier
                     .weight(1f)
                     .heightIn(min = 54.dp)
                     .clip(RoundedCornerShape(27.dp))
                     .background(Brush.verticalGradient(listOf(c.surfaceHigh, c.surface)))
-                    .border(1.dp, c.divider, RoundedCornerShape(27.dp))
-                    .padding(horizontal = 22.dp, vertical = 16.dp),
+                    .border(1.dp, c.divider, RoundedCornerShape(27.dp)),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+            Box(
+                Modifier.weight(1f).padding(start = 22.dp, top = 16.dp, bottom = 16.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (value.isEmpty()) Text("Type a message…", style = NmTheme.type.body, color = c.textTertiary)
@@ -464,6 +582,21 @@ private fun Composer(value: String, onChange: (String) -> Unit, onSend: () -> Un
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Type a message" },
                 )
+            }
+            // One small button: saved replies while the box is empty, send later once there are words.
+            Box(Modifier.padding(bottom = 3.dp, end = 3.dp)) {
+                NmIconButton(
+                    if (ready) DialIcons.Clock else DialIcons.Note, if (ready) "Send later" else "Saved replies",
+                    { if (ready) onLater() else replies = true }, tint = c.textSecondary, iconSize = 21.dp,
+                )
+                DropdownMenu(replies, { replies = false }, containerColor = c.surfaceHigh, shape = RoundedCornerShape(16.dp)) {
+                    savedReplies.forEach { reply -> MenuItem(reply) { replies = false; onChange(reply) } }
+                    DropdownMenuItem(
+                        text = { Text("Edit saved replies", style = NmTheme.type.body, color = c.accent) },
+                        onClick = { replies = false; onEditReplies() },
+                    )
+                }
+            }
             }
             Spacer(Modifier.width(Spacing.s))
             Box(
