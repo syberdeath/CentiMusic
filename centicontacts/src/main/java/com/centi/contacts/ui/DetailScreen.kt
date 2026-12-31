@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.centi.contacts.data.Birthday
 import com.centi.contacts.data.ContactDetail
 import com.centi.contacts.data.LabeledValue
 import com.centi.kit.components.CardDivider
@@ -173,7 +174,7 @@ private fun DetailBody(detail: ContactDetail, vm: ContactsViewModel, nav: Nav) {
         }
         val about = buildList {
             detail.organization?.let { add(Triple(DialIcons.Work, "Work", listOfNotNull(detail.title, it).joinToString(", "))) }
-            detail.birthday?.let { add(Triple(DialIcons.Cake, "Birthday", it)) }
+            detail.birthday?.let { add(Triple(DialIcons.Cake, "Birthday", Birthday.parse(it)?.label ?: it)) }
             detail.note?.takeIf { it.isNotBlank() }?.let { add(Triple(DialIcons.Note, "Note", it)) }
         }
         if (about.isNotEmpty()) {

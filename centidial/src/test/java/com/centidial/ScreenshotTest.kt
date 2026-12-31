@@ -271,6 +271,38 @@ class ScreenshotTest {
         CallContent(call(CallPhase.Ringing), null, earpiece)
     }
 
+    @Test fun incomingReggae() = shot("60_incoming_reggae", ThemeMode.REGGAE) { CallContent(call(CallPhase.Ringing), null, earpiece) }
+    @Test fun incomingNothingLight() = shot("60_incoming_nothing_light", ThemeMode.NOTHING_LIGHT) { CallContent(call(CallPhase.Ringing), null, earpiece) }
+    @Config(qualifiers = "w360dp-h720dp-night-xhdpi")
+    @Test fun incomingSmall() = shot("60_incoming_small") { CallContent(call(CallPhase.Ringing), null, earpiece) }
+
+    private fun options(panel: com.centidial.ui.call.RingPanel) = @Composable {
+        Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) { com.centidial.ui.call.RingOptions(call(CallPhase.Ringing), panel) {} }
+    }
+    @Test fun incomingReplies() = shot("61_incoming_replies", ThemeMode.REGGAE, content = options(com.centidial.ui.call.RingPanel.REPLY))
+    @Test fun incomingRemind() = shot("61_incoming_remind", ThemeMode.NOTHING_DARK, content = options(com.centidial.ui.call.RingPanel.REMIND))
+    @Test fun afterCall() = shot("62_after_call", ThemeMode.REGGAE) {
+        CallContent(call(CallPhase.Ended), null, earpiece) { com.centidial.ui.call.AfterCall(null, {}, {}, {}) }
+    }
+    @Test fun afterCallNote() = shot("62_after_call_note", ThemeMode.NOTHING_LIGHT) {
+        CallContent(call(CallPhase.Ended), null, earpiece) { com.centidial.ui.call.AfterCall("Bring the keys on Friday", {}, {}, {}) }
+    }
+    @Test fun speedDialPage() = shot("63_speed_dial", ThemeMode.REGGAE, DialPrefs(speedDial = mapOf(2 to com.centidial.data.SpeedDial("+639171234567", "Dad"), 3 to com.centidial.data.SpeedDial("911", null)))) {
+        com.centidial.ui.home.SpeedDialScreen(contacts, actions())
+    }
+    @Test fun speedDialPick() = shot("63_speed_dial_pick") { com.centidial.ui.home.SpeedDialScreen(contacts, actions(), pick = 2) }
+    @Test fun recentsWithReminder() {
+        val app = RuntimeEnvironment.getApplication()
+        val item = com.centidial.call.CallBacks.add(app, "+442079460958", "Claire Dunn", now + 60 * min)!!
+        com.centidial.data.CallNotes.add(app, "+971543534538", "Bring the keys on Friday")
+        try {
+            shot("64_recents_reminder", ThemeMode.REGGAE) { DialerApp(null, 0, DialerPreview(contacts, recents, Tab.Recents, expandedRecent = 11)) }
+        } finally {
+            com.centidial.call.CallBacks.cancel(app, item.id)
+            com.centidial.data.CallNotes.latest(app, "+971543534538")?.let { com.centidial.data.CallNotes.remove(app, "+971543534538", it) }
+        }
+    }
+
     @Test fun callLongNameHeld() = shot("10_call_long_name_held") {
         CallContent(
             call(CallPhase.Active, name = "Benjamin Alexander Featherstonehaugh", connectedAgoMs = 3_725_000),

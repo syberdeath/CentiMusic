@@ -86,6 +86,30 @@ class ContactsRepository(context: Context) {
     /** The starred people now, in name order, for the home screen widget. */
     fun favourites(): List<Contact> = runCatching { loadContacts().filter { it.starred } }.getOrDefault(emptyList())
 
+    /** Everyone with a birthday, whenever contacts change. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun birthdays(): Flow<List<BirthdayPerson>> =
+        changes(ContactsContract.Contacts.CONTENT_URI).mapLatest { loadBirthdays() }.flowOn(Dispatchers.IO)
+
+    /** Blocking: call off the main thread. */
+    fun loadBirthdays(): List<BirthdayPerson> = runCatching {
+        val dates = HashMap<Long, Birthday>()
+        resolver.query(
+            ContactsContract.Data.CONTENT_URI,
+            arrayOf(ContactsContract.Data.CONTACT_ID, CommonDataKinds.Event.START_DATE),
+            "${ContactsContract.Data.MIMETYPE} = ? AND ${CommonDataKinds.Event.TYPE} = ${CommonDataKinds.Event.TYPE_BIRTHDAY}",
+            arrayOf(CommonDataKinds.Event.CONTENT_ITEM_TYPE),
+            null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val date = Birthday.parse(c.getString(1)) ?: continue
+                // Of two entries, the one that knows the year.
+                dates.merge(c.getLong(0), date) { a, b -> if (a.year != null) a else b }
+            }
+        }
+        if (dates.isEmpty()) emptyList() else loadContacts().mapNotNull { c -> dates[c.id]?.let { BirthdayPerson(c, it) } }
+    }.getOrDefault(emptyList())
+
     private fun loadContacts(): List<Contact> {
         val phones = firstPhones()
         val projection = arrayOf(

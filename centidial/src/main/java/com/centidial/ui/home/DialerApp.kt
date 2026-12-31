@@ -128,6 +128,9 @@ data class DialerPreview(
 /** Screens stacked over the tabs. */
 sealed interface Screen {
     data object SettingsPage : Screen
+
+    /** Who the held keys call; with [pick], choosing someone for that key. */
+    data class SpeedDialPage(val pick: Int? = null) : Screen
 }
 
 /** Everything the screens share: the data, the formatter and the actions. */
@@ -399,6 +402,7 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
                 ) {
                     when (screen) {
                         Screen.SettingsPage -> SettingsScreen(actions)
+                        is Screen.SpeedDialPage -> SpeedDialScreen(contacts, actions, screen.pick)
                     }
                 }
             }

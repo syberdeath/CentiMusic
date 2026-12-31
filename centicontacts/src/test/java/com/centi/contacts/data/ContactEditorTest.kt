@@ -116,6 +116,30 @@ class ContactEditorTest {
         assertEquals("1", one("SELECT count(*) FROM raw_contacts"))
     }
 
+    @Test fun birthdayIsAddedChangedAndRemoved() = runBlocking {
+        val id = editor.save(ContactSource(), ContactDraft(first = "Ana", birthday = "--05-12"), google)
+        assertEquals("--05-12", editor.load(id)!!.draft.birthday)
+        assertEquals("3", one("SELECT data2 FROM data WHERE mimetype LIKE '%contact_event'"))
+        editor.load(id)!!.let { editor.save(it, it.draft.copy(birthday = "1990-05-13"), google) }
+        assertEquals("1990-05-13", editor.load(id)!!.draft.birthday)
+        editor.load(id)!!.let { editor.save(it, it.draft.copy(birthday = ""), google) }
+        assertEquals("0", one("SELECT count(*) FROM data WHERE mimetype LIKE '%contact_event'"))
+    }
+
+    @Test fun mergingJoinsEveryPairAndUndoLetsGo() = runBlocking {
+        phone.db.execSQL("CREATE TABLE aggregation_exceptions (_id INTEGER, type INTEGER, raw_contact_id1 INTEGER, raw_contact_id2 INTEGER)")
+        phone.db.execSQL("INSERT INTO aggregation_exceptions (type) VALUES (9)")
+        val raws = listOf(raw(1, google), raw(2, google), raw(3, ContactAccount.PHONE))
+        raw(4, google)
+        val merger = ContactMerger(context)
+        val joined = merger.merge(listOf(1, 2, 3))
+        assertEquals(raws, joined)
+        assertEquals("1", one("SELECT type FROM aggregation_exceptions"))
+        assertNull("one entry alone", merger.merge(listOf(4)))
+        assertTrue(merger.split(joined!!))
+        assertEquals("0", one("SELECT type FROM aggregation_exceptions"))
+    }
+
     @Test fun changesTypesAndRemovesNumbers() = runBlocking {
         val r = raw(1, google)
         row(r, nameMime, "Ana Reyes", "Ana", "Reyes")

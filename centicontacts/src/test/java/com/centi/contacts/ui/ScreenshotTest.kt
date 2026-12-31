@@ -134,6 +134,24 @@ class ScreenshotTest {
 
     @Composable private fun Editor(contactId: Long?) = EditForm(editing(contactId), {}, {}, {}, {}, {})
 
+    private val day = java.time.LocalDate.of(2026, 5, 12)
+    private fun card(name: String, phone: String?, email: String? = null) =
+        com.centi.contacts.data.ContactCard(c(name, phone), listOfNotNull(phone), listOfNotNull(email))
+    private val doubles = listOf(
+        com.centi.contacts.data.DuplicateGroup(com.centi.contacts.data.SameThing.NAME, listOf(card("Claire Dunn", "+44 20 7946 0958"), card("Claire Dunn", null, "claire@example.com"))),
+        com.centi.contacts.data.DuplicateGroup(com.centi.contacts.data.SameThing.NAME, listOf(card("Marco Rossi", "+39 347 123 4567"), card("Marco rossi", "+39 347 123 4568"))),
+        com.centi.contacts.data.DuplicateGroup(com.centi.contacts.data.SameThing.NUMBER, listOf(card("Dad", "+63 917 123 4567"), card("Papa", "0917 123 4567"))),
+    )
+    private fun birthdays() = listOf(
+        com.centi.contacts.data.BirthdayPerson(people[0], com.centi.contacts.data.Birthday(5, 12, 1990)),
+        com.centi.contacts.data.BirthdayPerson(people[2], com.centi.contacts.data.Birthday(5, 13)),
+        com.centi.contacts.data.BirthdayPerson(people[4], com.centi.contacts.data.Birthday(9, 1, 1961)),
+    )
+
+    @Test fun birthdaysReggae() = shot("17_birthdays_reggae", ThemeMode.REGGAE) { BirthdaysContent(birthdays(), Settings(), false, day, nav, {}, {}) }
+    @Test fun birthdaysLight() = shot("17_birthdays_nothing_light", ThemeMode.NOTHING_LIGHT) { BirthdaysContent(birthdays(), Settings(), true, day, nav, {}, {}) }
+    @Test fun duplicatesReggae() = shot("18_duplicates_reggae", ThemeMode.REGGAE) { DuplicatesContent(doubles, 1, nav, {}, {}, {}) }
+    @Test fun duplicatesNone() = shot("18_duplicates_none") { DuplicatesContent(emptyList(), 0, nav, {}, {}, {}) }
     @Test fun newContact() = shot("16_new_contact_wallpaper", ThemeMode.WALLPAPER) { Editor(null) }
     @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun editContact() = shot("16_edit_contact_nothing_light", ThemeMode.NOTHING_LIGHT) { Editor(7) }
     @Test fun editContactJarvis() = shot("16_edit_contact_jarvis") { Editor(7) }

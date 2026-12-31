@@ -17,6 +17,9 @@
     <!-- Keypad vibration and turning the screen off near your ear. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Reminders to call back: on the minute where Android allows it, and kept after a restart. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Finding the separate Contacts app (package visibility, Android 11+). Contact management
          lives in that app; CentiDial only reads contacts for caller ID and search. -->
@@ -98,6 +101,7 @@
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
             android:taskAffinity="com.centidial.call"
+            android:windowSoftInputMode="adjustResize"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:screenOrientation="portrait" />
@@ -122,6 +126,16 @@
         <receiver
             android:name=".call.CallActionReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".call.CallBackReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
 
         <!-- With this, Android leaves the missed call notification to CentiDial while it is the
              default phone app. Only the system can send it. -->

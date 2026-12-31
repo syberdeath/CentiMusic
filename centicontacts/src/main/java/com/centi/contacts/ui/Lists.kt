@@ -9,7 +9,6 @@ import com.centi.kit.components.CallButton
 import com.centi.kit.components.NmIconButton
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -18,15 +17,12 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,24 +35,17 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,41 +63,13 @@ import com.centi.kit.components.mechanicalBorder
 import com.centi.kit.theme.DialIcons
 import com.centi.kit.theme.NmTheme
 import com.centi.kit.theme.Spacing
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
-private val Alphabet = ('A'..'Z').map { it.toString() } + "#"
-
-/** Everyone, A–Z, with the favourites strip on top and a fast scroller on the right edge. */
+/** Everyone, A–Z, under letter headers. */
 @Composable
 fun ContactsScreen(state: ContactsUiState, nav: Nav) {
-    val tick = rememberTick()
-    val scope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
-    val favourites = state.favourites
     val groups = remember(state.contacts) { state.contacts.groupBy { it.section }.toList() }
-    val lead = if (favourites.isNotEmpty()) 1 else 0
-    val letterIndex = remember(groups, lead) {
-        val map = LinkedHashMap<String, Int>()
-        var i = lead
-        groups.forEach { (letter, people) ->
-            map[letter] = i
-            i += 1 + people.size
-        }
-        map
-    }
-    var activeLetter by remember { mutableStateOf<String?>(null) }
-    var railVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(listState.isScrollInProgress, activeLetter) {
-        if (listState.isScrollInProgress || activeLetter != null) {
-            railVisible = true
-        } else {
-            delay(1_200)
-            railVisible = false
-        }
-    }
 
     if (state.contacts.isEmpty()) {
         EmptyState(
@@ -120,46 +81,11 @@ fun ContactsScreen(state: ContactsUiState, nav: Nav) {
         return
     }
 
-    Box(Modifier.fillMaxSize()) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            state = listState,
-            contentPadding = PaddingValues(bottom = DockClearance),
-        ) {
-            groups.forEach { (letter, people) ->
-                item(key = "h-$letter") { LetterHeader(letter, people.size) }
-                items(people, key = { it.id }) { person ->
-                    ContactRow(person, onClick = { nav.openContact(person.id) })
-                }
-            }
-        }
-
-        if (letterIndex.size > 1) {
-            FastScroller(
-                present = letterIndex.keys,
-                visible = railVisible,
-                active = activeLetter,
-                onActive = { letter ->
-                    if (letter != null && letter != activeLetter) {
-                        tick()
-                        letterIndex[letter]?.let { scope.launch { listState.scrollToItem(it) } }
-                    }
-                    activeLetter = letter
-                },
-                modifier = Modifier.align(Alignment.CenterEnd),
-            )
-        }
-        activeLetter?.let { letter ->
-            Box(
-                Modifier
-                    .align(Alignment.Center)
-                    .size(104.dp)
-                    .mechanicalBorder(RoundedCornerShape(28.dp))
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(NmTheme.colors.surface),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(letter, style = NmTheme.type.callerName.copy(fontSize = 56.sp, lineHeight = 56.sp), color = NmTheme.colors.textPrimary)
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = DockClearance)) {
+        groups.forEach { (letter, people) ->
+            item(key = "h-$letter") { LetterHeader(letter, people.size) }
+            items(people, key = { it.id }) { person ->
+                ContactRow(person, onClick = { nav.openContact(person.id) })
             }
         }
     }
@@ -418,77 +344,6 @@ fun SearchResults(query: String, contacts: List<Contact>, nav: Nav) {
                 Box(Modifier.fillMaxWidth().padding(Spacing.xl), contentAlignment = Alignment.Center) {
                     PillButton("Save $digits", { nav.open(Page.SaveTo(digits, null, null)) }, icon = DialIcons.PersonAdd, filled = true)
                 }
-            }
-        }
-    }
-}
-
-/**
- * A–Z fast scroller on the right edge. A thin edge strip always takes drags; while the list moves
- * (or during a drag) the full alphabet shows in a capsule, letters with nobody under them dimmed.
- */
-@Composable
-private fun FastScroller(
-    present: Set<String>,
-    visible: Boolean,
-    active: String?,
-    onActive: (String?) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = NmTheme.colors
-    val current by rememberUpdatedState(onActive)
-    val presentNow by rememberUpdatedState(present)
-    val alpha by animateFloatAsState(if (visible) 1f else 0f, label = "rail")
-    Box(
-        modifier
-            .fillMaxHeight()
-            .padding(top = Spacing.s, bottom = com.centi.kit.components.SuiteDockClearance, end = Spacing.xs)
-            .width(if (visible || alpha > 0.01f) 34.dp else 14.dp)
-            .pointerInput(Unit) {
-                fun pick(y: Float) {
-                    val i = ((y / size.height.coerceAtLeast(1)) * Alphabet.size).toInt().coerceIn(0, Alphabet.lastIndex)
-                    val target = (i until Alphabet.size).firstOrNull { Alphabet[it] in presentNow }
-                        ?: (i downTo 0).firstOrNull { Alphabet[it] in presentNow }
-                    target?.let { current(Alphabet[it]) }
-                }
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    down.consume()
-                    pick(down.position.y)
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull() ?: break
-                        if (!change.pressed) break
-                        pick(change.position.y)
-                        change.consume()
-                    }
-                    current(null)
-                }
-            },
-        contentAlignment = Alignment.CenterEnd,
-    ) {
-        Column(
-            Modifier
-                .width(34.dp)
-                .fillMaxHeight()
-                .graphicsLayer { this.alpha = alpha }
-                .mechanicalBorder(RoundedCornerShape(50))
-                .clip(RoundedCornerShape(50))
-                .background(colors.surface)
-                .padding(vertical = Spacing.m),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            Alphabet.forEach { letter ->
-                Text(
-                    letter,
-                    style = NmTheme.type.dotCaption.copy(fontSize = 13.sp, lineHeight = 14.sp),
-                    color = when {
-                        letter == active -> colors.accent
-                        letter in present -> colors.textPrimary
-                        else -> colors.textTertiary.copy(alpha = 0.45f)
-                    },
-                )
             }
         }
     }

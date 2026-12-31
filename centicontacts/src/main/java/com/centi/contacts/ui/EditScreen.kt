@@ -54,6 +54,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.centi.contacts.data.Birthday
 import com.centi.contacts.data.ContactAccount
 import com.centi.contacts.data.ContactDraft
 import com.centi.contacts.data.DraftField
@@ -180,6 +181,15 @@ internal fun EditForm(
                 Line(null) { Field(draft.title, "Job title", words, Modifier.weight(1f)) { onChange(draft.copy(title = it)) } }
             }
             Fields("Address", Kind.ADDRESS, draft.addresses, KeyboardOptions(capitalization = KeyboardCapitalization.Words), singleLine = false) { onChange(draft.copy(addresses = it)) }
+            GroupLabel("Birthday")
+            SettingsCard {
+                var picking by remember { mutableStateOf(false) }
+                val date = Birthday.parse(draft.birthday)
+                NavigationRow(
+                    DialIcons.Cake, date?.label ?: draft.birthday.ifBlank { "Add birthday" }, { picking = true }, showChevron = false,
+                )
+                if (picking) BirthdayDialog(date, { picking = false; onChange(draft.copy(birthday = it?.stored.orEmpty())) }, { picking = false })
+            }
             GroupLabel("Note")
             SettingsCard {
                 Line(DialIcons.Note) {

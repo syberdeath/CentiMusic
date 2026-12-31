@@ -9,6 +9,7 @@ import android.net.Uri
 import android.provider.ContactsContract
 import android.provider.ContactsContract.AggregationExceptions
 import android.provider.ContactsContract.CommonDataKinds.Email
+import android.provider.ContactsContract.CommonDataKinds.Event
 import android.provider.ContactsContract.CommonDataKinds.Note
 import android.provider.ContactsContract.CommonDataKinds.Organization
 import android.provider.ContactsContract.CommonDataKinds.Phone
@@ -57,10 +58,12 @@ data class ContactDraft(
     val emails: List<DraftField> = emptyList(),
     val addresses: List<DraftField> = emptyList(),
     val note: String = "",
+    /** As stored: 1990-05-12 or --05-12 (see [Birthday]). */
+    val birthday: String = "",
 ) {
     /** There is something worth saving. */
     val hasContent: Boolean
-        get() = listOf(first, last, company, title, note).any { it.isNotBlank() } || (phones + emails + addresses).any { it.value.isNotBlank() }
+        get() = listOf(first, last, company, title, note, birthday).any { it.isNotBlank() } || (phones + emails + addresses).any { it.value.isNotBlank() }
 }
 
 /** A contact as it was read: [draft], and the rows it came from. */
@@ -75,6 +78,7 @@ data class ContactSource(
     val nameIds: List<Long> = emptyList(),
     val companyId: Long? = null,
     val noteId: Long? = null,
+    val birthdayIds: List<Long> = emptyList(),
 )
 
 /** Splits "Maria dela Cruz" into what goes before the last word, and the last word. */
@@ -114,6 +118,7 @@ class ContactEditor(context: Context) {
         val names = ArrayList<Triple<Long, Long, Pair<String, String>>>()
         var company: Triple<Long, String, String>? = null
         var note: Pair<Long, String>? = null
+        val birthdays = ArrayList<Pair<Long, String>>()
         val phones = ArrayList<DraftField>()
         val emails = ArrayList<DraftField>()
         val addresses = ArrayList<DraftField>()
@@ -147,6 +152,7 @@ class ContactEditor(context: Context) {
                     Email.CONTENT_ITEM_TYPE -> emails.add(id, text(3), type, c.getString(5)) { a, b -> a.trim().equals(b.trim(), ignoreCase = true) }
                     StructuredPostal.CONTENT_ITEM_TYPE -> addresses.add(id, text(3), type, c.getString(5)) { a, b -> a.trim() == b.trim() }
                     Organization.CONTENT_ITEM_TYPE -> if (company == null) company = Triple(id, text(3), text(6))
+                    Event.CONTENT_ITEM_TYPE -> if (type == Event.TYPE_BIRTHDAY && text(3).isNotBlank()) birthdays += id to text(3).trim()
                     Note.CONTENT_ITEM_TYPE -> if (note == null && text(3).isNotBlank()) note = id to text(3)
                 }
             }
@@ -160,9 +166,11 @@ class ContactEditor(context: Context) {
                 first = name?.third?.first.orEmpty(), last = name?.third?.second.orEmpty(),
                 company = company?.second.orEmpty(), title = company?.third.orEmpty(),
                 phones = phones, emails = emails, addresses = addresses, note = note?.second.orEmpty(),
+                birthday = birthdays.firstOrNull()?.second.orEmpty(),
             ),
             nameIds = names.filter { it.third == name?.third }.map { it.first },
             companyId = company?.first, noteId = note?.first,
+            birthdayIds = birthdays.filter { it.second == birthdays.first().second }.map { it.first },
         )
     }
 
@@ -205,6 +213,13 @@ class ContactEditor(context: Context) {
             source.noteId == null -> inserts += Note.CONTENT_ITEM_TYPE to values(Note.NOTE to draft.note)
             draft.note.isBlank() -> delete(source.noteId)
             else -> update(source.noteId, values(Note.NOTE to draft.note))
+        }
+
+        if (draft.birthday.trim() != was.birthday.trim()) when {
+            draft.birthday.isBlank() -> source.birthdayIds.forEach(::delete)
+            source.birthdayIds.isEmpty() -> inserts += Event.CONTENT_ITEM_TYPE to
+                values(Event.START_DATE to draft.birthday).apply { put(Event.TYPE, Event.TYPE_BIRTHDAY) }
+            else -> source.birthdayIds.forEach { update(it, values(Event.START_DATE to draft.birthday)) }
         }
 
         fun rows(mime: String, value: String, type: String, label: String, before: List<DraftField>, after: List<DraftField>) {

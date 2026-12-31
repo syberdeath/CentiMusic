@@ -133,7 +133,7 @@ fun SettingsScreen(state: ContactsUiState, vm: ContactsViewModel, nav: Nav) {
 
             GroupLabel("Feel")
             SettingsCard {
-                ToggleRow(DialIcons.Vibrate, "Haptics", "A light tick on taps and the A–Z scroller", settings.haptics) { on ->
+                ToggleRow(DialIcons.Vibrate, "Haptics", "A light tick on taps", settings.haptics) { on ->
                     vm.updateSettings { it.copy(haptics = on) }
                 }
             }
@@ -141,6 +141,13 @@ fun SettingsScreen(state: ContactsUiState, vm: ContactsViewModel, nav: Nav) {
             GroupLabel("Contacts")
             SettingsCard {
                 NavigationRow(DialIcons.PersonAdd, "New contact", { nav.open(Page.Edit()) })
+                CardDivider()
+                NavigationRow(DialIcons.Merge, "Merge duplicates", { nav.open(Page.DuplicatesPage) }, subtitle = "Find people saved more than once")
+                CardDivider()
+                NavigationRow(
+                    DialIcons.Cake, "Birthdays", { nav.open(Page.Birthdays) },
+                    subtitle = if (settings.birthdayReminders) "Reminders at %02d:00".format(settings.birthdayHour) else "Reminders are off",
+                )
                 CardDivider()
                 NavigationRow(DialIcons.Account, "Accounts, import & export", { ContactActions.openSystemContacts(context) }, subtitle = "In the system contacts app")
                 CardDivider()

@@ -86,17 +86,37 @@ import com.centi.kit.theme.NmTheme
 import com.centi.kit.theme.Scene
 import com.centi.kit.theme.Spacing
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import java.time.ZonedDateTime
+import com.centidial.call.CallBackTime
+import com.centidial.call.CallBacks
+import com.centidial.data.CallNotes
+import com.centidial.ui.components.LocalPrefs
 
 @Composable
 fun CallScreen(onFinished: () -> Unit) {
     val state by CallManager.state.collectAsStateWithLifecycle()
     val audio by CallManager.audio.collectAsStateWithLifecycle()
-    val call = state.primary ?: state.ended
+    val context = LocalContext.current
+    // CallManager forgets an ended call after a moment; a note may still be being written.
+    var last by remember { mutableStateOf<CallInfo?>(null) }
+    LaunchedEffect(state.primary, state.ended) { (state.primary ?: state.ended)?.let { last = it } }
+    val call = state.primary ?: state.ended ?: last?.copy(phase = CallPhase.Ended)
+    var draft by rememberSaveable { mutableStateOf<String?>(null) }
+    var draftNumber by rememberSaveable { mutableStateOf("") }
+    val offerNote = LocalPrefs.current.noteAfterCall && call != null && call.connectedAt > 0 && call.number.isNotBlank()
+    val saveDraft = {
+        CallNotes.add(context, draftNumber, draft.orEmpty())
+        draft = null
+    }
+    // Another call comes in while writing: keep what is there.
+    LaunchedEffect(state.primary != null) { if (state.primary != null && draft != null) saveDraft() }
 
     // Nothing left to show: close after the "Call ended" moment.
-    LaunchedEffect(state.primary == null) {
-        if (state.primary == null) {
-            delay(if (state.ended != null) 1400 else 300)
+    LaunchedEffect(state.primary == null, draft == null, offerNote) {
+        if (state.primary == null && draft == null) {
+            delay(if (offerNote) 5000 else if (call != null) 1400 else 300)
             onFinished()
         }
     }
@@ -104,24 +124,38 @@ fun CallScreen(onFinished: () -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
         SuiteBackdrop(intensity = 0.5f)
-        if (call != null) CallContent(call, state.secondary, audio)
+        if (call != null) {
+            CallContent(call, state.secondary, audio) {
+                if (offerNote) {
+                    AfterCall(draft, { draftNumber = call.number; draft = it }, onSave = { saveDraft(); onFinished() }, onClose = onFinished)
+                } else {
+                    Spacer(Modifier.height(120.dp))
+                }
+            }
+        }
     }
 }
 
 @Composable
-internal fun CallContent(call: CallInfo, secondary: CallInfo?, audio: AudioInfo) {
+internal fun CallContent(call: CallInfo, secondary: CallInfo?, audio: AudioInfo, afterCall: @Composable () -> Unit = { Spacer(Modifier.height(120.dp)) }) {
     val context = LocalContext.current
     val colors = NmTheme.colors
     val formatter = remember { NumberFormatter(context) }
     val photo = rememberContactPhoto(call.photoUri)
     var keypadOpen by rememberSaveable { mutableStateOf(false) }
     var dtmf by rememberSaveable { mutableStateOf("") }
+    // What was written down last time, unless the phone is locked and someone else may be looking.
+    val note = remember(call.number, call.phase == CallPhase.Ringing) {
+        val locked = context.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
+        if (call.phase == CallPhase.Ringing && !locked) CallNotes.latest(context, call.number)?.text else null
+    }
     val ringingOrDialing = call.phase in setOf(CallPhase.Connecting, CallPhase.Dialing, CallPhase.Ringing)
 
     Column(
         Modifier
             .fillMaxSize()
-            .systemBarsPadding(),
+            .systemBarsPadding()
+            .imePadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         StateBar(call)
@@ -139,8 +173,9 @@ internal fun CallContent(call: CallInfo, secondary: CallInfo?, audio: AudioInfo)
                 keypadOpen -> 84.dp
                 call.name != null && call.number.isNotBlank() -> 182.dp
                 else -> 156.dp
-            } + if (secondary != null && !keypadOpen) 52.dp else 0.dp
-            val orbSize = minOf(maxWidth * 0.8f, maxHeight - textBlock, 300.dp)
+            } + (if (secondary != null && !keypadOpen) 52.dp else 0.dp) + if (note != null) 28.dp else 0.dp
+            // An incoming call shows who it is as large as the phone allows.
+            val orbSize = if (call.phase == CallPhase.Ringing) minOf(maxWidth * 0.96f, maxHeight - textBlock, 400.dp) else minOf(maxWidth * 0.8f, maxHeight - textBlock, 300.dp)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (orbSize >= 88.dp) {
                     CallerOrb(photo = photo, animate = ringingOrDialing, size = orbSize)
@@ -171,6 +206,13 @@ internal fun CallContent(call: CallInfo, secondary: CallInfo?, audio: AudioInfo)
                         maxLines = 1,
                     )
                 }
+                if (note != null) {
+                    Spacer(Modifier.height(Spacing.s))
+                    Text(
+                        "“$note”", style = NmTheme.type.bodySmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = Spacing.xxxl),
+                    )
+                }
                 Spacer(Modifier.height(Spacing.m))
                 if (keypadOpen && dtmf.isNotEmpty()) {
                     Text(dtmf.takeLast(18), style = NmTheme.type.number.copy(fontSize = 22.sp, lineHeight = 26.sp), color = colors.textPrimary, maxLines = 1)
@@ -187,7 +229,7 @@ internal fun CallContent(call: CallInfo, secondary: CallInfo?, audio: AudioInfo)
         when (call.phase) {
             CallPhase.Ringing -> IncomingControls(call)
             CallPhase.SelectAccount -> AccountPicker()
-            CallPhase.Ended -> Spacer(Modifier.height(120.dp))
+            CallPhase.Ended -> afterCall()
             else -> {
                 ControlCard {
                     AnimatedContent(
@@ -477,28 +519,33 @@ private fun IncomingControls(call: CallInfo) {
         animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
         label = "pulse",
     )
+    var panel by rememberSaveable(call.id) { mutableStateOf(RingPanel.BUTTONS) }
+    if (panel != RingPanel.BUTTONS) {
+        RingOptions(call, panel) { panel = RingPanel.BUTTONS }
+        return
+    }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.xxxl),
+                .padding(horizontal = Spacing.xxl),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            HangUpButton(onClick = { CallManager.decline() }, size = 80.dp, label = "Decline")
+            HangUpButton(onClick = { CallManager.decline() }, size = 92.dp, label = "Decline")
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 // Same footprint as Decline (button + ring) so the two line up.
-                Box(Modifier.size(100.dp), contentAlignment = Alignment.Center) {
-                    HudHangRing(100.dp, colors.textPrimary)
+                Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
+                    HudHangRing(112.dp, colors.textPrimary)
                     Box(
                         Modifier
                             .scale(pulse)
-                            .size(80.dp)
+                            .size(92.dp)
                             .clip(CircleShape)
                             .background(colors.inverse)
                             .clickable(role = Role.Button, onClickLabel = "Answer") { CallManager.answer() },
                         contentAlignment = Alignment.Center,
                     ) {
-                        DotIcon(DotGlyphs.Phone, colors.onInverse, size = 32.dp, showGrid = false)
+                        DotIcon(DotGlyphs.Phone, colors.onInverse, size = 37.dp, showGrid = false)
                     }
                 }
                 Spacer(Modifier.height(Spacing.s))
@@ -507,12 +554,48 @@ private fun IncomingControls(call: CallInfo) {
         }
         if (call.number.isNotBlank()) {
             Spacer(Modifier.height(Spacing.xl))
-            PillButton("Reply with message", icon = DialIcons.Message, onClick = {
-                CallManager.decline()
-                Telephony.message(context, call.number)
-            })
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                PillButton("Reply", { panel = RingPanel.REPLY }, icon = DialIcons.Message)
+                PillButton("Remind me", { panel = RingPanel.REMIND }, icon = DialIcons.Clock)
+            }
         }
         Spacer(Modifier.height(Spacing.s))
+    }
+}
+
+internal enum class RingPanel { BUTTONS, REPLY, REMIND }
+
+/** In place of the answer buttons: texts to decline with, or when to be reminded. The phone keeps ringing until one is tapped. */
+@Composable
+internal fun RingOptions(call: CallInfo, panel: RingPanel, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val colors = NmTheme.colors
+    val replies = LocalPrefs.current.quickReplies
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Kicker(if (panel == RingPanel.REPLY) "Decline and text" else "Decline and remind me", Modifier.padding(horizontal = Spacing.m))
+        val option: @Composable (String, () -> Unit) -> Unit = { text, onClick ->
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(colors.surfaceHigh)
+                    .clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = Spacing.l, vertical = Spacing.s),
+                contentAlignment = Alignment.CenterStart,
+            ) { Text(text, style = NmTheme.type.body, color = colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        }
+        if (panel == RingPanel.REPLY) {
+            replies.forEach { text -> option(text) { CallManager.declineWith(text) } }
+            option("Write a message…") {
+                CallManager.decline()
+                Telephony.message(context, call.number)
+            }
+        } else {
+            CallBackTime.offered().forEach { time ->
+                option(time.label) {
+                    CallBacks.add(context, call.number, call.name, time.from(ZonedDateTime.now()).toInstant().toEpochMilli())
+                    CallManager.decline()
+                }
+            }
+        }
+        PillButton("Back", onBack, Modifier.align(Alignment.CenterHorizontally))
     }
 }
 

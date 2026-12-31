@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handle(intent)
         val store = SettingsStore.get(this)
+        BirthdayReminders.schedule(this)
         // Carry over the theme chosen before the look was shared between the apps.
         store.legacyTheme?.let { old ->
             ThemeMode.entries.firstOrNull { it.name == old }?.let { LookStore.get(this).seedIfUnset(Look(theme = it)) }

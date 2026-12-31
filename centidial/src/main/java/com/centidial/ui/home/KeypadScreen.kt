@@ -92,6 +92,7 @@ fun DialerPad(
     val clipboard = LocalClipboardManager.current
     val tones = rememberKeyTones()
     val t9 = LocalPrefs.current.t9Search
+    val speedDial = LocalPrefs.current.speedDial
 
     val matches = remember(typed, contacts, t9) {
         if (typed.isEmpty()) {
@@ -207,6 +208,11 @@ fun DialerPad(
                                 true
                             }
                             key == '1' && typed.isEmpty() -> Telephony.callVoicemail(context)
+                            key in '2'..'9' && typed.isEmpty() -> {
+                                val who = speedDial[key - '0']
+                                if (who != null) actions.call(who.number) else actions.open(Screen.SpeedDialPage(key - '0'))
+                                true
+                            }
                             else -> false
                         }
                     },

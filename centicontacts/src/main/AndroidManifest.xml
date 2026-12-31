@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <!-- "Call now": the call itself is placed by the phone app (CentiDial when it's the default). -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- Birthday reminders, also after the phone restarts. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <!-- Package visibility (Android 11+): the apps we hand off to. -->
@@ -91,6 +94,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_favourites_info" />
+        </receiver>
+
+        <receiver
+            android:name=".BirthdayReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
         </receiver>
     </application>
 </manifest>

@@ -258,8 +258,10 @@ If a companion app isn't installed, the phone's own app is used.
 
 ### CentiContact
 
-- **Contacts tab:** a favourites strip, everyone under dot-type A–Z headers with a call button on
-  each, and a large A–Z scroller on the right edge.
+- **Contacts tab:** everyone under dot-type A–Z headers with a call button on each.
+- **Merge duplicates:** finds the same name, number or email and joins the entries with Android's own aggregation
+  exceptions, so nothing is deleted and it can be undone.
+- **Birthdays:** a soonest-first list and a daily reminder at a chosen hour; birthdays are edited in the contact editor.
 - **Favourites tab:** starred people as tiles.
 - **Search:** names, initials and numbers; an unknown number can be saved.
 - **Contact page:** a halftone dot portrait, Call / Message / Email / Edit, and cards for numbers,

@@ -220,6 +220,11 @@ object CallManager {
         ringing()?.reject(false, null)
     }
 
+    /** Declines and has the phone text [text] to the caller. */
+    fun declineWith(text: String) {
+        ringing()?.reject(true, text)
+    }
+
     /** Ends the call on screen: declines it if it's ringing. */
     fun hangUp() {
         val call = primaryCall() ?: return

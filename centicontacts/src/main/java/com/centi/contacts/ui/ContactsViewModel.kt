@@ -9,6 +9,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.centi.contacts.BirthdayReminders
+import com.centi.contacts.data.BirthdayPerson
+import com.centi.contacts.data.ContactMerger
+import com.centi.contacts.data.DuplicateGroup
+import com.centi.contacts.data.Duplicates
 import com.centi.contacts.data.ContactAccount
 import com.centi.contacts.data.ContactDraft
 import com.centi.contacts.data.ContactEditor
@@ -104,6 +109,37 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setPermission(isGranted: Boolean) {
         granted.value = isGranted
+    }
+
+    // ---- Duplicates ----
+
+    private val merger = ContactMerger(app)
+
+    /** Contacts that look like one person; null while they are being compared. */
+    val duplicates: StateFlow<List<DuplicateGroup>?> = combine(repo.contacts(), store.settings) { list, s -> Duplicates.find(merger.cards(list), s.notDuplicates) }
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun merge(groups: List<DuplicateGroup>, onDone: (List<List<Long>>) -> Unit) {
+        viewModelScope.launch { onDone(groups.mapNotNull { g -> merger.merge(g.people.map { it.contact.id }) }) }
+    }
+
+    fun undoMerge(joined: List<List<Long>>) {
+        viewModelScope.launch { joined.forEach { merger.split(it) } }
+    }
+
+    fun notDuplicates(group: DuplicateGroup) = updateSettings { it.copy(notDuplicates = it.notDuplicates + group.key) }
+
+    // ---- Birthdays ----
+
+    /** Null while they are being read. */
+    val birthdays: StateFlow<List<BirthdayPerson>?> = repo.birthdays().map<List<BirthdayPerson>, List<BirthdayPerson>?> { it }
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun updateReminders(change: (Settings) -> Settings) {
+        updateSettings(change)
+        BirthdayReminders.schedule(getApplication(), store.settings.value)
     }
 
     /** Pages over the tabs. */

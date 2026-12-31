@@ -105,6 +105,8 @@ sealed interface Page {
     data class Detail(val id: Long) : Page
     data class SaveTo(val number: String?, val email: String?, val name: String?) : Page
     data object SettingsPage : Page
+    data object Birthdays : Page
+    data object DuplicatesPage : Page
 
     /** The editor: a new contact when [id] is null. The rest is filled in to start with, or added to the contact. */
     class Edit(
@@ -256,6 +258,18 @@ fun ContactsApp(request: ContactRequest?) {
                                 leadingIcon = { Icon(DialIcons.PersonAdd, null, tint = colors.accent, modifier = Modifier.size(20.dp)) },
                                 onClick = { menu = false; nav.open(Page.Edit()) },
                             )
+                            if (state.granted) {
+                                DropdownMenuItem(
+                                    text = { Text("Birthdays", style = NmTheme.type.body, color = colors.textPrimary) },
+                                    leadingIcon = { Icon(DialIcons.Cake, null, tint = colors.accent, modifier = Modifier.size(20.dp)) },
+                                    onClick = { menu = false; nav.open(Page.Birthdays) },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Merge duplicates", style = NmTheme.type.body, color = colors.textPrimary) },
+                                    leadingIcon = { Icon(DialIcons.Merge, null, tint = colors.accent, modifier = Modifier.size(20.dp)) },
+                                    onClick = { menu = false; nav.open(Page.DuplicatesPage) },
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text("Settings", style = NmTheme.type.body, color = colors.textPrimary) },
                                 leadingIcon = { Icon(DialIcons.Settings, null, tint = colors.accent, modifier = Modifier.size(20.dp)) },
@@ -361,6 +375,8 @@ fun ContactsApp(request: ContactRequest?) {
                             is Page.SaveTo -> SaveScreen(page, state, nav)
                             is Page.Edit -> EditScreen(page, vm, nav)
                             Page.SettingsPage -> SettingsScreen(state, vm, nav)
+                            Page.Birthdays -> BirthdaysScreen(vm, nav)
+                            Page.DuplicatesPage -> DuplicatesScreen(vm, nav)
                         }
                     }
                 }

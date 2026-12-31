@@ -24,6 +24,11 @@ data class Settings(
     val sortByLastName: Boolean = false,
     val showNumbers: Boolean = true,
     val haptics: Boolean = true,
+    val birthdayReminders: Boolean = true,
+    val birthdayHour: Int = 9,
+    val birthdayDayBefore: Boolean = false,
+    /** Groups marked "Not the same person" (see DuplicateGroup.key). */
+    val notDuplicates: Set<String> = emptySet(),
 )
 
 /** App settings, kept in SharedPreferences and exposed as a flow. */
@@ -39,6 +44,10 @@ class SettingsStore private constructor(context: Context) {
         sortByLastName = prefs.getBoolean("sort_last", false),
         showNumbers = prefs.getBoolean("numbers", true),
         haptics = prefs.getBoolean("haptics", true),
+        birthdayReminders = prefs.getBoolean("birthdays", true),
+        birthdayHour = prefs.getInt("birthday_hour", 9).coerceIn(0, 23),
+        birthdayDayBefore = prefs.getBoolean("birthday_before", false),
+        notDuplicates = prefs.getStringSet("not_duplicates", null).orEmpty().toSet(),
     )
 
     /** The theme older builds kept here; now the look is shared by all Centi apps (centikit). */
@@ -60,6 +69,10 @@ class SettingsStore private constructor(context: Context) {
             .putBoolean("sort_last", next.sortByLastName)
             .putBoolean("numbers", next.showNumbers)
             .putBoolean("haptics", next.haptics)
+            .putBoolean("birthdays", next.birthdayReminders)
+            .putInt("birthday_hour", next.birthdayHour)
+            .putBoolean("birthday_before", next.birthdayDayBefore)
+            .putStringSet("not_duplicates", next.notDuplicates)
             .apply()
         _settings.value = next
     }

@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
 
 enum class AvatarStyle(val label: String) { PHOTO("Photo"), INITIALS("Initials") }
 
@@ -27,6 +29,11 @@ enum class IncomingStyle(val label: String) { FULL_SCREEN("Full screen"), POP_UP
 
 enum class StartTab(val label: String) { DIALER("Dialer"), RECENTS("Recents") }
 
+/** Who a held key calls. */
+data class SpeedDial(val number: String, val name: String?)
+
+val DefaultReplies = listOf("Can't talk now. I'll call you back.", "I'm on my way.", "In a meeting. Talk later?", "Please text me.")
+
 data class DialPrefs(
     val avatarStyle: AvatarStyle = AvatarStyle.PHOTO,
     val orbitStyle: OrbitStyle = OrbitStyle.THEME,
@@ -43,6 +50,11 @@ data class DialPrefs(
     val vibrateOnEnd: Boolean = false,
     val groupRecents: Boolean = true,
     val tapRecentToCall: Boolean = false,
+    /** Keys 2 to 9. */
+    val speedDial: Map<Int, SpeedDial> = emptyMap(),
+    /** Texts offered when declining a call. */
+    val quickReplies: List<String> = DefaultReplies,
+    val noteAfterCall: Boolean = true,
 )
 
 /** App settings, kept in SharedPreferences so the call service can read them synchronously. */
@@ -79,6 +91,11 @@ object DialSettings {
             putBoolean("vibrate_end", next.vibrateOnEnd)
             putBoolean("group_recents", next.groupRecents)
             putBoolean("tap_recent_call", next.tapRecentToCall)
+            putString("speed_dial", JSONObject().apply {
+                next.speedDial.forEach { (key, who) -> put("$key", JSONObject().put("number", who.number).put("name", who.name ?: "")) }
+            }.toString())
+            putString("quick_replies", JSONArray(next.quickReplies).toString())
+            putBoolean("note_after_call", next.noteAfterCall)
             apply()
         }
     }
@@ -112,6 +129,12 @@ object DialSettings {
             vibrateOnEnd = p.getBoolean("vibrate_end", d.vibrateOnEnd),
             groupRecents = p.getBoolean("group_recents", d.groupRecents),
             tapRecentToCall = p.getBoolean("tap_recent_call", d.tapRecentToCall),
+            speedDial = runCatching {
+                val json = JSONObject(p.getString("speed_dial", null) ?: "{}")
+                json.keys().asSequence().associate { key -> key.toInt() to json.getJSONObject(key).let { SpeedDial(it.getString("number"), it.getString("name").ifEmpty { null }) } }
+            }.getOrDefault(d.speedDial),
+            quickReplies = runCatching { JSONArray(p.getString("quick_replies", null)!!).let { a -> List(a.length()) { a.getString(it) } } }.getOrDefault(d.quickReplies),
+            noteAfterCall = p.getBoolean("note_after_call", d.noteAfterCall),
         )
     }
 

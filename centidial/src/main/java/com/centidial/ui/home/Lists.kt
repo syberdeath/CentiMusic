@@ -43,7 +43,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.centi.kit.components.NmIconButton
+import com.centi.kit.components.SettingsCard
+import com.centidial.call.CallBack
+import com.centidial.call.CallBacks
 import com.centidial.call.Telephony
+import com.centidial.data.CallNote
+import com.centidial.data.CallNotes
 import com.centidial.data.CallKind
 import com.centidial.data.Contact
 import com.centidial.data.PhoneText
@@ -144,6 +151,9 @@ fun RecentsScreen(
     val shown = remember(recents, filter) { recents.filter { filter.accepts(it) } }
     val missedCount = remember(recents) { recents.count { CallFilter.Missed.accepts(it) } }
     val favourites = remember(contacts) { contacts.filter { it.starred && it.numbers.isNotEmpty() } }
+    val context = LocalContext.current
+    val callBacks by CallBacks.state(context).collectAsStateWithLifecycle()
+    val notes by CallNotes.state(context).collectAsStateWithLifecycle()
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = DockClearance + Spacing.l)) {
         item(key = "filters") {
@@ -154,6 +164,9 @@ fun RecentsScreen(
                 onSelect = { filter = it },
                 dot = { it == CallFilter.Missed && missedCount > 0 },
             )
+        }
+        if (filter == CallFilter.All && callBacks.isNotEmpty()) {
+            item(key = "call-back") { CallBackCard(callBacks, now, actions) }
         }
         if (filter == CallFilter.All && favourites.isNotEmpty()) {
             item(key = "favourites") { FavouritesStrip(favourites, actions) }
@@ -190,9 +203,44 @@ fun RecentsScreen(
                     contact = index.forNumber(call.number),
                     now = now,
                     actions = actions,
+                    note = notes[CallNotes.key(call.number)]?.firstOrNull(),
                     expanded = expanded == call.id,
                     onToggle = { expanded = if (expanded == call.id) null else call.id },
                 )
+            }
+        }
+    }
+}
+
+/** Who still has to be called back, and when. */
+@Composable
+private fun CallBackCard(items: List<CallBack>, now: Long, actions: DialerActions) {
+    val context = LocalContext.current
+    val colors = NmTheme.colors
+    Column(Modifier.padding(bottom = Spacing.s)) {
+        Kicker("Call back", Modifier.padding(start = Spacing.gutter, top = Spacing.s, bottom = Spacing.s), color = colors.gold)
+        SettingsCard {
+            items.forEach { item ->
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClickLabel = "Call") { CallBacks.cancel(context, item.id); actions.call(item.number) }
+                        .padding(start = Spacing.l, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(DialIcons.Clock, null, tint = colors.accent, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(Spacing.l))
+                    Column(Modifier.weight(1f)) {
+                        Text(item.name ?: actions.formatter.format(item.number), style = NmTheme.type.title, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            if (item.at <= now) "Now" else android.text.format.DateUtils.formatDateTime(
+                                context, item.at,
+                                android.text.format.DateUtils.FORMAT_SHOW_TIME or
+                                    if (android.text.format.DateUtils.isToday(item.at)) 0 else android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY,
+                            ),
+                            style = NmTheme.type.bodySmall, color = colors.textSecondary, maxLines = 1,
+                        )
+                    }
+                    NmIconButton(DialIcons.Close, "Remove reminder", { CallBacks.cancel(context, item.id) }, tint = colors.textSecondary, iconSize = 18.dp)
+                }
             }
         }
     }
@@ -242,6 +290,7 @@ private fun RecentRow(
     contact: Contact?,
     now: Long,
     actions: DialerActions,
+    note: CallNote?,
     expanded: Boolean,
     onToggle: () -> Unit,
 ) {
@@ -253,6 +302,10 @@ private fun RecentRow(
     val number = actions.formatter.format(call.number)
     val title = name ?: number.ifBlank { "Private number" }
     val is24 = android.text.format.DateFormat.is24HourFormat(context)
+    var reminding by remember { mutableStateOf(false) }
+    var noting by remember { mutableStateOf(false) }
+    if (reminding) RemindDialog(call.number, name) { reminding = false }
+    if (noting) NotesDialog(call.number, title) { noting = false }
     Column(
         Modifier
             .fillMaxWidth()
@@ -328,6 +381,10 @@ private fun RecentRow(
                     call.durationSeconds.takeIf { it > 0 }?.let(PhoneText::shortDuration),
                 ).joinToString("  ·  ")
                 Text(details.uppercase(), style = NmTheme.type.dotCaption, color = colors.textTertiary)
+                if (note != null) {
+                    Spacer(Modifier.height(Spacing.xs))
+                    Text("“${note.text}”", style = NmTheme.type.bodySmall, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
                 Spacer(Modifier.height(Spacing.s))
                 // Equal-width quick actions: always one tidy row.
                 Row(Modifier.fillMaxWidth()) {
@@ -339,6 +396,12 @@ private fun RecentRow(
                         } else {
                             QuickAction(DialIcons.PersonAdd, "Save", Modifier.weight(1f)) { actions.saveNumber(call.number) }
                         }
+                    }
+                }
+                Row(Modifier.fillMaxWidth()) {
+                    if (call.number.isNotBlank()) {
+                        QuickAction(DialIcons.Clock, "Remind", Modifier.weight(1f)) { reminding = true }
+                        QuickAction(DialIcons.Note, "Note", Modifier.weight(1f)) { noting = true }
                     }
                     QuickAction(
                         DialIcons.Trash,

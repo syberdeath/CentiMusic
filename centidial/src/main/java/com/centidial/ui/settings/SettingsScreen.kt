@@ -76,13 +76,14 @@ import com.centi.kit.components.SettingsCard
 import com.centi.kit.components.ToggleRow
 import com.centi.kit.components.TopBar
 import com.centidial.ui.home.DialerActions
+import com.centidial.ui.home.Screen
 import com.centi.kit.theme.DialIcons
 import com.centi.kit.theme.NmTheme
 import com.centi.kit.theme.Spacing
 import kotlin.math.PI
 import kotlin.math.sin
 
-private enum class SettingsDialog { Avatar, Orbit, Incoming, StartTab, ContactsApp, Privacy, About }
+private enum class SettingsDialog { Avatar, Orbit, Incoming, Replies, StartTab, ContactsApp, Privacy, About }
 
 /** Phone settings that can hide an incoming call. */
 private data class CallBlocks(val notificationsOn: Boolean, val popUpsOn: Boolean, val fullScreenOn: Boolean) {
@@ -196,6 +197,11 @@ fun SettingsScreen(actions: DialerActions) {
                     DialIcons.Incoming, "While using the phone", { dialog = SettingsDialog.Incoming },
                     value = prefs.incomingStyle.label,
                 )
+                CardDivider()
+                NavigationRow(
+                    DialIcons.Message, "Quick replies", { dialog = SettingsDialog.Replies },
+                    subtitle = prefs.quickReplies.firstOrNull() ?: "None",
+                )
                 // Only what needs fixing on this phone.
                 if (!blocks.notificationsOn) {
                     CardDivider()
@@ -244,11 +250,20 @@ fun SettingsScreen(actions: DialerActions) {
                 ToggleRow(DialIcons.Vibrate, "Vibrate when a call ends", null, prefs.vibrateOnEnd) { v ->
                     update { it.copy(vibrateOnEnd = v) }
                 }
+                CardDivider()
+                ToggleRow(DialIcons.Note, "Note after a call", "Offers to write something down", prefs.noteAfterCall) { v ->
+                    update { it.copy(noteAfterCall = v) }
+                }
             }
         }
         item {
             GroupLabel("Keypad")
             SettingsCard {
+                NavigationRow(
+                    DialIcons.Phone, "Speed dial", { actions.open(Screen.SpeedDialPage()) }, subtitle = "Hold a key to call someone",
+                    value = prefs.speedDial.size.takeIf { it > 0 }?.toString(),
+                )
+                CardDivider()
                 ToggleRow(DialIcons.Speaker, "Dial pad tones", "Also follows the system sound setting", prefs.keypadTones) { v ->
                     update { it.copy(keypadTones = v) }
                 }
@@ -338,6 +353,9 @@ fun SettingsScreen(actions: DialerActions) {
             onSelect = { style -> update { it.copy(incomingStyle = style) }; dialog = null },
             onDismiss = { dialog = null },
         )
+        SettingsDialog.Replies -> RepliesDialog(
+            prefs.quickReplies, onSave = { list -> update { it.copy(quickReplies = list) }; dialog = null }, onDismiss = { dialog = null },
+        )
         SettingsDialog.StartTab -> ChoiceDialog(
             title = "Open on",
             options = StartTab.entries,
@@ -359,6 +377,41 @@ fun SettingsScreen(actions: DialerActions) {
         SettingsDialog.About -> AboutDialog(version) { dialog = null }
         null -> Unit
     }
+}
+
+/** The four texts offered when declining; an empty one is left out. */
+@Composable
+private fun RepliesDialog(replies: List<String>, onSave: (List<String>) -> Unit, onDismiss: () -> Unit) {
+    val colors = NmTheme.colors
+    var drafts by remember { mutableStateOf(List(4) { replies.getOrElse(it) { "" } }) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        shape = RoundedCornerShape(24.dp),
+        title = { Text("Quick replies", style = NmTheme.type.sectionTitle, color = colors.textPrimary) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                drafts.forEachIndexed { i, text ->
+                    androidx.compose.foundation.text.BasicTextField(
+                        text, { v -> drafts = drafts.toMutableList().also { it[i] = v.take(150) } },
+                        textStyle = NmTheme.type.body.copy(color = colors.textPrimary),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accent),
+                        decorationBox = { inner ->
+                            Box(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colors.surfaceHigh).heightIn(min = 48.dp).padding(Spacing.m),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                if (text.isEmpty()) Text("Reply ${i + 1}", style = NmTheme.type.body, color = colors.textSecondary)
+                                inner()
+                            }
+                        },
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(drafts.map { it.trim() }.filter { it.isNotEmpty() }) }) { Text("Save", color = colors.accent) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = colors.textSecondary) } },
+    )
 }
 
 /** Every caller animation as a live tile, so you can see them before choosing. */
