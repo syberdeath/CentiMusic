@@ -68,9 +68,9 @@ Accessibility settings. It asks for no screen content. Only the three buttons ta
 a touch elsewhere they don't either, as a PIN pad may be opening under them. The player steps aside for a call or the
 camera, and a paused song keeps it for ten minutes.
 
-Apps can't restyle Android's own player. *Hide Android's player* switches it off with root
-(`media_controls_lock_screen`, Android 13 and later). That is one setting for every app, so turn the switch off again
-before uninstalling CentiMusic.
+Apps can't restyle Android's own player. With root, CentiMusic is granted `WRITE_SECURE_SETTINGS` once and turns
+`media_controls_lock_screen` (Android 13 and later) off while it has a song, and back on afterwards, so other apps
+keep their player. Without it, a shorter layout keeps to the room below Android's player.
 
 ### Pulse visualizer
 

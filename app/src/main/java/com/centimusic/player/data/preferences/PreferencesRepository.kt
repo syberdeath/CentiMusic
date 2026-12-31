@@ -112,8 +112,8 @@ data class UserPreferences(
     /** Folder of .lrc files (a system folder permission), or empty. */
     val lyricsFolder: String = "",
     val lockPulsePosition: LockPulsePosition = LockPulsePosition.MIDDLE,
-    /** Android's own player is hidden on the lock screen (done with root). */
-    val lockHidesSystemPlayer: Boolean = false,
+    /** Hide Android's own player while CentiMusic's is on the lock screen (needs root). */
+    val lockHidesSystemPlayer: Boolean = true,
 ) {
     /** The current theme's chosen visualizer, or null for its default. */
     val pulseStyle: PulseStyle? get() = pulseStyles[themeMode]
@@ -216,7 +216,7 @@ class PreferencesRepository(private val context: Context) {
                 virtualizer = p[Keys.eqVirtualizer] ?: 0f,
             ),
             lyricsFolder = p[Keys.lyricsFolder] ?: "",
-            lockHidesSystemPlayer = p[Keys.lockHidesSystem] ?: false,
+            lockHidesSystemPlayer = p[Keys.lockHidesSystem] ?: true,
             lockPulsePosition = LockPulsePosition.entries.firstOrNull { it.name == p[Keys.lockPulsePosition] } ?: LockPulsePosition.MIDDLE,
         )
     }

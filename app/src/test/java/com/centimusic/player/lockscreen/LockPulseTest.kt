@@ -108,13 +108,34 @@ class LockPulseTest {
         assertTrue("comes back", view.alpha > 0.9f)
     }
 
-    /** On the user's phone the media card ends at about 43% of the height, and the fingerprint button starts at 87%. */
-    @Test fun playerSitsBetweenTheMediaCardAndTheFingerprint() {
-        LockLayout.entries.forEach { l ->
-            val box = lockBox(1224, 2720, (1224 * LOCK_WIDTH).toInt(), l.height, LockPulsePosition.MIDDLE.y, (1224 * LOCK_FOOT).toInt())
-            assertTrue("$l top ${box.top}", box.top >= 2720 * 0.43f)
-            assertTrue("$l bottom ${box.bottom}", box.bottom <= 2720 * 0.87f)
+    private fun box(l: LockLayout, y: Float) = lockBox(1224, 2720, (1224 * LOCK_WIDTH).toInt(), l.height, y, (1224 * LOCK_FOOT).toInt())
+
+    /** On a real phone Android's player ends at 52.5% of the height, and the charging text starts at 84.5%. */
+    @Test fun playerNeverCoversAndroidsPlayerOrTheChargingText() {
+        ThemeMode.entries.forEach { t ->
+            val short = LockPlayer(t, androidx.compose.ui.unit.Density(3f), measurer(), compact = true).layout
+            assertTrue("$t ${box(short, 1f)}", box(short, 1f).top >= 2720 * 0.53f)
         }
+        LockLayout.entries.forEach { l -> LockPulsePosition.entries.forEach { p -> assertTrue("$l $p", box(l, p.y).bottom <= 2720 * 0.84f) } }
+    }
+
+    private fun measurer() = androidx.compose.ui.text.TextMeasurer(
+        androidx.compose.ui.text.font.createFontFamilyResolver(context), androidx.compose.ui.unit.Density(3f), androidx.compose.ui.unit.LayoutDirection.Ltr,
+    )
+
+    @Test fun androidsPlayerIsHiddenOnlyWhenAllowedAndPutBack() {
+        fun setting() = android.provider.Settings.Secure.getInt(context.contentResolver, LockPulse.SYSTEM_PLAYER, 1)
+        LockPulse.hideSystemPlayer(context, true)
+        assertEquals("not allowed", 1, setting())
+        org.robolectric.Shadows.shadowOf(context as android.app.Application).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+        LockPulse.hideSystemPlayer(context, true)
+        assertEquals(0, setting())
+        LockPulse.hideSystemPlayer(context, false)
+        assertEquals(1, setting())
+        // Turned off by the user in Android's own settings: not CentiMusic's to turn on.
+        android.provider.Settings.Secure.putInt(context.contentResolver, LockPulse.SYSTEM_PLAYER, 0)
+        LockPulse.hideSystemPlayer(context, false)
+        assertEquals(0, setting())
     }
 
     @Test fun everyButtonIsInsideThePlayerAndBigEnough() {
@@ -222,7 +243,7 @@ class LockPulseTest {
     }
 
     /** Every theme's player over a busy picture. */
-    private fun players(name: String, vararg themes: ThemeMode) = captureRoboImage("build/screenshots/$name.png") {
+    private fun players(name: String, vararg themes: ThemeMode, compact: Boolean = false) = captureRoboImage("build/screenshots/$name.png") {
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         val cover = androidx.compose.ui.graphics.ImageBitmap(300, 300).also {
@@ -234,9 +255,9 @@ class LockPulseTest {
             Canvas(Modifier.fillMaxSize()) { cloverScene(1f, Clover.Leaf) }
             Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 themes.forEachIndexed { i, theme ->
-                    val player = LockPlayer(theme, density, measurer)
+                    val player = LockPlayer(theme, density, measurer, compact)
                     player.setSong(if (i % 2 == 0) "Three Little Birds" else "A Very Long Song Title That Never Fits On One Line", "Island Sound System")
-                    Canvas(Modifier.fillMaxWidth(LOCK_WIDTH).aspectRatio(1f / player.look.layout.height)) {
+                    Canvas(Modifier.fillMaxWidth(LOCK_WIDTH).aspectRatio(1f / player.layout.height)) {
                         val history = FloatArray(72) { k -> 0.4f + 0.4f * kotlin.math.sin(k * 0.4f) }
                         player.draw(this, PulseStyle.defaultFor(theme), LockFrameState(cover, i % 2 == 0, 0.42f, "1:28", "4:34", 0.75f, history, PulseTestHook.fakeBands(0.8f, 4f), 1f))
                     }
@@ -254,5 +275,7 @@ class LockPulseTest {
     @Test fun players7() = players("96_lock_player_7", ThemeMode.FOREST, ThemeMode.WESTERN, ThemeMode.CLASSICAL)
     @Test fun players8() = players("96_lock_player_8", ThemeMode.WINTER, ThemeMode.KAWAII)
     @Test fun players9() = players("96_lock_player_9", ThemeMode.ROCK, ThemeMode.GRAFFITI, ThemeMode.WALLPAPER)
+    @Test fun playersShort1() = players("97_lock_short_1", ThemeMode.REGGAE, ThemeMode.JARVIS, ThemeMode.DARK, compact = true)
+    @Test fun playersShort2() = players("97_lock_short_2", ThemeMode.KAWAII, ThemeMode.NEON, ThemeMode.CLOVER, compact = true)
     @Test fun playersClover() = players("96_lock_player_clover", ThemeMode.CLOVER)
 }

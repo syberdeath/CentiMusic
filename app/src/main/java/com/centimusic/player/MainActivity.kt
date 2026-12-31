@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val prefs = container.preferences
             runCatching { prefs.shareTheme(prefs.preferences.first().themeMode) }
+            runCatching { com.centimusic.player.lockscreen.LockPulse.onAppOpened(applicationContext, prefs.preferences.first().lockHidesSystemPlayer) }
         }
     }
 

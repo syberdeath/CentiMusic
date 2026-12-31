@@ -105,9 +105,12 @@ internal class LockFrameState(
 )
 
 /** Draws the lock screen player of one theme. Scenery and text are prepared once and kept. */
-internal class LockPlayer(private val mode: ThemeMode, private val density: Density, private val measurer: TextMeasurer) {
+internal class LockPlayer(private val mode: ThemeMode, private val density: Density, private val measurer: TextMeasurer, compact: Boolean = false) {
     val colors: NmColors = themeUi(mode).colors
     val look = lockLook(mode, colors)
+
+    /** Short of room under Android's own player, the tall layouts become a [LockLayout.CARD]. */
+    val layout = if (compact && look.layout.height > LockLayout.CARD.height) LockLayout.CARD else look.layout
     private val type = themeUi(mode).type
     private val sweep = look.colors.ifEmpty { listOf(colors.accent, colors.accent) }
 
@@ -127,7 +130,7 @@ internal class LockPlayer(private val mode: ThemeMode, private val density: Dens
 
     private fun placesFor(size: Size): LockPlaces {
         places?.takeIf { it.size == size }?.let { return it }
-        return LockPlaces(look.layout, size).also {
+        return LockPlaces(layout, size).also {
             places = it
             shape = outline(it.panel, look.corner * size.width)
             scene = null
@@ -170,7 +173,7 @@ internal class LockPlayer(private val mode: ThemeMode, private val density: Dens
         translate(at.pulse.left, at.pulse.top) {
             val inner = CanvasDrawScope()
             inner.draw(this, layoutDirection, drawContext.canvas, at.pulse.size) {
-                lockPulse(style, colors, s.cover, s.level, s.history, s.bands, s.time, s.sensitivity, s.detail, patch = look.layout == LockLayout.STAGE)
+                lockPulse(style, colors, s.cover, s.level, s.history, s.bands, s.time, s.sensitivity, s.detail, patch = layout == LockLayout.STAGE)
             }
         }
 
@@ -310,7 +313,7 @@ internal class LockPlayer(private val mode: ThemeMode, private val density: Dens
         val r = box.width / 2f * if (s.pressed == which) 0.88f else 1f
         val main = which == 1
         // Play sits on the cover here: give it its own ground so it reads on any picture.
-        val onCover = main && look.layout == LockLayout.DIAL
+        val onCover = main && layout == LockLayout.DIAL
         val fill = if (main) colors.accent else colors.textPrimary.copy(alpha = if (s.pressed == which) 0.2f else 0.1f)
         val ring = main && look.button == LockButton.RING
         fun shaped(color: Color, radius: Float, stroke: Stroke? = null) {

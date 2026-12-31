@@ -70,8 +70,8 @@ internal fun DrawScope.lockPulse(
 /** The player's width and the height of the bars, as shares of the short side of the screen. */
 internal const val LOCK_WIDTH = 0.92f
 
-/** Kept free above the bottom edge for the fingerprint button. */
-internal const val LOCK_FOOT = 0.3f
+/** Kept free above the bottom edge for the fingerprint button and the charging text over it. */
+internal const val LOCK_FOOT = 0.38f
 internal const val LOCK_BARS = 0.4f
 
 /**
@@ -143,7 +143,7 @@ internal class LockPulseView(
         alpha = 0f
     }
 
-    val layout: LockLayout get() = player.look.layout
+    val layout: LockLayout get() = player.layout
 
     /** Told when the buttons may take touches, or must let them through. */
     var onButtons: (Boolean) -> Unit = {}
@@ -166,9 +166,13 @@ internal class LockPulseView(
         }
     }
 
-    fun apply(p: UserPreferences) {
+    /** Android's own player is showing too, so this one keeps to the room below it. */
+    private var compact = false
+
+    fun apply(p: UserPreferences, compact: Boolean = false) {
         prefs = p
-        player = LockPlayer(p.themeMode, Density(context), measurer).also { it.setSong(song.track?.title.orEmpty(), song.track?.artist.orEmpty()) }
+        this.compact = compact
+        player = LockPlayer(p.themeMode, Density(context), measurer, compact).also { it.setSong(song.track?.title.orEmpty(), song.track?.artist.orEmpty()) }
         look = spectrumLook(p.themeMode, colors)
     }
 

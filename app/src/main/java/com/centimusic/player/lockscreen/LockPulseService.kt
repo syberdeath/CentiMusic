@@ -58,7 +58,7 @@ class LockPulseService : AccessibilityService() {
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             covered = false
-            if (intent.action == Intent.ACTION_SCREEN_OFF) remove() else update()
+            if (intent.action == Intent.ACTION_SCREEN_OFF) { remove(); hideSystemPlayer() } else update()
         }
     }
 
@@ -74,10 +74,18 @@ class LockPulseService : AccessibilityService() {
         ContextCompat.registerReceiver(this, screen, events, ContextCompat.RECEIVER_NOT_EXPORTED)
         LockPulse.stop = { disableSelf() }
         LockPulse.on.value = true
+        LockPulse.checkCanHide(this)
         s.launch {
             container.preferences.preferences.collect {
                 prefs = it
-                view?.apply(it)
+                view?.apply(it, compact())
+                place()
+                update()
+            }
+        }
+        s.launch {
+            LockPulse.canHide.collect {
+                view?.apply(prefs, compact())
                 place()
                 update()
             }
@@ -98,7 +106,7 @@ class LockPulseService : AccessibilityService() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         WallpaperColors.refresh(this)
-        view?.apply(prefs)
+        view?.apply(prefs, compact())
         place()
     }
 
@@ -117,10 +125,18 @@ class LockPulseService : AccessibilityService() {
         scope = null
         s.cancel()
         remove()
+        LockPulse.hideSystemPlayer(this, false)
         runCatching { unregisterReceiver(screen) }
         LockPulse.stop = null
         LockPulse.on.value = false
     }
+
+    private fun compact() = !(prefs.lockHidesSystemPlayer && LockPulse.canHide.value)
+
+    /** Whether or not the screen is on, so Android's player is already gone when it lights up. */
+    private fun hideSystemPlayer() = LockPulse.hideSystemPlayer(
+        this, prefs.lockHidesSystemPlayer && prefs.pulseEnabled && LockPulse.hasSong(LockPulse.song.value, SystemClock.elapsedRealtime()),
+    )
 
     private fun wanted() = LockPulse.shouldShow(
         playing = LockPulse.hasSong(LockPulse.song.value, SystemClock.elapsedRealtime()),
@@ -132,6 +148,7 @@ class LockPulseService : AccessibilityService() {
 
     private fun update() {
         if (scope == null) return
+        hideSystemPlayer()
         if (!wanted()) {
             view?.fadeOut()
             return
@@ -139,7 +156,7 @@ class LockPulseService : AccessibilityService() {
         view?.let { it.fadeIn(); return }
         WallpaperColors.refresh(this)
         val v = LockPulseView(this, stillWanted = ::wanted, onGone = ::remove)
-        v.apply(prefs)
+        v.apply(prefs, compact())
         v.show(LockPulse.song.value)
         val added = runCatching { windows.addView(v, layout(v)) }.onFailure { Log.w(TAG, "Couldn't show the lock screen pulse", it) }
         if (added.isFailure) return
@@ -182,7 +199,7 @@ class LockPulseService : AccessibilityService() {
     private fun box(v: LockPulseView): android.graphics.Rect {
         val m = resources.displayMetrics
         val short = minOf(m.widthPixels, m.heightPixels)
-        return lockBox(m.widthPixels, m.heightPixels, (short * LOCK_WIDTH).toInt(), v.layout.height, prefs.lockPulsePosition.y, (short * LOCK_FOOT).toInt())
+        return lockBox(m.widthPixels, m.heightPixels, (short * LOCK_WIDTH).toInt(), v.layout.height, if (compact()) 1f else prefs.lockPulsePosition.y, (short * LOCK_FOOT).toInt())
     }
 
     private fun layout(v: LockPulseView): WindowManager.LayoutParams {

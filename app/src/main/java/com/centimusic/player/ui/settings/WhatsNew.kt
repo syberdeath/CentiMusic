@@ -33,7 +33,7 @@ private val Changelog = listOf(
         listOf(
             "The lock screen now has a full player in your theme: cover and pulse, song, progress and working buttons",
             "Four layouts, and each theme has its own frame, progress line and buttons",
-            "Settings, Pulse visualizer, Hide Android's player: see one player instead of two (needs root)",
+            "With root, Android's own player is hidden while CentiMusic has a song. Without root, ours keeps below it",
         ),
     ),
     Release(

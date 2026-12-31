@@ -44,6 +44,7 @@ internal fun LockPulseSettings(
     hidesSystem: Boolean = false, onHidesSystem: (Boolean) -> Unit = {},
 ) {
     val on by LockPulse.on.collectAsStateWithLifecycle()
+    val canHide by LockPulse.canHide.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var asking by remember { mutableStateOf(false) }
@@ -56,15 +57,16 @@ internal fun LockPulseSettings(
         ToggleRow(NmIcons.Shield, "Show on lock screen", "A player in your theme, with its pulse, buttons and bars", on) {
             if (on) LockPulse.turnOff() else { failed = false; asking = true }
         }
-        if (on) PositionRow(position, onPosition)
-        // Also offered while the player is off, so Android's own can always be brought back.
-        if (on || hidesSystem) ToggleRow(
+        // With Android's player in view there is one place it fits: below it.
+        val hides = hidesSystem && canHide
+        if (on && hides) PositionRow(position, onPosition)
+        if (on && android.os.Build.VERSION.SDK_INT >= 33) ToggleRow(
             NmIcons.Disc, "Hide Android's player",
-            if (rootFailed) "Root was refused. Allow CentiMusic in your root app and try again" else "So you see one player, not two. Needs root, and hides every app's player on the lock screen",
-            hidesSystem,
+            if (rootFailed) "Root was refused. Allow CentiMusic in your root app and try again" else "Only while CentiMusic has a song. Needs root",
+            hides,
         ) { hide ->
             scope.launch {
-                rootFailed = !LockPulse.hideSystemPlayer(hide)
+                rootFailed = hide && !canHide && !LockPulse.allowHiding(context)
                 if (!rootFailed) onHidesSystem(hide)
             }
         }
