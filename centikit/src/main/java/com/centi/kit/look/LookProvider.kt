@@ -32,9 +32,12 @@ class LookProvider : ContentProvider() {
 
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
         val store = LookStore.get(requireNotNull(context))
-        val look = store.current
-        return MatrixCursor(arrayOf(LookStore.COL_THEME, LookStore.COL_ACCENT, LookStore.COL_PURE_BLACK, LookStore.COL_STAMP, LookStore.COL_FONT, LookStore.COL_FONT_STAMP), 1).apply {
-            addRow(arrayOf<Any>(look.theme.name, look.accent.name, if (look.pureBlack) 1 else 0, store.stamp, look.font.name, store.fontStamp))
+        val look = store.own
+        val auto = store.dayNight.value
+        return MatrixCursor(arrayOf(LookStore.COL_THEME, LookStore.COL_ACCENT, LookStore.COL_PURE_BLACK, LookStore.COL_STAMP, LookStore.COL_FONT, LookStore.COL_FONT_STAMP,
+            LookStore.COL_AUTO, LookStore.COL_DAY, LookStore.COL_NIGHT, LookStore.COL_DAY_FROM, LookStore.COL_NIGHT_FROM, LookStore.COL_AUTO_STAMP), 1).apply {
+            addRow(arrayOf<Any>(look.theme.name, look.accent.name, if (look.pureBlack) 1 else 0, store.stamp, look.font.name, store.fontStamp,
+                if (auto.on) 1 else 0, auto.day.name, auto.night.name, auto.dayFrom, auto.nightFrom, store.dayNightStamp))
         }
     }
 

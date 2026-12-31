@@ -1,5 +1,7 @@
 package com.centi.contacts.ui
 
+import com.centi.kit.components.ReachAction
+import com.centi.kit.components.ReachBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -100,7 +102,6 @@ class ScreenshotTest {
                 AppHeader("CentiContact", "${people.size} contacts") {
                     NmIconButton(DialIcons.More, "More options", {})
                 }
-                SearchField("", {}, placeholder = "Search contacts...", autoFocus = false, modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs))
                 FilterPills(
                     Tab.entries, tab, { it.title }, {},
                     icon = { t -> when (t) { Tab.Contacts -> null; Tab.Favourites -> DialIcons.StarFilled; Tab.Groups -> DialIcons.Account } },
@@ -113,7 +114,7 @@ class ScreenshotTest {
                     }
                 }
             }
-            SuiteFab(DialIcons.Plus, "New contact", {}, Modifier.align(Alignment.BottomEnd).padding(end = Spacing.xl, bottom = 80.dp))
+            ReachBar("", {}, "Search ${people.size} contacts", Modifier.align(Alignment.BottomCenter)) { ReachAction(DialIcons.Plus, "New contact") {} }
             SuiteNavBar(SuiteTab.CONTACTS, { true }, Modifier.align(Alignment.BottomCenter), tabs = listOf(SuiteTab.DIALER, SuiteTab.RECENTS, SuiteTab.CONTACTS))
         }
     }

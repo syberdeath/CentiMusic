@@ -6,6 +6,11 @@ data class Release(val title: String, val date: String, val items: List<String>)
 /** CentiKeys updates, newest first. Add a new entry at the top with each update. */
 val Changelog = listOf(
     Release(
+        "Day and night themes",
+        "Dec 31, 2026",
+        listOf("With Match CentiMusic, the keys follow the day and night themes you set in any other Centi app"),
+    ),
+    Release(
         "Autocorrect, shortcuts and swiping",
         "Dec 31, 2026",
         listOf(

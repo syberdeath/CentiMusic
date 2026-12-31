@@ -227,6 +227,7 @@ fun SettingsScreen() {
                 NavigationRow(NmIcons.Appearance, "Theme", navigator::themes, value = prefs.themeMode.label, iconSize = 40.dp)
                 SettingsDivider()
                 val looks = com.centi.kit.look.LookStore.get(androidx.compose.ui.platform.LocalContext.current)
+                DayNightRows(looks)
                 var pickFont by remember { mutableStateOf(false) }
                 val font = com.centi.kit.theme.CentiFont.choice
                 NavigationRow(com.centi.kit.theme.DialIcons.Letters, "Font", { pickFont = true }, value = font.label, iconSize = 40.dp)
@@ -496,3 +497,33 @@ internal fun SettingsCard(content: @Composable androidx.compose.foundation.layou
 @Composable
 private fun SettingsDivider() = NmDivider(Modifier.padding(start = 76.dp, end = Spacing.l))
 
+private enum class DayNightPick { DAY, NIGHT, DAY_FROM, NIGHT_FROM }
+
+/** One theme for the day and one for the night, shared with the other Centi apps. */
+@Composable
+private fun DayNightRows(looks: com.centi.kit.look.LookStore) {
+    val auto by looks.dayNight.collectAsStateWithLifecycle()
+    var pick by remember { mutableStateOf<DayNightPick?>(null) }
+    ToggleRow(com.centi.kit.theme.DialIcons.Moon, "Day and night themes", "One in the morning, another in the evening", auto.on) { on -> looks.setDayNight { it.copy(on = on) } }
+    SettingsDivider()
+    if (auto.on) {
+        val clock: (Int) -> String = { com.centi.kit.look.DayNight.clock(it) }
+        NavigationRow(com.centi.kit.theme.DialIcons.Sun, "Day theme", { pick = DayNightPick.DAY }, value = auto.day.label, iconSize = 40.dp)
+        SettingsDivider()
+        NavigationRow(NmIcons.Clock, "Day starts", { pick = DayNightPick.DAY_FROM }, value = clock(auto.dayFrom), iconSize = 40.dp)
+        SettingsDivider()
+        NavigationRow(com.centi.kit.theme.DialIcons.Moon, "Night theme", { pick = DayNightPick.NIGHT }, value = auto.night.label, iconSize = 40.dp)
+        SettingsDivider()
+        NavigationRow(NmIcons.Clock, "Night starts", { pick = DayNightPick.NIGHT_FROM }, value = clock(auto.nightFrom), iconSize = 40.dp)
+        SettingsDivider()
+        val close = { pick = null }
+        val themes = com.centi.kit.look.SuiteThemes
+        when (pick) {
+            DayNightPick.DAY -> ChoiceDialog("Day theme", themes, auto.day, { it.label }, { t -> looks.setDayNight { it.copy(day = t) }; close() }, close)
+            DayNightPick.NIGHT -> ChoiceDialog("Night theme", themes, auto.night, { it.label }, { t -> looks.setDayNight { it.copy(night = t) }; close() }, close)
+            DayNightPick.DAY_FROM -> ChoiceDialog("Day starts", com.centi.kit.look.DayNight.DAY_TIMES, auto.dayFrom, { clock(it) }, { t -> looks.setDayNight { it.copy(dayFrom = t) }; close() }, close)
+            DayNightPick.NIGHT_FROM -> ChoiceDialog("Night starts", com.centi.kit.look.DayNight.NIGHT_TIMES, auto.nightFrom, { clock(it) }, { t -> looks.setDayNight { it.copy(nightFrom = t) }; close() }, close)
+            null -> Unit
+        }
+    }
+}

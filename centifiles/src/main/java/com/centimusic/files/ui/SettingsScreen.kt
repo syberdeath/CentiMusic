@@ -119,6 +119,22 @@ private class Release(val title: String, val date: String, val items: List<Strin
 /** Newest first. Add an entry at the top with each update. */
 private val Changelog = listOf(
     Release(
+        "Search under your thumb",
+        "Dec 31, 2026",
+        listOf(
+            "Search and its filters are now at the bottom of the screen",
+            "Day and night themes: one for the day, another for the evening, in all your Centi apps",
+        ),
+    ),
+    Release(
+        "Private folder",
+        "Dec 31, 2026",
+        listOf(
+            "Move files to a private folder that opens with your fingerprint or screen lock. Other apps can't see them",
+            "It locks again as soon as you leave the app, and screenshots are blocked while it is open",
+        ),
+    ),
+    Release(
         "Fonts and moving backgrounds",
         "Dec 30, 2026",
         listOf(

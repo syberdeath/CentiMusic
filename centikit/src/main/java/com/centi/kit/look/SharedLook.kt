@@ -19,6 +19,7 @@ fun rememberSharedLook(): Look {
     val scope = rememberCoroutineScope()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         WallpaperColors.refresh(context)
+        store.tick()
         store.wallpaperChanged()
         scope.launch { store.sync() }
     }

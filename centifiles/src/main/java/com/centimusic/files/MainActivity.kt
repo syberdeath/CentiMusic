@@ -21,6 +21,12 @@ import com.centimusic.files.ui.AppViewModel
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
 
+    override fun onStop() {
+        super.onStop()
+        // Turning the phone isn't leaving; anything else locks the private folder.
+        if (!isChangingConfigurations) vm.lockPrivate()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)

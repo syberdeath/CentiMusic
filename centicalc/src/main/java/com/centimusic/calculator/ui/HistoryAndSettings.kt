@@ -128,6 +128,8 @@ fun SettingsScreen(vm: CalcViewModel) {
                         Text("Dec 31, 2026", style = NmTheme.type.bodySmall, color = c.textSecondary)
                         Spacer(Modifier.height(Spacing.s))
                         listOf(
+                            "Basic, Scientific, Convert and Tools are now at the bottom, under your thumb",
+                            "Day and night themes: one for the day, another for the evening, in all your Centi apps",
                             "Currency converter: you type the rate once and it is kept",
                             "Split a bill by person, with shared items, tip and tax, and share the result",
                             "Pick a font in Settings: ten typefaces, your phone's own, or the theme's",

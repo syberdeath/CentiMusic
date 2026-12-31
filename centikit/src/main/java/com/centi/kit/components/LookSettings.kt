@@ -1,5 +1,11 @@
 package com.centi.kit.components
 
+import com.centi.kit.look.SuiteThemes
+import com.centi.kit.look.DayNight
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,8 +63,20 @@ import com.centi.kit.theme.nmColors
 fun LookSection(look: Look, onChange: ((Look) -> Look) -> Unit, extra: (@Composable () -> Unit)? = null) {
     val colors = NmTheme.colors
     GroupLabel("Theme")
-    MatchMusicCard(look, onChange)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val store = remember { com.centi.kit.look.LookStore.get(context) }
+    val auto by store.dayNight.collectAsState()
+    DayNightCard(auto) { change -> store.setDayNight(change) }
     Spacer(Modifier.height(Spacing.m))
+    if (auto.on) {
+        Text(
+            "Pick a theme below to change the one you see now.", style = NmTheme.type.bodySmall, color = colors.textSecondary,
+            modifier = Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, bottom = Spacing.m),
+        )
+    } else {
+        MatchMusicCard(look, onChange)
+        Spacer(Modifier.height(Spacing.m))
+    }
     // The same twenty-three themes as CentiMusic: three across on phones, more on wide screens.
     val themes = listOf(
         ThemeMode.NOTHING_DARK to Palette.NOTHING_DARK, ThemeMode.NOTHING_LIGHT to Palette.NOTHING_LIGHT,
@@ -96,10 +114,12 @@ fun LookSection(look: Look, onChange: ((Look) -> Look) -> Unit, extra: (@Composa
     }
     Spacer(Modifier.height(Spacing.m))
     SettingsCard {
-        ToggleRow(DialIcons.Sync, "Follow system", ThemeMode.SYSTEM.description, look.theme == ThemeMode.SYSTEM) { on ->
-            onChange { it.copy(theme = if (on) ThemeMode.SYSTEM else ThemeMode.NOTHING_DARK) }
+        if (!auto.on) {
+            ToggleRow(DialIcons.Sync, "Follow system", ThemeMode.SYSTEM.description, look.theme == ThemeMode.SYSTEM) { on ->
+                onChange { it.copy(theme = if (on) ThemeMode.SYSTEM else ThemeMode.NOTHING_DARK) }
+            }
+            CardDivider()
         }
-        CardDivider()
         AccentRow(look.accent) { a -> onChange { it.copy(accent = a) } }
         CardDivider()
         ToggleRow(DialIcons.Moon, "Pure black", "True black behind dark themes, easy on OLED", look.pureBlack) { on ->
@@ -117,6 +137,35 @@ fun LookSection(look: Look, onChange: ((Look) -> Look) -> Unit, extra: (@Composa
         Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.s),
         color = colors.textTertiary,
     )
+}
+
+private enum class DayNightPick { DAY, NIGHT, DAY_FROM, NIGHT_FROM }
+
+/** One theme for the day and one for the night, changing by themselves in every Centi app. */
+@Composable
+fun DayNightCard(auto: DayNight, onChange: ((DayNight) -> DayNight) -> Unit) {
+    var pick by remember { mutableStateOf<DayNightPick?>(null) }
+    SettingsCard {
+        ToggleRow(DialIcons.Moon, "Day and night themes", "One in the morning, another in the evening", auto.on) { on -> onChange { it.copy(on = on) } }
+        if (auto.on) {
+            CardDivider()
+            NavigationRow(DialIcons.Sun, "Day theme", { pick = DayNightPick.DAY }, value = auto.day.label)
+            CardDivider()
+            NavigationRow(DialIcons.Clock, "Day starts", { pick = DayNightPick.DAY_FROM }, value = DayNight.clock(auto.dayFrom))
+            CardDivider()
+            NavigationRow(DialIcons.Moon, "Night theme", { pick = DayNightPick.NIGHT }, value = auto.night.label)
+            CardDivider()
+            NavigationRow(DialIcons.Clock, "Night starts", { pick = DayNightPick.NIGHT_FROM }, value = DayNight.clock(auto.nightFrom))
+        }
+    }
+    val close = { pick = null }
+    when (pick) {
+        DayNightPick.DAY -> ChoiceDialog("Day theme", SuiteThemes, auto.day, { it.label }, { t -> onChange { it.copy(day = t) }; close() }, close)
+        DayNightPick.NIGHT -> ChoiceDialog("Night theme", SuiteThemes, auto.night, { it.label }, { t -> onChange { it.copy(night = t) }; close() }, close)
+        DayNightPick.DAY_FROM -> ChoiceDialog("Day starts", DayNight.DAY_TIMES, auto.dayFrom, { DayNight.clock(it) }, { t -> onChange { it.copy(dayFrom = t) }; close() }, close)
+        DayNightPick.NIGHT_FROM -> ChoiceDialog("Night starts", DayNight.NIGHT_TIMES, auto.nightFrom, { DayNight.clock(it) }, { t -> onChange { it.copy(nightFrom = t) }; close() }, close)
+        null -> Unit
+    }
 }
 
 /** A tiny picture of a Centi home screen drawn in [palette], whatever the app is wearing now. */

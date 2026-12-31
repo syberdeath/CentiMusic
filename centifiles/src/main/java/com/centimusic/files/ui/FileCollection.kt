@@ -92,6 +92,12 @@ fun FileCollection(
     fun requestDelete(paths: List<String>) { if (settings.confirmDelete) deleteFor = paths else vm.delete(paths) }
     fun share(files: List<FileItem>) { if (!context.shareFiles(files)) vm.say("Folders can't be shared. Compress them first") }
 
+    var privateFor by remember { mutableStateOf<List<String>?>(null) }
+    fun askPrivate(files: List<FileItem>) {
+        // Without a screen lock there would be nothing to keep anyone out.
+        if (context.hasScreenLock()) privateFor = files.map { it.path } else vm.say("Set a screen lock or fingerprint in your phone's settings first")
+    }
+
     // Kept in the order shown, so "Trip 1, 2, 3" follows the list.
     val selected = remember(selection, shown) { shown.orEmpty().filter { it.path in selection } }
 
@@ -198,6 +204,7 @@ fun FileCollection(
                 })
                 add(SheetAction("Copy to…", FIcons.Copy) { vm.copy(listOf(item.path)); vm.say("Open a folder, then tap Paste") })
                 add(SheetAction("Move to…", FIcons.Move) { vm.cut(listOf(item.path)); vm.say("Open a folder, then tap Move here") })
+                if (!item.isDirectory) add(SheetAction("Move to private folder", FIcons.Lock) { askPrivate(listOf(item)) })
                 add(SheetAction("Rename", FIcons.Rename) { renameFor = item })
                 add(SheetAction("Compress to zip", FIcons.Archive) { zipFor = listOf(item.path) })
                 add(SheetAction(if (item.isDirectory) "Folder info" else "File info", FIcons.Info) { infoFor = item })
@@ -216,6 +223,7 @@ fun FileCollection(
                 add(SheetAction("Rename all", FIcons.Rename) { renameMany = paths })
             }
             if (paths.isNotEmpty()) {
+                if (selected.none { it.isDirectory }) add(SheetAction("Move to private folder", FIcons.Lock) { askPrivate(selected) })
                 add(SheetAction("Compress to zip", FIcons.Archive) { zipFor = paths })
                 add(SheetAction("Add to or remove from favourites", FIcons.Star) { vm.toggleFavourite(paths) })
             }
@@ -249,6 +257,7 @@ fun FileCollection(
         ))
     }
 
+    privateFor?.let { paths -> MakePrivateDialog(paths.size, { vm.hide(paths); privateFor = null }, { privateFor = null }) }
     if (sortOpen) SortSheet(settings.sort, onChange = { s -> vm.updateSettings { it.copy(sort = s) } }, onDismiss = { sortOpen = false })
 
     archiveFor?.let { zip ->

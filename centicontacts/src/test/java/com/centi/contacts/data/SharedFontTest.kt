@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import com.centi.kit.look.DayNight
 import com.centi.kit.look.LookStore
 import com.centi.kit.look.ThemeMode
 import com.centi.kit.theme.CentiFont
@@ -65,5 +66,33 @@ class SharedFontTest {
         store.sync()
         assertEquals(ThemeMode.NEON, store.current.theme)
         assertEquals(FontChoice.THEME, store.current.font)
+    }
+
+    @Test fun dayAndNightTakeTurns() {
+        val plan = DayNight(true, ThemeMode.ZEN, ThemeMode.GALAXY, 7 * 60, 19 * 60)
+        assertEquals(ThemeMode.GALAXY, plan.themeAt(6 * 60 + 59))
+        assertEquals(ThemeMode.ZEN, plan.themeAt(7 * 60))
+        assertEquals(ThemeMode.GALAXY, plan.themeAt(19 * 60))
+        assertEquals(1, plan.untilChange(6 * 60 + 59))
+        assertEquals(12 * 60, plan.untilChange(7 * 60))
+        assertEquals(12 * 60, plan.untilChange(19 * 60))
+        assertEquals(8 * 60, plan.untilChange(23 * 60))
+        assertEquals(ThemeMode.JAZZ, plan.with(ThemeMode.JAZZ, 0).night)
+    }
+
+    @Test fun dayAndNightAreSharedAndGiveTheOldThemeBack() = runBlocking {
+        store.update { it.copy(theme = ThemeMode.OCEAN) }
+        // The same theme for both halves, so the test works at any hour.
+        dial.row = theirs(ThemeMode.OCEAN, 1) + mapOf<String, Any>(
+            "auto" to 1, "day" to "KAWAII", "night" to "KAWAII", "day_from" to 420, "night_from" to 1140, "auto_stamp" to later,
+        )
+        store.sync(fontOnly = true)
+        assertEquals(ThemeMode.KAWAII, store.current.theme)
+        // Picking a theme changes this half of the day only.
+        store.update { it.copy(theme = ThemeMode.JAZZ) }
+        assertEquals(ThemeMode.JAZZ, store.current.theme)
+        assertEquals(setOf(ThemeMode.JAZZ, ThemeMode.KAWAII), setOf(store.dayNight.value.day, store.dayNight.value.night))
+        store.setDayNight { it.copy(on = false) }
+        assertEquals(ThemeMode.OCEAN, store.current.theme)
     }
 }

@@ -1,5 +1,6 @@
 package com.centimusic.files.ui
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -58,21 +59,7 @@ fun SearchScreen(vm: AppViewModel) {
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        Row(Modifier.statusBarsPadding().padding(start = Spacing.xs, end = Spacing.l, top = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-            NmIconButton(FIcons.Back, "Back", { vm.back() })
-            SearchField(query, { query = it }, Modifier.weight(1f), placeholder = "Search files and folders", autoFocus = query.isEmpty())
-        }
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.l, vertical = Spacing.m),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-        ) {
-            FilterPill(kind?.label() ?: "Any type", kind != null, { picking = Picking.TYPE })
-            FilterPill(size.label, size != SizeFilter.ANY, { picking = Picking.SIZE })
-            FilterPill(date.label, date != DateFilter.ANY, { picking = Picking.DATE })
-            if (filter.isActive) FilterPill("Reset", false, { kind = null; size = SizeFilter.ANY; date = DateFilter.ANY }, icon = FIcons.Close)
-        }
-
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 64.dp)) {
+        LazyColumn(Modifier.fillMaxWidth().weight(1f).statusBarsPadding(), contentPadding = PaddingValues(top = Spacing.s, bottom = Spacing.l)) {
             val found = results
             when {
                 idle && settings.recentSearches.isEmpty() ->
@@ -110,6 +97,21 @@ fun SearchScreen(vm: AppViewModel) {
                     }
                 }
             }
+        }
+
+        // The filters and the field sit at the bottom, just above the keyboard.
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.l, vertical = Spacing.s),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            FilterPill(kind?.label() ?: "Any type", kind != null, { picking = Picking.TYPE })
+            FilterPill(size.label, size != SizeFilter.ANY, { picking = Picking.SIZE })
+            FilterPill(date.label, date != DateFilter.ANY, { picking = Picking.DATE })
+            if (filter.isActive) FilterPill("Reset", false, { kind = null; size = SizeFilter.ANY; date = DateFilter.ANY }, icon = FIcons.Close)
+        }
+        Row(Modifier.navigationBarsPadding().padding(start = Spacing.xs, end = Spacing.l, bottom = Spacing.m), verticalAlignment = Alignment.CenterVertically) {
+            NmIconButton(FIcons.Back, "Back", { vm.back() })
+            SearchField(query, { query = it }, Modifier.weight(1f), placeholder = "Search files and folders", autoFocus = query.isEmpty())
         }
     }
 

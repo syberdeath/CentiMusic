@@ -1,5 +1,9 @@
 package com.centi.kit.look
 
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.os.Handler
+import android.os.Looper
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -22,10 +26,73 @@ import kotlinx.coroutines.withContext
 class LookStore private constructor(context: Context) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("centi_look", Context.MODE_PRIVATE)
-    private val _look = MutableStateFlow(read().also { CentiFont.choice = it.font })
+    /** The look chosen here, whatever the hour. */
+    private var chosen = read().also { CentiFont.choice = it.font }
+    private val _dayNight = MutableStateFlow(readDayNight())
+    private val _look = MutableStateFlow(worn())
+    private val main = Handler(Looper.getMainLooper())
+    private val turn = Runnable { tick(); arrangeNextTurn() }
 
+    init { arrangeNextTurn() }
+
+    /** The look to wear now: the chosen one, with the day's or the night's theme when those take turns. */
     val look: StateFlow<Look> = _look.asStateFlow()
-    val current: Look get() = _look.value
+    val current: Look get() { tick(); return _look.value }
+
+    /** The day and night themes, shared by all the Centi apps. */
+    val dayNight: StateFlow<DayNight> = _dayNight.asStateFlow()
+    val dayNightStamp: Long get() = prefs.getLong(KEY_AUTO_STAMP, 0L)
+
+    private fun minuteNow(): Int = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+
+    private fun worn(): Look = _dayNight.value.let { if (it.on) chosen.copy(theme = it.themeAt(minuteNow())) else chosen }
+
+    /** Changes to the theme whose turn it is, if that isn't worn yet. */
+    fun tick() {
+        val next = worn()
+        if (next == _look.value) return
+        _look.value = next
+        arrangeNextTurn()
+        announce(listOf(app.packageName))
+    }
+
+    /** An open app changes on the minute; widgets are woken by an alarm that may be a little late. */
+    private fun arrangeNextTurn() {
+        main.removeCallbacks(turn)
+        val alarms = app.getSystemService(AlarmManager::class.java) ?: return
+        val wake = PendingIntent.getBroadcast(
+            app, 0x0D47, Intent(ACTION_LOOK_CHANGED).setPackage(app.packageName), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        if (!_dayNight.value.on) return alarms.cancel(wake)
+        val wait = _dayNight.value.untilChange(minuteNow()) * 60_000L
+        main.postDelayed(turn, wait)
+        runCatching { alarms.set(AlarmManager.RTC, System.currentTimeMillis() + wait, wake) }
+    }
+
+    fun setDayNight(change: (DayNight) -> DayNight) {
+        val next = change(_dayNight.value)
+        if (next == _dayNight.value) return
+        writeDayNight(next, System.currentTimeMillis())
+        announce(PACKAGES)
+    }
+
+    private fun writeDayNight(next: DayNight, stamp: Long) {
+        prefs.edit().putBoolean(KEY_AUTO, next.on).putString(KEY_DAY, next.day.name).putString(KEY_NIGHT, next.night.name)
+            .putInt(KEY_DAY_FROM, next.dayFrom).putInt(KEY_NIGHT_FROM, next.nightFrom).putLong(KEY_AUTO_STAMP, stamp).apply()
+        _dayNight.value = next
+        _look.value = worn()
+        arrangeNextTurn()
+    }
+
+    private fun readDayNight() = DayNight().let { d ->
+        DayNight(
+            prefs.getBoolean(KEY_AUTO, false), enumOr(prefs.getString(KEY_DAY, null), d.day), enumOr(prefs.getString(KEY_NIGHT, null), d.night),
+            prefs.getInt(KEY_DAY_FROM, d.dayFrom), prefs.getInt(KEY_NIGHT_FROM, d.nightFrom),
+        )
+    }
+
+    /** What the other apps are told: the theme chosen here, not the one the hour asks for. */
+    internal val own: Look get() = chosen
 
     /** True once a look has been chosen here (not just the default). */
     val hasChoice: Boolean get() = prefs.contains(KEY_THEME) && stamp > 0L
@@ -45,11 +112,18 @@ class LookStore private constructor(context: Context) {
 
     /** Changes the look here; the other apps pick it up the next time they come to the front. */
     fun update(change: (Look) -> Look) {
-        val next = change(_look.value)
-        if (next == _look.value) return
+        val before = current
+        var next = change(before)
+        if (next == before) return
+        if (_dayNight.value.on) {
+            // Picking a theme changes the one for this half of the day.
+            if (next.theme != before.theme) setDayNight { it.with(next.theme.suiteTheme(), minuteNow()) }
+            next = next.copy(theme = chosen.theme)
+            if (next == chosen) return
+        }
         val now = System.currentTimeMillis()
-        val styled = next.copy(font = current.font) != current
-        write(next, if (styled) now else stamp, if (next.font != current.font) now else fontStamp)
+        val styled = next.copy(font = chosen.font) != chosen
+        write(next, if (styled) now else stamp, if (next.font != chosen.font) now else fontStamp)
         announce(PACKAGES)
     }
 
@@ -72,8 +146,8 @@ class LookStore private constructor(context: Context) {
      * chosen here, so the other Centi apps take it on their next sync.
      */
     fun share(theme: ThemeMode) {
-        val next = _look.value.copy(theme = theme.suiteTheme())
-        if (next == _look.value && stamp > 0L) return
+        val next = chosen.copy(theme = theme.suiteTheme())
+        if (next == chosen && stamp > 0L) return
         write(next, System.currentTimeMillis())
         announce(PACKAGES)
     }
@@ -94,7 +168,8 @@ class LookStore private constructor(context: Context) {
             .putLong(KEY_FONT_STAMP, fontStamp)
             .apply()
         CentiFont.choice = look.font
-        _look.value = look
+        chosen = look
+        _look.value = worn()
     }
 
     /**
@@ -104,15 +179,22 @@ class LookStore private constructor(context: Context) {
     suspend fun sync(fontOnly: Boolean = false) = withContext(Dispatchers.IO) {
         var best: Theirs? = null
         var font: Theirs? = null
+        var auto: Theirs? = null
         for (pkg in PACKAGES) {
             if (pkg == app.packageName) continue
             val theirs = query(pkg) ?: continue
             if (!fontOnly && theirs.stamp > (best?.stamp ?: stamp)) best = theirs
             if (theirs.fontStamp > (font?.fontStamp ?: fontStamp)) font = theirs
+            if (theirs.autoStamp > (auto?.autoStamp ?: dayNightStamp)) auto = theirs
         }
-        if (best == null && font == null) return@withContext
+        auto?.let { writeDayNight(it.auto, it.autoStamp) }
+        tick()
+        if (best == null && font == null) {
+            if (auto != null) announce(listOf(app.packageName))
+            return@withContext
+        }
         write(
-            (best?.look ?: current).copy(font = font?.look?.font ?: current.font),
+            (best?.look ?: chosen).copy(font = font?.look?.font ?: chosen.font),
             best?.stamp ?: stamp,
             font?.fontStamp ?: fontStamp,
         )
@@ -122,7 +204,7 @@ class LookStore private constructor(context: Context) {
     /** The look CentiMusic is wearing now, or null when it isn't installed or can't be read. */
     suspend fun centiMusic(): Look? = withContext(Dispatchers.IO) { query(MUSIC)?.look }
 
-    private class Theirs(val look: Look, val stamp: Long, val fontStamp: Long)
+    private class Theirs(val look: Look, val stamp: Long, val fontStamp: Long, val auto: DayNight, val autoStamp: Long)
 
     private fun query(pkg: String): Theirs? = runCatching {
         app.contentResolver.query(uriFor(pkg), null, null, null, null)?.use { c ->
@@ -135,7 +217,15 @@ class LookStore private constructor(context: Context) {
             )
             // Builds from before fonts have no font columns; they never win.
             val fontAt = c.getColumnIndex(COL_FONT_STAMP)
-            Theirs(look, c.getLong(c.getColumnIndexOrThrow(COL_STAMP)), if (fontAt < 0) 0L else c.getLong(fontAt))
+            // Nor do those from before day and night themes.
+            val autoAt = c.getColumnIndex(COL_AUTO_STAMP)
+            val d = DayNight()
+            val auto = if (autoAt < 0) d else DayNight(
+                c.getInt(c.getColumnIndexOrThrow(COL_AUTO)) != 0,
+                enumOr(c.getString(c.getColumnIndexOrThrow(COL_DAY)), d.day), enumOr(c.getString(c.getColumnIndexOrThrow(COL_NIGHT)), d.night),
+                c.getInt(c.getColumnIndexOrThrow(COL_DAY_FROM)), c.getInt(c.getColumnIndexOrThrow(COL_NIGHT_FROM)),
+            )
+            Theirs(look, c.getLong(c.getColumnIndexOrThrow(COL_STAMP)), if (fontAt < 0) 0L else c.getLong(fontAt), auto, if (autoAt < 0) 0L else c.getLong(autoAt))
         }
     }.getOrNull() // Not installed, older build without the provider, or a different signing key.
 
@@ -157,6 +247,19 @@ class LookStore private constructor(context: Context) {
         internal const val COL_STAMP = "stamp"
         internal const val COL_FONT = "font"
         internal const val COL_FONT_STAMP = "font_stamp"
+        internal const val COL_AUTO = "auto"
+        internal const val COL_DAY = "day"
+        internal const val COL_NIGHT = "night"
+        internal const val COL_DAY_FROM = "day_from"
+        internal const val COL_NIGHT_FROM = "night_from"
+        internal const val COL_AUTO_STAMP = "auto_stamp"
+
+        private const val KEY_AUTO = "auto"
+        private const val KEY_DAY = "day"
+        private const val KEY_NIGHT = "night"
+        private const val KEY_DAY_FROM = "day_from"
+        private const val KEY_NIGHT_FROM = "night_from"
+        private const val KEY_AUTO_STAMP = "auto_stamp"
 
         private const val KEY_THEME = "theme"
         private const val KEY_ACCENT = "accent"

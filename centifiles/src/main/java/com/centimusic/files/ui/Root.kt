@@ -92,6 +92,7 @@ fun AppScreens(vm: AppViewModel) {
     val forward = stack.size >= previousDepth.intValue
     SideEffect { previousDepth.intValue = stack.size }
 
+    if (Screen.Private in stack) KeepOffScreenshots()
     var notice by remember { mutableStateOf<Notice?>(null) }
     LaunchedEffect(Unit) { vm.notices.collect { notice = it } }
     LaunchedEffect(notice) {
@@ -129,6 +130,7 @@ fun AppScreens(vm: AppViewModel) {
                 Screen.Recent -> RecentScreen(vm)
                 Screen.Favourites -> FavouritesScreen(vm)
                 Screen.Bin -> BinScreen(vm)
+                Screen.Private -> PrivateScreen(vm)
                 Screen.Search -> SearchScreen(vm)
                 Screen.Settings -> SettingsScreen(vm)
                 is Screen.CleanDetail -> CleanDetailScreen(vm, screen.kind)

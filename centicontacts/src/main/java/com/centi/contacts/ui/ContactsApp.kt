@@ -1,5 +1,8 @@
 package com.centi.contacts.ui
 
+import androidx.compose.foundation.layout.imePadding
+import com.centi.kit.components.ReachAction
+import com.centi.kit.components.ReachBar
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -279,13 +282,6 @@ fun ContactsApp(request: ContactRequest?) {
                     }
                 }
                 if (state.granted && !state.loading) {
-                    SearchField(
-                        query,
-                        onChange = { query = it },
-                        placeholder = "Search contacts...",
-                        autoFocus = false,
-                        modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs),
-                    )
                     if (query.isBlank()) {
                         val tick = rememberTick()
                         FilterPills(
@@ -307,7 +303,7 @@ fun ContactsApp(request: ContactRequest?) {
                         )
                     }
                 }
-                Box(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f).imePadding()) {
                     when {
                         state.loading -> LoadingState("Reading contacts")
                         !state.granted -> EmptyState(
@@ -326,10 +322,10 @@ fun ContactsApp(request: ContactRequest?) {
             }
 
             if (state.granted && stack.isEmpty()) {
-                SuiteFab(
-                    DialIcons.Plus, "New contact", { nav.open(Page.Edit()) },
-                    Modifier.align(Alignment.BottomEnd).padding(end = Spacing.xl, bottom = SuiteDockClearance),
-                )
+                ReachBar(
+                    query, { query = it }, if (state.contacts.isEmpty()) "Search contacts" else "Search ${state.contacts.size} contacts",
+                    Modifier.align(Alignment.BottomCenter),
+                ) { ReachAction(DialIcons.Plus, "New contact") { nav.open(Page.Edit()) } }
             }
 
             SuiteNavBar(

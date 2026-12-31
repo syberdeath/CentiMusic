@@ -205,9 +205,10 @@ fun Modifier.glow(color: Color, radius: Dp, alpha: Float = 0.6f, corner: Dp? = n
 
 /** The floating action button: a soft-cornered accent tile with a glow ("+" for a new contact, a pen for a message). */
 @Composable
-fun SuiteFab(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SuiteFab(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 60.dp) {
+    val corner = if (size < 60.dp) 18.dp else 20.dp
     val colors = NmTheme.colors
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(corner)
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
     // Sinks under the finger and springs back.
@@ -215,8 +216,8 @@ fun SuiteFab(icon: ImageVector, contentDescription: String, onClick: () -> Unit,
     Box(
         modifier
             .graphicsLayer { scaleX = press; scaleY = press }
-            .size(60.dp)
-            .glow(colors.accent, 18.dp, 0.45f, corner = 20.dp)
+            .size(size)
+            .glow(colors.accent, if (size < 60.dp) 12.dp else 18.dp, 0.45f, corner = corner)
             .clip(shape)
             .background(Brush.linearGradient(listOf(colors.accent, lerpTo(colors.accent, colors.accentDeep, 0.35f))))
             .clickable(touch, LocalIndication.current, role = Role.Button, onClickLabel = contentDescription, onClick = onClick),

@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.centimusic.player.data.media.SongSort
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -167,7 +168,12 @@ class PreferencesRepository(private val context: Context) {
         val resumePosition = longPreferencesKey("resume_position")
     }
 
-    val preferences: Flow<UserPreferences> = context.dataStore.data.map { p ->
+    /** What was chosen, with the day's or the night's theme on top when those take turns. */
+    val preferences: Flow<UserPreferences> = com.centi.kit.look.LookStore.get(context).let { store ->
+        combine(chosen, store.look, store.dayNight) { p, look, auto -> if (auto.on) p.copy(themeMode = look.theme.music() ?: p.themeMode) else p }
+    }
+
+    private val chosen: Flow<UserPreferences> get() = context.dataStore.data.map { p ->
         UserPreferences(
             themeMode = ThemeMode.fromSaved(p[Keys.theme]),
             songSort = p[Keys.sort]?.let { runCatching { SongSort.valueOf(it) }.getOrNull() } ?: SongSort.TITLE,
@@ -212,6 +218,11 @@ class PreferencesRepository(private val context: Context) {
     suspend fun current(): UserPreferences = preferences.first()
 
     suspend fun setThemeMode(mode: ThemeMode) {
+        val look = com.centi.kit.look.LookStore.get(context)
+        if (look.dayNight.value.on) {
+            look.update { it.copy(theme = mode.kit()) }
+            return
+        }
         context.dataStore.edit { it[Keys.theme] = mode.name }
         shareTheme(mode)
     }
@@ -224,32 +235,9 @@ class PreferencesRepository(private val context: Context) {
     fun shareTheme(mode: ThemeMode) {
         runCatching {
             val store = com.centi.kit.look.LookStore.get(context)
-            val kit = when (mode) {
-                ThemeMode.DARK -> com.centi.kit.look.ThemeMode.EMO
-                ThemeMode.LIGHT -> com.centi.kit.look.ThemeMode.ZEN
-                ThemeMode.JARVIS -> com.centi.kit.look.ThemeMode.IRON_MAN
-                ThemeMode.REGGAE -> com.centi.kit.look.ThemeMode.REGGAE
-                ThemeMode.NOTHING_DARK -> com.centi.kit.look.ThemeMode.NOTHING_DARK
-                ThemeMode.NOTHING_LIGHT -> com.centi.kit.look.ThemeMode.NOTHING_LIGHT
-                ThemeMode.NEON -> com.centi.kit.look.ThemeMode.NEON
-                ThemeMode.CAFE -> com.centi.kit.look.ThemeMode.CAFE
-                ThemeMode.GALAXY -> com.centi.kit.look.ThemeMode.GALAXY
-                ThemeMode.JAZZ -> com.centi.kit.look.ThemeMode.JAZZ
-                ThemeMode.OCEAN -> com.centi.kit.look.ThemeMode.OCEAN
-                ThemeMode.ARCADE -> com.centi.kit.look.ThemeMode.ARCADE
-                ThemeMode.SYNTH -> com.centi.kit.look.ThemeMode.SYNTH
-                ThemeMode.FOREST -> com.centi.kit.look.ThemeMode.FOREST
-                ThemeMode.WINTER -> com.centi.kit.look.ThemeMode.WINTER
-                ThemeMode.CASSETTE -> com.centi.kit.look.ThemeMode.CASSETTE
-                ThemeMode.ROCK -> com.centi.kit.look.ThemeMode.ROCK
-                ThemeMode.GRAFFITI -> com.centi.kit.look.ThemeMode.GRAFFITI
-                ThemeMode.KAWAII -> com.centi.kit.look.ThemeMode.KAWAII
-                ThemeMode.WESTERN -> com.centi.kit.look.ThemeMode.WESTERN
-                ThemeMode.CLASSICAL -> com.centi.kit.look.ThemeMode.CLASSICAL
-                ThemeMode.CLOVER -> com.centi.kit.look.ThemeMode.CLOVER
-                ThemeMode.WALLPAPER -> com.centi.kit.look.ThemeMode.WALLPAPER
-            }
-            store.share(kit)
+            // Day and night themes are shared as such, not as whichever is worn now.
+            if (store.dayNight.value.on) return@runCatching
+            store.share(mode.kit())
         }
     }
     suspend fun setSongSort(sort: SongSort) = context.dataStore.edit { it[Keys.sort] = sort.name }
@@ -357,3 +345,33 @@ class PreferencesRepository(private val context: Context) {
         return ResumePoint(p[Keys.resumeIndex] ?: 0, p[Keys.resumePosition] ?: 0L)
     }
 }
+
+/** The same theme by the name the other Centi apps use. */
+fun ThemeMode.kit(): com.centi.kit.look.ThemeMode = when (this) {
+    ThemeMode.DARK -> com.centi.kit.look.ThemeMode.EMO
+    ThemeMode.LIGHT -> com.centi.kit.look.ThemeMode.ZEN
+    ThemeMode.JARVIS -> com.centi.kit.look.ThemeMode.IRON_MAN
+    ThemeMode.REGGAE -> com.centi.kit.look.ThemeMode.REGGAE
+    ThemeMode.NOTHING_DARK -> com.centi.kit.look.ThemeMode.NOTHING_DARK
+    ThemeMode.NOTHING_LIGHT -> com.centi.kit.look.ThemeMode.NOTHING_LIGHT
+    ThemeMode.NEON -> com.centi.kit.look.ThemeMode.NEON
+    ThemeMode.CAFE -> com.centi.kit.look.ThemeMode.CAFE
+    ThemeMode.GALAXY -> com.centi.kit.look.ThemeMode.GALAXY
+    ThemeMode.JAZZ -> com.centi.kit.look.ThemeMode.JAZZ
+    ThemeMode.OCEAN -> com.centi.kit.look.ThemeMode.OCEAN
+    ThemeMode.ARCADE -> com.centi.kit.look.ThemeMode.ARCADE
+    ThemeMode.SYNTH -> com.centi.kit.look.ThemeMode.SYNTH
+    ThemeMode.FOREST -> com.centi.kit.look.ThemeMode.FOREST
+    ThemeMode.WINTER -> com.centi.kit.look.ThemeMode.WINTER
+    ThemeMode.CASSETTE -> com.centi.kit.look.ThemeMode.CASSETTE
+    ThemeMode.ROCK -> com.centi.kit.look.ThemeMode.ROCK
+    ThemeMode.GRAFFITI -> com.centi.kit.look.ThemeMode.GRAFFITI
+    ThemeMode.KAWAII -> com.centi.kit.look.ThemeMode.KAWAII
+    ThemeMode.WESTERN -> com.centi.kit.look.ThemeMode.WESTERN
+    ThemeMode.CLASSICAL -> com.centi.kit.look.ThemeMode.CLASSICAL
+    ThemeMode.CLOVER -> com.centi.kit.look.ThemeMode.CLOVER
+    ThemeMode.WALLPAPER -> com.centi.kit.look.ThemeMode.WALLPAPER
+}
+
+/** CentiMusic's own name for a shared theme; null for "Follow system", which it doesn't have. */
+fun com.centi.kit.look.ThemeMode.music(): ThemeMode? = ThemeMode.entries.firstOrNull { it.kit() == this }

@@ -1,5 +1,7 @@
 package com.centi.contacts.ui
 
+import com.centi.kit.components.cardSlice
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -84,8 +86,8 @@ fun ContactsScreen(state: ContactsUiState, nav: Nav) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = DockClearance)) {
         groups.forEach { (letter, people) ->
             item(key = "h-$letter") { LetterHeader(letter, people.size) }
-            items(people, key = { it.id }) { person ->
-                ContactRow(person, onClick = { nav.openContact(person.id) })
+            itemsIndexed(people, key = { _, it -> it.id }) { i, person ->
+                Box(Modifier.cardSlice(i == 0, i == people.lastIndex)) { ContactRow(person, onClick = { nav.openContact(person.id) }, line = i < people.lastIndex) }
             }
         }
     }
@@ -110,7 +112,7 @@ private fun LetterHeader(letter: String, count: Int) {
 
 /** One person: avatar, name, number, and a round call button, as in CentiDial's Recents. */
 @Composable
-fun ContactRow(contact: Contact, onClick: () -> Unit, showCall: Boolean = true, trailing: (@Composable () -> Unit)? = null) {
+fun ContactRow(contact: Contact, onClick: () -> Unit, showCall: Boolean = true, line: Boolean = true, trailing: (@Composable () -> Unit)? = null) {
     val colors = NmTheme.colors
     val call = LocalCall.current
     val showNumbers = LocalSettings.current.showNumbers
@@ -120,6 +122,7 @@ fun ContactRow(contact: Contact, onClick: () -> Unit, showCall: Boolean = true, 
             .clickable(onClick = onClick)
             .drawBehind {
                 // A hairline under the text, as in the CentiSuite lists.
+                if (!line) return@drawBehind
                 val x = (Spacing.gutter + 46.dp + Spacing.l).toPx()
                 drawLine(colors.divider, Offset(x, size.height - 0.5f), Offset(size.width - Spacing.gutter.toPx(), size.height - 0.5f), 1f)
             }
@@ -177,7 +180,9 @@ fun GroupsScreen(state: ContactsUiState, open: Long?, onOpenGroup: (Long?) -> Un
                     Text("${people.size}", style = NmTheme.type.bodySmall, color = colors.accent)
                 }
             }
-            items(people, key = { it.id }) { person -> ContactRow(person, onClick = { nav.openContact(person.id) }) }
+            itemsIndexed(people, key = { _, it -> it.id }) { i, person ->
+                Box(Modifier.cardSlice(i == 0, i == people.lastIndex)) { ContactRow(person, onClick = { nav.openContact(person.id) }, line = i < people.lastIndex) }
+            }
         }
         return
     }

@@ -1,5 +1,11 @@
 package com.centimusic.messages.ui.inbox
 
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.activity.compose.BackHandler
+import com.centi.kit.components.cardSlice
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -132,7 +138,6 @@ fun InboxScreen(
     val c = NmTheme.colors
     val t = NmTheme.type
     var query by rememberSaveable { mutableStateOf("") }
-    var searching by rememberSaveable { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
     var composing by rememberSaveable { mutableStateOf(false) }
 
@@ -144,6 +149,8 @@ fun InboxScreen(
     }
 
     var menu by remember { mutableStateOf(false) }
+    val navBottom = maxOf(bottomInset, WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+    BackHandler(enabled = query.isNotEmpty()) { query = "" }
     Box(Modifier.fillMaxSize()) {
       Column(Modifier.fillMaxSize()) {
         AppHeader(
@@ -154,10 +161,6 @@ fun InboxScreen(
                 else -> ""
             },
         ) {
-            NmIconButton(if (searching) DialIcons.Close else DialIcons.Search, if (searching) "Close search" else "Search", {
-                searching = !searching
-                if (!searching) query = ""
-            })
             Box {
                 NmIconButton(DialIcons.More, "More options", { menu = true })
                 DropdownMenu(
@@ -174,17 +177,9 @@ fun InboxScreen(
                 }
             }
         }
-        AnimatedVisibility(searching, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            com.centi.kit.components.SearchField(
-                query,
-                onChange = { query = it },
-                modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s),
-                placeholder = "Search conversations",
-            )
-        }
         LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            contentPadding = PaddingValues(bottom = bottomInset + 96.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f).imePadding(),
+            contentPadding = PaddingValues(bottom = navBottom + 82.dp),
         ) {
             item(key = "filters") {
                 FilterPills(
@@ -211,30 +206,32 @@ fun InboxScreen(
                 }
             }
 
-            // One clean list: pinned threads first (marked with a pin), newest after.
-            shown.forEachIndexed { index, th ->
-                item(key = th.id) {
-                ThreadRow(
-                    th,
-                    showCode = settings.codeChips,
-                    now = now,
-                    onOpen = { onOpen(th.address) },
-                    onAvatar = { onProfile(th.address) },
-                    onTogglePin = { onTogglePin(th.id) },
-                    onMarkRead = { onMarkRead(th) },
-                    modifier = Modifier.animateItem().entrance(index),
-                )
+            // Pinned conversations in one card, the rest, newest first, in another.
+            val (pinned, rest) = shown.partition { it.pinned }
+            listOf(pinned, rest).filter { it.isNotEmpty() }.forEachIndexed { part, list ->
+                if (part > 0) item(key = "gap") { Spacer(Modifier.height(Spacing.m)) }
+                list.forEachIndexed { index, th ->
+                    item(key = th.id) {
+                        ThreadRow(
+                            th,
+                            showCode = settings.codeChips,
+                            now = now,
+                            onOpen = { onOpen(th.address) },
+                            onAvatar = { onProfile(th.address) },
+                            onTogglePin = { onTogglePin(th.id) },
+                            onMarkRead = { onMarkRead(th) },
+                            line = index < list.lastIndex,
+                            modifier = Modifier.animateItem().entrance(index).cardSlice(index == 0, index == list.lastIndex),
+                        )
+                    }
                 }
             }
         }
       }
 
-        SuiteFab(
-            icon = DialIcons.Edit,
-            contentDescription = "Start chat",
-            onClick = { composing = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = Spacing.xl, bottom = bottomInset + Spacing.l),
-        )
+        com.centi.kit.components.ReachBar(
+            query, { query = it }, "Search conversations", Modifier.align(Alignment.BottomCenter), resting = navBottom + Spacing.l,
+        ) { com.centi.kit.components.ReachAction(DialIcons.Edit, "Start chat") { composing = true } }
     }
 
     if (composing) {
@@ -343,6 +340,7 @@ private fun ThreadRow(
     onAvatar: () -> Unit,
     onTogglePin: () -> Unit,
     onMarkRead: () -> Unit,
+    line: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val c = NmTheme.colors
@@ -365,6 +363,7 @@ private fun ThreadRow(
                     onLongClickLabel = "More options",
                 )
                 .drawBehind {
+                    if (!line) return@drawBehind
                     val inset = (Spacing.gutter + 58.dp + Spacing.l).toPx()
                     drawLine(hair, Offset(inset, size.height - 0.5f), Offset(size.width - Spacing.gutter.toPx(), size.height - 0.5f), 1f)
                 }

@@ -136,6 +136,21 @@ class ScreenshotTest {
         shot("files_bin")
     }
 
+    @Test fun privateFolder() {
+        runBlocking { vm.repo.hide(listOf("$root/Documents/Notes.txt", "$root/Documents/Letter.docx")) { _, _ -> }.getOrThrow() }
+        vm.openPrivate()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        var waited = 0
+        while (vm.stack.value.last() != Screen.Private && waited++ < 100) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
+        org.junit.Assert.assertEquals(2, vm.privateItems.value.size)
+        shot("files_private_reggae", ThemeMode.REGGAE)
+        vm.lockPrivate()
+        org.junit.Assert.assertEquals(Screen.Root(Tab.BROWSE), vm.stack.value.last())
+        org.junit.Assert.assertTrue(vm.privateItems.value.isEmpty())
+        shot("files_private_empty") { PrivateScreen(vm) }
+        shot("files_private_ask") { MakePrivateDialog(2, {}, {}) }
+    }
+
     @Test @Config(qualifiers = "w340dp-h620dp-xhdpi") fun small() = shot("files_home_small", textScale = 1.3f)
     @Test @Config(qualifiers = "w340dp-h620dp-xhdpi") fun smallFolder() { on(Screen.Folder(root)); shot("files_folder_small", ThemeMode.NOTHING_LIGHT, 1.3f) }
     @Test @Config(qualifiers = "w1000dp-h700dp-land-xhdpi") fun tablet() = shot("files_home_tablet", ThemeMode.FOREST)

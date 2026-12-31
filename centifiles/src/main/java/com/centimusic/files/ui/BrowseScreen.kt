@@ -1,5 +1,7 @@
 package com.centimusic.files.ui
 
+import com.centi.kit.components.ReachSearchButton
+import com.centi.kit.components.ReachBarHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -39,13 +41,14 @@ fun BrowseScreen(vm: AppViewModel) {
     val context = LocalContext.current
     val c = NmTheme.colors
     val main = volumes.firstOrNull()
+    val unlock = rememberUnlock(vm::say, vm::openPrivate)
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         AppHeader("CentiFiles", if (main != null && main.stats.total > 0) "${formatSize(main.stats.free)} free" else "Your files") {
             NmIconButton(FIcons.Settings, "Settings", { vm.open(Screen.Settings) })
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = SuiteDockClearance + Spacing.l)) {
-            item { SearchButton { vm.open(Screen.Search) } }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = SuiteDockClearance + ReachBarHeight + Spacing.s)) {
             if (main != null) {
                 item {
                     StorageSummary(main, snapshot?.kinds(main.path).orEmpty(), Modifier.padding(horizontal = Spacing.l).padding(top = Spacing.m)) {
@@ -85,6 +88,11 @@ fun BrowseScreen(vm: AppViewModel) {
                     )
                     CardDivider()
                     NavigationRow(
+                        FIcons.Lock, "Private folder", unlock,
+                        subtitle = "Opens with your fingerprint or screen lock",
+                    )
+                    CardDivider()
+                    NavigationRow(
                         FIcons.Delete, "Recycle bin", { vm.open(Screen.Bin) },
                         subtitle = if (bin.isEmpty()) "Empty" else "${itemCount(bin.size)}  ·  ${formatSize(bin.sumOf { it.size })}",
                     )
@@ -93,26 +101,7 @@ fun BrowseScreen(vm: AppViewModel) {
             if (snapshot == null) item { Box(Modifier.fillMaxWidth().padding(Spacing.xxl), contentAlignment = Alignment.Center) { DotLoader() } }
         }
     }
-}
-
-@Composable
-private fun SearchButton(onClick: () -> Unit) {
-    val c = NmTheme.colors
-    Row(
-        Modifier
-            .padding(horizontal = Spacing.l, vertical = Spacing.xs)
-            .fillMaxWidth()
-            .height(52.dp)
-            .mechanicalBorder(RoundedCornerShape(18.dp))
-            .clip(RoundedCornerShape(18.dp))
-            .background(c.surface)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Spacing.l),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(FIcons.Search, null, tint = c.accent, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(Spacing.m))
-        Text("Search files and folders", style = NmTheme.type.body.copy(fontSize = 15.sp), color = c.textSecondary)
+    ReachSearchButton("Search files and folders", { vm.open(Screen.Search) }, Modifier.align(Alignment.BottomCenter))
     }
 }
 

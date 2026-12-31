@@ -325,6 +325,13 @@ object FIcons {
             stroke { moveTo(15f, 7f); lineTo(15f, 9.6f) }
         }
     }
+    val Lock by lazy {
+        icon("Lock") {
+            stroke { moveTo(5.4f, 10.8f); lineTo(18.6f, 10.8f); lineTo(18.6f, 20f); lineTo(5.4f, 20f); close() }
+            stroke { moveTo(8.2f, 10.8f); lineTo(8.2f, 7.8f); curveTo(8.2f, 5.4f, 9.8f, 3.8f, 12f, 3.8f); curveTo(14.2f, 3.8f, 15.8f, 5.4f, 15.8f, 7.8f); lineTo(15.8f, 10.8f) }
+            stroke { moveTo(12f, 14.4f); lineTo(12f, 16.6f) }
+        }
+    }
     /** The Storage tab: a ring with a slice. */
     val Usage by lazy {
         icon("Usage") {

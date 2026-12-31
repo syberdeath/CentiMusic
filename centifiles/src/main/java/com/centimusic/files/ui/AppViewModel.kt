@@ -11,6 +11,7 @@ import com.centimusic.files.data.FileItem
 import com.centimusic.files.data.FileKind
 import com.centimusic.files.data.FileRepository
 import com.centimusic.files.data.Prefs
+import com.centimusic.files.data.PrivateItem
 import com.centimusic.files.data.Settings
 import com.centimusic.files.data.Snapshot
 import com.centimusic.files.data.Thumbnails
@@ -43,6 +44,8 @@ sealed interface Screen {
     data object Recent : Screen
     data object Favourites : Screen
     data object Bin : Screen
+    /** Only opened after unlocking. */
+    data object Private : Screen
     data object Search : Screen
     data object Settings : Screen
     data class CleanDetail(val kind: CleanKind) : Screen
@@ -75,6 +78,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _binItems = MutableStateFlow<List<BinItem>>(emptyList())
     val binItems: StateFlow<List<BinItem>> = _binItems.asStateFlow()
+
+    private val _privateItems = MutableStateFlow<List<PrivateItem>>(emptyList())
+    val privateItems: StateFlow<List<PrivateItem>> = _privateItems.asStateFlow()
 
     private val _stack = MutableStateFlow<List<Screen>>(listOf(Screen.Root(Tab.BROWSE)))
     val stack: StateFlow<List<Screen>> = _stack.asStateFlow()
@@ -110,6 +116,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         clearSelection()
         _stack.value = listOf(Screen.Root(tab))
         if (tab == Tab.CLEAN && _clean.value.report == null) scan()
+    }
+
+    /** After the fingerprint or screen lock was accepted. */
+    fun openPrivate() {
+        viewModelScope.launch {
+            _privateItems.value = repo.privateItems()
+            if (Screen.Private !in _stack.value) open(Screen.Private)
+        }
+    }
+
+    /** Leaves the private folder and anything opened from it. */
+    fun lockPrivate() {
+        val at = _stack.value.indexOf(Screen.Private)
+        if (at < 0) return
+        clearSelection()
+        _stack.value = _stack.value.take(at)
+        _privateItems.value = emptyList()
     }
 
     /** Returns false when there's nothing left to go back to. */
@@ -263,6 +286,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repo.erase(items).fold(onSuccess = { Notice("Deleted ${count(it)} for good") }, onFailure = ::failed)
     }
 
+    fun hide(paths: List<String>) {
+        clearSelection()
+        run("Making ${count(paths.size)} private") { report ->
+            repo.hide(paths, progress(report)).fold(
+                onSuccess = { n -> forgetFavourites(paths); Notice("Moved ${count(n)} to the private folder") },
+                onFailure = ::failed,
+            )
+        }
+    }
+
+    fun unhide(items: List<PrivateItem>) = run("Moving back ${count(items.size)}") { report ->
+        repo.unhide(items, progress(report)).fold(onSuccess = { Notice("Moved ${count(it)} back") }, onFailure = ::failed)
+    }
+
+    fun erasePrivate(items: List<PrivateItem>) = run("Deleting ${count(items.size)}") {
+        repo.erasePrivate(items).fold(onSuccess = { Notice("Deleted ${count(it)} for good") }, onFailure = ::failed)
+    }
+
     fun rename(path: String, name: String) {
         clearSelection()
         run("Renaming") {
@@ -337,6 +378,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     _revision.value++
                     _volumes.value = repo.volumes()
                     _binItems.value = repo.binItems()
+                    if (Screen.Private in _stack.value) _privateItems.value = repo.privateItems()
                     // Drop what's gone from the Clean lists; no need to scan the whole phone again.
                     _clean.value.report?.let { _clean.value = _clean.value.copy(report = repo.stillThere(it)) }
                 }

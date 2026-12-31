@@ -1,5 +1,7 @@
 package com.centimusic.calculator.ui
 
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -131,13 +133,18 @@ fun MainPage(vm: CalcViewModel) {
                 }
             } else {
                 AppHeader("CentiCalc", options.mode.label, actions = actions)
-                modes(Modifier)
             }
-            when (options.mode) {
-                Mode.CONVERT -> ConverterPage(vm, landscape)
-                Mode.TOOLS -> ToolsPage(vm)
-                else -> CalculatorPage(vm, options.mode == Mode.SCIENTIFIC, landscape)
+            val bar = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
+            // With the modes underneath, the pages no longer touch the system bar.
+            Box(Modifier.weight(1f).then(if (small) Modifier else Modifier.consumeWindowInsets(bar))) {
+                when (options.mode) {
+                    Mode.CONVERT -> ConverterPage(vm, landscape)
+                    Mode.TOOLS -> ToolsPage(vm)
+                    else -> CalculatorPage(vm, options.mode == Mode.SCIENTIFIC, landscape)
+                }
             }
+            // The modes sit at the bottom, under the thumb.
+            if (!small) modes(Modifier.windowInsetsPadding(bar))
         }
     }
 }

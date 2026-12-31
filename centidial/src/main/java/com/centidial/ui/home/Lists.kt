@@ -1,5 +1,8 @@
 package com.centidial.ui.home
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.centi.kit.components.cardSlice
+import com.centi.kit.components.ReachBarHeight
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -149,13 +152,14 @@ fun RecentsScreen(
     val today = remember(recents) { LocalDate.now() }
     val now = remember(recents) { System.currentTimeMillis() }
     val shown = remember(recents, filter) { recents.filter { filter.accepts(it) } }
+    val waiting = remember(recents, filter, now) { if (filter == CallFilter.All) missedAndWaiting(recents, now) else emptyList() }
     val missedCount = remember(recents) { recents.count { CallFilter.Missed.accepts(it) } }
     val favourites = remember(contacts) { contacts.filter { it.starred && it.numbers.isNotEmpty() } }
     val context = LocalContext.current
     val callBacks by CallBacks.state(context).collectAsStateWithLifecycle()
     val notes by CallNotes.state(context).collectAsStateWithLifecycle()
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = DockClearance + Spacing.l)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = DockClearance + ReachBarHeight + Spacing.s)) {
         item(key = "filters") {
             FilterPills(
                 options = CallFilter.entries,
@@ -181,36 +185,39 @@ fun RecentsScreen(
                 )
             }
         }
-        var lastHeader: String? = null
-        shown.forEach { call ->
-            val header = dayHeader(call.date, today)
-            if (header != lastHeader) {
-                lastHeader = header
-                item(key = "h-$header-${call.id}") {
-                    Row(
-                        Modifier.padding(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.l, bottom = Spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Kicker(header, color = NmTheme.colors.gold)
-                        Spacer(Modifier.width(Spacing.m))
-                        NmDivider(Modifier.weight(1f))
-                    }
-                }
-            }
-            item(key = call.id) {
-                RecentRow(
-                    call = call,
-                    contact = index.forNumber(call.number),
-                    now = now,
-                    actions = actions,
-                    note = notes[CallNotes.key(call.number)]?.firstOrNull(),
-                    expanded = expanded == call.id,
-                    onToggle = { expanded = if (expanded == call.id) null else call.id },
+        // Missed calls nobody has answered yet come first, then each day in a card of its own.
+        val groups = buildList {
+            if (waiting.isNotEmpty()) add("Missed" to waiting)
+            addAll((shown - waiting.toSet()).groupBy { dayHeader(it.date, today) }.toList())
+        }
+        groups.forEach { (header, calls) ->
+            item(key = "h-$header") {
+                Kicker(
+                    header, Modifier.padding(start = Spacing.gutter, top = Spacing.l, bottom = Spacing.s),
+                    color = if (header == "Missed") NmTheme.colors.accent else NmTheme.colors.gold,
                 )
+            }
+            itemsIndexed(calls, key = { _, call -> call.id }) { i, call ->
+                Box(Modifier.cardSlice(i == 0, i == calls.lastIndex)) {
+                    RecentRow(
+                        call = call,
+                        contact = index.forNumber(call.number),
+                        now = now,
+                        actions = actions,
+                        note = notes[CallNotes.key(call.number)]?.firstOrNull(),
+                        expanded = expanded == call.id,
+                        onToggle = { expanded = if (expanded == call.id) null else call.id },
+                    )
+                }
             }
         }
     }
 }
+
+/** Calls missed since yesterday whose number hasn't been spoken to or called since. */
+internal fun missedAndWaiting(recents: List<RecentCall>, now: Long): List<RecentCall> =
+    recents.filter { it.number.isNotBlank() }.sortedByDescending { it.date }.distinctBy { PhoneText.normalize(it.number).takeLast(9) }
+        .filter { it.kind == CallKind.Missed && now - it.date < 2 * 24 * 3_600_000L }.take(3)
 
 /** Who still has to be called back, and when. */
 @Composable
@@ -252,9 +259,10 @@ private fun CallBackCard(items: List<CallBack>, now: Long, actions: DialerAction
 private fun FavouritesStrip(favourites: List<Contact>, actions: DialerActions) {
     val colors = NmTheme.colors
     Column {
-        Kicker("Favourites", Modifier.padding(start = Spacing.gutter, top = Spacing.s, bottom = Spacing.xs), color = colors.gold)
+        Kicker("Favourites", Modifier.padding(start = Spacing.gutter, top = Spacing.s, bottom = Spacing.s), color = colors.gold)
         LazyRow(
-            contentPadding = PaddingValues(horizontal = Spacing.l),
+            Modifier.cardSlice(first = true, last = true),
+            contentPadding = PaddingValues(horizontal = Spacing.s, vertical = Spacing.xs),
             horizontalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
             items(favourites, key = { it.id }) { contact ->
@@ -481,7 +489,7 @@ fun SearchResults(query: String, contacts: List<Contact>, recents: List<RecentCa
         EmptyState("No matches", "Nothing in your contacts or calls matches “${query.trim()}”.")
         return
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = DockClearance + Spacing.l)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = DockClearance + ReachBarHeight + Spacing.s)) {
         if (people.isNotEmpty()) {
             item(key = "people") { Kicker("Contacts", Modifier.padding(start = Spacing.gutter, top = Spacing.m, bottom = Spacing.xs), color = colors.gold) }
             items(people, key = { "c${it.id}" }) { contact ->

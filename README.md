@@ -221,6 +221,10 @@ artwork is original.
 
 ### Font and moving scenery
 
+- **Day and night themes:** `DayNight` holds a day theme, a night theme and when each starts. It is shared like the
+  font, and `LookStore.look` wears whichever is due; the theme chosen before comes back when it is turned off.
+- **One hand:** `ReachBar` puts search and the main button above the bottom bar, and rises with the keyboard.
+  `cardSlice` draws long lists as cards without giving up lazy loading.
 - **Font:** `FontChoice` is part of the shared look, so a font picked in any Centi app reaches the others the next
   time they open. It carries its own time stamp: CentiMusic keeps its own theme but still shares the font, and
   builds without fonts are ignored. In CentiKeys it sets the key letters too.
@@ -309,6 +313,11 @@ If a companion app isn't installed, the phone's own app is used.
   `Snapshot` adds up every folder and category in one pass, so sizes are there on the first frame.
 - Recycle bin (30 days, with Undo), zip and unzip, batch rename, search by type, size and date,
   a picture viewer and a text viewer, SD cards and USB drives. No internet permission.
+
+**Private folder:** files moved there are copied into the app's own storage, checked, and only then removed from
+where they were. It opens with a fingerprint or the screen lock, locks when the app is left, and blocks screenshots.
+The files are not encrypted: an app with root access can still read them, and uninstalling CentiFiles deletes them
+unless you choose to keep its data.
 
 ### CentiCalc
 

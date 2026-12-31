@@ -95,10 +95,11 @@ fun PicturesScreen(vm: AppViewModel, items: List<FileItem>, start: Int) {
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 NmIconButton(FIcons.Share, "Share", { context.shareFiles(listOf(item)) }, tint = Color.White)
-                NmIconButton(if (item.path in settings.favourites) FIcons.StarFilled else FIcons.Star, "Favourite", { vm.toggleFavourite(listOf(item.path)) }, tint = Color.White)
+                val private = vm.repo.isPrivate(item.path)
+                if (!private) NmIconButton(if (item.path in settings.favourites) FIcons.StarFilled else FIcons.Star, "Favourite", { vm.toggleFavourite(listOf(item.path)) }, tint = Color.White)
                 NmIconButton(FIcons.File, "Open with another app", { if (!context.openFile(item)) vm.say("No app on this phone can open this file") }, tint = Color.White)
                 NmIconButton(FIcons.Info, "File info", { infoFor = item }, tint = Color.White)
-                NmIconButton(FIcons.Delete, "Delete", { deleteFor = item }, tint = Color.White)
+                if (!private) NmIconButton(FIcons.Delete, "Delete", { deleteFor = item }, tint = Color.White)
             }
         }
     }

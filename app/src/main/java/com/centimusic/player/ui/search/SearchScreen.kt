@@ -1,5 +1,7 @@
 package com.centimusic.player.ui.search
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,21 +72,10 @@ fun SearchScreen() {
     val colors = NmTheme.colors
     val results = state.results
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomContentPadding(LocalChromePadding.current)) {
+    val chrome = LocalChromePadding.current
+    Box(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = bottomContentPadding(chrome + 56.dp)) {
         item(key = "title") { ScreenTitle("Search") }
-        item(key = "field") {
-            SearchField(
-                value = query,
-                onValueChange = vm::setQuery,
-                onSearch = {
-                    vm.commit()
-                    focus.clearFocus()
-                },
-                modifier = Modifier.padding(horizontal = Spacing.gutter, vertical = Spacing.s),
-            )
-            Spacer(Modifier.height(Spacing.l))
-        }
-
         if (query.isBlank()) {
             if (state.topArtists.isNotEmpty()) {
                 item(key = "artists") {
@@ -191,6 +182,20 @@ fun SearchScreen() {
                 }
             }
         }
+    }
+    // Under the thumb: above the bottom bar, or above the keyboard while typing.
+    SearchField(
+        value = query,
+        onValueChange = vm::setQuery,
+        onSearch = {
+            vm.commit()
+            focus.clearFocus()
+        },
+        modifier = Modifier.align(Alignment.BottomCenter)
+            .padding(start = Spacing.gutter, end = Spacing.gutter, bottom = com.centi.kit.components.reachBottom(chrome + Spacing.s))
+            .widthIn(max = 520.dp)
+            .clip(RoundedCornerShape(50)).background(colors.background),
+    )
     }
 }
 

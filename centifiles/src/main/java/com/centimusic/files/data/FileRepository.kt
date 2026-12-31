@@ -9,6 +9,7 @@ import android.os.storage.StorageManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -56,6 +57,8 @@ class FileRepository(private val context: Context) {
 
     val index = FileIndex(context, roots, downloads)
     private val bin = RecycleBin(roots)
+    /** Left out of phone backups: private files stay on this phone. */
+    private val private = PrivateStore(File(context.noBackupFilesDir, "private"))
 
     /** Storage is happiest with a handful of reads at once; more only makes them queue. */
     private val readers = Dispatchers.IO.limitedParallelism(READERS)
@@ -370,6 +373,47 @@ class FileRepository(private val context: Context) {
     }
 
     suspend fun erase(items: List<BinItem>): Result<Int> = attempt { items.forEach(bin::erase); items.size }
+
+    // The private folder.
+
+    suspend fun privateItems(): List<PrivateItem> = withContext(Dispatchers.IO) { private.items() }
+
+    fun isPrivate(path: String) = private.owns(path)
+
+    /** Moves files into the private folder, one by one: stopping keeps those already moved. */
+    suspend fun hide(paths: Collection<String>, progress: Progress): Result<Int> = attempt {
+        val files = paths.map(::File)
+        require(files.all { it.isFile }) { "Only files can be private. Open the folder and pick the files in it" }
+        val gone = ArrayList<String>()
+        try {
+            eachWithProgress(files, { it.length() }, progress) { file, onBytes -> private.put(file, onBytes = onBytes); gone += file.path }
+        } finally {
+            withContext(NonCancellable) { if (gone.isNotEmpty()) changed(removed = gone) }
+        }
+        gone.size
+    }
+
+    suspend fun unhide(items: List<PrivateItem>, progress: Progress): Result<Int> = attempt {
+        val back = ArrayList<String>()
+        try {
+            eachWithProgress(items, { it.file.size }, progress) { item, onBytes -> back += private.takeOut(item, onBytes) }
+        } finally {
+            withContext(NonCancellable) { if (back.isNotEmpty()) changed(added = back) }
+        }
+        back.size
+    }
+
+    suspend fun erasePrivate(items: List<PrivateItem>): Result<Int> = attempt { items.forEach(private::erase); items.size }
+
+    private suspend fun <T> eachWithProgress(items: List<T>, size: (T) -> Long, progress: Progress, move: (T, (Long) -> Unit) -> Unit) {
+        val total = items.sumOf(size)
+        val job = coroutineContext
+        var done = 0L
+        items.forEach { item ->
+            job.ensureActive()
+            move(item) { n -> job.ensureActive(); done += n; progress.onProgress(done, total) }
+        }
+    }
 
     suspend fun eraseOldBinItems() { attempt { bin.eraseOld() } }
 

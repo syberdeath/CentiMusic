@@ -28,6 +28,14 @@ private class Release(val title: String, val date: String, val items: List<Strin
 /** Newest first. Add an entry at the top with each update. */
 private val Changelog = listOf(
     Release(
+        "Day and night themes",
+        "Dec 31, 2026",
+        listOf(
+            "Settings, Appearance, Day and night themes: one theme for the day, another for the evening, in all your Centi apps",
+            "The search field sits at the bottom, under your thumb",
+        ),
+    ),
+    Release(
         "Songs that blend, smart playlists",
         "Dec 31, 2026",
         listOf(

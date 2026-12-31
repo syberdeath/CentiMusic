@@ -1,5 +1,7 @@
 package com.centidial.ui.home
 
+import com.centi.kit.components.ReachBar
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -302,10 +304,13 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
                 title = "CentiDial",
                 section = if (query.isNotBlank()) "Search" else if (tab == Tab.Recents) "Recents" else "",
             ) {
-                NmIconButton(if (searchOpen) DialIcons.Close else DialIcons.Search, if (searchOpen) "Close search" else "Search", {
-                    searchOpen = !searchOpen
-                    if (!searchOpen) query = ""
-                })
+                // Recents has the search field at the bottom, under the thumb.
+                if (tab == Tab.Dialer && query.isBlank()) {
+                    NmIconButton(DialIcons.Search, "Search", {
+                        tab = Tab.Recents
+                        searchOpen = true
+                    })
+                }
                 var menu by remember { mutableStateOf(false) }
                 Box {
                     NmIconButton(DialIcons.More, "More options", { menu = true })
@@ -330,10 +335,7 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
                     }
                 }
             }
-            AnimatedVisibility(searchOpen, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                SearchField(query, onChange = { query = it }, modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s))
-            }
-            Box(Modifier.weight(1f)) {
+            Box(Modifier.weight(1f).imePadding()) {
                 when {
                     query.isNotBlank() -> SearchResults(query, contacts, recents, actions)
                     tab == Tab.Dialer -> DialerPad(
@@ -353,6 +355,10 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
                     )
                 }
             }
+        }
+
+        if ((tab == Tab.Recents || query.isNotBlank()) && stack.isEmpty()) {
+            ReachBar(query, { query = it }, "Search names & numbers", Modifier.align(Alignment.BottomCenter), autoFocus = searchOpen)
         }
 
         SuiteNavBar(
@@ -408,7 +414,7 @@ fun DialerApp(request: DialRequest?, resumeTick: Int, preview: DialerPreview? = 
             }
         }
         BackHandler(enabled = stack.isNotEmpty()) { actions.back() }
-        BackHandler(enabled = stack.isEmpty() && searchOpen) {
+        BackHandler(enabled = stack.isEmpty() && (searchOpen || query.isNotBlank())) {
             searchOpen = false
             query = ""
         }

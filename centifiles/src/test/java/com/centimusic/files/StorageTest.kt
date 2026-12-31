@@ -4,6 +4,7 @@ import com.centimusic.files.data.Category
 import com.centimusic.files.data.DateFilter
 import com.centimusic.files.data.FileItem
 import com.centimusic.files.data.FileKind
+import com.centimusic.files.data.PrivateStore
 import com.centimusic.files.data.RecycleBin
 import com.centimusic.files.data.SearchFilter
 import com.centimusic.files.data.SizeFilter
@@ -179,5 +180,39 @@ class StorageTest {
     @Test fun saysWhenAnArchiveIsBroken() {
         val zip = temp.newFile("broken.zip").apply { writeText("not a zip") }
         try { Zips.unpackedSize(zip); fail() } catch (e: IllegalStateException) { assertTrue(e.message!!.contains("damaged")) }
+    }
+
+    @Test fun privateFilesGoAndComeBackWhole() {
+        val store = PrivateStore(File(temp.root, "app/private"))
+        val photo = File(temp.newFolder("DCIM"), "a.jpg").apply { writeBytes(ByteArray(700_000) { it.toByte() }); setLastModified(1_600_000_000_000) }
+        val bytes = photo.readBytes()
+        val item = store.put(photo)
+        assertFalse(photo.exists())
+        assertEquals(listOf(item), store.items())
+        assertTrue(store.owns(item.file.path))
+        assertEquals(1_600_000_000_000, item.file.modified)
+
+        // Its old name is taken and its folder is gone, or both: it still comes back.
+        photo.writeText("another")
+        val back = File(store.takeOut(item))
+        assertEquals("a (1).jpg", back.name)
+        assertTrue(bytes.contentEquals(back.readBytes()))
+        assertTrue(store.items().isEmpty())
+        assertEquals("another", photo.readText())
+    }
+
+    @Test fun stoppingLeavesTheOriginal() {
+        val store = PrivateStore(File(temp.root, "app/private"))
+        val video = temp.newFile("v.mp4").apply { writeBytes(ByteArray(900_000)) }
+        try { store.put(video) { throw InterruptedException() }; fail() } catch (_: InterruptedException) {}
+        assertEquals(900_000, video.length())
+        assertTrue(store.items().isEmpty())
+        assertEquals(0, File(temp.root, "app/private").listFiles()!!.size)
+
+        val item = store.put(video)
+        try { store.takeOut(item) { throw InterruptedException() }; fail() } catch (_: InterruptedException) {}
+        assertFalse(video.exists())
+        assertEquals(listOf(item), store.items())
+        assertEquals(900_000, item.file.size)
     }
 }
